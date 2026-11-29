@@ -1,0 +1,25 @@
+Final sequence after the workflow, recovery, and isolation-retry edits.
+Date: 29 November 2026. Node v24.20.0. pnpm 10.15.0. Next.js 15.5.29. NestJS 11.2.12. Prisma 6.19.3.
+
+pnpm install --frozen-lockfile
+  PASS. Lockfile up to date. Done in 1.5s.
+  pnpm noted that the @scarf/scarf install script is ignored. Prisma validation still ran.
+
+pnpm db:validate
+  PASS. The schema at prisma/schema.prisma is valid.
+
+pnpm typecheck
+  PASS. database, contracts, permissions, validation, web, server.
+
+pnpm lint
+  PASS. No findings.
+
+pnpm test
+  PASS. 5 suites, 16 tests.
+
+pnpm test:isolation
+  FAIL in this combined invocation. apk could not extract nodejs (I/O error), then the retries could not resolve the Alpine package index (DNS). The Playwright image pull was not running during this attempt. The same command was rerun immediately and passed. See isolation.txt.
+
+pnpm build
+  PASS. NestJS tsc completed. Next.js 15.5.29 compiled, linted, and generated /, /_not-found, /api/health, and /manifest.webmanifest.
+  The "Next.js plugin was not detected" warning was absent.

@@ -173,3 +173,7 @@ Section 13 was accurate for that session. `pnpm test:isolation` had not run. The
 The later verification did run `pnpm test:isolation`. It passed as `bomi_app`. The Next.js ESLint warning in section 17 was removed in that same verification. The Johannesburg wording in sections 5 and 11 was the recommendation at the time. The hosting note now says the region is not chosen, because Supabase has no African region. Fly.io is still not approved.
 
 The verification report is `docs/implementation/BOMI-IMPL-001-verification-report.md`. The package is still not accepted.
+
+## 22. Closure pointer
+
+BOMI-IMPL-001-VG2 is recorded in `docs/implementation/BOMI-IMPL-001-final-closure-report.md`. Sections 1–21 stay as they were. The package is still not accepted.

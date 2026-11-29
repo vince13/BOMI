@@ -1,0 +1,39 @@
+Command: pnpm test:isolation
+Date: 29 November 2026
+Exit code: 0
+This is the rerun after the combined sequence's Node install failed. No application code changed between the failure and this pass. The database container was removed at the end.
+
+Connection mode: container exec
+Host port 54329 was refused on the Mac. Confirmed again with a throwaway container published as 0.0.0.0:54329: connection refused. Colima v0.10.3. The script then installed Alpine nodejs 24.22.3 inside postgres:16-alpine and ran the same harness.
+
+PostgreSQL 16.16
+bomi_app attributes: {"rolsuper":false,"rolbypassrls":false,"rolcanlogin":false,"rolcreatedb":false,"rolcreaterole":false,"rolinherit":false}
+bomi_app inherits no roles
+table owners: postgres for all six tables
+PUBLIC has no table grants
+row security enabled and forced on all six tables
+subsequent statements run as bomi_app
+
+passed: active member reads only their tenant
+passed: supplying Tenant B's id does not reveal Tenant B
+passed: a join does not reveal the other tenant
+passed: active member can insert into their own tenant
+passed: membership function does not grant Tenant B
+blocked: insert into Tenant B (42501)
+blocked: update of Tenant B (0 rows)
+blocked: move of an organisation into Tenant B (42501)
+blocked: delete of Tenant B (42501)
+blocked: update of an audit event (42501)
+blocked: delete of an audit event (42501)
+blocked: update of evidence metadata (42501)
+blocked: delete of evidence metadata (42501)
+blocked: audit insert into Tenant B (42501)
+blocked: create table as bomi_app (42501)
+blocked: evidence insert into Tenant B (42501)
+passed: missing actor sees nothing
+passed: suspended membership sees nothing
+passed: transaction-local actor context does not survive COMMIT
+passed: a session-level actor setting persists until it is cleared
+passed: concurrent connections keep separate actors
+passed: Tenant B is unchanged after the restricted session
+tenant isolation: passed

@@ -1,0 +1,11 @@
+Command: PLAYWRIGHT_CHROME=1 pnpm test:e2e
+Date: 29 November 2026
+Exit code: 0
+Playwright 1.65.1
+Browser: the Chrome already installed on this Mac. Playwright does not support its bundled Chromium on darwin 22.6.0.
+
+2 passed (20.9s)
+- web health route is not a business report
+- foundation screen states the proposition and shows no operating figures
+
+This is not the Ubuntu CI browser job.

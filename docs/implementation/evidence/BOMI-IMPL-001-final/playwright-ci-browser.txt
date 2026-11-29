@@ -1,0 +1,8 @@
+Ubuntu Playwright browser: not executed.
+
+Attempt: docker pull mcr.microsoft.com/playwright:v1.65.1-noble
+Started 29 November 2026. After more than seven minutes the pull had finished two layers and was still fetching the rest. An earlier attempt in the same session made the same slow progress and was stopped because it coincided with an I/O error while the isolation container extracted Node. This second pull was stopped for the same reason. The image was not run.
+
+The hosted job that installs Playwright Chromium on ubuntu-latest is .github/workflows/foundation.yml job browser. That job was not started. See github-actions.txt.
+
+The local Chrome run is in playwright-local.txt. It is a separate result.

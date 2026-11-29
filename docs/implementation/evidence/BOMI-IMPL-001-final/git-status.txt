@@ -1,0 +1,9 @@
+Before the documentation commit.
+
+HEAD at the remediation commit: 9784d2b3b1d72ef99e3689c38d5bb16a745eff26
+Parent: 6e0bef1c1ffbce22257dd3ab7fde39b9dd58b15a
+Remote: none
+Push: not done
+History rewrite: none
+
+The documentation commit and the final tip are recorded in the following commit.
