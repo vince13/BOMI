@@ -1,9 +1,18 @@
-Before the documentation commit.
+Corrected after the closure report commit.
 
-HEAD at the remediation commit: 9784d2b3b1d72ef99e3689c38d5bb16a745eff26
-Parent: 6e0bef1c1ffbce22257dd3ab7fde39b9dd58b15a
+Remediation: 9784d2b3b1d72ef99e3689c38d5bb16a745eff26
+Closure report: a75bbe2d75c9a8f14ed3b04736be5d0fa44f5bf6
+This file's commit is the tip. It follows a75bbe2.
+
+Chain, tip toward the foundation:
+a75bbe2d75c9a8f14ed3b04736be5d0fa44f5bf6
+9784d2b3b1d72ef99e3689c38d5bb16a745eff26
+6e0bef1c1ffbce22257dd3ab7fde39b9dd58b15a
+cfb606e787c5719e392e29828d1e5df0a1aee9b2
+6e048496d2693087e74ce592b00f60770cb0b3d8
+a2a348ac679c8a9fd006eb9fc9ebcd8ec27a0518
+
 Remote: none
 Push: not done
 History rewrite: none
-
-The documentation commit and the final tip are recorded in the following commit.
+Working tree after this commit: clean
