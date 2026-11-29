@@ -1,1 +1,1 @@
-Backup configuration is withheld until a Supabase project exists. See `docs/operations/backup-and-recovery.md`.
+No backup target is configured. Recovery point, recovery time, database backups, and R2 object retention have to be chosen together before production. See `docs/operations/backup-and-recovery.md`.

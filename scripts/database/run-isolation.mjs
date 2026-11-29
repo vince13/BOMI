@@ -40,12 +40,26 @@ function runTest(env) {
   return child.status ?? 1;
 }
 
+function ensureNodeInContainer() {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      docker(
+        ["exec", "-u", "root", container, "sh", "-c", "command -v node >/dev/null 2>&1 || apk add --no-cache nodejs"],
+        { stdio: "inherit" },
+      );
+      return;
+    } catch (error) {
+      if (attempt === 3) {
+        throw error;
+      }
+      console.log(`Node install inside the database container failed on attempt ${attempt}. Retrying.`);
+    }
+  }
+}
+
 function runTestInContainer(databaseUrl) {
   console.log("Host port was refused. Running the same Node harness inside the database container.");
-  docker(
-    ["exec", "-u", "root", container, "sh", "-c", "command -v node >/dev/null 2>&1 || apk add --no-cache nodejs"],
-    { stdio: "inherit" },
-  );
+  ensureNodeInContainer();
   const child = spawnSync(
     "docker",
     [

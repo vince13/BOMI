@@ -167,7 +167,7 @@ Approval status is either an owner decision or a recommendation waiting for one.
 - **Options.** Accept 7-day daily backups for the pilot. Add point-in-time recovery before production. Run an extra dump job.
 - **Selected approach.** Daily backups are the documented baseline. Point-in-time recovery is an open production decision. A restore is rehearsed on staging before production is allowed to hold client data.
 - **Reasons.** Paying for a backup feature on a database that does not exist yet does not improve this package.
-- **Consequences.** A failure between daily backups can lose up to a day of staging data. That is acceptable only while the data is synthetic.
+- **Consequences.** A failure between daily backups can lose up to a day of staging data. That is acceptable only while the data is synthetic. Production recovery point and recovery time are not defined. R2 object retention is not configured. A restore has to bring the database and the evidence bytes back to the same point. See `docs/operations/backup-and-recovery.md`.
 - **Security.** Backup access is an administrative path and uses the migration role's protection, not the browser.
 - **Cost.** Included in Pro for the 7-day daily backups. Point-in-time recovery is an unknown extra and is listed that way in the cost note.
 - **Reversibility.** Not applicable. Recovery is the point.

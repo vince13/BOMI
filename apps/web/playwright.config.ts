@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Hosted CI installs Playwright's Chromium and must leave PLAYWRIGHT_CHROME unset.
+// This Mac cannot run that Chromium build, so a local run may set the variable.
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
