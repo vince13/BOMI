@@ -8,7 +8,7 @@ The pure rule is `resolveAuthorisedTenant` in `packages/permissions`. A client m
 
 ## Database
 
-`bomi_app` is `NOLOGIN`, `NOSUPERUSER`, and `NOBYPASSRLS` in the foundation migration. A deployed environment will give it a password and `LOGIN`, still without bypass. The NestJS process will, inside one transaction:
+`bomi_app` is `NOLOGIN`, `NOSUPERUSER`, and `NOBYPASSRLS` in the foundation migration. A deployed environment will give it a password and `LOGIN`, still without bypass. That login does not exist in this package. The intended request path, which BOMI-IMPL-002 has to build, is one transaction that:
 
 1. Verify the Supabase JWT.
 2. Resolve the BOMI `user_accounts` row. That row is not an employment record.
@@ -28,10 +28,20 @@ Superusers bypass row-level security even when it is forced. The migration role 
 
 ## What the tests cover
 
-`scripts/database/tenant-isolation.mjs` loads the reviewed SQL into a disposable database and checks four outcomes: an active member sees one tenant, a cross-tenant insert is rejected, an audit update is rejected, and a suspended member or a missing actor sees nothing.
+`pnpm test:isolation` loads the reviewed SQL into a disposable database. Setup uses the migration role. The assertions then `SET ROLE bomi_app` and check `current_user`. They cover a member reading and inserting only in their own tenant, a supplied tenant id, a join, cross-tenant insert, update, move, and delete, audit and evidence immutability, a missing actor, a suspended membership, transaction-local context dying at `COMMIT`, a session-level setting surviving until it is cleared, and two connections keeping separate actors.
 
 The Jest tests cover the application rule that a tenant id without a verified user is ignored.
 
+## Trust boundary of the actor setting
+
+`bomi.user_account_id` is a database setting, not a proof of identity.
+
+- Any session that can run SQL as `bomi_app` can set it. Today `bomi_app` is `NOLOGIN`, so that session exists only after a privileged role runs `SET ROLE`.
+- `set_config(..., true)` lasts for the current transaction. `set_config(..., false)` lasts for the connection and will leak to the next request on a pool. The supported call is the transaction-local one.
+- No HTTP route sets the value. A browser cannot supply it.
+- If the `bomi_app` password is later issued and that role can connect, possession of the password is enough to impersonate any user. This package does not verify a token before the setting is written. That check is BOMI-IMPL-002.
+- The setting does not protect against a superuser, a role with `BYPASSRLS`, or the migration role.
+
 ## Not done yet
 
-The NestJS process does not yet open a `bomi_app` transaction against Supabase, because no Supabase project has been created. Until that wiring exists, the HTTP API exposes health only. The authorisation function is covered without pretending a database lookup is configured.
+The NestJS process does not open a `bomi_app` transaction and does not verify a Supabase JWT. Health is the only HTTP route. The local tenant function is not an authentication system.

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "prisma:validate": "prisma validate",
+    "prisma:validate": "DATABASE_URL=\"${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:54329/postgres}\" prisma validate",
     "typecheck": "DATABASE_URL=\"${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:54329/postgres}\" prisma validate"
   },
   "dependencies": {

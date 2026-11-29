@@ -35,9 +35,11 @@ Assumes staging only: one Vercel Pro team, one Supabase Pro project on Micro, no
 | Monitoring destination  | Not priced                                                                            |
 | **Known subscriptions** | **about $45 before tax**                                                              |
 
-Add production only after approval. A second Supabase Micro project is about $10. One Johannesburg API machine at 1 GB and one 256 MB worker, always on, are about $8.73 + $2.86 = $11.59 before egress. Evidence downloads through R2 avoid the $0.12 per GB Fly egress charge. A busy email day needs Resend Pro at $20.
+The $45 figure is a staging subscription floor. It is not a production operating cost. It excludes tax, bandwidth overages, a running API host, email above the free cap, monitoring, backups beyond the included daily snapshots, and support.
 
-A pilot with staging and a small always-on production, still inside R2's free allowance and under the email cap, is about $45 + $10 + $12 = **$67 before tax, egress, and overages**. That number is a subscription floor, not a bill.
+Add production only after approval. A second Supabase Micro project is about $10. One Johannesburg API machine at 1 GB and one 256 MB worker, always on, are about $8.73 + $2.86 = $11.59 before egress, using the Johannesburg multiplier. A European Fly.io region has a lower published multiplier and lower egress, and it is the pairing to compare with Supabase because Supabase has no African region. Evidence downloads through R2 avoid the host's egress charge. A busy email day needs Resend Pro at $20.
+
+A pilot with staging and a small always-on production, still inside R2's free allowance and under the email cap, is about $45 + $10 + $12 = **$67 before tax, egress, and overages** if the API is costed at the Johannesburg figure. That number is a subscription floor, not a bill.
 
 ## Growing, about ten client businesses
 

@@ -1,6 +1,12 @@
 -- Membership checks used by row-level security.
 -- SECURITY DEFINER is limited to a boolean lookup so the request role cannot read other tenants' membership rows.
 -- search_path is fixed. The function owner must remain the migration role, not bomi_app.
+--
+-- Callers must set bomi.user_account_id with set_config(..., true) inside the same transaction.
+-- The third argument true makes the setting local to that transaction, so a pooled connection
+-- does not keep the previous request's actor. A session-level setting (false) survives COMMIT
+-- and is unsafe on a pooled connection. Any holder of the bomi_app credential can still set
+-- the value; this function does not verify a token. That verification is BOMI-IMPL-002.
 
 CREATE SCHEMA IF NOT EXISTS bomi;
 

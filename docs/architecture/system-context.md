@@ -33,7 +33,7 @@ flowchart LR
   Staff -->|short-lived URL| R2
 ```
 
-The browser never holds the database password, the Supabase service role, or the R2 secret. A signed upload URL is issued only after BOMI has decided the caller may write that tenant's evidence.
+The diagram is the approved target. This package does not verify a Supabase token, open a tenant database session, run a queue worker, or issue a live signed URL. The browser must not hold the database password, the Supabase service role, or the R2 secret. A signed upload URL is to be issued only after BOMI has decided the caller may write that tenant's evidence.
 
 Industry modules are not in this diagram because they are not in this package. When they arrive, they are modules inside the same NestJS process, using the same database and the same permission check.
 

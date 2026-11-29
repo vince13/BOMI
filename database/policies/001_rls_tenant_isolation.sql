@@ -2,6 +2,8 @@
 -- bomi_app has no DELETE on these tables and no UPDATE on audit or evidence rows.
 -- Superusers still bypass row-level security. The request path must not connect as a superuser or as the Supabase service role.
 
+REVOKE ALL ON TABLE tenants, user_accounts, tenant_memberships, organisations, audit_events, evidence_objects FROM PUBLIC;
+
 GRANT USAGE ON SCHEMA public TO bomi_app;
 
 GRANT SELECT ON tenants TO bomi_app;

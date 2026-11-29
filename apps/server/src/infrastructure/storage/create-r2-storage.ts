@@ -26,18 +26,23 @@ export function createR2ObjectStorageFromEnv(env: {
   });
   return new R2ObjectStorage({
     bucket: configuration.bucket,
-    presign: (parameters: R2PutParameters) =>
-      getSignedUrl(
-        client,
-        new PutObjectCommand({
-          Bucket: parameters.bucket,
-          Key: parameters.key,
-          ContentType: parameters.contentType,
-          ContentLength: parameters.contentLength,
-          ChecksumSHA256: parameters.checksumSha256,
-          Metadata: parameters.metadata,
-        }),
-        { expiresIn: parameters.expiresInSeconds },
-      ),
+    presign: async (parameters: R2PutParameters) => {
+      try {
+        return await getSignedUrl(
+          client,
+          new PutObjectCommand({
+            Bucket: parameters.bucket,
+            Key: parameters.key,
+            ContentType: parameters.contentType,
+            ContentLength: parameters.contentLength,
+            ChecksumSHA256: parameters.checksumSha256,
+            Metadata: parameters.metadata,
+          }),
+          { expiresIn: parameters.expiresInSeconds },
+        );
+      } catch {
+        throw new Error("R2 presign failed");
+      }
+    },
   });
 }

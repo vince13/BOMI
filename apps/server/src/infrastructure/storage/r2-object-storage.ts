@@ -10,9 +10,12 @@ export interface R2PutParameters {
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const MAX_PRESIGN_SECONDS = 900;
+const TENANT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const KEY_SEGMENT = /^[A-Za-z0-9._-]+$/;
 
 export interface UploadIntentRequest {
-  tenantId: string;
+  /** Tenant already accepted by the authorisation decision. A key prefix is not this decision. */
+  authorisedTenantId: string;
   objectKey: string;
   contentType: string;
   byteSize: number;
@@ -21,8 +24,8 @@ export interface UploadIntentRequest {
 }
 
 /**
- * Builds a private R2 put. The caller must already have authorised the tenant.
- * Object keys are tenant-prefixed so a signed URL cannot be aimed at another tenant's path.
+ * Builds a private R2 put for an already authorised tenant.
+ * A tenant prefix is a path constraint, not an authorisation decision.
  */
 export function buildR2PutParameters(
   bucket: string,
@@ -42,21 +45,32 @@ export function buildR2PutParameters(
   ) {
     throw new Error("Object size is outside the foundation upload limit");
   }
-  if (!request.objectKey.startsWith(`${request.tenantId}/`)) {
-    throw new Error("Object key must stay inside the authorised tenant prefix");
-  }
-  if (request.objectKey.includes("..") || request.objectKey.startsWith("/")) {
-    throw new Error("Object key is not a safe relative path");
-  }
+  assertTenantObjectKey(request.authorisedTenantId, request.objectKey);
   return {
     bucket,
     key: request.objectKey,
     contentType: request.contentType,
     contentLength: request.byteSize,
     checksumSha256: request.checksumSha256,
-    metadata: { tenant_id: request.tenantId },
+    metadata: { tenant_id: request.authorisedTenantId },
     expiresInSeconds,
   };
+}
+
+function assertTenantObjectKey(tenantId: string, objectKey: string): void {
+  if (!TENANT_ID.test(tenantId)) {
+    throw new Error("Object key requires a tenant UUID");
+  }
+  if (objectKey.includes("..") || objectKey.includes("\\") || objectKey.includes("%")) {
+    throw new Error("Object key is not a safe relative path");
+  }
+  const segments = objectKey.split("/");
+  if (segments.length < 2 || segments[0] !== tenantId) {
+    throw new Error("Object key must stay inside the authorised tenant prefix");
+  }
+  if (segments.slice(1).some((segment) => !KEY_SEGMENT.test(segment))) {
+    throw new Error("Object key is not a safe relative path");
+  }
 }
 
 export interface UploadIntent {

@@ -9,7 +9,7 @@ Recorded 29 November 2026. Exact resolved versions are in `pnpm-lock.yaml` after
 | Web                         | Next.js and React                                                | Approved                                     |
 | Styling                     | Tailwind CSS                                                     | Approved                                     |
 | API                         | NestJS                                                           | Approved                                     |
-| API host                    | Fly.io, Johannesburg, recommended                                | Pending owner approval                       |
+| API host                    | Persistent container host. Fly.io is the candidate; region not chosen | Pending owner approval                 |
 | Web host                    | Vercel Pro. Hobby is non-commercial and is not eligible          | Approved                                     |
 | Database                    | Supabase PostgreSQL                                              | Approved. Project not created                |
 | Auth                        | Supabase Auth                                                    | Approved. Project not created                |

@@ -22,7 +22,7 @@ Status values follow the owner directive of 29 November 2026. "Approved" means t
 | DEC-016 | Cloudflare R2 for documents and evidence. Private buckets. No R2 secret in the browser      | Approved 29 November 2026. Adapter implemented. Bucket not created |
 | DEC-017 | AWS is not a default dependency. The S3-compatible SDK may talk to R2                       | Approved 29 November 2026                                          |
 | DEC-018 | Supabase Queues (pgmq) for the first background queue, with BOMI-owned idempotency          | Selected because the evaluation found it sufficient. Not activated |
-| DEC-019 | Fly.io in Johannesburg for the NestJS API and worker                                        | Recommended. Pending owner approval                                |
+| DEC-019 | Persistent container host for NestJS. Fly.io is the candidate; the region is not chosen     | Recommended. Pending owner approval                                |
 | DEC-020 | Resend as the single transactional email provider                                           | Recommended. Pending owner approval                                |
 | DEC-021 | OpenTelemetry as the instrumentation standard. One destination, not yet chosen              | Standard approved. Destination pending                             |
 | DEC-022 | Redis, Kubernetes, Kafka, a second ORM, and a vector database wait for a measured need      | Approved as a restraint, 29 November 2026                          |
