@@ -1,0 +1,24 @@
+:root {
+  --bomi-ink: #0e1a24;
+  --bomi-paper: #f4f1ea;
+  --bomi-copper: #c4622d;
+  --bomi-line: #d9d3c7;
+  --bomi-good: #1f6b4a;
+  --bomi-muted: #5c6b76;
+  color: var(--bomi-ink);
+  background: var(--bomi-paper);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(196, 98, 45, 0.16), transparent 32rem),
+    var(--bomi-paper);
+  color: var(--bomi-ink);
+}
+
+a {
+  color: inherit;
+}

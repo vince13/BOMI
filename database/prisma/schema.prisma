@@ -1,0 +1,98 @@
+// Mirrors database/migrations/0001_tenant_foundation.sql.
+// Prisma does not own row-level security. Policies live in database/policies.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id           String             @id @default(uuid()) @db.Uuid
+  legalName    String             @map("legal_name")
+  status       String
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  memberships  TenantMembership[]
+  organisations Organisation[]
+  auditEvents  AuditEvent[]
+  evidenceObjects EvidenceObject[]
+
+  @@map("tenants")
+}
+
+model UserAccount {
+  id               String             @id @default(uuid()) @db.Uuid
+  supabaseUserId   String?            @unique @map("supabase_user_id") @db.Uuid
+  status           String
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  memberships      TenantMembership[]
+  auditEvents      AuditEvent[]       @relation("AuditActor")
+  evidenceCreated  EvidenceObject[]   @relation("EvidenceCreator")
+
+  @@map("user_accounts")
+}
+
+model TenantMembership {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  userAccountId String   @map("user_account_id") @db.Uuid
+  status        String
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  userAccount   UserAccount @relation(fields: [userAccountId], references: [id])
+
+  @@unique([tenantId, userAccountId])
+  @@index([userAccountId])
+  @@map("tenant_memberships")
+}
+
+model Organisation {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  name      String
+  status    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@map("organisations")
+}
+
+model AuditEvent {
+  id                 String      @id @default(uuid()) @db.Uuid
+  tenantId           String      @map("tenant_id") @db.Uuid
+  actorUserAccountId String?     @map("actor_user_account_id") @db.Uuid
+  action             String
+  objectType         String      @map("object_type")
+  objectId           String?     @map("object_id") @db.Uuid
+  occurredAt         DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  payload            Json        @default("{}")
+  tenant             Tenant      @relation(fields: [tenantId], references: [id])
+  actor              UserAccount? @relation("AuditActor", fields: [actorUserAccountId], references: [id])
+
+  @@index([tenantId, occurredAt])
+  @@map("audit_events")
+}
+
+model EvidenceObject {
+  id              String      @id @default(uuid()) @db.Uuid
+  tenantId        String      @map("tenant_id") @db.Uuid
+  storageProvider String      @map("storage_provider")
+  bucket          String
+  objectKey       String      @map("object_key")
+  checksumSha256  String?     @map("checksum_sha256")
+  byteSize        BigInt?     @map("byte_size")
+  contentType     String?     @map("content_type")
+  createdBy       String?     @map("created_by") @db.Uuid
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant          Tenant      @relation(fields: [tenantId], references: [id])
+  creator         UserAccount? @relation("EvidenceCreator", fields: [createdBy], references: [id])
+
+  @@unique([bucket, objectKey])
+  @@index([tenantId])
+  @@map("evidence_objects")
+}

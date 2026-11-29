@@ -1,0 +1,20 @@
+meta {
+  name: BOMI API
+  type: http
+  seq: 1
+}
+
+docs {
+  Documentation is served by the NestJS process at /docs.
+  This collection checks the unauthenticated health route only.
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+vars:pre-request {
+  baseUrl: http://127.0.0.1:4000
+}

@@ -1,0 +1,7 @@
+import { z } from "zod";
+
+export const tenantAccessRequestSchema = z.object({
+  requestedTenantId: z.string().uuid().nullable().optional(),
+});
+
+export type TenantAccessRequestInput = z.infer<typeof tenantAccessRequestSchema>;
