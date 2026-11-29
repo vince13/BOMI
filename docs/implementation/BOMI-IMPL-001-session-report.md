@@ -150,7 +150,9 @@ The commit contains the monorepo, the documentation, and the three conversation 
 
 Recorded after the commit is created. See the following line once it is filled in.
 
-Foundation commit: PENDING
+Foundation commit: a2a348ac679c8a9fd006eb9fc9ebcd8ec27a0518
+
+The machine had no git author configured. That commit used a one-shot author, "BOMI engineering agent", and did not change git configuration. This report file is updated in the following commit so the hash above can be stored.
 
 ## 20. Recommended next package
 
