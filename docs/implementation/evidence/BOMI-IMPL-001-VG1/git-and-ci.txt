@@ -1,0 +1,21 @@
+Recorded before the verification commits.
+
+HEAD at inspection: 6e048496d2693087e74ce592b00f60770cb0b3d8
+Parent: a2a348ac679c8a9fd006eb9fc9ebcd8ec27a0518
+git merge-base --is-ancestor of the foundation commit: yes
+git remote: none
+git status at inspection: clean
+
+.gitignore covers node_modules/, .toolchain/, .pnpm-store/, dist/, .next/, out/, coverage/,
+.vercel/, .supabase/, .env, .env.* except .env.example, *.tsbuildinfo, database/src/generated/,
+playwright-report/, test-results/, blob-report/.
+
+No GitHub Actions run was started. There is no remote to push to, and this assignment does not authorise creating one.
+Workflow review of .github/workflows/foundation.yml:
+- Node 24, pnpm 10.15.0, frozen lockfile
+- prisma validate, typecheck, lint, jest, isolation, server build, web build
+- postgres:16-alpine service, DATABASE_ADMIN_URL set, so the runner does not start a second database
+- browser job installs Playwright chromium with OS dependencies
+- top-level permissions: contents: read
+- actions/checkout@v4, pnpm/action-setup@v4, actions/setup-node@v4, and the CodeQL actions are floating major tags, not commit SHAs
+- no secrets are written into the workflow

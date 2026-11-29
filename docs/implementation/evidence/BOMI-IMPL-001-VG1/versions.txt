@@ -1,0 +1,12 @@
+Recorded 29 November 2026 on the local machine. No secrets.
+
+node v24.20.0
+pnpm 10.15.0
+Next.js 15.5.29
+React 19.3.1
+NestJS @nestjs/common and @nestjs/core 11.2.12
+Prisma CLI 6.19.3
+@prisma/client 6.19.3
+PostgreSQL 16.16 (postgres:16-alpine, reported by SHOW server_version during pnpm test:isolation)
+Playwright 1.65.1
+Node inside the database container for the Colima fallback: 24.22.3 (Alpine nodejs package)

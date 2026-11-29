@@ -1,0 +1,42 @@
+Commands after the lockfile included eslint-config-next and @next/eslint-plugin-next.
+
+pnpm install --frozen-lockfile
+  PASS. Lockfile up to date. Done in 1.2s. pnpm 10.15.0.
+  Note: pnpm warned that the @scarf/scarf install script is ignored. Prisma validation still ran.
+
+pnpm db:validate
+  First run FAIL. Prisma P1012, DATABASE_URL missing.
+  The database typecheck script already supplied a local default. prisma:validate did not.
+  After that default was added to prisma:validate:
+  PASS. "The schema at prisma/schema.prisma is valid".
+
+pnpm typecheck
+  PASS. database, contracts, permissions, validation, web, server.
+
+pnpm lint
+  First run FAIL. @typescript-eslint/triple-slash-reference in apps/web/next-env.d.ts,
+  and a Next pages-directory warning from the repository root.
+  next-env.d.ts is generated and was ignored. The pages rule is configured for apps/web/app.
+  Second run PASS. No output.
+
+pnpm test
+  PASS. Test Suites: 5 passed, 5 total. Tests: 16 passed, 16 total.
+
+pnpm test:isolation
+  PASS. See isolation.txt.
+
+pnpm build
+  First production build PASS, with the warning
+  "The Next.js plugin was not detected in your ESLint configuration."
+  The web ESLint config was then changed so Next can see the plugin on the config file it inspects.
+  Second apps/web build PASS. That warning was absent.
+  NestJS tsc PASS.
+  Routes: /, /_not-found, /api/health, /manifest.webmanifest.
+
+pnpm test:e2e
+  PASS. 2 passed (39.5s). Playwright 1.65.1. Browser: system Chrome via PLAYWRIGHT_CHROME=1.
+  Playwright reported that its bundled Chromium does not support this machine (darwin 22.6.0, mac13).
+  The Ubuntu CI browser job was not run.
+
+A search of apps/web/.next found no R2_SECRET_ACCESS_KEY, SUPABASE_SERVICE_ROLE, or service_role string.
+The compiled server file r2-object-storage.js contains the environment variable name because the server reads it. It does not contain a credential value.

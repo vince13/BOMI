@@ -163,3 +163,13 @@ Locally, that means the API verifies a Supabase-shaped token, sets `bomi.user_ac
 Creating the Supabase, Vercel, R2, and API-host projects waits for the approvals in section 16. Food & Beverage still waits until this tenant path is in place.
 
 Do not mark this package accepted from this report.
+
+## 21. Verification addendum
+
+Added 29 November 2026 during BOMI-IMPL-001-VG1. Sections 1–20 are the original session record. They are unchanged.
+
+Section 13 was accurate for that session. `pnpm test:isolation` had not run. The SQL had been applied with `psql`, and the result string was `tenant isolation sql: passed`. That manual run is not the automated harness.
+
+The later verification did run `pnpm test:isolation`. It passed as `bomi_app`. The Next.js ESLint warning in section 17 was removed in that same verification. The Johannesburg wording in sections 5 and 11 was the recommendation at the time. The hosting note now says the region is not chosen, because Supabase has no African region. Fly.io is still not approved.
+
+The verification report is `docs/implementation/BOMI-IMPL-001-verification-report.md`. The package is still not accepted.

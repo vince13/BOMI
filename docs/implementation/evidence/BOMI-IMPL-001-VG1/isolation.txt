@@ -1,0 +1,39 @@
+Command: pnpm test:isolation
+Date: 29 November 2026
+Exit code: 0
+Connection mode: container exec
+Reason: Docker published 127.0.0.1:54329 inside the Colima VM. The Mac received connection refused. The same Node script then ran inside the Postgres container, which installed Alpine nodejs and connected to 127.0.0.1:5432. The script set the role to bomi_app before the assertions. This was not a psql substitute.
+
+PostgreSQL 16.16
+bomi_app attributes: {"rolsuper":false,"rolbypassrls":false,"rolcanlogin":false,"rolcreatedb":false,"rolcreaterole":false,"rolinherit":false}
+bomi_app inherits no roles
+table owners: postgres for audit_events, evidence_objects, organisations, tenant_memberships, tenants, user_accounts
+PUBLIC has no table grants
+row security enabled and forced on all six tables
+subsequent statements run as bomi_app
+
+passed: active member reads only their tenant
+passed: supplying Tenant B's id does not reveal Tenant B
+passed: a join does not reveal the other tenant
+passed: active member can insert into their own tenant
+passed: membership function does not grant Tenant B
+blocked: insert into Tenant B (42501)
+blocked: update of Tenant B (0 rows)
+blocked: move of an organisation into Tenant B (42501)
+blocked: delete of Tenant B (42501)
+blocked: update of an audit event (42501)
+blocked: delete of an audit event (42501)
+blocked: update of evidence metadata (42501)
+blocked: delete of evidence metadata (42501)
+blocked: audit insert into Tenant B (42501)
+blocked: create table as bomi_app (42501)
+blocked: evidence insert into Tenant B (42501)
+passed: missing actor sees nothing
+passed: suspended membership sees nothing
+passed: transaction-local actor context does not survive COMMIT
+passed: a session-level actor setting persists until it is cleared
+passed: concurrent connections keep separate actors
+passed: Tenant B is unchanged after the restricted session
+tenant isolation: passed
+
+The disposable database was dropped at the end. The container bomi-isolation-pg was removed.
