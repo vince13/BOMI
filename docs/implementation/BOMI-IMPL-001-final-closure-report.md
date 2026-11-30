@@ -139,3 +139,7 @@ Recommendation: **ready for owner acceptance as the unreleased foundation.** I d
 ## Evidence
 
 `docs/implementation/evidence/BOMI-IMPL-001-final/`
+
+## Owner acceptance
+
+On 30 November 2026 the owner accepted BOMI-IMPL-001 with the documented hosted-CI exception. Section 14 stays as written. Acceptance does not record a GitHub Actions pass. BOMI-IMPL-002 is a separate package and is not accepted by this note.

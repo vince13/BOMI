@@ -17,11 +17,13 @@ const tenantB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const userA = "11111111-1111-4111-8111-111111111111";
 const userB = "33333333-3333-4333-8333-333333333333";
 const userSuspended = "22222222-2222-4222-8222-222222222222";
+const subjectA = "44444444-4444-4444-8444-444444444444";
 
 const sqlFiles = [
   "database/migrations/0001_tenant_foundation.sql",
   "database/functions/001_tenant_access.sql",
   "database/policies/001_rls_tenant_isolation.sql",
+  "database/functions/002_subject_identity.sql",
 ];
 
 function assert(condition, message) {
@@ -172,8 +174,9 @@ async function main() {
     [tenantA, tenantB],
   );
   await client.query(
-    `INSERT INTO user_accounts (id, status) VALUES ($1, 'active'), ($2, 'active'), ($3, 'active')`,
-    [userA, userB, userSuspended],
+    `INSERT INTO user_accounts (id, status, supabase_user_id) VALUES
+      ($1, 'active', $4), ($2, 'active', NULL), ($3, 'active', NULL)`,
+    [userA, userB, userSuspended, subjectA],
   );
   await client.query(
     `INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES
@@ -334,6 +337,23 @@ async function main() {
     }),
   ]);
   log("passed: concurrent connections keep separate actors");
+
+  await client.query("BEGIN");
+  await client.query("SET LOCAL ROLE bomi_app");
+  const mapped = await client.query("SELECT bomi.user_account_for_subject($1::uuid) AS id", [subjectA]);
+  assert(mapped.rows[0].id === userA, "subject did not map to the active account");
+  const unknown = await client.query("SELECT bomi.user_account_for_subject($1::uuid) AS id", [userA]);
+  assert(unknown.rows[0].id === null, "a BOMI account id was accepted as a Supabase subject");
+  await client.query("SELECT set_config('bomi.user_account_id', $1, true)", [mapped.rows[0].id]);
+  const ownMemberships = await client.query("SELECT tenant_id FROM tenant_memberships");
+  assert(
+    ownMemberships.rows.length === 1 && ownMemberships.rows[0].tenant_id === tenantA,
+    "the verified session saw another tenant",
+  );
+  await client.query("COMMIT");
+  const clearedAfterSession = await client.query("SELECT count(*)::int AS count FROM organisations");
+  assert(clearedAfterSession.rows[0].count === 0, "verified session actor survived COMMIT");
+  log("passed: a verified subject opens a transaction-local session");
 
   await client.query("RESET ROLE");
   const preserved = await client.query(

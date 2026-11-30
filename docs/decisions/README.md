@@ -50,7 +50,7 @@ Approval status is either an owner decision or a recommendation waiting for one.
 - **Options.** A second identity vendor, or Supabase Auth.
 - **Selected approach.** Verify Supabase JWTs in NestJS. Map the subject to `user_accounts`. Decide the tenant with BOMI membership.
 - **Reasons.** A second identity system would duplicate the selected platform. Putting permissions in Auth metadata would hide authority from the audit model.
-- **Consequences.** Live verification is not connected, because no project exists. Missing configuration fails closed.
+- **Consequences.** BOMI-IMPL-002 verifies an HS256 token locally and maps the subject inside one `bomi_app` transaction. No Supabase project is connected. Missing configuration fails closed.
 - **Security.** The anon key may reach the browser when login is built. The service role may not.
 - **Cost.** Included in the Supabase plan until monthly active users pass the plan allowance. Pro includes 100,000, then $0.00325 per extra user. Source: Supabase pricing, checked 29 November 2026.
 - **Reversibility.** Moderate. User ids are stored in `user_accounts.supabase_user_id` so a later provider can be mapped without merging identity and employment.

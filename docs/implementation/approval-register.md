@@ -19,5 +19,6 @@
 | OpenTelemetry                                                                      | Approved as the instrumentation standard                             | 29 November 2026         | Owner directive section 4.10                                                                                                      |
 | Monitoring destination                                                             | Not selected                                                         | —                        | Pending a priced comparison before purchase                                                                                       |
 | Production provisioning                                                            | Not approved                                                         | —                        | Environments document                                                                                                             |
+| BOMI-IMPL-001                                                                      | Accepted, with hosted GitHub Actions not run                        | 30 November 2026         | Owner acceptance in the implementation session. The workflow was not executed. |
 
-An entry in this table is not acceptance of `BOMI-IMPL-001`. The package stays under review until the owner accepts it.
+An entry in this table is not acceptance of a later package. BOMI-IMPL-002 stays unaccepted until the owner accepts it.
