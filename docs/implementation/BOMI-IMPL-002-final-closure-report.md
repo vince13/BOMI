@@ -4,9 +4,9 @@ Date: 30 November 2026. Package status: remediated, **not accepted**.
 
 ## 1. Original commit and final HEAD
 
-Starting point verified: branch `main`, HEAD `08862138d8463fa8b550929f70b68c76cad4e4c6`, clean working tree, ancestor of the foundation commit. That commit is the parent of this remediation.
+Starting point verified: branch `main`, HEAD `08862138d8463fa8b550929f70b68c76cad4e4c6`, clean working tree, ancestor of the foundation commit.
 
-The final HEAD is the commit that contains this report. It is recorded after the commit is created. Nothing in this session was pushed.
+Remediation and evidence: `7a27ee813d34d53332cd8239a4f0bbed4700b163`. The commit that records this line is the tip. Nothing in this session was pushed.
 
 ## 2. Branch and working tree
 
