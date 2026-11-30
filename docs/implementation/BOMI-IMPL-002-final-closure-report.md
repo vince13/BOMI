@@ -157,4 +157,4 @@ Exceptions retained with the acceptance:
 4. A credential that can assume `bomi_app` can set actor context without a verified user token.
 5. The personal access token was removed from the local remote URL and still needs revocation if it remains valid.
 
-Acceptance does not authorise BOMI-IMPL-003.
+Acceptance does not authorise BOMI-IMPL-003. A later acceptance of BOMI-IMPL-003 does not close exception 4.

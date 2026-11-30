@@ -1,4 +1,4 @@
-import { buildR2PutParameters, readR2Configuration, R2ObjectStorage } from "./r2-object-storage";
+import { buildR2GetParameters, buildR2PutParameters, readR2Configuration, R2ObjectStorage } from "./r2-object-storage";
 
 const tenant = "11111111-1111-4111-8111-111111111111";
 const otherTenant = "22222222-2222-4222-8222-222222222222";
@@ -75,6 +75,21 @@ describe("R2 upload intents", () => {
     expect(intent.expiresInSeconds).toBeLessThanOrEqual(900);
     expect(intent.url).toContain("signed");
     expect("deleteObject" in storage).toBe(false);
+  });
+
+  it("builds a private read from the stored tenant key", () => {
+    const parameters = buildR2GetParameters("bomi-evidence-dev", {
+      authorisedTenantId: tenant,
+      objectKey: `${tenant}/evidence/receipt.pdf`,
+    });
+    expect(parameters.key).toBe(`${tenant}/evidence/receipt.pdf`);
+    expect(parameters).not.toHaveProperty("acl");
+    expect(() =>
+      buildR2GetParameters("bomi-evidence-dev", {
+        authorisedTenantId: tenant,
+        objectKey: `${otherTenant}/evidence/receipt.pdf`,
+      }),
+    ).toThrow(/tenant prefix/);
   });
 
   it("fails closed when R2 credentials are absent or incomplete", () => {

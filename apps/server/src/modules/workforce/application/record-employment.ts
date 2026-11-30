@@ -1,0 +1,40 @@
+import type { OrganisationNodeType } from "@bomi/contracts";
+import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
+
+export interface EmploymentRecordRequest {
+  workforceMemberId: string;
+  status: "active" | "suspended" | "ended";
+  scopeType: OrganisationNodeType;
+  scopeId: string;
+  evidenceObjectId?: string | null;
+}
+
+/**
+ * Records one employment. The database checks the session actor's workforce grant.
+ * This argument has no actor id. The evidence id points at an IMPL-006 original.
+ */
+export async function recordEmployment(
+  client: SessionQueryClient,
+  request: EmploymentRecordRequest,
+): Promise<{ ok: true } | { ok: false; reason: "workforce_access_not_granted" }> {
+  try {
+    await client.query(
+      `INSERT INTO employments (tenant_id, workforce_member_id, status, scope_type, scope_id, evidence_object_id)
+       SELECT bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, $5::uuid`,
+      [
+        request.workforceMemberId,
+        request.status,
+        request.scopeType,
+        request.scopeId,
+        request.evidenceObjectId ?? null,
+      ],
+    );
+    return { ok: true };
+  } catch (error) {
+    const code = typeof error === "object" && error && "code" in error ? error.code : undefined;
+    if (code === "42501" || code === "23514") {
+      return { ok: false, reason: "workforce_access_not_granted" };
+    }
+    throw error;
+  }
+}

@@ -2,7 +2,7 @@
 
 Updated 30 November 2026, after the owner adopted the arrangement in `BOMI-IMPL-STRUCTURE-ARRANGEMENT-001.md`. This register traces P20 and P21. It does not replace those documents. It does not create P22.
 
-Current execution pointer: **BOMI-IMPL-003**, narrowed specification. Implementation is not authorised.
+Current execution pointer: **BOMI-IMPL-006**, implemented and not accepted. IMPL-004 is not authorised.
 
 P10’s approval on 29 November 2026 closes the Construction blueprint gate. It does not move Hospitality or Construction ahead of Food & Beverage, reporting, or AI.
 
@@ -14,8 +14,8 @@ Package numbers are identifiers. Execution follows the order below, not the nume
 | --- | --- | --- |
 | Done | BOMI-IMPL-001 | Engineering foundation |
 | Done | BOMI-IMPL-002 | Identity, authentication, and database session |
-| 1 | BOMI-IMPL-003 | Organisation, activation, permissions, and cross-module grants |
-| 2 | BOMI-IMPL-006 | Evidence and audit foundation |
+| Done | BOMI-IMPL-003 | Organisation, activation, permissions, and cross-module grants. Accepted 30 November 2026 |
+| Current | BOMI-IMPL-006 | Evidence and audit foundation. Implemented, not accepted |
 | 3 | BOMI-IMPL-004 | Workforce, departments, and teams |
 | 4 | BOMI-IMPL-005 | Workflow, tasks, approvals, and separation of duties |
 | 5 | BOMI-IMPL-007 | Financial integrity |
@@ -48,8 +48,8 @@ Approved by the project owner on 30 November 2026. Design is concurrent. Impleme
 | --- | --- | --- | --- | --- |
 | BOMI-IMPL-001 | Project reconstruction and engineering foundation | Stage 0 | P21-M0–M4 | Accepted 30 November 2026, with the hosted-CI exception |
 | BOMI-IMPL-002 | Identity, authentication and database session security | Stage 1 identity | P21-M5, domain item 3 | ACCEPTED BY PROJECT OWNER, 30 November 2026. Exceptions in `BOMI-IMPL-002.md` |
-| BOMI-IMPL-003 | Organisation, tenant hierarchy and delegated authority | Stage 1 remainder | Domain item 2, and the rest of item 3 | Specification narrowed. Not authorised |
-| BOMI-IMPL-006 | Evidence and audit foundation | Stage 1 storage completion and Stage 2 evidence history | Domain item 4 | Proposed. Not authorised. Runs second |
+| BOMI-IMPL-003 | Organisation, tenant hierarchy and delegated authority | Stage 1 remainder | Domain item 2, and the rest of item 3 | ACCEPTED BY PROJECT OWNER, 30 November 2026. Four conditions in `BOMI-IMPL-003.md` |
+| BOMI-IMPL-006 | Evidence and audit foundation | Stage 1 storage completion and Stage 2 evidence history | Domain item 4 | Implemented 30 November 2026. Not accepted |
 | BOMI-IMPL-004 | Workforce, departments and teams | Stage 2 | Domain item 5 | Proposed. Not authorised |
 | BOMI-IMPL-005 | Workflow, tasks and approval controls | Stage 2 | Domain item 6 | Proposed. Not authorised |
 | BOMI-IMPL-007 | Financial integrity and financial operations | Stage 3 | P21-M7, domain item 7 | Proposed. Not authorised |
@@ -71,6 +71,8 @@ IMPL-006 depends on IMPL-003, because evidence access uses the permission catalo
 IMPL-004 depends on IMPL-003 and IMPL-006. IMPL-005 depends on IMPL-004 and IMPL-006. IMPL-007 depends on IMPL-003, IMPL-005, and IMPL-006. IMPL-008 depends on IMPL-007 and IMPL-006.
 
 IMPL-009 depends on IMPL-008 and on the integration boundary recorded by the core packages. IMPL-010 depends on IMPL-009 for Food & Beverage reports, and on IMPL-007 and IMPL-008 for financial, inventory, and asset reports. Its model must also accept later Hospitality and Construction facts. IMPL-011 depends on IMPL-006 and IMPL-010. IMPL-012 depends on IMPL-011. IMPL-013 depends on IMPL-011 and on that same core. It is released after IMPL-012 is accepted. It does not depend on Hospitality screens.
+
+IMPL-009, IMPL-012, and IMPL-013 must each apply the IMPL-003 grant check to every protected cross-module operation on their own tables. Acceptance of those packages requires that check. The trigger on `cross_module_operations` does not cover a later table by itself.
 
 ## Boundaries
 

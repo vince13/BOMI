@@ -22,6 +22,8 @@ Accepted exceptions and follow-up requirements:
 4. A database credential that can assume `bomi_app` can still set the actor without presenting a verified token. `bomi_app` and `bomi_login` stay `NOLOGIN`.
 5. The personal access token was removed from the local Git remote URL. Revoke that token if it is still valid.
 
+Acceptance of BOMI-IMPL-003 on the same date does not close exception 4.
+
 Objective: verify a Supabase-shaped access token and open one database transaction as `bomi_app`.
 
 The verifier accepts HS256 signed with the server JWT secret. It requires a UUID `sub`, a future `exp`, a configured issuer, and a configured audience. `aud` may be that string or an array containing it. `nbf`, when present, must not be in the future. Missing secret, issuer, or audience returns `identity_not_configured`.

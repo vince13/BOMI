@@ -17,3 +17,6 @@ The P-series remains closed at P21.
 - Recorded the P20/P21 implementation register. IMPL-003 is specified and not authorised for coding.
 - Recorded DEC-024: design Food & Beverage, Hospitality, and Construction together, and implement them in the approved P20 order. P20 and P21 were not amended.
 - Arranged the remaining packages so evidence precedes workforce, assets sit with procurement and inventory, and Construction follows Hospitality as a release order. IMPL-003 was narrowed. Coding was not authorised.
+- Implemented BOMI-IMPL-003: organisation hierarchy, module activation, the permission catalogue, authority limits, and explicit cross-module grants. The package is not accepted.
+- Recorded owner acceptance of BOMI-IMPL-003 on 30 November 2026, with the session-actor exception, future grant enforcement, and unenforced authority limits carried forward. IMPL-006 is the next package. The implementation remains uncommitted.
+- Implemented BOMI-IMPL-006: original evidence, separate annotations, catalogue-scoped access, and append-only audit history. The package is not accepted. No storage bucket was created.

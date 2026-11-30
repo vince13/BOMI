@@ -73,6 +73,28 @@ function assertTenantObjectKey(tenantId: string, objectKey: string): void {
   }
 }
 
+export interface R2GetParameters {
+  bucket: string;
+  key: string;
+  expiresInSeconds: number;
+}
+
+/** Builds a private read for an object the caller is already allowed to see. */
+export function buildR2GetParameters(
+  bucket: string,
+  request: { authorisedTenantId: string; objectKey: string; expiresInSeconds?: number },
+): R2GetParameters {
+  if (!bucket.trim()) {
+    throw new Error("R2 bucket is required");
+  }
+  const expiresInSeconds = request.expiresInSeconds ?? 300;
+  if (expiresInSeconds < 1 || expiresInSeconds > MAX_PRESIGN_SECONDS) {
+    throw new Error("Presign expiry must be between 1 and 900 seconds");
+  }
+  assertTenantObjectKey(request.authorisedTenantId, request.objectKey);
+  return { bucket, key: request.objectKey, expiresInSeconds };
+}
+
 export interface UploadIntent {
   url: string;
   method: "PUT";

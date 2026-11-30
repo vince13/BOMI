@@ -1,6 +1,8 @@
 # BOMI-IMPL-003
 
-Status: **narrowed specification for owner review**. Implementation is not authorised.
+Status: **ACCEPTED BY PROJECT OWNER**.
+
+Acceptance date: 30 November 2026. The owner accepted the closure report and the working tree reviewed that day. HEAD remains `00ee05f8e28aba69e9b5cd19c8bdef35de3ac4eb`. The implementation is not in that commit. This acceptance does not commit, push, or provision anything.
 
 Name: Organisation, tenant hierarchy and delegated authority.
 
@@ -52,6 +54,21 @@ Accepted IMPL-002. No live Supabase project is required to specify or, later, to
 
 Departments, teams, workforce records, projects, workflow execution, finance, procurement, inventory, assets, industry screens, industry workflows, AI, live client data, and production provisioning. Naming Hospitality or Construction in an activation record is not permission to build those modules.
 
-## Acceptance, when implementation is later authorised
+## Acceptance
 
-P21 conditions that match this scope: backend enforcement, tenant tests, permission tests, audit of organisational changes, and disclosed limitations. Tests must cover a tenant with one module, two modules, and all three, including a business that is not confined to one industry, and a cross-module read that fails closed without a grant. This file does not accept that work. No code has been written for it.
+The owner accepted this package on 30 November 2026, on the closure report of the same date. The review that preceded acceptance stays in that report.
+
+Conditions carried forward:
+
+1. The IMPL-002 exception remains. A credential that can assume `bomi_app` can still set the session actor before a trigger reads it. IMPL-003 does not close that exception.
+2. IMPL-009, IMPL-012, and IMPL-013 must apply this grant check to every protected cross-module operation on their own tables. The trigger on `cross_module_operations` does not cover a future table by itself.
+3. Approval enforcement stays in IMPL-005.
+4. A stored authority limit is `not_enforced`. It is not an approval.
+
+## Implementation record
+
+The hierarchy is `legal_entities`, `businesses`, `brands`, `branches`, and `locations`. A business has no industry column. `industry_module_activations` turns a module on for a node. A protected cross-module operation is an insert into `cross_module_operations`, and the database rejects it unless the session grant matches that actor, action, and node. The closure evidence is `BOMI-IMPL-003-closure-report.md`. The owner accepted the package with the four conditions above.
+
+The permission catalogue is seeded and is not writable by `bomi_app`. `permission_conflicts` names the receipt and payment conflict. It does not route an approval. `authority_limits` records a limit. `organisational_memberships` links a login to a node and is not an employment record.
+
+Each organisational change inserts an `audit_events` row. There is no HTTP route. Departments, projects, workflow execution, and industry screens are not in this package. No live Supabase project was created.
