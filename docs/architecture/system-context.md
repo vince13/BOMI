@@ -35,6 +35,25 @@ flowchart LR
 
 The diagram is the approved target. BOMI-IMPL-002 verifies an HS256 token and can open one `bomi_app` transaction for a selected tenant. No Supabase project, queue worker, live login route, or live signed URL exists. The browser must not hold the database password, the Supabase service role, or the R2 secret. A signed upload URL is to be issued only after BOMI has decided the caller may write that tenant's evidence.
 
-Industry modules are not in this diagram because they are not built. When they arrive, they are modules inside the same NestJS process, using the same database and the same permission check. Their build order is P20, recorded in `docs/implementation/implementation-register.md`: Food & Beverage, then reporting and AI, then Hospitality and Construction.
+The diagram shows the approved platform. It does not show a separate stack per industry. Food & Beverage, Hospitality, and Construction are modules inside the same NestJS process, the same database, and the same permission check. None of them is built.
 
-AI is absent on purpose. It is a later capability with its own provider boundary, and it does not get a direct connection that can change authoritative rows.
+DEC-024, 30 November 2026, requires their boundaries to be designed with the Universal Core, before the first industry module is implemented. The build order remains the P20 order in `docs/implementation/implementation-register.md`: shared platform, Food & Beverage, reporting, AI, Hospitality, then Construction. One core serves a tenant that runs one, two, or all three.
+
+```mermaid
+flowchart TB
+  subgraph core [Universal Management Core]
+    Org[Organisation and authority]
+    Work[Workforce and workflow]
+    Money[Finance procurement inventory]
+    Proof[Evidence audit reporting AI]
+  end
+  Fb[Food and Beverage]
+  Hosp[Hospitality]
+  Cons[Construction]
+  Fb --> core
+  Hosp --> core
+  Cons --> core
+  Fb -. explicit grant .-> Hosp
+```
+
+The core owns identity, hierarchy, module activation, permissions, delegated authority, shared workforce structure, finance, procurement, inventory ownership, workflow, evidence, reporting, and AI. Each module owns its own operation. A cross-module read or write needs an explicit grant. Reporting and AI are core services. They are not built inside Food & Beverage, and they are not given a direct connection that can change authoritative rows. AI remains a later stage with its own provider boundary.

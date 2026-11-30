@@ -32,3 +32,5 @@ P02 and P05 had been carried as baselines whose formal approval still needed con
 P10 was pending through the end of the planning conversations. The owner approved it on 29 November 2026. Construction is part of the product architecture. That approval removes the blueprint prerequisite. It does not change the P20 and P21 implementation order. Construction remains the expansion stage after reporting and AI.
 
 The implementation sequence is the approved P20 stage order, recorded for engineering in `implementation-register.md`. P20 and P21 stay the planning authority. Do not create P22.
+
+On 30 November 2026 the owner decided, as DEC-024, that Food & Beverage, Hospitality, and Construction are designed together from the shared platform onward, and implemented one after another in the P20 order. That decision does not amend the P20 or P21 texts.

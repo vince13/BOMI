@@ -1,6 +1,6 @@
 # BOMI-MASTER-ROADMAP-RECONCILIATION-001
 
-Status: **not adopted**. On 30 November 2026 the owner kept the approved P20 and P21 stage order. The concurrent industry sequence in this file is not the roadmap. The register is `implementation-register.md`. This file remains the investigation record.
+Status: **not adopted**. On 30 November 2026 the owner kept the approved P20 and P21 stage order. The concurrent implementation sequence in this file is not the roadmap. A later decision the same day, DEC-024, requires concurrent architectural design and sequential implementation. That is not the concurrent build proposed below. The register is `implementation-register.md`. This file remains the investigation record.
 
 Date: 30 November 2026. Investigation only. No application code, schema, infrastructure, or remote was changed.
 

@@ -27,6 +27,7 @@ Status values follow the owner directive of 29 November 2026. "Approved" means t
 | DEC-021 | OpenTelemetry as the instrumentation standard. One destination, not yet chosen              | Standard approved. Destination pending                             |
 | DEC-022 | Redis, Kubernetes, Kafka, a second ORM, and a vector database wait for a measured need      | Approved as a restraint, 29 November 2026                          |
 | DEC-023 | Production stays unprovisioned until a separate owner instruction                           | In force                                                           |
+| DEC-024 | Design all three industry modules together. Implement, validate, and release them in the P20 order | Approved 30 November 2026. Does not amend P20 or P21. Recorded in `docs/implementation/implementation-register.md` |
 
 Superseded:
 

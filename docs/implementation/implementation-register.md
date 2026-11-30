@@ -6,6 +6,25 @@ Current execution pointer: **BOMI-IMPL-003**, specification only. Implementation
 
 P10’s approval on 29 November 2026 closes the Construction blueprint gate. It does not move Hospitality or Construction ahead of Food & Beverage, reporting, or AI.
 
+## DEC-024 — implementation structure
+
+Approved by the project owner on 30 November 2026. Traceability: P20 stages 0–7 and priority classes P0–P6, P21 milestones M0–M9, and the master execution sequence. This decision does not amend those texts.
+
+Design is concurrent. Implementation is sequential.
+
+Food & Beverage, Hospitality, and Construction are considered together while the Universal Management Core, domain boundaries, shared services, data ownership, permissions, workflows, reporting, and integration interfaces are designed. Their engineering, validation, and release stay in the P20 order:
+
+| Stage | Work | Packages |
+| --- | --- | --- |
+| A | Universal platform and management foundations, reusable by all three industries | IMPL-001 through IMPL-008 |
+| B | Food & Beverage module. D Sams Oven & Table is the first deployment, not the module | IMPL-009 |
+| C | Reporting and operational assurance for the core and for Food & Beverage, without an architecture that only fits Food & Beverage | IMPL-010 |
+| D | AI management intelligence, reusable by all three modules | IMPL-011 |
+| E | Hospitality module, on the same core and the same integration contracts | IMPL-012 |
+| F | Construction module, on the same core and the same integration contracts | IMPL-013 |
+
+Considering Hospitality and Construction in the architecture is not permission to build them beside Food & Beverage. Each industry package still waits for owner acceptance of the preceding stage. There is one core, not a core per industry.
+
 | Package | Name | P20 stage | P21 milestone | Status |
 | --- | --- | --- | --- | --- |
 | BOMI-IMPL-001 | Project reconstruction and engineering foundation | Stage 0 | M0–M4 | Accepted 30 November 2026, with the hosted-CI exception on the approval register |
@@ -28,7 +47,7 @@ IMPL-003 depends on accepted IMPL-002 and does not rebuild token verification or
 
 IMPL-004 depends on IMPL-003. IMPL-005 depends on IMPL-004. IMPL-006 depends on IMPL-002 and IMPL-005 for duty-based review. IMPL-007 depends on IMPL-003 and IMPL-005. IMPL-008 depends on IMPL-006 and IMPL-007.
 
-IMPL-009 depends on IMPL-008. IMPL-010 depends on IMPL-009 for the F&B reports in P20 Stage 5, and on IMPL-007 and IMPL-008 for the financial and inventory reports. IMPL-011 depends on IMPL-006 and IMPL-010. IMPL-012 and IMPL-013 depend on IMPL-011, because P20 places industry expansion after AI readiness. They also use the same core as IMPL-009. They are not scheduled beside it.
+IMPL-009 depends on IMPL-008 and on integration boundaries that already name Hospitality and Construction. IMPL-010 depends on IMPL-009 for the Food & Beverage reports in P20 Stage 5, and on IMPL-007 and IMPL-008 for the financial and inventory reports. Its model must also accept later Hospitality and Construction facts. IMPL-011 depends on IMPL-006 and IMPL-010. IMPL-012 depends on IMPL-011. IMPL-013 depends on IMPL-012. P20 places both after AI readiness. They use the same core as IMPL-009. They are not built beside it.
 
 ## What this numbering does not add
 
@@ -36,7 +55,42 @@ D Sams Oven & Table is not a package. P20 section 5 makes it the first F&B deplo
 
 A staging Supabase project, the NestJS host, a private R2 bucket, and Vercel staging remain owner gates. They are not packages. Production, live client data, payments, and CCTV remain a later owner gate.
 
-The concurrent-industry proposal in `BOMI-MASTER-ROADMAP-RECONCILIATION-001.md` is not adopted.
+The concurrent-implementation proposal in `BOMI-MASTER-ROADMAP-RECONCILIATION-001.md` is not adopted. DEC-024 is the design rule that replaces it. It does not adopt that proposal's parallel build.
+
+## Core and industry ownership
+
+These capabilities belong to the Universal Management Core. Industry packages use them and do not copy them:
+
+- Identity, tenant isolation, and session security.
+- Organisation hierarchy, legal entities, businesses, brands, branches, sites, and locations.
+- Activation of one, two, or three industry modules on an organisational node.
+- Shared workforce structure. Industry-specific duties extend it.
+- Role and resource permissions, delegated authority, and separation of duties.
+- Finance, budgets, transactions, and reconciliation.
+- Procurement and suppliers.
+- Inventory and stock ownership.
+- Tasks, workflows, and approvals.
+- Documents, evidence, and audit.
+- Reporting and management intelligence.
+- The contract by which one module may read or write another module's facts.
+
+These capabilities stay inside the industry module that owns the operation:
+
+- Food & Beverage: recipes, production, kitchen service, catering, and distribution.
+- Hospitality: reservations, rooms, front desk, housekeeping, guests, and accommodation maintenance.
+- Construction: project controls, site progress, site materials use, plant deployment, and construction cost records defined by P10.
+
+A hotel restaurant is both modules. Hospitality does not own the kitchen. Food & Beverage does not own the rooms. A construction firm with accommodation uses both modules on one core. A group may separate or consolidate operational and financial records across legal entities. A tenant is not one business, one legal entity, one industry, or one location.
+
+## Open questions
+
+These are not resolved by DEC-024.
+
+P20 and P21 do not themselves require the three industry boundaries to be designed before the first module is built. P21 milestones stop at M9 and do not name Hospitality or Construction. DEC-024 adds that design rule. The P20 and P21 texts were not edited.
+
+No written integration contract yet says which facts Food & Beverage, Hospitality, and Construction may exchange, or how a module posts into finance, inventory, evidence, or workflow. IMPL-003 specifies only the authorisation grant. Those contracts are required before IMPL-009 is implemented. They are not a new planning phase and they are not a package.
+
+Assets, equipment, and maintenance are not owned by one package. Inventory ownership is IMPL-008. Accommodation maintenance is Hospitality. Construction plant and site equipment are IMPL-013. A shared asset register, with cost, location, and evidence, has no package. That gap is for the owner to place. It is not a reason to start Hospitality or Construction early.
 
 ## Traceability
 
