@@ -1,7 +1,8 @@
 import type { TenantAccessFailure, TenantAccessSuccess } from "@bomi/contracts";
 import { resolveAuthorisedTenant, type TenantMembership } from "@bomi/permissions";
-import { IdentityVerifierNotConfiguredError } from "../../modules/tenants/application/authorise-tenant-request";
-import { verifySupabaseAccessToken } from "../auth/verify-supabase-jwt";
+import { readSupabaseJwtSettings, verifySupabaseAccessToken } from "../auth/verify-supabase-jwt";
+
+const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface SessionQueryClient {
   query<Row extends Record<string, unknown> = Record<string, unknown>>(
@@ -10,30 +11,53 @@ export interface SessionQueryClient {
   ): Promise<{ rows: Row[]; rowCount?: number | null }>;
 }
 
+export interface AuthorisedWorkContext {
+  authority: TenantAccessSuccess;
+  client: SessionQueryClient;
+}
+
+export interface AuthorisedSessionInput {
+  authorizationHeader: string | undefined;
+  requestedTenantId?: string | null;
+  jwt: {
+    secret: string | undefined;
+    issuer: string | undefined;
+    audience: string | undefined;
+  };
+}
+
 /**
- * Verifies the bearer token, then opens one transaction as bomi_app.
+ * Verifies the bearer token, then runs work inside one transaction as bomi_app.
+ * The connection's session user must not be a superuser and must not bypass RLS.
  * The actor id comes from bomi.user_account_for_subject, not from the client.
- * set_config uses the transaction-local form. The role change is LOCAL too.
+ * set_config and SET ROLE are transaction-local. The connection is cleared before return.
+ * Protected statements belong in work and must use the provided client.
+ * If this function throws, discard the connection.
  */
-export async function openAuthorisedSession(
+export async function openAuthorisedSession<T>(
   client: SessionQueryClient,
-  input: {
-    authorizationHeader: string | undefined;
-    requestedTenantId?: string | null;
-    jwtSecret: string | undefined;
-  },
-): Promise<TenantAccessSuccess | TenantAccessFailure> {
-  const secret = input.jwtSecret?.trim();
-  if (!secret) {
+  input: AuthorisedSessionInput,
+  work: (context: AuthorisedWorkContext) => Promise<T>,
+): Promise<T | TenantAccessFailure> {
+  const settings = readSupabaseJwtSettings(input.jwt);
+  if (!settings) {
     return { ok: false, reason: "identity_not_configured" };
   }
   const token = readBearerToken(input.authorizationHeader);
   if (!token) {
     return { ok: false, reason: "unauthenticated" };
   }
-  const verified = verifySupabaseAccessToken(token, secret);
+  const verified = verifySupabaseAccessToken(token, settings);
   if (!verified) {
     return { ok: false, reason: "unauthenticated" };
+  }
+
+  const role = await client.query<{ rolsuper: boolean; rolbypassrls: boolean }>(
+    "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = session_user",
+  );
+  const sessionRole = role.rows[0];
+  if (!sessionRole || sessionRole.rolsuper !== false || sessionRole.rolbypassrls !== false) {
+    return { ok: false, reason: "request_role_not_permitted" };
   }
 
   await client.query("BEGIN");
@@ -44,10 +68,11 @@ export async function openAuthorisedSession(
       [verified.subject],
     );
     const userAccountId = mapped.rows[0]?.id ?? null;
-    if (!userAccountId) {
+    if (!userAccountId || !ACCOUNT_ID.test(userAccountId)) {
       await client.query("ROLLBACK");
       return { ok: false, reason: "unauthenticated" };
     }
+    await client.query("SELECT set_config('bomi.user_account_id', $1, false)", [""]);
     await client.query("SELECT set_config('bomi.user_account_id', $1, true)", [userAccountId]);
     const memberships = await client.query<{
       tenant_id: string;
@@ -63,13 +88,33 @@ export async function openAuthorisedSession(
         status: row.status,
       })),
     });
-    await client.query("COMMIT");
-    return decision;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    if (error instanceof IdentityVerifierNotConfiguredError) {
-      return { ok: false, reason: "identity_not_configured" };
+    if (!decision.ok) {
+      await client.query("ROLLBACK");
+      return decision;
     }
+    await client.query("SELECT set_config('bomi.tenant_id', $1, false)", [""]);
+    await client.query("SELECT set_config('bomi.tenant_id', $1, true)", [decision.tenantId]);
+    const result = await work({ authority: decision, client });
+    await client.query("COMMIT");
+    return result;
+  } catch {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // The transaction may already be aborted.
+    }
+    throw new Error("Authorised session failed");
+  } finally {
+    await clearConnection(client);
+  }
+}
+
+async function clearConnection(client: SessionQueryClient): Promise<void> {
+  try {
+    await client.query("SELECT set_config('bomi.user_account_id', $1, false)", [""]);
+    await client.query("SELECT set_config('bomi.tenant_id', $1, false)", [""]);
+    await client.query("RESET ROLE");
+  } catch {
     throw new Error("Authorised session failed");
   }
 }

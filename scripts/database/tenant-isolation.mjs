@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,12 +19,15 @@ const userA = "11111111-1111-4111-8111-111111111111";
 const userB = "33333333-3333-4333-8333-333333333333";
 const userSuspended = "22222222-2222-4222-8222-222222222222";
 const subjectA = "44444444-4444-4444-8444-444444444444";
+const userDisabled = "99999999-9999-4999-8999-999999999999";
+const subjectDisabled = "66666666-6666-4666-8666-666666666666";
 
 const sqlFiles = [
   "database/migrations/0001_tenant_foundation.sql",
   "database/functions/001_tenant_access.sql",
   "database/policies/001_rls_tenant_isolation.sql",
   "database/functions/002_subject_identity.sql",
+  "database/roles/002_bomi_login.sql",
 ];
 
 function assert(condition, message) {
@@ -54,10 +58,11 @@ async function applySql(client) {
   }
 }
 
-async function withActor(client, userId, fn) {
+async function withActor(client, userId, tenantId, fn) {
   await client.query("BEGIN");
   try {
     await client.query("SELECT set_config('bomi.user_account_id', $1, true)", [userId]);
+    await client.query("SELECT set_config('bomi.tenant_id', $1, true)", [tenantId]);
     await fn();
     await client.query("COMMIT");
   } catch (error) {
@@ -125,6 +130,60 @@ async function main() {
   assert(memberships.rowCount === 0, `bomi_app inherits ${JSON.stringify(memberships.rows)}`);
   log("bomi_app inherits no roles");
 
+  const login = await client.query(
+    `SELECT rolsuper, rolbypassrls, rolcanlogin, rolinherit
+     FROM pg_roles WHERE rolname = 'bomi_login'`,
+  );
+  assert(login.rowCount === 1, "bomi_login role is missing");
+  assert(login.rows[0].rolsuper === false, "bomi_login is superuser");
+  assert(login.rows[0].rolbypassrls === false, "bomi_login bypasses row-level security");
+  assert(login.rows[0].rolcanlogin === false, "bomi_login can log in directly");
+  assert(login.rows[0].rolinherit === false, "bomi_login inherits member privileges");
+  const loginMembership = await client.query(
+    `SELECT parent.rolname AS parent
+     FROM pg_auth_members AS member
+     JOIN pg_roles AS child ON child.oid = member.member
+     JOIN pg_roles AS parent ON parent.oid = member.roleid
+     WHERE child.rolname = 'bomi_login'`,
+  );
+  assert(
+    loginMembership.rowCount === 1 && loginMembership.rows[0].parent === "bomi_app",
+    `bomi_login membership is ${JSON.stringify(loginMembership.rows)}`,
+  );
+  log("bomi_login is NOLOGIN and can assume bomi_app without inheriting its grants");
+
+  const functions = await client.query(
+    `SELECT proc.proname AS name,
+            proc.prosecdef AS security_definer,
+            proc.proconfig AS config,
+            pg_get_userbyid(proc.proowner) AS owner
+     FROM pg_proc AS proc
+     JOIN pg_namespace AS namespace ON namespace.oid = proc.pronamespace
+     WHERE namespace.nspname = 'bomi'
+     ORDER BY proc.proname`,
+  );
+  const functionNames = functions.rows.map((row) => row.name);
+  assert(
+    JSON.stringify(functionNames) ===
+      JSON.stringify(["current_tenant_id", "current_user_account_id", "is_active_member", "user_account_for_subject"]),
+    `unexpected functions: ${functionNames.join(",")}`,
+  );
+  for (const row of functions.rows) {
+    assert(row.owner !== "bomi_app" && row.owner !== "bomi_login", `${row.name} is owned by ${row.owner}`);
+    const config = Array.isArray(row.config) ? row.config.join(",") : "";
+    assert(config.includes("search_path=pg_catalog"), `${row.name} search_path is ${config}`);
+    if (row.name !== "current_user_account_id" && row.name !== "current_tenant_id") {
+      assert(row.security_definer === true, `${row.name} is not security definer`);
+    }
+  }
+  const functionGrants = await client.query(
+    `SELECT routine_name, grantee
+     FROM information_schema.routine_privileges
+     WHERE routine_schema = 'bomi' AND grantee IN ('PUBLIC', 'bomi_login')`,
+  );
+  assert(functionGrants.rowCount === 0, `unexpected function grants: ${JSON.stringify(functionGrants.rows)}`);
+  log("security definer functions are owned by the migration role and are not executable by PUBLIC");
+
   const owners = await client.query(
     `SELECT tablename, tableowner FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`,
   );
@@ -175,8 +234,8 @@ async function main() {
   );
   await client.query(
     `INSERT INTO user_accounts (id, status, supabase_user_id) VALUES
-      ($1, 'active', $4), ($2, 'active', NULL), ($3, 'active', NULL)`,
-    [userA, userB, userSuspended, subjectA],
+      ($1, 'active', $4), ($2, 'active', NULL), ($3, 'active', NULL), ($5, 'disabled', $6)`,
+    [userA, userB, userSuspended, subjectA, userDisabled, subjectDisabled],
   );
   await client.query(
     `INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES
@@ -209,7 +268,7 @@ async function main() {
   assert(who.rows[0].current_user === "bomi_app", `queries ran as ${who.rows[0].current_user}`);
   log("subsequent statements run as bomi_app");
 
-  await withActor(client, userA, async () => {
+  await withActor(client, userA, tenantA, async () => {
     const visible = await client.query("SELECT name FROM organisations ORDER BY name");
     assert(
       visible.rows.length === 1 && visible.rows[0].name === "Organisation A",
@@ -292,13 +351,19 @@ async function main() {
     );
   });
 
-  await withActor(client, "", async () => {
+  await withActor(client, "", "", async () => {
     const anonymous = await client.query("SELECT count(*)::int AS count FROM organisations");
     assert(anonymous.rows[0].count === 0, "missing actor saw rows");
     log("passed: missing actor sees nothing");
   });
 
-  await withActor(client, userSuspended, async () => {
+  await withActor(client, "12121212-1212-4121-8121-121212121212", tenantA, async () => {
+    const unknownActor = await client.query("SELECT count(*)::int AS count FROM organisations");
+    assert(unknownActor.rows[0].count === 0, "unknown actor saw rows");
+    log("passed: unknown actor sees nothing");
+  });
+
+  await withActor(client, userSuspended, tenantA, async () => {
     const suspended = await client.query("SELECT count(*)::int AS count FROM organisations");
     assert(suspended.rows[0].count === 0, "suspended membership saw rows");
     log("passed: suspended membership sees nothing");
@@ -306,6 +371,7 @@ async function main() {
 
   await client.query("BEGIN");
   await client.query("SELECT set_config('bomi.user_account_id', $1, true)", [userA]);
+  await client.query("SELECT set_config('bomi.tenant_id', $1, true)", [tenantA]);
   const during = await client.query("SELECT count(*)::int AS count FROM organisations");
   assert(during.rows[0].count === 2, "transaction-local actor could not read during the transaction");
   await client.query("COMMIT");
@@ -314,9 +380,11 @@ async function main() {
   log("passed: transaction-local actor context does not survive COMMIT");
 
   await client.query("SELECT set_config('bomi.user_account_id', $1, false)", [userA]);
+  await client.query("SELECT set_config('bomi.tenant_id', $1, false)", [tenantA]);
   const sessionScoped = await client.query("SELECT count(*)::int AS count FROM organisations");
   assert(sessionScoped.rows[0].count >= 1, "session-level actor setting did not apply");
   await client.query("SELECT set_config('bomi.user_account_id', '', false)");
+  await client.query("SELECT set_config('bomi.tenant_id', '', false)");
   const cleared = await client.query("SELECT count(*)::int AS count FROM organisations");
   assert(cleared.rows[0].count === 0, "session-level actor setting survived an explicit clear");
   log("passed: a session-level actor setting persists until it is cleared");
@@ -324,14 +392,14 @@ async function main() {
   await peer.connect();
   await peer.query("SET ROLE bomi_app");
   await Promise.all([
-    withActor(client, userA, async () => {
+    withActor(client, userA, tenantA, async () => {
       const rows = await client.query("SELECT name FROM organisations ORDER BY name");
       assert(
         rows.rows.length === 2 && rows.rows.every((row) => row.name.startsWith("Organisation A")),
         "actor A saw another tenant",
       );
     }),
-    withActor(peer, userB, async () => {
+    withActor(peer, userB, tenantB, async () => {
       const rows = await peer.query("SELECT name FROM organisations");
       assert(rows.rows.length === 1 && rows.rows[0].name === "Organisation B", "actor B saw another tenant");
     }),
@@ -344,6 +412,8 @@ async function main() {
   assert(mapped.rows[0].id === userA, "subject did not map to the active account");
   const unknown = await client.query("SELECT bomi.user_account_for_subject($1::uuid) AS id", [userA]);
   assert(unknown.rows[0].id === null, "a BOMI account id was accepted as a Supabase subject");
+  const disabled = await client.query("SELECT bomi.user_account_for_subject($1::uuid) AS id", [subjectDisabled]);
+  assert(disabled.rows[0].id === null, "a disabled account was mapped");
   await client.query("SELECT set_config('bomi.user_account_id', $1, true)", [mapped.rows[0].id]);
   const ownMemberships = await client.query("SELECT tenant_id FROM tenant_memberships");
   assert(
@@ -365,6 +435,15 @@ async function main() {
 
   await peer.end();
   await client.end();
+
+  const lifecycle = spawnSync(process.execPath, [path.join(root, "scripts/database/session-lifecycle.mjs")], {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, DATABASE_ADMIN_URL: adminUrl, BOMI_ISOLATION_DATABASE: databaseName },
+  });
+  if ((lifecycle.status ?? 1) !== 0) {
+    throw new Error("session lifecycle failed");
+  }
 
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();

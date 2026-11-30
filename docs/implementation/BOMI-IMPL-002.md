@@ -1,18 +1,13 @@
 # BOMI-IMPL-002
 
-Status: **implemented, not accepted**.
+Status: **remediated, not accepted**.
 
 Objective: verify a Supabase-shaped access token and open one database transaction as `bomi_app`.
 
-This package does not create a Supabase project, issue a `bomi_app` login, or turn the actor setting into a complete identity system. A holder of the database credential can still set the actor. The application path no longer does that from an unverified client value.
+The verifier accepts HS256 signed with the server JWT secret. It requires a UUID `sub`, a future `exp`, a configured issuer, and a configured audience. `aud` may be that string or an array containing it. `nbf`, when present, must not be in the future. Missing secret, issuer, or audience returns `identity_not_configured`. Asymmetric Supabase signing keys are not implemented.
 
-What it does:
+`openAuthorisedSession` refuses a superuser or `BYPASSRLS` session user. It maps the subject with `bomi.user_account_for_subject`, sets the actor and the selected tenant with transaction-local `set_config`, and runs protected work on that same connection before `COMMIT`. The connection is cleared before it returns to a pool. A disabled account, an unknown subject, a suspended membership, a missing selection, and a tenant the user is not an active member of do not run that work.
 
-- `verifySupabaseAccessToken` accepts only HS256, a current expiry, and a UUID subject.
-- `openAuthorisedSession` maps that subject with `bomi.user_account_for_subject`, then `SET LOCAL ROLE bomi_app` and `set_config(..., true)`.
-- The tenant decision still comes from `resolveAuthorisedTenant`.
-- Missing signing configuration fails closed. No live project is required for the tests.
+`bomi_app` and `bomi_login` stay `NOLOGIN`. No password is issued. A future holder of a role that can `SET ROLE bomi_app` can still set the actor without a token. No Supabase project is created. No HTTP login route is mounted.
 
-The isolation harness applies `database/functions/002_subject_identity.sql` and checks the mapping on PostgreSQL.
-
-Local verification on 30 November 2026: typecheck, lint, and Jest (22 tests) passed. `pnpm test:isolation` passed as `bomi_app`, including the verified-subject transaction. Hosted GitHub Actions was not run. This package is not accepted.
+The closure report is `BOMI-IMPL-002-final-closure-report.md`.

@@ -1,0 +1,210 @@
+
+added 1 package in 9s
+Scope: all 9 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +747
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 747, reused 0, downloaded 0, added 0
+Progress: resolved 747, reused 0, downloaded 1, added 0
+Progress: resolved 747, reused 0, downloaded 1, added 1
+Progress: resolved 747, reused 0, downloaded 33, added 9
+Progress: resolved 747, reused 0, downloaded 59, added 42
+Progress: resolved 747, reused 0, downloaded 70, added 48
+Progress: resolved 747, reused 0, downloaded 86, added 61
+Progress: resolved 747, reused 0, downloaded 89, added 61
+Progress: resolved 747, reused 0, downloaded 89, added 62
+Progress: resolved 747, reused 0, downloaded 109, added 70
+Progress: resolved 747, reused 0, downloaded 133, added 83
+Progress: resolved 747, reused 0, downloaded 133, added 86
+Progress: resolved 747, reused 0, downloaded 143, added 87
+Progress: resolved 747, reused 0, downloaded 159, added 99
+Progress: resolved 747, reused 0, downloaded 161, added 101
+Progress: resolved 747, reused 0, downloaded 174, added 105
+Progress: resolved 747, reused 0, downloaded 187, added 108
+Progress: resolved 747, reused 0, downloaded 201, added 115
+Progress: resolved 747, reused 0, downloaded 224, added 129
+Progress: resolved 747, reused 0, downloaded 260, added 150
+Progress: resolved 747, reused 0, downloaded 264, added 157
+Progress: resolved 747, reused 0, downloaded 274, added 161
+Progress: resolved 747, reused 0, downloaded 278, added 161
+Progress: resolved 747, reused 0, downloaded 278, added 162
+Progress: resolved 747, reused 0, downloaded 293, added 165
+Progress: resolved 747, reused 0, downloaded 293, added 166
+Progress: resolved 747, reused 0, downloaded 308, added 169
+Progress: resolved 747, reused 0, downloaded 317, added 173
+Progress: resolved 747, reused 0, downloaded 322, added 176
+Progress: resolved 747, reused 0, downloaded 335, added 179
+Progress: resolved 747, reused 0, downloaded 336, added 180
+Progress: resolved 747, reused 0, downloaded 343, added 184
+Progress: resolved 747, reused 0, downloaded 365, added 189
+Progress: resolved 747, reused 0, downloaded 365, added 190
+Progress: resolved 747, reused 0, downloaded 381, added 201
+Progress: resolved 747, reused 0, downloaded 393, added 213
+Progress: resolved 747, reused 0, downloaded 412, added 222
+Progress: resolved 747, reused 0, downloaded 433, added 232
+Progress: resolved 747, reused 0, downloaded 441, added 235
+Progress: resolved 747, reused 0, downloaded 457, added 240
+Progress: resolved 747, reused 0, downloaded 481, added 252
+Progress: resolved 747, reused 0, downloaded 506, added 265
+Progress: resolved 747, reused 0, downloaded 520, added 273
+Progress: resolved 747, reused 0, downloaded 523, added 275
+Progress: resolved 747, reused 0, downloaded 531, added 278
+Progress: resolved 747, reused 0, downloaded 532, added 278
+Progress: resolved 747, reused 0, downloaded 533, added 278
+Progress: resolved 747, reused 0, downloaded 541, added 282
+Progress: resolved 747, reused 0, downloaded 544, added 282
+Progress: resolved 747, reused 0, downloaded 545, added 282
+Progress: resolved 747, reused 0, downloaded 550, added 286
+Progress: resolved 747, reused 0, downloaded 554, added 286
+Progress: resolved 747, reused 0, downloaded 555, added 286
+Progress: resolved 747, reused 0, downloaded 557, added 286
+Progress: resolved 747, reused 0, downloaded 558, added 286
+Progress: resolved 747, reused 0, downloaded 559, added 286
+Progress: resolved 747, reused 0, downloaded 560, added 286
+Progress: resolved 747, reused 0, downloaded 560, added 287
+Progress: resolved 747, reused 0, downloaded 560, added 288
+Progress: resolved 747, reused 0, downloaded 560, added 289
+Progress: resolved 747, reused 0, downloaded 560, added 290
+Progress: resolved 747, reused 0, downloaded 569, added 290
+Progress: resolved 747, reused 0, downloaded 574, added 290
+Progress: resolved 747, reused 0, downloaded 576, added 292
+Progress: resolved 747, reused 0, downloaded 576, added 293
+Progress: resolved 747, reused 0, downloaded 576, added 294
+Progress: resolved 747, reused 0, downloaded 587, added 294
+Progress: resolved 747, reused 0, downloaded 591, added 295
+Progress: resolved 747, reused 0, downloaded 602, added 298
+Progress: resolved 747, reused 0, downloaded 621, added 308
+Progress: resolved 747, reused 0, downloaded 622, added 309
+Progress: resolved 747, reused 0, downloaded 626, added 310
+Progress: resolved 747, reused 0, downloaded 638, added 314
+Progress: resolved 747, reused 0, downloaded 644, added 317
+Progress: resolved 747, reused 0, downloaded 654, added 320
+Progress: resolved 747, reused 0, downloaded 663, added 324
+Progress: resolved 747, reused 0, downloaded 664, added 325
+Progress: resolved 747, reused 0, downloaded 665, added 325
+Progress: resolved 747, reused 0, downloaded 676, added 329
+Progress: resolved 747, reused 0, downloaded 678, added 329
+Progress: resolved 747, reused 0, downloaded 679, added 329
+Progress: resolved 747, reused 0, downloaded 692, added 333
+Progress: resolved 747, reused 0, downloaded 693, added 333
+Progress: resolved 747, reused 0, downloaded 694, added 336
+Progress: resolved 747, reused 0, downloaded 694, added 337
+Progress: resolved 747, reused 0, downloaded 713, added 341
+Progress: resolved 747, reused 0, downloaded 714, added 351
+Progress: resolved 747, reused 0, downloaded 732, added 366
+Progress: resolved 747, reused 0, downloaded 740, added 369
+Progress: resolved 747, reused 0, downloaded 743, added 370
+Progress: resolved 747, reused 0, downloaded 747, added 386
+Progress: resolved 747, reused 0, downloaded 747, added 404
+Progress: resolved 747, reused 0, downloaded 747, added 412
+Progress: resolved 747, reused 0, downloaded 747, added 434
+Progress: resolved 747, reused 0, downloaded 747, added 464
+Progress: resolved 747, reused 0, downloaded 747, added 488
+Progress: resolved 747, reused 0, downloaded 747, added 519
+Progress: resolved 747, reused 0, downloaded 747, added 523
+Progress: resolved 747, reused 0, downloaded 747, added 524
+Progress: resolved 747, reused 0, downloaded 747, added 532
+Progress: resolved 747, reused 0, downloaded 747, added 533
+Progress: resolved 747, reused 0, downloaded 747, added 540
+Progress: resolved 747, reused 0, downloaded 747, added 544
+Progress: resolved 747, reused 0, downloaded 747, added 545
+Progress: resolved 747, reused 0, downloaded 747, added 550
+Progress: resolved 747, reused 0, downloaded 747, added 554
+Progress: resolved 747, reused 0, downloaded 747, added 556
+Progress: resolved 747, reused 0, downloaded 747, added 557
+Progress: resolved 747, reused 0, downloaded 747, added 558
+Progress: resolved 747, reused 0, downloaded 747, added 559
+Progress: resolved 747, reused 0, downloaded 747, added 560
+Progress: resolved 747, reused 0, downloaded 747, added 568
+Progress: resolved 747, reused 0, downloaded 747, added 569
+Progress: resolved 747, reused 0, downloaded 747, added 570
+Progress: resolved 747, reused 0, downloaded 747, added 571
+Progress: resolved 747, reused 0, downloaded 747, added 573
+Progress: resolved 747, reused 0, downloaded 747, added 574
+Progress: resolved 747, reused 0, downloaded 747, added 575
+Progress: resolved 747, reused 0, downloaded 747, added 576
+Progress: resolved 747, reused 0, downloaded 747, added 580
+Progress: resolved 747, reused 0, downloaded 747, added 584
+Progress: resolved 747, reused 0, downloaded 747, added 587
+Progress: resolved 747, reused 0, downloaded 747, added 588
+Progress: resolved 747, reused 0, downloaded 747, added 589
+Progress: resolved 747, reused 0, downloaded 747, added 590
+Progress: resolved 747, reused 0, downloaded 747, added 596
+Progress: resolved 747, reused 0, downloaded 747, added 597
+Progress: resolved 747, reused 0, downloaded 747, added 602
+Progress: resolved 747, reused 0, downloaded 747, added 611
+Progress: resolved 747, reused 0, downloaded 747, added 622
+Progress: resolved 747, reused 0, downloaded 747, added 623
+Progress: resolved 747, reused 0, downloaded 747, added 628
+Progress: resolved 747, reused 0, downloaded 747, added 654
+Progress: resolved 747, reused 0, downloaded 747, added 664
+Progress: resolved 747, reused 0, downloaded 747, added 665
+Progress: resolved 747, reused 0, downloaded 747, added 668
+Progress: resolved 747, reused 0, downloaded 747, added 669
+Progress: resolved 747, reused 0, downloaded 747, added 676
+Progress: resolved 747, reused 0, downloaded 747, added 677
+Progress: resolved 747, reused 0, downloaded 747, added 678
+Progress: resolved 747, reused 0, downloaded 747, added 679
+Progress: resolved 747, reused 0, downloaded 747, added 691
+Progress: resolved 747, reused 0, downloaded 747, added 692
+Progress: resolved 747, reused 0, downloaded 747, added 693
+Progress: resolved 747, reused 0, downloaded 747, added 702
+Progress: resolved 747, reused 0, downloaded 747, added 703
+Progress: resolved 747, reused 0, downloaded 747, added 713
+Progress: resolved 747, reused 0, downloaded 747, added 736
+Progress: resolved 747, reused 0, downloaded 747, added 742
+Progress: resolved 747, reused 0, downloaded 747, added 743
+Progress: resolved 747, reused 0, downloaded 747, added 747, done
+.../node_modules/@prisma/engines postinstall$ node scripts/postinstall.js
+.../node_modules/@parcel/watcher install$ node scripts/build-from-source.js
+.../node_modules/@parcel/watcher install: Done
+.../node_modules/@prisma/engines postinstall: Done
+.../node_modules/prisma preinstall$ node scripts/preinstall-entry.js
+.../node_modules/prisma preinstall: Done
+.../node_modules/@prisma/client postinstall$ node scripts/postinstall.js
+.../node_modules/@prisma/client postinstall: prisma:warn We could not find your Prisma schema in the default locations (see: https://pris.ly/d/prisma-schema-location).
+.../node_modules/@prisma/client postinstall: If you have a Prisma schema file in a custom path, you will need to run
+.../node_modules/@prisma/client postinstall: `prisma generate --schema=./path/to/your/schema.prisma` to generate Prisma Client.
+.../node_modules/@prisma/client postinstall: If you do not have a Prisma schema file yet, you can ignore this message.
+.../node_modules/@prisma/client postinstall: Done
+
+devDependencies:
++ @eslint/js 9.39.5
++ @next/eslint-plugin-next 15.5.29
++ @types/jest 30.0.0
++ @types/node 24.19.4
++ @types/supertest 6.0.3
++ eslint 9.39.5
++ eslint-config-next 15.5.29
++ eslint-config-prettier 10.1.9
++ jest 30.5.2
++ pg 8.23.1
++ prettier 3.10.1
++ supertest 7.3.2
++ ts-jest 29.4.15
++ typescript 5.9.3
++ typescript-eslint 8.74.0
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│   Ignored build scripts: @scarf/scarf.                                       │
+│   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+│   to run scripts.                                                            │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+Done in 5m 30.6s using pnpm v10.15.0
+
+> bomi-platform@ test:e2e /app
+> pnpm --filter @bomi/web test:e2e
+
+
+> @bomi/web@0.1.0 test:e2e /app/apps/web
+> playwright test
+
+
+Running 2 tests using 1 worker
+··
+  2 passed (1.9m)
+playwright_exit:0

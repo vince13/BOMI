@@ -25,6 +25,11 @@ export class IdentityVerifierNotConfiguredError extends Error {
   }
 }
 
+/**
+ * Pure tenant decision for a caller-supplied verifier and membership list.
+ * It does not check a JWT, open a transaction, or read the database.
+ * Tenant data goes through openAuthorisedSession.
+ */
 export async function authoriseTenantRequest(input: {
   authorizationHeader: string | undefined;
   requestedTenantId?: string | null;

@@ -6,7 +6,9 @@
 | `DATABASE_URL_APP`                         | NestJS only                                              | Browser                                         |
 | Supabase service role                      | A break-glass administrative path, if it is ever enabled | Browser, request handlers, logs                 |
 | Supabase anon key and URL                  | Browser, when login is built                             | They are public by design and are not authority |
-| `SUPABASE_JWT_SECRET` or the JWKS endpoint | NestJS                                                   | Browser                                         |
+| `SUPABASE_JWT_SECRET`                      | NestJS                                                   | Browser                                         |
+| `SUPABASE_JWT_ISSUER`                      | NestJS                                                   | Browser, token claims                           |
+| `SUPABASE_JWT_AUDIENCE`                    | NestJS                                                   | Browser, token claims                           |
 | R2 access key and secret                   | NestJS                                                   | Browser                                         |
 | Vercel environment                         | Vercel project                                           | Git                                             |
 | API host environment                       | The approved host                                        | Git                                             |

@@ -19,7 +19,8 @@ export type TenantAccessFailureReason =
   | "tenant_not_authorised"
   | "tenant_selection_required"
   | "identity_not_configured"
-  | "membership_lookup_not_configured";
+  | "membership_lookup_not_configured"
+  | "request_role_not_permitted";
 
 export interface TenantAccessFailure {
   ok: false;

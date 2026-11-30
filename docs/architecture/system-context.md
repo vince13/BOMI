@@ -33,7 +33,7 @@ flowchart LR
   Staff -->|short-lived URL| R2
 ```
 
-The diagram is the approved target. BOMI-IMPL-002 verifies a Supabase-shaped token and can open one `bomi_app` transaction. No Supabase project, queue worker, or live signed URL exists. The browser must not hold the database password, the Supabase service role, or the R2 secret. A signed upload URL is to be issued only after BOMI has decided the caller may write that tenant's evidence.
+The diagram is the approved target. BOMI-IMPL-002 verifies an HS256 token and can open one `bomi_app` transaction for a selected tenant. No Supabase project, queue worker, live login route, or live signed URL exists. The browser must not hold the database password, the Supabase service role, or the R2 secret. A signed upload URL is to be issued only after BOMI has decided the caller may write that tenant's evidence.
 
 Industry modules are not in this diagram because they are not in this package. When they arrive, they are modules inside the same NestJS process, using the same database and the same permission check.
 

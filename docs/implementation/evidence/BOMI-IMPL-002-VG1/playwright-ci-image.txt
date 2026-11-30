@@ -1,0 +1,4 @@
+
+added 1 package in 17s
+ ERR_PNPM_NO_PKG_MANIFEST  No package.json found in /app
+playwright_exit:1

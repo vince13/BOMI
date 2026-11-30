@@ -17,4 +17,4 @@ Report a suspected vulnerability to the owner of TechMaloo Analytica Ltd. Do not
 
 ## What a session variable does not solve
 
-`bomi.user_account_id` is set by the API after it verifies a Supabase Auth token. Anyone who can open a `bomi_app` session can set that variable. Treat the application database password as equivalent to application authority. Do not expose Postgres to the public internet, and do not place that password in the browser.
+`bomi.user_account_id` and `bomi.tenant_id` are set by the API after it verifies an HS256 Supabase access token. Anyone who can assume `bomi_app` can set those variables without a token. `bomi_app` being `NOLOGIN` only means the password, when one exists, belongs to a different role that is allowed to assume it. Treat that password as equivalent to application authority. Do not expose Postgres to the public internet, and do not place that password in the browser.

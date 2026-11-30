@@ -1,0 +1,167 @@
+started 2026-11-30T10:12:19Z
+Scope: all 9 workspace projects
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│   Ignored build scripts: @scarf/scarf.                                       │
+│   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+│   to run scripts.                                                            │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+Done in 3.3s using pnpm v10.15.0
+install_exit:0
+
+> bomi-platform@ db:validate /Users/newgen/Desktop/BOMI
+> pnpm --filter @bomi/database prisma:validate
+
+
+> @bomi/database@0.1.0 prisma:validate /Users/newgen/Desktop/BOMI/database
+> DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:54329/postgres}" prisma validate
+
+Prisma schema loaded from prisma/schema.prisma
+┌─────────────────────────────────────────────────────────┐
+│  Update available 6.19.3 -> 8.0.0-rc.36                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+The schema at prisma/schema.prisma is valid 🚀
+db_validate_exit:0
+
+> bomi-platform@ typecheck /Users/newgen/Desktop/BOMI
+> pnpm -r --if-present typecheck
+
+Scope: 8 of 9 workspace projects
+database typecheck$ DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:54329/postgres}" prisma validate
+packages/contracts typecheck$ tsc -p tsconfig.json --noEmit
+packages/permissions typecheck$ tsc -p tsconfig.json --noEmit
+packages/validation typecheck$ tsc -p tsconfig.json --noEmit
+database typecheck: Prisma schema loaded from prisma/schema.prisma
+database typecheck: The schema at prisma/schema.prisma is valid 🚀
+database typecheck: Done
+packages/permissions typecheck: Done
+packages/contracts typecheck: Done
+packages/validation typecheck: Done
+apps/web typecheck$ tsc -p tsconfig.json --noEmit
+apps/server typecheck$ tsc -p tsconfig.json --noEmit
+apps/web typecheck: Done
+apps/server typecheck: Done
+typecheck_exit:0
+
+> bomi-platform@ lint /Users/newgen/Desktop/BOMI
+> eslint .
+
+lint_exit:0
+
+> bomi-platform@ test /Users/newgen/Desktop/BOMI
+> jest --runInBand
+
+
+Test Suites: 7 passed, 7 total
+Tests:       34 passed, 34 total
+Snapshots:   0 total
+Time:        6.005 s, estimated 8 s
+Ran all test suites.
+test_exit:0
+
+> bomi-platform@ test:isolation /Users/newgen/Desktop/BOMI
+> node scripts/database/run-isolation.mjs
+
+Connection mode: node container
+Host port was refused. Running the Node harness in a separate container on the database network.
+Reconstructing a fresh disposable database from the reviewed SQL.
+PostgreSQL 16.16
+bomi_app attributes: {"rolsuper":false,"rolbypassrls":false,"rolcanlogin":false,"rolcreatedb":false,"rolcreaterole":false,"rolinherit":false}
+  bomi_app inherits no roles
+  bomi_login is NOLOGIN and can assume bomi_app without inheriting its grants
+  security definer functions are owned by the migration role and are not executable by PUBLIC
+table owners: [{"tablename":"audit_events","tableowner":"postgres"},{"tablename":"evidence_objects","tableowner":"postgres"},{"tablename":"organisations","tableowner":"postgres"},{"tablename":"tenant_memberships","tableowner":"postgres"},{"tablename":"tenants","tableowner":"postgres"},{"tablename":"user_accounts","tableowner":"postgres"}]
+  PUBLIC has no table grants
+row security: [{"relname":"audit_events","relrowsecurity":true,"relforcerowsecurity":true},{"relname":"evidence_objects","relrowsecurity":true,"relforcerowsecurity":true},{"relname":"organisations","relrowsecurity":true,"relforcerowsecurity":true},{"relname":"tenant_memberships","relrowsecurity":true,"relforcerowsecurity":true},{"relname":"tenants","relrowsecurity":true,"relforcerowsecurity":true},{"relname":"user_accounts","relrowsecurity":true,"relforcerowsecurity":true}]
+  subsequent statements run as bomi_app
+  passed: active member reads only their tenant
+  passed: supplying Tenant B's id does not reveal Tenant B
+  passed: a join does not reveal the other tenant
+  passed: active member can insert into their own tenant
+  passed: membership function does not grant Tenant B
+  blocked: insert into Tenant B (42501)
+  blocked: update of Tenant B (0 rows)
+  blocked: move of an organisation into Tenant B (42501)
+  blocked: delete of Tenant B (42501)
+  blocked: update of an audit event (42501)
+  blocked: delete of an audit event (42501)
+  blocked: update of evidence metadata (42501)
+  blocked: delete of evidence metadata (42501)
+  blocked: audit insert into Tenant B (42501)
+  blocked: create table as bomi_app (42501)
+  blocked: evidence insert into Tenant B (42501)
+  passed: missing actor sees nothing
+  passed: unknown actor sees nothing
+  passed: suspended membership sees nothing
+  passed: transaction-local actor context does not survive COMMIT
+  passed: a session-level actor setting persists until it is cleared
+  passed: concurrent connections keep separate actors
+  passed: a verified subject opens a transaction-local session
+  passed: Tenant B is unchanged after the restricted session
+session lifecycle: 2 pooled connections plus 1 admin connection
+  passed: a superuser session user cannot open an authorised session
+  passed: bomi_login cannot call the subject mapper directly
+  passed: user A reads and writes only Tenant A, then the connection is clear
+  passed: the same connection reused for user B does not keep user A
+  passed: an invalid token does not reuse the previous actor
+  passed: a disabled account does not establish an actor
+  passed: a suspended membership is rejected
+  passed: multiple memberships require an authorised selection
+  passed: suspending a membership removes access on the next session
+  passed: a midway failure rolls back and the connection can serve another user
+  passed: two concurrent connections keep separate actors
+session lifecycle: passed
+tenant isolation: passed
+isolation_exit:0
+
+> bomi-platform@ build /Users/newgen/Desktop/BOMI
+> pnpm -r --if-present build
+
+Scope: 8 of 9 workspace projects
+packages/contracts build$ tsc -p tsconfig.json
+packages/permissions build$ tsc -p tsconfig.json
+packages/validation build$ tsc -p tsconfig.json
+packages/contracts build: Done
+packages/permissions build: Done
+packages/validation build: Done
+apps/web build$ next build
+apps/server build$ tsc -p tsconfig.json
+apps/web build:    ▲ Next.js 15.5.29
+apps/web build:    Creating an optimized production build ...
+apps/server build: Done
+apps/web build:  ✓ Compiled successfully in 2.7s
+apps/web build:    Linting and checking validity of types ...
+apps/web build:    Collecting page data ...
+apps/web build:    Generating static pages (0/6) ...
+apps/web build:    Generating static pages (1/6) 
+apps/web build:    Generating static pages (2/6) 
+apps/web build:    Generating static pages (4/6) 
+apps/web build:  ✓ Generating static pages (6/6)
+apps/web build:    Finalizing page optimization ...
+apps/web build:    Collecting build traces ...
+apps/web build: Route (app)                                 Size  First Load JS
+apps/web build: ┌ ○ /                                      131 B         103 kB
+apps/web build: ├ ○ /_not-found                            991 B         104 kB
+apps/web build: ├ ƒ /api/health                            131 B         103 kB
+apps/web build: └ ○ /manifest.webmanifest                  131 B         103 kB
+apps/web build: + First Load JS shared by all             103 kB
+apps/web build:   ├ chunks/4b584f7b-a05861e228e4e249.js  54.2 kB
+apps/web build:   ├ chunks/522-01b42db522a0250c.js       46.6 kB
+apps/web build:   └ other shared chunks (total)           1.9 kB
+apps/web build: ○  (Static)   prerendered as static content
+apps/web build: ƒ  (Dynamic)  server-rendered on demand
+apps/web build: Done
+build_exit:0
+finished 2026-11-30T10:13:37Z

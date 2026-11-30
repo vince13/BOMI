@@ -1,13 +1,17 @@
--- Maps a verified Supabase subject to a BOMI user account.
--- The caller must already have checked the token. This function does not.
--- It returns an id or null. It does not return rows from another tenant.
+-- Maps a subject uuid to an active BOMI user account id.
+-- The application must already have checked the token. This function does not.
+-- It returns an id or null. Disabled accounts return null. It does not return other columns.
+-- SECURITY DEFINER is required because user_accounts row-level security only allows a user
+-- to read their own row, and the actor is not known until this id is returned.
+-- The owner stays the migration role. search_path is pg_catalog so name resolution cannot
+-- be redirected. EXECUTE is granted only to bomi_app.
 
 CREATE OR REPLACE FUNCTION bomi.user_account_for_subject(subject uuid)
 RETURNS uuid
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog
 AS $$
   SELECT account.id
   FROM public.user_accounts AS account

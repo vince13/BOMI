@@ -1,4 +1,6 @@
 -- Row-level security for tenant-owned foundation tables.
+-- Tenant-owned rows also require bomi.tenant_id, so one request acts in the selected tenant.
+-- Membership rows stay visible to the actor without that setting, so the session can choose the tenant.
 -- bomi_app has no DELETE on these tables and no UPDATE on audit or evidence rows.
 -- Superusers still bypass row-level security. The request path must not connect as a superuser or as the Supabase service role.
 
@@ -28,7 +30,7 @@ ALTER TABLE evidence_objects FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY tenants_member_select ON tenants
   FOR SELECT TO bomi_app
-  USING (bomi.is_active_member(id));
+  USING (bomi.is_active_member(id) AND id = bomi.current_tenant_id());
 
 CREATE POLICY user_accounts_self_select ON user_accounts
   FOR SELECT TO bomi_app
@@ -40,29 +42,29 @@ CREATE POLICY tenant_memberships_self_select ON tenant_memberships
 
 CREATE POLICY organisations_member_select ON organisations
   FOR SELECT TO bomi_app
-  USING (bomi.is_active_member(tenant_id));
+  USING (bomi.is_active_member(tenant_id) AND tenant_id = bomi.current_tenant_id());
 
 CREATE POLICY organisations_member_insert ON organisations
   FOR INSERT TO bomi_app
-  WITH CHECK (bomi.is_active_member(tenant_id));
+  WITH CHECK (bomi.is_active_member(tenant_id) AND tenant_id = bomi.current_tenant_id());
 
 CREATE POLICY organisations_member_update ON organisations
   FOR UPDATE TO bomi_app
-  USING (bomi.is_active_member(tenant_id))
-  WITH CHECK (bomi.is_active_member(tenant_id));
+  USING (bomi.is_active_member(tenant_id) AND tenant_id = bomi.current_tenant_id())
+  WITH CHECK (bomi.is_active_member(tenant_id) AND tenant_id = bomi.current_tenant_id());
 
 CREATE POLICY audit_events_member_select ON audit_events
   FOR SELECT TO bomi_app
-  USING (bomi.is_active_member(tenant_id));
+  USING (bomi.is_active_member(tenant_id) AND tenant_id = bomi.current_tenant_id());
 
 CREATE POLICY audit_events_member_insert ON audit_events
   FOR INSERT TO bomi_app
-  WITH CHECK (bomi.is_active_member(tenant_id));
+  WITH CHECK (bomi.is_active_member(tenant_id) AND tenant_id = bomi.current_tenant_id());
 
 CREATE POLICY evidence_objects_member_select ON evidence_objects
   FOR SELECT TO bomi_app
-  USING (bomi.is_active_member(tenant_id));
+  USING (bomi.is_active_member(tenant_id) AND tenant_id = bomi.current_tenant_id());
 
 CREATE POLICY evidence_objects_member_insert ON evidence_objects
   FOR INSERT TO bomi_app
-  WITH CHECK (bomi.is_active_member(tenant_id));
+  WITH CHECK (bomi.is_active_member(tenant_id) AND tenant_id = bomi.current_tenant_id());

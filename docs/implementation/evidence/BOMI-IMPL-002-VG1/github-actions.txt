@@ -1,0 +1,18 @@
+Observed 30 November 2026 through the public GitHub API. This session did not push and did not use a stored credential.
+
+Commit 08862138d8463fa8b550929f70b68c76cad4e4c6, which is the BOMI-IMPL-002 implementation before this remediation, has a completed foundation run:
+
+https://github.com/vince13/BOMI/actions/runs/46394924764
+
+verify: success
+https://github.com/vince13/BOMI/actions/runs/46394924764/job/141766392944
+Steps include pnpm install --frozen-lockfile, db:validate, typecheck, lint, test, test:isolation, server build, and web build.
+
+browser: success
+https://github.com/vince13/BOMI/actions/runs/46394924764/job/141766393478
+Steps include playwright install --with-deps chromium and pnpm test:e2e.
+
+CodeQL on the same commit also succeeded:
+https://github.com/vince13/BOMI/actions/runs/46394924769
+
+That run does not contain this remediation. Issuer and audience checks, the selected-tenant setting, bomi_login, and the pooled-connection lifecycle were not in 08862138. Hosted CI for this remediation is NOT RUN. Local verification is recorded separately and is not a GitHub Actions result.
