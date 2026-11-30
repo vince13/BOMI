@@ -1,10 +1,11 @@
-Corrected after the closure report commit.
+Corrected 30 November 2026 after the isolation and Playwright evidence commit.
 
-Remediation: 9784d2b3b1d72ef99e3689c38d5bb16a745eff26
-Closure report: a75bbe2d75c9a8f14ed3b04736be5d0fa44f5bf6
-This file's commit is the tip. It follows a75bbe2.
+Correction: 44bc9ee7fac233a4a944a91aed30d32567356d84
+Previous tip: 58d0feb6452fb2b0b5ee806d26eb0e33e09602b0
 
-Chain, tip toward the foundation:
+Chain, newest first:
+44bc9ee7fac233a4a944a91aed30d32567356d84
+58d0feb6452fb2b0b5ee806d26eb0e33e09602b0
 a75bbe2d75c9a8f14ed3b04736be5d0fa44f5bf6
 9784d2b3b1d72ef99e3689c38d5bb16a745eff26
 6e0bef1c1ffbce22257dd3ab7fde39b9dd58b15a
@@ -15,4 +16,4 @@ a2a348ac679c8a9fd006eb9fc9ebcd8ec27a0518
 Remote: none
 Push: not done
 History rewrite: none
-Working tree after this commit: clean
+The commit that updates this file is the tip. The working tree after it is clean.
