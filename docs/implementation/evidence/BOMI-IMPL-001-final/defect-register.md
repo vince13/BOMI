@@ -4,7 +4,7 @@ Date: 29 November 2026. VG1-009 is not a defect in a finished login path. The li
 
 | ID | Final status | What closed it, or why it stays open |
 | --- | --- | --- |
-| VG1-001 | Closed | `pnpm test:isolation` passes. Colima still does not publish port 54329 to the Mac. The runner uses the host port when it is open and otherwise runs the same Node script inside the database container. A later extract failed with a disk error and then a DNS error while a large image pull was in progress. The runner retries that install. The rerun after the pull was stopped passed as `bomi_app`. |
+| VG1-001 | Closed | The first repair installed Node inside the PostgreSQL container. That install failed once (I/O, then DNS) and a later rerun passed. That method is withdrawn. The runner now leaves PostgreSQL as the only process in the database container. When the Mac cannot open the published port, a separate `node:22-alpine` container runs the same script on the Docker network. `isolation-node-container.txt` records the pass as `bomi_app`. The failed install remains in `local-verification.txt`. |
 | VG1-002 | Closed | The harness covers tenant separation, cross-tenant read and write, update, delete, missing and suspended actors, audit and evidence immutability, PUBLIC grants, transaction-local context, connection reuse, concurrent actors, and a join. |
 | VG1-003 | Closed | `REVOKE ALL` from `PUBLIC` is in the policy file. The passing harness reports no PUBLIC table grants. |
 | VG1-004 | Closed | Upload keys require the authorised tenant UUID and safe segments. Jest covers the rejected forms. A prefix is still not authorisation if the caller forges both arguments. |

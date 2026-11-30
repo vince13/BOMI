@@ -1,0 +1,23 @@
+Command: docker run --rm -v <repository>:/src:ro -e CI=true mcr.microsoft.com/playwright:v1.65.1-noble
+Date completed: 30 November 2026
+Exit code: 0
+
+Image pull was started and left running until it finished.
+Image: mcr.microsoft.com/playwright:v1.65.1-noble
+Digest: sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+Node in the image: v26.13.1
+pnpm installed in the container: 10.15.0
+Browsers already in the image: chromium-1255, chromium_headless_shell-1255, firefox-1572, webkit-2388
+Playwright 1.65.1 expects Chromium revision 1255.
+CI=true. PLAYWRIGHT_CHROME was not set.
+The repository was copied into the container without the Mac node_modules. Dependencies were installed there.
+
+The install took about 10 hours 14 minutes because the packages were downloaded again.
+The tests then ran:
+
+Running 2 tests using 1 worker
+2 passed (1.9m)
+
+Interrupted pulls of the same image remain in playwright-ci-browser.txt.
+The Mac Chrome run remains in playwright-local.txt.
+This is not a GitHub Actions result.

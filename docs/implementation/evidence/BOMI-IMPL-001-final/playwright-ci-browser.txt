@@ -6,3 +6,5 @@ Started 29 November 2026. After more than seven minutes the pull had finished tw
 The hosted job that installs Playwright Chromium on ubuntu-latest is .github/workflows/foundation.yml job browser. That job was not started. See github-actions.txt.
 
 The local Chrome run is in playwright-local.txt. It is a separate result.
+
+Added 30 November 2026. The text above is unchanged. A later pull of the same image was left running until it finished, and the suite passed inside it. That result is `playwright-ci-image.txt`. It does not replace this interrupted attempt.

@@ -1,0 +1,13 @@
+Rechecked 30 November 2026. Hosted GitHub Actions did not run.
+
+- git remote -v: no remote
+- gh: not installed
+- GH_TOKEN: absent
+- GITHUB_TOKEN: absent
+- Cursor Origin list_namespaces, checked in the previous session: no namespace
+- No repository was created
+- The credential store was not read
+
+There is no Actions run URL because there is no run.
+
+The earlier record is github-actions.txt. The workflow file is still the pinned one. A local command is not a hosted result.

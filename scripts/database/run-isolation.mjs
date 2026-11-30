@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-isolation-pg";
+const network = "bomi-isolation";
 const hostPort = 54329;
+const nodeImage = "node:22-alpine";
 const testScript = path.join(root, "scripts/database/tenant-isolation.mjs");
 
 function docker(args, options = {}) {
@@ -40,37 +42,22 @@ function runTest(env) {
   return child.status ?? 1;
 }
 
-function ensureNodeInContainer() {
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    try {
-      docker(
-        ["exec", "-u", "root", container, "sh", "-c", "command -v node >/dev/null 2>&1 || apk add --no-cache nodejs"],
-        { stdio: "inherit" },
-      );
-      return;
-    } catch (error) {
-      if (attempt === 3) {
-        throw error;
-      }
-      console.log(`Node install inside the database container failed on attempt ${attempt}. Retrying.`);
-    }
-  }
-}
-
-function runTestInContainer(databaseUrl) {
-  console.log("Host port was refused. Running the same Node harness inside the database container.");
-  ensureNodeInContainer();
+function runTestInNodeContainer(databaseUrl) {
+  console.log("Host port was refused. Running the Node harness in a separate container on the database network.");
   const child = spawnSync(
     "docker",
     [
-      "exec",
-      "-u",
-      "root",
-      "-e",
-      `DATABASE_ADMIN_URL=${databaseUrl}`,
+      "run",
+      "--rm",
+      "--network",
+      network,
+      "-v",
+      `${root}:/app`,
       "-w",
       "/app",
-      container,
+      "-e",
+      `DATABASE_ADMIN_URL=${databaseUrl}`,
+      nodeImage,
       "node",
       "scripts/database/tenant-isolation.mjs",
     ],
@@ -99,6 +86,14 @@ function stopContainer() {
   }
 }
 
+function ensureNetwork() {
+  try {
+    docker(["network", "create", network], { stdio: "ignore" });
+  } catch {
+    // The network already exists.
+  }
+}
+
 async function main() {
   if (process.env.DATABASE_ADMIN_URL) {
     console.log("Using the supplied DATABASE_ADMIN_URL. Docker is not started.");
@@ -106,15 +101,14 @@ async function main() {
   }
 
   stopContainer();
+  ensureNetwork();
   docker([
     "run",
     "-d",
     "--name",
     container,
-    "-v",
-    `${root}:/app`,
-    "-w",
-    "/app",
+    "--network",
+    network,
     "-e",
     "POSTGRES_PASSWORD=postgres",
     "-e",
@@ -134,8 +128,8 @@ async function main() {
       console.log(`Connection mode: host port ${hostPort}`);
       status = runTest({ DATABASE_ADMIN_URL: hostUrl });
     } else {
-      console.log("Connection mode: container exec");
-      status = runTestInContainer("postgresql://postgres:postgres@127.0.0.1:5432/postgres");
+      console.log("Connection mode: node container");
+      status = runTestInNodeContainer(`postgresql://postgres:postgres@${container}:5432/postgres`);
     }
   } finally {
     stopContainer();

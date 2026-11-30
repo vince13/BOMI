@@ -1,0 +1,27 @@
+Sequence after the isolation runner stopped installing Node in PostgreSQL.
+Date: 30 November 2026. One invocation. Exit code: 0.
+Node on the Mac: v24.20.0. pnpm 10.15.0.
+
+pnpm install --frozen-lockfile
+  PASS. Lockfile up to date. Done in 2.4s.
+
+pnpm db:validate
+  PASS. The schema at prisma/schema.prisma is valid.
+
+pnpm typecheck
+  PASS.
+
+pnpm lint
+  PASS. No findings.
+
+pnpm test
+  PASS. 5 suites, 16 tests.
+
+pnpm test:isolation
+  PASS. Connection mode: node container. Role bomi_app. See isolation-node-container.txt.
+
+pnpm build
+  PASS. NestJS tsc completed. Next.js 15.5.29 compiled and generated /, /_not-found, /api/health, and /manifest.webmanifest.
+  The "Next.js plugin was not detected" warning was absent.
+
+The earlier sequence, whose isolation step failed, remains in local-verification.txt.
