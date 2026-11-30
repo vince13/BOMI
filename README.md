@@ -4,7 +4,7 @@ Business Operations and Management Infrastructure, operated by TechMaloo Analyti
 
 You own the business. BOMI provides the management infrastructure to operate it.
 
-BOMI-IMPL-001 and BOMI-IMPL-002 are accepted. The current pointer is the IMPL-003 specification, which is not authorised for coding. The package list is `docs/implementation/implementation-register.md`. Food & Beverage, Hospitality, and Construction are designed as one platform and implemented in that order after the shared platform. No industry module is implemented. Production is not provisioned.
+BOMI-IMPL-001 and BOMI-IMPL-002 are accepted. The current pointer is the narrowed IMPL-003 specification, which is not authorised for coding. The package list and execution order are in `docs/implementation/implementation-register.md`. Evidence is the package after IMPL-003. Food & Beverage, reporting, AI, Hospitality, and Construction follow the shared platform in that release order. No industry module is implemented. Production is not provisioned.
 
 ## Source of the plan
 
