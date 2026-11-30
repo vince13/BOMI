@@ -32,9 +32,9 @@ Catalogue permissions added by the migration role: `evidence.capture`, `evidence
 
 `evidence_permission_grants` names one actor, one of those four permissions, and one scope. A capture grant does not allow read or annotation. A business grant does not cover another business or a location under it. `audit.read` is tenant scoped. Revoking a grant cannot be reversed by changing the actor or restoring the grant.
 
-The request role inserts an original into `evidence_objects`. The trigger keeps the session tenant, sets `created_by` from the session, requires the capture grant, and rejects a key outside that tenant. Update and delete of an original are rejected. The registered creator can read that original. Another member needs `evidence.read` for the same node.
+The request role inserts an original into `evidence_objects`. The trigger keeps the session tenant, sets `created_by` from the session, requires the capture grant, and rejects a key outside that tenant. Update and delete of an original are rejected. Every read of that original requires `evidence.read` at the same node, including a read by the actor who registered it. Registering the original does not grant the read.
 
-`evidence_annotations` stores the note. The annotation trigger checks `evidence.annotate` for the original's node. The note does not change the checksum, key, or bytes. An annotation cannot be updated or deleted by the request role.
+`evidence_annotations` stores the note. The annotation trigger checks `evidence.annotate` for the original's node and returns one refusal when the original is missing or the annotation grant is missing. Reading the note requires `evidence.read` for that same node. The note does not change the checksum, key, or bytes. An annotation cannot be updated or deleted by the request role.
 
 `bomi.append_audit_event` writes the audit row and takes the actor from the session. A direct call is rejected. The request role has no insert on `audit_events`.
 
@@ -42,7 +42,11 @@ The server functions are `registerEvidenceOriginal`, `openEvidenceOriginal`, and
 
 ## Verification
 
-On 30 November 2026, Prisma validation passed, `pnpm test` passed 48 tests, typecheck and lint passed, and `pnpm test:isolation` exited 0. The isolation run showed capture, read, and annotation staying on the granted node, a hidden original until `evidence.read`, an unchanged checksum after a note, revoked capture, and a refused direct audit insert.
+On 30 November 2026 the owner required `evidence.read` for every original read, including the registering actor. The same permission is required to read an annotation. After that correction, Prisma validation passed, `pnpm test` passed 12 suites and 51 tests, typecheck and lint passed, and `pnpm test:isolation` exited 0 on PostgreSQL 16.16.
+
+The isolation run showed: the registering actor cannot read the original without `evidence.read`; the same actor can read it with that grant; revoking the grant hides it again; another member without the grant cannot read it; an annotation insert does not reveal the original or the note without `evidence.read`; a business grant does not cover another business or a location; Tenant B sees no Tenant A evidence; suspending membership hides the original on the next statement and restoring membership shows it again while the grant remains active.
+
+The earlier 48-test run described a creator-read exception. That exception has been removed. This file does not accept the package.
 
 ## Boundaries that remain
 

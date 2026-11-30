@@ -149,3 +149,25 @@ The original, annotation, audit, catalogue, scope, and server-preparation contro
 ## 9. Authority of this report
 
 This document records the review. It does not accept BOMI-IMPL-006, does not change IMPL-001, IMPL-002, or IMPL-003, and does not authorise IMPL-004 implementation.
+
+## 10. Remediation after the owner chose Option 2
+
+On 30 November 2026 the owner required Option 2: `evidence.read` is mandatory for every original read, including the actor who registered it. The same permission applies to annotations. This section records that correction. It does not accept the package.
+
+The SELECT policy on `evidence_objects` now requires an active membership, the selected tenant, a node, and `evidence.read` at that exact node. The registering-actor alternative has been removed. The annotation SELECT policy requires `evidence.read` on the original's node. `bomi.reject_unauthorised_annotation` uses one refusal, `evidence annotation is not granted`, when the original is absent or the annotation grant is absent. Registration inserts the original without `RETURNING`. A following SELECT returns the row only when `evidence.read` is held. When that SELECT sees nothing, the server does not build an upload URL.
+
+The commands below were run after this correction, on the same working tree, after the workforce tables were also present. Exit code 0.
+
+| Command | Result |
+| --- | --- |
+| `pnpm db:validate` | Prisma schema valid |
+| `pnpm test` | 12 suites, 51 tests, passed |
+| `pnpm typecheck` | Passed |
+| `pnpm lint` | Passed |
+| `pnpm test:isolation` | Passed on PostgreSQL 16.16, including session lifecycle |
+
+The isolation log for this run includes `passed: evidence access follows the catalogue and originals stay unchanged`. The cases inside that section show the registering actor hidden without `evidence.read`, visible with it, hidden again after revocation, another member hidden, an annotation that does not reveal the original or the note, and Tenant B reading zero evidence rows. A later case suspends the membership and the original disappears, then restores the membership and the original is visible again while the grant is still active. A business grant still does not cover another business or a location.
+
+Section 3.3 described the conflict that this correction removes. Section 6's annotation-probe item is corrected by the single refusal. The evidence-suspension gap in that table is covered by the suspend-and-restore case in this run. The residuals in section 7 remain: session actor, grant administration, and registration without stored bytes.
+
+IMPL-004 was implemented afterwards under a separate owner instruction. That implementation does not accept IMPL-006.
