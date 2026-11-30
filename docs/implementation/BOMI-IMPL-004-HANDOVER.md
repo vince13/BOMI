@@ -1,8 +1,8 @@
 # BOMI-IMPL-004 handover
 
-Date: 30 November 2026. Status: **specification handover. Implementation has not started.**
+Date: 30 November 2026. Status: **handover used for implementation. The record is `BOMI-IMPL-004.md`. Acceptance remains with the owner.**
 
-BOMI-IMPL-006 is implemented and is not accepted. The acceptance review is `BOMI-IMPL-006-ACCEPTANCE-VERIFICATION-001.md`. It recommends waiting for an owner decision on creator read. This handover does not start IMPL-004, does not accept IMPL-006, and does not change the execution order.
+BOMI-IMPL-006 is implemented and is not accepted. The owner required `evidence.read` for every original read, including the registering actor. On 30 November 2026 the owner also decided that `workforce.read` and `workforce.manage_structure` stay separate: updating an existing department requires both at that exact node, and inserting a department still requires `workforce.manage_structure`. The requirements below are unchanged.
 
 Package number IMPL-004 stays IMPL-004. It runs after IMPL-006 and before IMPL-005.
 

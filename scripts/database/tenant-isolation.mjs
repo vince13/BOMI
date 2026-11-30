@@ -946,6 +946,11 @@ async function main() {
       [childDepartmentId, departmentId],
     );
     assert(hiddenUpdate.rowCount === 0, "a structure grant changed a department the actor cannot read");
+    const manageOnlyRename = await client.query(
+      "UPDATE departments SET name = 'Renamed without read' WHERE id = $1",
+      [departmentId],
+    );
+    assert(manageOnlyRename.rowCount === 0, "workforce.manage_structure alone updated a department");
     await client.query(
       `INSERT INTO teams (id, tenant_id, department_id, name, status, scope_type, scope_id)
        VALUES ($1, $2, $3, 'Service', 'active', 'business', $4)`,
@@ -975,6 +980,26 @@ async function main() {
       [childDepartmentId, departmentId],
       "department parent cycle",
     );
+    const renamed = await client.query(
+      "UPDATE departments SET name = 'Kitchen service' WHERE id = $1",
+      [departmentId],
+    );
+    assert(renamed.rowCount === 1, "read and structure grants did not update the department");
+    const renamedRow = await client.query("SELECT name FROM departments WHERE id = $1", [departmentId]);
+    assert(renamedRow.rows[0].name === "Kitchen service", "the department update was not stored");
+    await client.query(
+      `UPDATE workforce_permission_grants
+       SET status = 'revoked'
+       WHERE permission_id = $1 AND actor_user_account_id = $2 AND scope_id = $3 AND status = 'active'`,
+      [workforceStructure, userA, business],
+    );
+    const readOnlyView = await client.query("SELECT name FROM departments WHERE id = $1", [departmentId]);
+    assert(readOnlyView.rows[0].name === "Kitchen service", "revoking structure management hid the department");
+    const readOnlyUpdate = await client.query(
+      "UPDATE departments SET name = 'Closed kitchen' WHERE id = $1",
+      [departmentId],
+    );
+    assert(readOnlyUpdate.rowCount === 0, "workforce.read alone updated a department");
     await expectFailure(
       client,
       `INSERT INTO assignments (tenant_id, employment_id, scope_type, scope_id, team_id, status)
@@ -1043,6 +1068,11 @@ async function main() {
        VALUES ($1, $2, $3, 'business', $4, 'active', $2)`,
       [tenantA, userA, workforceRead, otherBusiness],
     );
+    const otherNodeUpdate = await client.query(
+      "UPDATE departments SET name = 'Moved kitchen' WHERE id = $1",
+      [departmentId],
+    );
+    assert(otherNodeUpdate.rowCount === 0, "a grant at another business updated this department");
     await client.query(
       `INSERT INTO assignments (id, tenant_id, employment_id, scope_type, scope_id, department_id, status)
        VALUES ($1, $2, $3, 'business', $4, $5, 'active')`,
@@ -1053,6 +1083,13 @@ async function main() {
       [employmentId],
     );
     assert(samePerson.rows[0].count === 2, "one person was not assigned at two nodes");
+    await expectFailure(
+      client,
+      `INSERT INTO cross_module_operations (tenant_id, source_module, target_module, action, scope_type, scope_id)
+       VALUES ($1, 'hospitality', 'food_and_beverage', 'read', 'business', $2)`,
+      [tenantA, otherBusiness],
+      "workforce assignment used as a cross-module grant",
+    );
     const employmentAudit = await client.query(
       `SELECT actor_user_account_id, payload
        FROM audit_events WHERE object_id = $1 AND object_type = 'employments'`,
@@ -1064,6 +1101,17 @@ async function main() {
       "employment audit did not name the employed person",
     );
     assert(employmentAudit.rows[0].payload.workforce_member_id !== userA, "employment was stored as the login");
+    await client.query(
+      `INSERT INTO evidence_permission_grants
+         (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+       VALUES ($1, $2, $3, 'business', $4, 'active', $2)`,
+      [tenantA, userA, readPermission, business],
+    );
+    const readableOriginal = await client.query(
+      "SELECT count(*)::int AS count FROM evidence_objects WHERE id = $1",
+      [evidenceId],
+    );
+    assert(readableOriginal.rows[0].count === 1, "evidence.read did not restore the original");
     await client.query("RESET ROLE");
     const accountsAfter = await client.query("SELECT count(*)::int AS count FROM user_accounts");
     assert(accountsAfter.rows[0].count === accountsBefore.rows[0].count, "an employment created a login");
@@ -1074,12 +1122,26 @@ async function main() {
     await client.query("SET ROLE bomi_app");
     const suspendedWorkforce = await client.query("SELECT count(*)::int AS count FROM departments");
     assert(suspendedWorkforce.rows[0].count === 0, "a suspended member still saw workforce rows");
+    const suspendedEvidence = await client.query(
+      "SELECT count(*)::int AS count FROM evidence_objects WHERE id = $1",
+      [evidenceId],
+    );
+    assert(suspendedEvidence.rows[0].count === 0, "a suspended member still saw original evidence");
     await client.query("RESET ROLE");
     await client.query(
       "UPDATE tenant_memberships SET status = 'active' WHERE tenant_id = $1 AND user_account_id = $2",
       [tenantA, userA],
     );
     await client.query("SET ROLE bomi_app");
+    const restoredEvidence = await client.query(
+      "SELECT count(*)::int AS count FROM evidence_objects WHERE id = $1",
+      [evidenceId],
+    );
+    assert(restoredEvidence.rows[0].count === 1, "restoring membership did not restore the original");
+    await client.query(
+      "UPDATE evidence_permission_grants SET status = 'revoked' WHERE permission_id = $1 AND actor_user_account_id = $2 AND status = 'active'",
+      [readPermission, userA],
+    );
     log("passed: workforce stays distinct from membership, login, and evidence");
 
     await expectFailure(
