@@ -1,6 +1,8 @@
 # BOMI-IMPL-002
 
-Status: **remediated, not accepted**.
+Status: **accepted 30 November 2026**.
+
+The owner accepted the package in the implementation session. The closure report’s recommendation stays as written. Acceptance does not record a GitHub Actions run of the remediation commit.
 
 Objective: verify a Supabase-shaped access token and open one database transaction as `bomi_app`.
 

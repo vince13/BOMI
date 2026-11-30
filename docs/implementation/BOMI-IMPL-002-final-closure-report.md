@@ -135,3 +135,7 @@ Live Supabase login, JWKS, a request pool with a password, an HTTP session route
 **Ready for owner acceptance** as the identity and session boundary, with the residual in section 14 stated in the acceptance. I do not mark the package accepted.
 
 Local verification passed. The PostgreSQL tests exercise the session function, not only mocks. Hosted Actions for this remediation has not run. Acceptance does not turn that into a pass.
+
+## Owner acceptance
+
+On 30 November 2026 the owner accepted BOMI-IMPL-002. Section 16 stays as written. Acceptance does not record a GitHub Actions run of the remediation, and it does not authorise BOMI-IMPL-003.

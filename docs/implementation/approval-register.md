@@ -20,5 +20,6 @@
 | Monitoring destination                                                             | Not selected                                                         | —                        | Pending a priced comparison before purchase                                                                                       |
 | Production provisioning                                                            | Not approved                                                         | —                        | Environments document                                                                                                             |
 | BOMI-IMPL-001                                                                      | Accepted, with hosted GitHub Actions not run                        | 30 November 2026         | Owner acceptance in the implementation session. The workflow was not executed. |
+| BOMI-IMPL-002                                                                      | Accepted                                                             | 30 November 2026         | Owner acceptance in the implementation session. The remediation commit had not been run by GitHub Actions. |
 
-An entry in this table is not acceptance of a later package. BOMI-IMPL-002 stays unaccepted until the owner accepts it.
+An entry in this table is not acceptance of a later package. BOMI-IMPL-003 is not authorised by this row.
