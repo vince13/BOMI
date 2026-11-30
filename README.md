@@ -4,7 +4,7 @@ Business Operations and Management Infrastructure, operated by TechMaloo Analyti
 
 You own the business. BOMI provides the management infrastructure to operate it.
 
-This repository is the engineering foundation, package `BOMI-IMPL-001`. It is not a live client system. Food and beverage, hospitality, and construction modules are not implemented here. Production is not provisioned.
+BOMI-IMPL-001 and BOMI-IMPL-002 are accepted. The current pointer is the IMPL-003 specification, which is not authorised for coding. The package list is `docs/implementation/implementation-register.md`. No industry module is implemented. Production is not provisioned.
 
 ## Source of the plan
 
@@ -27,12 +27,11 @@ pnpm db:validate
 pnpm typecheck
 pnpm lint
 pnpm test
-docker compose -f infrastructure/development/docker-compose.yml up -d
 pnpm test:isolation
 pnpm --filter @bomi/web build
 ```
 
-`pnpm test:isolation` needs the local Postgres from the compose file. It creates and drops a disposable database named `bomi_isolation`.
+`pnpm test:isolation` creates and drops a disposable database named `bomi_isolation`. The script starts PostgreSQL itself when `DATABASE_ADMIN_URL` is not already set.
 
 ## What this package does not do
 

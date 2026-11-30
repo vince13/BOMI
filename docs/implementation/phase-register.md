@@ -29,6 +29,6 @@ Updated 29 November 2026 from the owner directive. The series ends at P21.
 
 P02 and P05 had been carried as baselines whose formal approval still needed confirmation. The owner directive of 29 November 2026 approves both. No earlier approval date is recorded.
 
-P10 was pending through the end of the planning conversations. The owner approved it on 29 November 2026. Construction is part of the product architecture. Building the Construction module still requires its own implementation package. `BOMI-IMPL-001` does not build it.
+P10 was pending through the end of the planning conversations. The owner approved it on 29 November 2026. Construction is part of the product architecture. That approval removes the blueprint prerequisite. It does not change the P20 and P21 implementation order. Construction remains the expansion stage after reporting and AI.
 
-Do not create P22.
+The implementation sequence is the approved P20 stage order, recorded for engineering in `implementation-register.md`. P20 and P21 stay the planning authority. Do not create P22.

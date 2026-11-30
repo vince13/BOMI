@@ -1,6 +1,6 @@
 # BOMI-IMPL-002 final closure report
 
-Date: 30 November 2026. Package status: remediated, **not accepted**.
+Date: 30 November 2026. Package status: **ACCEPTED BY PROJECT OWNER** on 30 November 2026. Section 16 is the recommendation written before that acceptance.
 
 ## 1. Original commit and final HEAD
 
@@ -138,4 +138,23 @@ Local verification passed. The PostgreSQL tests exercise the session function, n
 
 ## Owner acceptance
 
-On 30 November 2026 the owner accepted BOMI-IMPL-002. Section 16 stays as written. Acceptance does not record a GitHub Actions run of the remediation, and it does not authorise BOMI-IMPL-003.
+On 30 November 2026 the project owner accepted BOMI-IMPL-002. Section 16 stays as written.
+
+| Record | Value |
+| --- | --- |
+| Status | ACCEPTED BY PROJECT OWNER |
+| Acceptance date | 30 November 2026 |
+| Accepted HEAD | `df4b8d789a9cda78ade696f519bfae61ed529688` |
+| Remediation commit | `7a27ee813d34d53332cd8239a4f0bbed4700b163` |
+| Closure report | `docs/implementation/BOMI-IMPL-002-final-closure-report.md` |
+| Evidence | `docs/implementation/evidence/BOMI-IMPL-002-VG1/` |
+
+Exceptions retained with the acceptance:
+
+1. Hosted GitHub Actions has not run the remediation commits. The hosted success on `08862138` does not cover them.
+2. No live Supabase project or live integration exists.
+3. HS256 only. Asymmetric signing, JWKS, and key rotation are unresolved.
+4. A credential that can assume `bomi_app` can set actor context without a verified user token.
+5. The personal access token was removed from the local remote URL and still needs revocation if it remains valid.
+
+Acceptance does not authorise BOMI-IMPL-003.

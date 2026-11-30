@@ -35,6 +35,6 @@ flowchart LR
 
 The diagram is the approved target. BOMI-IMPL-002 verifies an HS256 token and can open one `bomi_app` transaction for a selected tenant. No Supabase project, queue worker, live login route, or live signed URL exists. The browser must not hold the database password, the Supabase service role, or the R2 secret. A signed upload URL is to be issued only after BOMI has decided the caller may write that tenant's evidence.
 
-Industry modules are not in this diagram because they are not in this package. When they arrive, they are modules inside the same NestJS process, using the same database and the same permission check.
+Industry modules are not in this diagram because they are not built. When they arrive, they are modules inside the same NestJS process, using the same database and the same permission check. Their build order is P20, recorded in `docs/implementation/implementation-register.md`: Food & Beverage, then reporting and AI, then Hospitality and Construction.
 
 AI is absent on purpose. It is a later capability with its own provider boundary, and it does not get a direct connection that can change authoritative rows.

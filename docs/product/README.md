@@ -1,9 +1,13 @@
-# Product boundary for this repository
+# Product boundary
 
-The product requirements are P15, amended by P16 and the 29 November 2026 directive.
+The product requirements are P15, amended by P16 and the 29 November 2026 directive. The implementation order is P20 and P21, recorded in `docs/implementation/implementation-register.md`.
 
-The first release that a client can use is still the Food & Beverage pilot: configuration, procurement, inventory, bakery production, restaurant sales, dispatch, cash, evidence, and an owner view of real records. That release is not this package.
+Hospitality, Construction, and Food & Beverage are three reusable modules on one Universal Management Core. They are not three products. The approved build order is the core, then finance, procurement and inventory, then Food & Beverage, then reporting and operational assurance, then AI, then Hospitality and Construction.
 
-This package builds the ground those features stand on: a tenant, a login that does not decide permissions, a private place for evidence, and a way to prove one tenant cannot read another.
+Food & Beverage covers restaurants, bakeries, cafés, commercial kitchens, catering, food production, service, and distribution. D Sams Oven & Table is the first deployment of that module. It does not define the module and it does not own the reusable source.
 
-Construction is an approved blueprint. It is not in the first implementation wave. Hospitality is approved and also waits. AI waits until the records it would read are real.
+Hospitality covers accommodation: reservations, rooms, front desk, housekeeping, guest management, and maintenance. A hotel that also serves food uses the Hospitality module and the Food & Beverage module together. Hospitality does not own the kitchen. Food & Beverage does not own the rooms.
+
+Construction covers project and site management as specified in P10: project, site, workforce assignment, materials, procurement use, equipment, progress, cost, and evidence. It uses the same identity, tenant hierarchy, permissions, finance, and evidence core. P10 is approved. Its build position is still the expansion stage after AI.
+
+No industry module is implemented in the current repository. The next specification under review is BOMI-IMPL-003. It is not authorised for coding.

@@ -177,3 +177,9 @@ The verification report is `docs/implementation/BOMI-IMPL-001-verification-repor
 ## 22. Closure pointer
 
 BOMI-IMPL-001-VG2 is recorded in `docs/implementation/BOMI-IMPL-001-final-closure-report.md`. Sections 1–21 stay as they were. The package is still not accepted.
+
+## 23. Later acceptance pointer
+
+Added 30 November 2026. Sections 1–22 stay as they were.
+
+The owner later accepted BOMI-IMPL-001, and on the same date accepted BOMI-IMPL-002 at `df4b8d789a9cda78ade696f519bfae61ed529688`. The current package list and the next specification are in `implementation-register.md`. This section does not rewrite the earlier recommendation.

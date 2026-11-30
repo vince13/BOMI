@@ -10,3 +10,8 @@
 - Left backend hosting, email, and the monitoring destination pending owner approval.
 
 The P-series remains closed at P21.
+
+### 30 November 2026
+
+- Recorded owner acceptance of BOMI-IMPL-002 at `df4b8d789a9cda78ade696f519bfae61ed529688`, with the exceptions in `docs/implementation/BOMI-IMPL-002.md`.
+- Recorded the P20/P21 implementation register. IMPL-003 is specified and not authorised for coding.

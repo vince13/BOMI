@@ -1,11 +1,11 @@
 # Industry module register
 
-| Module                         | Blueprint | Blueprint status          | Implementation in BOMI-IMPL-001                                             |
-| ------------------------------ | --------- | ------------------------- | --------------------------------------------------------------------------- |
-| Hospitality / Hotel Operations | P09       | Approved                  | Not started. Not authorised in this package                                 |
-| Construction Management        | P10       | Approved 29 November 2026 | Not started. Blueprint approval does not authorise this package to build it |
-| Food & Beverage Operations     | P11       | Approved                  | Not started. First pilot remains D Sams Oven & Table, in a later package    |
+| Module | Blueprint | Blueprint status | Package | Implementation |
+| --- | --- | --- | --- | --- |
+| Food & Beverage | P11 | Approved | BOMI-IMPL-009 | Not started. Reusable module. D Sams Oven & Table is the first deployment configuration, not this module |
+| Hospitality | P09 | Approved | BOMI-IMPL-012 | Not started. Scheduled after reporting and AI, per P20 Stage 7 |
+| Construction | P10 | Approved 29 November 2026 | BOMI-IMPL-013 | Not started. Approval closed the blueprint gate. P20 still places the build after reporting and AI |
 
-All three modules reuse the universal core. A hotel that serves food deploys Hospitality and Food & Beverage together. Hospitality owns accommodation. Food & Beverage owns production and service.
+All three use the same identity, tenant hierarchy, permissions, finance, evidence, and reporting core. A hotel with a restaurant enables Hospitality and Food & Beverage together. Hospitality owns accommodation. Food & Beverage owns production and service. Construction keeps its own project and site records on that same core.
 
-P19 was written while P10 was still pending. That sentence is superseded. The repository may contain a Construction boundary when its implementation package starts. It does not contain one now, because this package is the foundation and empty module trees are not useful.
+P19 was written while P10 was still pending. That sentence is superseded. Empty module trees are not added before the package that builds them.
