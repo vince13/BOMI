@@ -33,7 +33,7 @@ flowchart LR
   Staff -->|short-lived URL| R2
 ```
 
-The diagram is the approved target. BOMI-IMPL-002 verifies an HS256 token and can open one `bomi_app` transaction for a selected tenant. BOMI-IMPL-006 can register an original and build a private upload or download only after the database accepts that session. No Supabase project, queue worker, live login route, live bucket, or live signed URL exists. The browser must not hold the database password, the Supabase service role, or the R2 secret.
+The diagram is the approved target. BOMI-IMPL-002 verifies an HS256 token and can open one `bomi_app` transaction for a selected tenant. BOMI-IMPL-006 can register an original and build a private upload or download only after the database accepts that session. BOMI-IMPL-004 records departments, teams, positions, employment, and assignments in that same database. No Supabase project, queue worker, live login route, workforce route, live bucket, or live signed URL exists. The browser must not hold the database password, the Supabase service role, or the R2 secret.
 
 The diagram shows the approved platform. It does not show a separate stack per industry. Food & Beverage, Hospitality, and Construction are modules inside the same NestJS process, the same database, and the same permission check. None of them is built.
 

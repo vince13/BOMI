@@ -20,3 +20,6 @@ The P-series remains closed at P21.
 - Implemented BOMI-IMPL-003: organisation hierarchy, module activation, the permission catalogue, authority limits, and explicit cross-module grants. The package is not accepted.
 - Recorded owner acceptance of BOMI-IMPL-003 on 30 November 2026, with the session-actor exception, future grant enforcement, and unenforced authority limits carried forward. IMPL-006 is the next package. The implementation remains uncommitted.
 - Implemented BOMI-IMPL-006: original evidence, separate annotations, catalogue-scoped access, and append-only audit history. The package is not accepted. No storage bucket was created.
+- Corrected BOMI-IMPL-006 so every original read, including a read by the registering actor, requires `evidence.read` at that node. An annotation uses the same read permission. The package remains not accepted.
+- Implemented BOMI-IMPL-004: departments, teams, positions, workforce members, employment, and assignments. Employment stays distinct from organisational membership and from the login. The package is not accepted.
+- Recorded the owner decision that updating an existing department requires both `workforce.read` and `workforce.manage_structure` at that node. The two permissions stay separate. The package remains not accepted.

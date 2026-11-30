@@ -2,7 +2,7 @@
 
 Updated 30 November 2026, after the owner adopted the arrangement in `BOMI-IMPL-STRUCTURE-ARRANGEMENT-001.md`. This register traces P20 and P21. It does not replace those documents. It does not create P22.
 
-Current execution pointer: **BOMI-IMPL-006**, implemented and not accepted. IMPL-004 is not authorised.
+Current execution pointer: **BOMI-IMPL-004**, implemented and not accepted. BOMI-IMPL-006 is implemented and not accepted. IMPL-005 is not authorised.
 
 P10’s approval on 29 November 2026 closes the Construction blueprint gate. It does not move Hospitality or Construction ahead of Food & Beverage, reporting, or AI.
 
@@ -15,8 +15,8 @@ Package numbers are identifiers. Execution follows the order below, not the nume
 | Done | BOMI-IMPL-001 | Engineering foundation |
 | Done | BOMI-IMPL-002 | Identity, authentication, and database session |
 | Done | BOMI-IMPL-003 | Organisation, activation, permissions, and cross-module grants. Accepted 30 November 2026 |
-| Current | BOMI-IMPL-006 | Evidence and audit foundation. Implemented, not accepted |
-| 3 | BOMI-IMPL-004 | Workforce, departments, and teams |
+| Implemented | BOMI-IMPL-006 | Evidence and audit foundation. Implemented, not accepted |
+| Current | BOMI-IMPL-004 | Workforce, departments, and teams. Implemented, not accepted |
 | 4 | BOMI-IMPL-005 | Workflow, tasks, approvals, and separation of duties |
 | 5 | BOMI-IMPL-007 | Financial integrity |
 | 6 | BOMI-IMPL-008 | Procurement, inventory, and the shared asset register |
@@ -49,8 +49,8 @@ Approved by the project owner on 30 November 2026. Design is concurrent. Impleme
 | BOMI-IMPL-001 | Project reconstruction and engineering foundation | Stage 0 | P21-M0–M4 | Accepted 30 November 2026, with the hosted-CI exception |
 | BOMI-IMPL-002 | Identity, authentication and database session security | Stage 1 identity | P21-M5, domain item 3 | ACCEPTED BY PROJECT OWNER, 30 November 2026. Exceptions in `BOMI-IMPL-002.md` |
 | BOMI-IMPL-003 | Organisation, tenant hierarchy and delegated authority | Stage 1 remainder | Domain item 2, and the rest of item 3 | ACCEPTED BY PROJECT OWNER, 30 November 2026. Four conditions in `BOMI-IMPL-003.md` |
-| BOMI-IMPL-006 | Evidence and audit foundation | Stage 1 storage completion and Stage 2 evidence history | Domain item 4 | Implemented 30 November 2026. Not accepted |
-| BOMI-IMPL-004 | Workforce, departments and teams | Stage 2 | Domain item 5 | Proposed. Not authorised |
+| BOMI-IMPL-006 | Evidence and audit foundation | Stage 1 storage completion and Stage 2 evidence history | Domain item 4 | Implemented 30 November 2026. Not accepted. `evidence.read` is required for every original read |
+| BOMI-IMPL-004 | Workforce, departments and teams | Stage 2 | Domain item 5 | Implemented 30 November 2026. Not accepted |
 | BOMI-IMPL-005 | Workflow, tasks and approval controls | Stage 2 | Domain item 6 | Proposed. Not authorised |
 | BOMI-IMPL-007 | Financial integrity and financial operations | Stage 3 | P21-M7, domain item 7 | Proposed. Not authorised |
 | BOMI-IMPL-008 | Procurement, inventory and shared assets | Stage 3 | P21-M7, domain items 8 and 9 | Proposed. Not authorised |
