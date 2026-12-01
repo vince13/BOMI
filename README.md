@@ -4,7 +4,7 @@ Business Operations and Management Infrastructure, operated by TechMaloo Analyti
 
 You own the business. BOMI provides the management infrastructure to operate it.
 
-BOMI-IMPL-001, BOMI-IMPL-002, and BOMI-IMPL-003 are accepted. IMPL-006 and IMPL-004 are implemented and not accepted. The package list and execution order are in `docs/implementation/implementation-register.md`. Food & Beverage, reporting, AI, Hospitality, and Construction follow the shared platform in that release order. No industry module is implemented. Production is not provisioned.
+BOMI-IMPL-001, BOMI-IMPL-002, BOMI-IMPL-003, BOMI-IMPL-006, BOMI-IMPL-004, BOMI-IMPL-005, BOMI-IMPL-007, BOMI-IMPL-008, BOMI-IMPL-009, BOMI-IMPL-010, and BOMI-IMPL-011 are accepted. The package list and execution order are in `docs/implementation/implementation-register.md`. Hospitality and Construction follow AI in that release order. Hospitality and Construction are not implemented. Production is not provisioned.
 
 ## Source of the plan
 

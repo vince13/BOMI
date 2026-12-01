@@ -1,6 +1,8 @@
 # BOMI-IMPL-006
 
-Status: **implemented, not accepted**. The owner authorised this package on 30 November 2026. Acceptance is a separate decision.
+Status: **ACCEPTED BY PROJECT OWNER**.
+
+Acceptance date: 30 November 2026. The owner accepted `BOMI-IMPL-006-ACCEPTANCE-REVIEW.md` and the tree at `1555b6666cb272ddd830161b5da85fd61b8c9371`. This acceptance does not commit, push, or provision anything.
 
 Name: Evidence and audit foundation.
 
@@ -46,16 +48,27 @@ On 30 November 2026 the owner required `evidence.read` for every original read, 
 
 The isolation run showed: the registering actor cannot read the original without `evidence.read`; the same actor can read it with that grant; revoking the grant hides it again; another member without the grant cannot read it; an annotation insert does not reveal the original or the note without `evidence.read`; a business grant does not cover another business or a location; Tenant B sees no Tenant A evidence; suspending membership hides the original on the next statement and restoring membership shows it again while the grant remains active.
 
-The earlier 48-test run described a creator-read exception. That exception has been removed. This file does not accept the package.
+The earlier 48-test run described a creator-read exception. That exception has been removed.
+
+## Acceptance
+
+The owner accepted this package on 30 November 2026, on `BOMI-IMPL-006-ACCEPTANCE-REVIEW.md`. The review that preceded acceptance stays in that file.
+
+Conditions carried forward:
+
+1. The IMPL-002 exception remains. A credential that can assume `bomi_app` can still set the session actor before a trigger reads it.
+2. No storage bucket was created. Registration is not proof that bytes were stored or that they match the checksum.
+3. Who may grant `evidence.capture`, `evidence.read`, `evidence.annotate`, or `audit.read` was left with IMPL-005. On 30 November 2026 the owner required `access.manage_grants` at the exact scope. `audit.read` remains tenant scoped. That rule is recorded in `BOMI-IMPL-005.md`. It does not change the accepted evidence model or the requirement that every read uses `evidence.read`.
+4. The migration role can insert an original without a capture grant. The request role cannot.
+
+Acceptance does not authorise IMPL-005.
 
 ## Boundaries that remain
 
 A credential that can assume `bomi_app` can still set the session actor before a trigger reads it. That is the inherited IMPL-002 exception.
 
-An active tenant member can record an evidence permission grant. The protected operation checks the grant. Who is allowed to make that grant is not an approval control. IMPL-005 owns approval enforcement.
+An evidence permission grant requires `access.manage_grants` at the exact scope. An active membership does not confer that authority. The protected operation checks the grant. IMPL-005 records the rule.
 
 The migration role can insert an original without a capture grant. The request role cannot.
 
 No bucket was created. Registration is not proof that the object was stored. No byte verification was run.
-
-This file does not accept the package.

@@ -1,4 +1,5 @@
 -- Row-level security for BOMI-IMPL-006.
+-- Evidence grant insert and update policies are replaced by database/policies/006_grant_administration_rls.sql.
 -- Audit history is readable only with audit.read for the selected tenant.
 -- An original is readable only with evidence.read for its exact node.
 -- Registering the original does not grant that read. Annotations use the same read permission.

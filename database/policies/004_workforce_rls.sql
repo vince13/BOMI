@@ -1,4 +1,5 @@
 -- Row-level security for BOMI-IMPL-004.
+-- Workforce grant insert and update policies are replaced by database/policies/006_grant_administration_rls.sql.
 -- A read requires workforce.read at the row's node.
 -- A structure change requires workforce.manage_structure at that node.
 -- An employment change requires workforce.manage_employment at that node.

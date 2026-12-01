@@ -1,6 +1,6 @@
 # BOMI-IMPL-004 acceptance review
 
-Date: 30 November 2026. Status: **review only. This document does not accept the package.**
+Date: 30 November 2026. Status: **review only. The owner accepted the package afterwards. This review text is unchanged.**
 
 Reviewed the working tree on `main` at HEAD `0ccbf695475f446ef5302f502b4a086612ede802`, including the uncommitted isolation cases and `BOMI-IMPL-004.md`. The approved requirements are `BOMI-IMPL-004-HANDOVER.md`. IMPL-005 was not started.
 
@@ -91,3 +91,24 @@ The isolation run shows `workforce.manage_structure` alone updating 0 rows, `wor
 **Ready for the owner's acceptance decision.**
 
 The handover behaviour and the approved department-update contract are implemented. This review does not accept the package.
+
+## Owner acceptance
+
+On 30 November 2026 the project owner accepted BOMI-IMPL-004. The review above stays as written.
+
+| Record | Value |
+| --- | --- |
+| Status | ACCEPTED BY PROJECT OWNER |
+| Acceptance date | 30 November 2026 |
+| Basis | This review and the handover. Updating an existing department requires both `workforce.read` and `workforce.manage_structure` at that node |
+| Repository HEAD | `1555b6666cb272ddd830161b5da85fd61b8c9371` |
+
+Conditions carried forward:
+
+1. The inherited IMPL-002 session-actor exception stays open.
+2. Grant administration stays in IMPL-005.
+3. Linking a login requires an active tenant membership.
+4. The scope helpers can return the node of an id in the selected tenant.
+5. An evidence id on an employment is not proof of stored bytes.
+
+Acceptance does not commit this record, push it, or authorise IMPL-005.

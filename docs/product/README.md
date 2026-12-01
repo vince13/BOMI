@@ -12,4 +12,4 @@ Construction covers project and site management as specified in P10: project, si
 
 A tenant may run one, two, or all three modules, through more than one legal entity, brand, branch, or location. The platform must be able to keep those operations apart and to consolidate what the organisation is allowed to consolidate.
 
-No industry module is implemented in the current repository. BOMI-IMPL-003 is accepted. BOMI-IMPL-006 and BOMI-IMPL-004 are implemented and are not accepted.
+Food & Beverage is accepted. Reporting and operational assurance are accepted. AI management intelligence is accepted. Hospitality and Construction are not implemented. BOMI-IMPL-003, BOMI-IMPL-006, BOMI-IMPL-004, BOMI-IMPL-005, BOMI-IMPL-007, BOMI-IMPL-008, BOMI-IMPL-009, BOMI-IMPL-010, and BOMI-IMPL-011 are accepted. IMPL-012 is not started.

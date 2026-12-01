@@ -2,7 +2,7 @@
 
 | Module | Blueprint | Blueprint status | Package | Design | Implementation |
 | --- | --- | --- | --- | --- | --- |
-| Food & Beverage | P11 | Approved | BOMI-IMPL-009 | In scope for the shared platform now | Not started. First module to be built. D Sams Oven & Table is the first deployment, not this module |
+| Food & Beverage | P11 | Approved | BOMI-IMPL-009 | In scope for the shared platform now | Accepted 30 November 2026. D Sams Oven & Table is the first deployment, not this module |
 | Hospitality | P09 | Approved | BOMI-IMPL-012 | In scope for the shared platform now | Not started. Built after reporting and AI, per P20 Stage 7 and DEC-024 |
 | Construction | P10 | Approved 29 November 2026 | BOMI-IMPL-013 | In scope for the shared platform now | Not started. Released after Hospitality. It depends on the shared core, not on Hospitality screens. P10 closed the blueprint gate and did not move this build forward |
 

@@ -1,4 +1,6 @@
 -- Row-level security for BOMI-IMPL-003 organisation tables.
+-- Grant insert and update policies on roles, role permissions, authority limits,
+-- module access, and organisational memberships are replaced by database/policies/006_grant_administration_rls.sql.
 -- The permission catalogue is readable and not tenant-writable.
 -- Tenant-owned rows require an active membership and the selected tenant.
 -- No DELETE policies. Audit rows are inserted by the change trigger, not updated.

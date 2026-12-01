@@ -1,6 +1,6 @@
 # BOMI-IMPL-006 acceptance review
 
-Date: 30 November 2026. Status: **review only. This document does not accept the package.**
+Date: 30 November 2026. Status: **review only. The owner accepted the package afterwards. This review text is unchanged.**
 
 Reviewed the working tree on `main` at HEAD `0ccbf695475f446ef5302f502b4a086612ede802`, including the uncommitted corrections to the isolation script and this package's notes. The approved specification is `BOMI-IMPL-006.md`, including the owner's Option 2 decision: `evidence.read` is required for every original read, including the registering actor.
 
@@ -63,3 +63,23 @@ These are boundaries of the approved package. They are not open defects.
 **Ready for the owner's acceptance decision.**
 
 The implementation matches the approved specification and Option 2. This review does not accept the package.
+
+## Owner acceptance
+
+On 30 November 2026 the project owner accepted BOMI-IMPL-006. The review above stays as written.
+
+| Record | Value |
+| --- | --- |
+| Status | ACCEPTED BY PROJECT OWNER |
+| Acceptance date | 30 November 2026 |
+| Basis | This review, including Option 2 |
+| Repository HEAD | `1555b6666cb272ddd830161b5da85fd61b8c9371` |
+
+Conditions carried forward:
+
+1. The inherited IMPL-002 session-actor exception stays open.
+2. Registration is not stored bytes, and no bucket or checksum comparison was created.
+3. Grant administration stays in IMPL-005.
+4. The migration role can insert an original without a capture grant. The request role cannot.
+
+Acceptance does not commit this record, push it, create a bucket, or authorise IMPL-005.

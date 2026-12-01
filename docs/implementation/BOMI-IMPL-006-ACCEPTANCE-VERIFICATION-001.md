@@ -171,3 +171,7 @@ The isolation log for this run includes `passed: evidence access follows the cat
 Section 3.3 described the conflict that this correction removes. Section 6's annotation-probe item is corrected by the single refusal. The evidence-suspension gap in that table is covered by the suspend-and-restore case in this run. The residuals in section 7 remain: session actor, grant administration, and registration without stored bytes.
 
 IMPL-004 was implemented afterwards under a separate owner instruction. That implementation does not accept IMPL-006.
+
+## 11. Owner acceptance
+
+On 30 November 2026 the project owner accepted BOMI-IMPL-006 after Option 2 and the remediation in section 10. The acceptance record is `BOMI-IMPL-006-ACCEPTANCE-REVIEW.md`. Sections 1 to 10 stay as written.

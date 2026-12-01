@@ -13,9 +13,9 @@ Status values follow the owner directive of 29 November 2026. "Approved" means t
 | DEC-007 | Client operating spend stays distinct from BOMI's fee                                       | Approved, P02 on 29 November 2026                                  |
 | DEC-008 | Technology can be bought without managed operations                                         | Approved, P02                                                      |
 | DEC-009 | One workflow engine. Escalation does not silently approve                                   | Approved, P06                                                      |
-| DEC-010 | Double-entry ledger. Invoice is not a payment. Budget, commitment, and actual stay distinct | Approved, P07. Not yet built                                       |
+| DEC-010 | Double-entry ledger. Invoice is not a payment. Budget, commitment, and actual stay distinct | Approved, P07. Built in IMPL-007. Accepted 30 November 2026 |
 | DEC-011 | Evidence, verification, audit, and investigation are different records                      | Approved, P08                                                      |
-| DEC-012 | AI is evidence-linked and cannot take consequential decisions                               | Approved, P12. Not in this package                                 |
+| DEC-012 | AI is evidence-linked and cannot take consequential decisions                               | Approved, P12. Built in IMPL-011. Accepted 1 December 2026. The restriction remains. Seven residuals remain open |
 | DEC-013 | Next.js on Vercel, NestJS, TypeScript, Tailwind, pnpm, Prisma, private GitHub               | Approved 29 November 2026                                          |
 | DEC-014 | Supabase for PostgreSQL and authentication. BOMI keeps the permission engine                | Approved 29 November 2026                                          |
 | DEC-015 | PostgreSQL row-level security for tenant-owned data                                         | Approved 29 November 2026. Foundation policies implemented         |

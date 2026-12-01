@@ -71,4 +71,6 @@ The hierarchy is `legal_entities`, `businesses`, `brands`, `branches`, and `loca
 
 The permission catalogue is seeded and is not writable by `bomi_app`. `permission_conflicts` names the receipt and payment conflict. It does not route an approval. `authority_limits` records a limit. `organisational_memberships` links a login to a node and is not an employment record.
 
+On 30 November 2026 the owner required `access.manage_grants` for grant administration. That permission is IMPL-005. It does not change the accepted organisation model. Insert and update of `roles`, `role_permissions`, `authority_limits`, `module_access_grants`, and `organisational_memberships` now require `access.manage_grants` at the exact scope. There is no separate role-assignment table. A role and its permissions are tenant-root rows. A module grant, an authority limit, and an organisational membership use the node on the row. The acceptance conditions above are unchanged. This paragraph records the authorised follow-on. It does not replace the acceptance.
+
 Each organisational change inserts an `audit_events` row. There is no HTTP route. Departments, projects, workflow execution, and industry screens are not in this package. No live Supabase project was created.

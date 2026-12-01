@@ -1,6 +1,8 @@
 # BOMI-IMPL-004
 
-Status: **implemented, not accepted**. The owner authorised this package on 30 November 2026 after the IMPL-006 read correction. Acceptance is a separate decision.
+Status: **ACCEPTED BY PROJECT OWNER**.
+
+Acceptance date: 30 November 2026. The owner accepted `BOMI-IMPL-004-ACCEPTANCE-REVIEW.md` and the tree at `1555b6666cb272ddd830161b5da85fd61b8c9371`. This acceptance does not commit, push, or provision anything.
 
 Name: Workforce, departments, and teams.
 
@@ -34,7 +36,7 @@ The isolation run showed: a department insert fails without `workforce.manage_st
 
 A credential that can assume `bomi_app` can still set the session actor before a trigger reads it. That is the inherited IMPL-002 exception.
 
-An active tenant member can record a workforce permission grant, including one for themselves. Revocation blocks that row. A new active row can still be inserted. Who may grant access remains with IMPL-005.
+A workforce permission grant requires `access.manage_grants` at the exact node. An active membership does not confer that authority, and the session actor cannot grant themselves. Revocation blocks that row. A replacement row requires the same authority. IMPL-005 records the rule.
 
 Linking a login requires `bomi.account_is_active_member` for that tenant. A suspended membership cannot be linked.
 
@@ -44,4 +46,17 @@ The owner decided on 30 November 2026 that `workforce.read` and `workforce.manag
 
 No bucket was created. An evidence id on an employment is a registration, not proof of stored bytes.
 
-This file does not accept the package.
+## Acceptance
+
+The owner accepted this package on 30 November 2026, on `BOMI-IMPL-004-ACCEPTANCE-REVIEW.md`. The review that preceded acceptance stays in that file.
+
+Conditions carried forward:
+
+1. The IMPL-002 exception remains. A credential that can assume `bomi_app` can still set the session actor before a trigger reads it.
+2. Who may grant `workforce.read`, `workforce.manage_structure`, or `workforce.manage_employment` was left with IMPL-005. On 30 November 2026 the owner required `access.manage_grants` at the exact node. That rule is recorded in `BOMI-IMPL-005.md`. It does not change the accepted workforce model or the department update contract.
+3. Linking a login requires an active tenant membership.
+4. `department_scope`, `team_scope`, and `position_scope` can return the node of an id in the selected tenant.
+5. An evidence id on an employment is not proof of stored bytes.
+6. Updating an existing department requires both `workforce.read` and `workforce.manage_structure` at that node. The SELECT policy does not treat the manage permission as read access.
+
+Acceptance does not authorise IMPL-005.
