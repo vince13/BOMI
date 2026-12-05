@@ -1,0 +1,168 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { NodeChoice, NodeType } from "../lib/organisation.server";
+interface Props {
+  title: string;
+  endpoint: string;
+  nodes: readonly NodeChoice[];
+  ordered?: boolean;
+}
+export function JournalForm({ title, endpoint, nodes, ordered = false }: Props) {
+  const router = useRouter();
+  const [scopeType, setScopeType] = useState<NodeType>(nodes[0]?.scopeType ?? "business");
+  const [scopeId, setScopeId] = useState(nodes[0]?.id ?? "");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const scoped = nodes.filter((node) => node.scopeType === scopeType);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setLoading(true);
+    setError("");
+    setMessage("");
+    const amount = String(data.get("amount") ?? "");
+    const body: Record<string, unknown> = {
+      currencyCode: String(data.get("currencyCode") ?? "").toUpperCase(),
+      lines: [
+        { accountId: data.get("debitAccountId"), debit: amount, credit: "0" },
+        { accountId: data.get("creditAccountId"), debit: "0", credit: amount },
+      ],
+    };
+    if (ordered) body.orderId = data.get("orderId");
+    else {
+      body.scopeType = scopeType;
+      body.scopeId = scopeId;
+    }
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-bomi-request": "1" },
+        body: JSON.stringify(body),
+        credentials: "same-origin",
+      });
+      const result = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        setError(result.message ?? "The ledger operation was refused.");
+        return;
+      }
+      setMessage("Balanced record submitted; lists refreshed.");
+      form.reset();
+      router.refresh();
+    } catch {
+      setError("No success is claimed; operation unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <section className="mt-6 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <form onSubmit={submit} noValidate className="mt-4 space-y-4">
+        {ordered ? (
+          <label className="block">
+            Service order UUID
+            <input
+              name="orderId"
+              required
+              pattern="[0-9a-fA-F-]{36}"
+              className="mt-1 w-full rounded border px-2 py-2"
+            />
+          </label>
+        ) : (
+          <fieldset className="grid gap-3 rounded border p-3 sm:grid-cols-2">
+            <legend>Scope</legend>
+            <label>
+              Scope type
+              <select
+                value={scopeType}
+                onChange={(event) => {
+                  const next = event.target.value as NodeType;
+                  setScopeType(next);
+                  setScopeId(nodes.find((node) => node.scopeType === next)?.id ?? "");
+                }}
+                className="mt-1 w-full rounded border px-2 py-2"
+              >
+                {[...new Set(nodes.map((node) => node.scopeType))].map((type) => (
+                  <option key={type}>{type}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Scope node
+              <select
+                value={scopeId}
+                onChange={(event) => setScopeId(event.target.value)}
+                className="mt-1 w-full rounded border px-2 py-2"
+              >
+                {scoped.map((node) => (
+                  <option key={node.id} value={node.id}>
+                    {node.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </fieldset>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            Currency
+            <input
+              name="currencyCode"
+              required
+              pattern="[A-Za-z]{3}"
+              className="mt-1 w-full rounded border px-2 py-2"
+            />
+          </label>
+          <label>
+            Amount
+            <input
+              name="amount"
+              required
+              type="number"
+              min="0.0001"
+              step="0.0001"
+              className="mt-1 w-full rounded border px-2 py-2"
+            />
+          </label>
+          <label>
+            Debit account UUID
+            <input
+              name="debitAccountId"
+              required
+              pattern="[0-9a-fA-F-]{36}"
+              className="mt-1 w-full rounded border px-2 py-2"
+            />
+          </label>
+          <label>
+            Credit account UUID
+            <input
+              name="creditAccountId"
+              required
+              pattern="[0-9a-fA-F-]{36}"
+              className="mt-1 w-full rounded border px-2 py-2"
+            />
+          </label>
+        </div>
+        {error && (
+          <p role="alert" className="rounded bg-red-50 p-3 text-sm">
+            {error}
+          </p>
+        )}
+        {message && (
+          <p role="status" className="rounded bg-green-50 p-3 text-sm">
+            {message}
+          </p>
+        )}
+        <button
+          disabled={loading || (!ordered && !scopeId)}
+          className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-white disabled:opacity-50"
+        >
+          {loading ? "Submitting…" : "Submit balanced entry"}
+        </button>
+      </form>
+    </section>
+  );
+}

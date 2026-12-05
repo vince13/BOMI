@@ -1,0 +1,192 @@
+import { apiGet } from "../../../lib/api.server";
+import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
+import { DataPanel } from "../../../components/DataPanel";
+import { ApiForm } from "../../../components/ApiForm";
+import { PageHeader } from "../../../components/PageHeader";
+import type { JsonRecord } from "../../../lib/records";
+export const dynamic = "force-dynamic";
+export default async function ManagementWorkspace() {
+  const [
+    nodes,
+    permissionResult,
+    departments,
+    teams,
+    positions,
+    members,
+    employments,
+    assignments,
+    tasks,
+  ] = await Promise.all([
+    listNodes(),
+    listPermissions(),
+    apiGet<JsonRecord[]>("/api/v1/workforce/departments"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/teams"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/positions"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/employments"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/assignments"),
+    apiGet<JsonRecord[]>("/api/v1/workflow/tasks"),
+  ]);
+  const permissions = permissionResult.ok ? permissionResult.data : [];
+  const outstanding = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
+  return (
+    <main>
+      <PageHeader
+        title="Management"
+        description="Departments, staff, employment, assignments, tasks and outstanding actions. No operational score is invented; current counts are only shown for available records."
+      />
+      <section className="grid gap-4 sm:grid-cols-3">
+        <Stat
+          label="Active staff"
+          value={
+            members.ok
+              ? String(members.data.filter((row) => row.status === "active").length)
+              : "Unavailable"
+          }
+        />
+        <Stat
+          label="Active assignments"
+          value={
+            assignments.ok
+              ? String(assignments.data.filter((row) => row.status === "active").length)
+              : "Unavailable"
+          }
+        />
+        <Stat
+          label="Submitted tasks"
+          value={tasks.ok ? String(outstanding.length) : "Unavailable"}
+        />
+      </section>
+      <DataPanel
+        title="Departments"
+        result={departments}
+        columns={["name", "status", "parent_department_id", "scope_type", "scope_id"]}
+      />
+      <DataPanel
+        title="Teams"
+        result={teams}
+        columns={["name", "status", "department_id", "scope_type", "scope_id"]}
+      />
+      <DataPanel
+        title="Positions"
+        result={positions}
+        columns={["name", "responsibility", "status", "department_id"]}
+      />
+      <DataPanel
+        title="Staff"
+        result={members}
+        columns={["legal_name", "status", "user_account_id", "scope_type", "scope_id"]}
+      />
+      <DataPanel
+        title="Employments"
+        result={employments}
+        columns={["workforce_member_id", "status", "evidence_object_id", "scope_type", "scope_id"]}
+      />
+      <DataPanel
+        title="Work assignments"
+        result={assignments}
+        columns={[
+          "employment_id",
+          "department_id",
+          "team_id",
+          "position_id",
+          "status",
+          "scope_type",
+          "scope_id",
+        ]}
+      />
+      <DataPanel
+        title="Outstanding actions"
+        result={tasks.ok ? { ok: true, data: outstanding } : tasks}
+        columns={[
+          "title",
+          "submitted_by",
+          "assignee_user_account_id",
+          "scope_type",
+          "scope_id",
+          "updated_at",
+        ]}
+        empty="No submitted tasks are visible."
+      />
+      {canAny(permissions, "workforce.manage_structure", nodes) && (
+        <ApiForm
+          title="Create department"
+          endpoint="/api/bomi/workforce/departments"
+          nodes={nodes}
+          fields={[{ name: "name", label: "Department name", required: true, type: "text" }]}
+          submitLabel="Create department"
+        />
+      )}
+      {canAny(permissions, "workforce.manage_employment", nodes) && (
+        <ApiForm
+          title="Add staff"
+          endpoint="/api/bomi/workforce/members"
+          nodes={nodes}
+          fields={[
+            { name: "legalName", label: "Legal name", required: true },
+            {
+              name: "userAccountId",
+              label: "Existing user account UUID",
+              type: "uuid",
+              help: "Optional; not an owner/actor override.",
+            },
+            {
+              name: "status",
+              label: "Status",
+              type: "select",
+              options: ["active", "archived"],
+              defaultValue: "active",
+            },
+          ]}
+          hidden={{ status: "active" }}
+          submitLabel="Add staff"
+        />
+      )}
+      {canAny(permissions, "workforce.manage_employment", nodes) && (
+        <ApiForm
+          title="Record employment"
+          endpoint="/api/bomi/workforce/employments"
+          nodes={nodes}
+          fields={[
+            { name: "workforceMemberId", label: "Staff UUID", required: true, type: "uuid" },
+            {
+              name: "status",
+              label: "Employment status",
+              type: "select",
+              options: ["active", "suspended", "ended"],
+              defaultValue: "active",
+            },
+          ]}
+          submitLabel="Record employment"
+        />
+      )}
+      {canAny(permissions, "workforce.manage_employment", nodes) && (
+        <ApiForm
+          title="Assign staff"
+          endpoint="/api/bomi/workforce/assignments"
+          nodes={nodes}
+          fields={[
+            { name: "employmentId", label: "Employment UUID", required: true, type: "uuid" },
+            {
+              name: "departmentId",
+              label: "Department UUID",
+              required: true,
+              type: "uuid",
+              help: "A department/team/position match at the same node is required by BOMI.",
+            },
+          ]}
+          hidden={{ status: "active" }}
+          submitLabel="Assign"
+        />
+      )}
+    </main>
+  );
+}
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <article className="rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
+      <h2 className="text-sm">{label}</h2>
+      <p className="mt-2 text-2xl">{value}</p>
+    </article>
+  );
+}

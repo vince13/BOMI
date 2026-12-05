@@ -1,0 +1,75 @@
+import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
+import { ApiException, DatabaseNotConfiguredError, type ApiErrorStatus } from "./api-exception";
+
+@Catch()
+export class ApiExceptionFilter implements ExceptionFilter {
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const response = host
+      .switchToHttp()
+      .getResponse<{ status(code: number): { json(body: unknown): void } }>();
+
+    if (exception instanceof ApiException) {
+      response
+        .status(exception.status)
+        .json(errorBody(exception.code, exception.message, exception.status));
+      return;
+    }
+
+    if (exception instanceof DatabaseNotConfiguredError) {
+      response
+        .status(503)
+        .json(errorBody("database_not_configured", "Database is not configured.", 503));
+      return;
+    }
+
+    const pgCode =
+      typeof exception === "object" && exception !== null && "code" in exception
+        ? String(exception.code)
+        : "";
+    if (pgCode === "42501") {
+      response.status(403).json(errorBody("permission_denied", "Permission is not granted.", 403));
+      return;
+    }
+    if (pgCode === "23505") {
+      response.status(409).json(errorBody("conflict", "A conflicting record already exists.", 409));
+      return;
+    }
+    if (pgCode === "23503" || pgCode === "23514" || pgCode === "22P02") {
+      response
+        .status(400)
+        .json(errorBody("validation_failed", "Request is not valid for the current records.", 400));
+      return;
+    }
+
+    if (exception instanceof HttpException) {
+      const status = normalizeStatus(exception.getStatus());
+      response.status(status).json(errorBody(httpCode(status), exception.message, status));
+      return;
+    }
+
+    response.status(503).json(errorBody("service_unavailable", "Service is unavailable.", 503));
+  }
+}
+
+function normalizeStatus(status: number): ApiErrorStatus | 503 {
+  if (status === 400 || status === 401 || status === 403 || status === 409 || status === 503) {
+    return status;
+  }
+  return 503;
+}
+
+function httpCode(status: number): string {
+  if (status === 400) return "validation_failed";
+  if (status === 401) return "unauthenticated";
+  if (status === 403) return "permission_denied";
+  if (status === 409) return "conflict";
+  return "service_unavailable";
+}
+
+function errorBody(
+  code: string,
+  message: string,
+  status: number,
+): { code: string; message: string; status: number } {
+  return { code, message, status };
+}

@@ -1,0 +1,104 @@
+import type { OrganisationNodeType } from "@bomi/contracts";
+import { ApiException } from "../../../api/api-exception";
+import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
+
+export type PermissionScopeType = "tenant" | OrganisationNodeType;
+export type PermissionGrantTable =
+  | "access_permission_grants"
+  | "workforce_permission_grants"
+  | "workflow_permission_grants"
+  | "evidence_permission_grants"
+  | "finance_permission_grants"
+  | "procurement_permission_grants"
+  | "inventory_permission_grants"
+  | "asset_permission_grants"
+  | "fb_permission_grants"
+  | "reporting_permission_grants";
+
+const allowedTables = new Set<PermissionGrantTable>([
+  "access_permission_grants",
+  "workforce_permission_grants",
+  "workflow_permission_grants",
+  "evidence_permission_grants",
+  "finance_permission_grants",
+  "procurement_permission_grants",
+  "inventory_permission_grants",
+  "asset_permission_grants",
+  "fb_permission_grants",
+  "reporting_permission_grants",
+]);
+
+export interface PermissionRequirement {
+  table?: PermissionGrantTable;
+  permissionCode: string;
+  scopeType: PermissionScopeType;
+  scopeId: string | null;
+}
+
+/** Fail-closed API check. The database still enforces RLS and trigger checks. */
+export async function requirePermission(
+  client: SessionQueryClient,
+  requirement: PermissionRequirement,
+): Promise<void> {
+  const table = requirement.table ?? "access_permission_grants";
+  if (!allowedTables.has(table)) {
+    throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  }
+  const result = await client.query<{ allowed: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM ${table} AS access_grant
+       JOIN permissions AS permission ON permission.id = access_grant.permission_id
+       WHERE access_grant.tenant_id = bomi.current_tenant_id()
+         AND access_grant.actor_user_account_id = bomi.current_user_account_id()
+         AND permission.code = $1
+         AND access_grant.scope_type = $2
+         AND access_grant.scope_id IS NOT DISTINCT FROM $3::uuid
+         AND access_grant.status = 'active'
+     ) AS allowed`,
+    [requirement.permissionCode, requirement.scopeType, requirement.scopeId],
+  );
+  if (result.rows[0]?.allowed !== true) {
+    throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  }
+}
+
+export async function requireAllPermissions(
+  client: SessionQueryClient,
+  requirements: readonly PermissionRequirement[],
+): Promise<void> {
+  for (const requirement of requirements) {
+    await requirePermission(client, requirement);
+  }
+}
+
+/** `access_permission_grants` administration allows exact-node or tenant-root appointment. */
+export async function requireAccessManageGrants(
+  client: SessionQueryClient,
+  scopeType: PermissionScopeType,
+  scopeId: string | null,
+): Promise<void> {
+  const result = await client.query<{ allowed: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM access_permission_grants AS access_grant
+       JOIN permissions AS permission ON permission.id = access_grant.permission_id
+       WHERE access_grant.tenant_id = bomi.current_tenant_id()
+         AND access_grant.actor_user_account_id = bomi.current_user_account_id()
+         AND permission.code = 'access.manage_grants'
+         AND access_grant.status = 'active'
+         AND (
+           (access_grant.scope_type = $1 AND access_grant.scope_id IS NOT DISTINCT FROM $2::uuid)
+           OR (
+             $1 <> 'tenant'
+             AND access_grant.scope_type = 'tenant'
+             AND access_grant.scope_id IS NULL
+           )
+         )
+     ) AS allowed`,
+    [scopeType, scopeId],
+  );
+  if (result.rows[0]?.allowed !== true) {
+    throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  }
+}

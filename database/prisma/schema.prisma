@@ -1,4 +1,4 @@
-// Mirrors database/migrations/0001_tenant_foundation.sql through 0011_ai_intelligence.sql.
+// Mirrors database/migrations/0001_tenant_foundation.sql through 0013_construction.sql.
 // Prisma does not own row-level security. Policies live in database/policies.
 
 generator client {
@@ -100,6 +100,35 @@ model Tenant {
   aiProposalReviews AiProposalReview[]
   aiProposalActivations AiProposalActivation[]
   aiPermissionGrants AiPermissionGrant[]
+  hospitalityRoomCategories HospitalityRoomCategory[]
+  hospitalityRooms HospitalityRoom[]
+  hospitalityGuests HospitalityGuest[]
+  hospitalityReservations HospitalityReservation[]
+  hospitalityReservationCancellations HospitalityReservationCancellation[]
+  hospitalityRoomBlocks HospitalityRoomBlock[]
+  hospitalityBlockReleases HospitalityBlockRelease[]
+  hospitalityStays HospitalityStay[]
+  hospitalityDepartures HospitalityDeparture[]
+  hospitalityStaySettlements HospitalityStaySettlement[]
+  hospitalityHousekeeping HospitalityHousekeeping[]
+  hospitalityMaintenance HospitalityMaintenance[]
+  hospitalityGuestRequests HospitalityGuestRequest[]
+  hospitalityServiceLinks HospitalityServiceLink[]
+  hospitalityPermissionGrants HospitalityPermissionGrant[]
+  constructionProjects ConstructionProject[]
+  constructionProjectAuthorisations ConstructionProjectAuthorisation[]
+  constructionScopeVersions ConstructionScopeVersion[]
+  constructionSites ConstructionSite[]
+  constructionWbsNodes ConstructionWbsNode[]
+  constructionWorkPackages ConstructionWorkPackage[]
+  constructionActivities ConstructionActivity[]
+  constructionActivityDependencies ConstructionActivityDependency[]
+  constructionScheduleBaselines ConstructionScheduleBaseline[]
+  constructionScheduleEntries ConstructionScheduleEntry[]
+  constructionProgressReports ConstructionProgressReport[]
+  constructionProgressVerifications ConstructionProgressVerification[]
+  constructionDelays ConstructionDelay[]
+  constructionPermissionGrants ConstructionPermissionGrant[]
 
   @@map("tenants")
 }
@@ -210,6 +239,37 @@ model UserAccount {
   ownedAiProposalActivations AiProposalActivation[] @relation("AiProposalActivationOwner")
   aiPermissionActors AiPermissionGrant[] @relation("AiGrantActor")
   ownedAiPermissionGrants AiPermissionGrant[] @relation("AiGrantOwner")
+  ownedHospitalityRoomCategories HospitalityRoomCategory[] @relation("HospitalityCategoryOwner")
+  ownedHospitalityRooms HospitalityRoom[] @relation("HospitalityRoomOwner")
+  ownedHospitalityGuests HospitalityGuest[] @relation("HospitalityGuestOwner")
+  ownedHospitalityReservations HospitalityReservation[] @relation("HospitalityReservationOwner")
+  ownedHospitalityReservationCancellations HospitalityReservationCancellation[] @relation("HospitalityCancellationOwner")
+  ownedHospitalityRoomBlocks HospitalityRoomBlock[] @relation("HospitalityBlockOwner")
+  ownedHospitalityBlockReleases HospitalityBlockRelease[] @relation("HospitalityReleaseOwner")
+  ownedHospitalityStays HospitalityStay[] @relation("HospitalityStayOwner")
+  ownedHospitalityDepartures HospitalityDeparture[] @relation("HospitalityDepartureOwner")
+  ownedHospitalityStaySettlements HospitalityStaySettlement[] @relation("HospitalitySettlementOwner")
+  ownedHospitalityHousekeeping HospitalityHousekeeping[] @relation("HospitalityHousekeepingOwner")
+  ownedHospitalityMaintenance HospitalityMaintenance[] @relation("HospitalityMaintenanceOwner")
+  ownedHospitalityGuestRequests HospitalityGuestRequest[] @relation("HospitalityRequestOwner")
+  ownedHospitalityServiceLinks HospitalityServiceLink[] @relation("HospitalityServiceLinkOwner")
+  hospitalityPermissionActors HospitalityPermissionGrant[] @relation("HospitalityGrantActor")
+  ownedHospitalityPermissionGrants HospitalityPermissionGrant[] @relation("HospitalityGrantOwner")
+  ownedConstructionProjects ConstructionProject[] @relation("ConstructionProjectOwner")
+  ownedConstructionProjectAuthorisations ConstructionProjectAuthorisation[] @relation("ConstructionAuthorisationOwner")
+  ownedConstructionScopeVersions ConstructionScopeVersion[] @relation("ConstructionScopeOwner")
+  ownedConstructionSites ConstructionSite[] @relation("ConstructionSiteOwner")
+  ownedConstructionWbsNodes ConstructionWbsNode[] @relation("ConstructionWbsOwner")
+  ownedConstructionWorkPackages ConstructionWorkPackage[] @relation("ConstructionWorkPackageOwner")
+  ownedConstructionActivities ConstructionActivity[] @relation("ConstructionActivityOwner")
+  ownedConstructionActivityDependencies ConstructionActivityDependency[] @relation("ConstructionDependencyOwner")
+  ownedConstructionScheduleBaselines ConstructionScheduleBaseline[] @relation("ConstructionBaselineOwner")
+  ownedConstructionScheduleEntries ConstructionScheduleEntry[] @relation("ConstructionEntryOwner")
+  ownedConstructionProgressReports ConstructionProgressReport[] @relation("ConstructionProgressOwner")
+  ownedConstructionProgressVerifications ConstructionProgressVerification[] @relation("ConstructionVerificationOwner")
+  ownedConstructionDelays ConstructionDelay[] @relation("ConstructionDelayOwner")
+  constructionPermissionActors ConstructionPermissionGrant[] @relation("ConstructionGrantActor")
+  ownedConstructionPermissionGrants ConstructionPermissionGrant[] @relation("ConstructionGrantOwner")
 
   @@map("user_accounts")
 }
@@ -273,6 +333,9 @@ model EvidenceObject {
   creator         UserAccount? @relation("EvidenceCreator", fields: [createdBy], references: [id])
   annotations     EvidenceAnnotation[]
   employments     Employment[]
+  constructionProgressReports ConstructionProgressReport[] @relation("ConstructionProgressEvidence")
+  constructionProgressVerifications ConstructionProgressVerification[] @relation("ConstructionVerificationEvidence")
+  constructionDelays ConstructionDelay[] @relation("ConstructionDelayEvidence")
 
   @@unique([bucket, objectKey])
   @@unique([tenantId, id])
@@ -432,6 +495,8 @@ model Permission {
   fbPermissionGrants FbPermissionGrant[]
   reportingPermissionGrants ReportingPermissionGrant[]
   aiPermissionGrants AiPermissionGrant[]
+  hospitalityPermissionGrants HospitalityPermissionGrant[]
+  constructionPermissionGrants ConstructionPermissionGrant[]
 
   @@map("permissions")
 }
@@ -661,6 +726,8 @@ model WorkforceMember {
   login              UserAccount? @relation("WorkforceLogin", fields: [userAccountId], references: [id])
   owner              UserAccount @relation("WorkforceMemberOwner", fields: [ownerUserAccountId], references: [id])
   employments        Employment[]
+  managedConstructionProjects ConstructionProject[] @relation("ConstructionProjectManager")
+  constructionWorkPackages ConstructionWorkPackage[] @relation("ConstructionWorkPackageResponsible")
 
   @@unique([tenantId, id])
   @@unique([tenantId, userAccountId])
@@ -752,6 +819,7 @@ model WorkflowTask {
   owner                 UserAccount @relation("WorkflowTaskOwner", fields: [ownerUserAccountId], references: [id])
   decisions             WorkflowDecision[]
   escalations           WorkflowEscalation[]
+  constructionAuthorisations ConstructionProjectAuthorisation[] @relation("ConstructionAuthorisationTask")
 
   @@unique([tenantId, id])
   @@index([tenantId, scopeId])
@@ -770,6 +838,8 @@ model WorkflowDecision {
   tenant             Tenant   @relation(fields: [tenantId], references: [id])
   task               WorkflowTask @relation(fields: [tenantId, taskId], references: [tenantId, id])
   owner              UserAccount @relation("WorkflowDecisionOwner", fields: [ownerUserAccountId], references: [id])
+  constructionAuthorisations ConstructionProjectAuthorisation[] @relation("ConstructionAuthorisationDecision")
+  constructionBaselines ConstructionScheduleBaseline[] @relation("ConstructionBaselineDecision")
 
   @@index([tenantId, taskId])
   @@map("workflow_decisions")
@@ -1947,4 +2017,657 @@ model AiPermissionGrant {
 
   @@index([tenantId, actorUserAccountId])
   @@map("ai_permission_grants")
+}
+
+model HospitalityRoomCategory {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  name               String
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  owner              UserAccount @relation("HospitalityCategoryOwner", fields: [ownerUserAccountId], references: [id])
+  rooms              HospitalityRoom[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, scopeType, scopeId, name])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_room_categories")
+}
+
+model HospitalityRoom {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  categoryId         String   @map("category_id") @db.Uuid
+  roomNumber         String   @map("room_number")
+  occupancy          Int
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  category           HospitalityRoomCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityRoomOwner", fields: [ownerUserAccountId], references: [id])
+  reservations       HospitalityReservation[]
+  blocks             HospitalityRoomBlock[]
+  housekeeping       HospitalityHousekeeping[]
+  maintenance        HospitalityMaintenance[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, scopeType, scopeId, roomNumber])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_rooms")
+}
+
+model HospitalityGuest {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  displayName        String   @map("display_name")
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  owner              UserAccount @relation("HospitalityGuestOwner", fields: [ownerUserAccountId], references: [id])
+  reservations       HospitalityReservation[]
+  requests           HospitalityGuestRequest[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_guests")
+}
+
+model HospitalityReservation {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  guestId            String   @map("guest_id") @db.Uuid
+  roomId             String   @map("room_id") @db.Uuid
+  arrivesOn          DateTime @map("arrives_on") @db.Date
+  departsOn          DateTime @map("departs_on") @db.Date
+  guestCount         Int      @map("guest_count")
+  quotedAmount       Decimal  @map("quoted_amount") @db.Decimal(20, 4)
+  currencyCode       String   @map("currency_code")
+  sourceLabel        String   @map("source_label")
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  guest              HospitalityGuest @relation(fields: [tenantId, guestId], references: [tenantId, id])
+  room               HospitalityRoom @relation(fields: [tenantId, roomId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityReservationOwner", fields: [ownerUserAccountId], references: [id])
+  cancellation       HospitalityReservationCancellation?
+  stays              HospitalityStay[]
+  requests           HospitalityGuestRequest[]
+  serviceLinks       HospitalityServiceLink[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, roomId])
+  @@map("hospitality_reservations")
+}
+
+model HospitalityReservationCancellation {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  reservationId      String   @map("reservation_id") @db.Uuid
+  reason             String
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  reservation        HospitalityReservation @relation(fields: [tenantId, reservationId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityCancellationOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, reservationId])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_reservation_cancellations")
+}
+
+model HospitalityRoomBlock {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  roomId             String   @map("room_id") @db.Uuid
+  reason             String
+  startsOn           DateTime @map("starts_on") @db.Date
+  endsOn             DateTime @map("ends_on") @db.Date
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  room               HospitalityRoom @relation(fields: [tenantId, roomId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityBlockOwner", fields: [ownerUserAccountId], references: [id])
+  release            HospitalityBlockRelease?
+
+  @@unique([tenantId, id])
+  @@index([tenantId, roomId])
+  @@map("hospitality_room_blocks")
+}
+
+model HospitalityBlockRelease {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  blockId            String   @map("block_id") @db.Uuid
+  reason             String
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  block              HospitalityRoomBlock @relation(fields: [tenantId, blockId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityReleaseOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, blockId])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_block_releases")
+}
+
+model HospitalityStay {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  reservationId      String   @map("reservation_id") @db.Uuid
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  reservation        HospitalityReservation @relation(fields: [tenantId, reservationId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityStayOwner", fields: [ownerUserAccountId], references: [id])
+  departure          HospitalityDeparture?
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, reservationId])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_stays")
+}
+
+model HospitalityDeparture {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  stayId             String   @map("stay_id") @db.Uuid
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  stay               HospitalityStay @relation(fields: [tenantId, stayId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityDepartureOwner", fields: [ownerUserAccountId], references: [id])
+  settlement         HospitalityStaySettlement?
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, stayId])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_departures")
+}
+
+model HospitalityStaySettlement {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  departureId        String   @map("departure_id") @db.Uuid
+  journalId          String   @map("journal_id") @db.Uuid
+  amount             Decimal  @db.Decimal(20, 4)
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  postingTransaction BigInt   @map("posting_transaction")
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  departure          HospitalityDeparture @relation(fields: [tenantId, departureId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalitySettlementOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, departureId])
+  @@unique([tenantId, journalId])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_stay_settlements")
+}
+
+model HospitalityHousekeeping {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  roomId             String   @map("room_id") @db.Uuid
+  kind               String
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  room               HospitalityRoom @relation(fields: [tenantId, roomId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityHousekeepingOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@index([tenantId, roomId])
+  @@map("hospitality_housekeeping")
+}
+
+model HospitalityMaintenance {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  roomId             String   @map("room_id") @db.Uuid
+  assetId            String?  @map("asset_id") @db.Uuid
+  kind               String
+  description        String
+  startsOn           DateTime? @map("starts_on") @db.Date
+  endsOn             DateTime? @map("ends_on") @db.Date
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  room               HospitalityRoom @relation(fields: [tenantId, roomId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityMaintenanceOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@index([tenantId, roomId])
+  @@map("hospitality_maintenance")
+}
+
+model HospitalityGuestRequest {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  guestId            String   @map("guest_id") @db.Uuid
+  reservationId      String?  @map("reservation_id") @db.Uuid
+  kind               String
+  description        String
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  guest              HospitalityGuest @relation(fields: [tenantId, guestId], references: [tenantId, id])
+  reservation        HospitalityReservation? @relation(fields: [tenantId, reservationId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityRequestOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@index([tenantId, scopeId])
+  @@map("hospitality_guest_requests")
+}
+
+model HospitalityServiceLink {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  reservationId      String   @map("reservation_id") @db.Uuid
+  serviceOrderId     String   @map("service_order_id") @db.Uuid
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  reservation        HospitalityReservation @relation(fields: [tenantId, reservationId], references: [tenantId, id])
+  owner              UserAccount @relation("HospitalityServiceLinkOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, reservationId, serviceOrderId])
+  @@index([tenantId, scopeId])
+  @@map("hospitality_service_links")
+}
+
+model HospitalityPermissionGrant {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  actorUserAccountId String   @map("actor_user_account_id") @db.Uuid
+  permissionId       String   @map("permission_id") @db.Uuid
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  status             String
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  actor              UserAccount @relation("HospitalityGrantActor", fields: [actorUserAccountId], references: [id])
+  owner              UserAccount @relation("HospitalityGrantOwner", fields: [ownerUserAccountId], references: [id])
+  permission         Permission @relation(fields: [permissionId], references: [id])
+
+  @@index([tenantId, actorUserAccountId])
+  @@map("hospitality_permission_grants")
+}
+
+model ConstructionProject {
+  id                                 String   @id @default(uuid()) @db.Uuid
+  tenantId                           String   @map("tenant_id") @db.Uuid
+  projectCode                        String   @map("project_code")
+  name                               String
+  clientLabel                        String   @map("client_label")
+  projectType                        String   @map("project_type")
+  contractType                       String?  @map("contract_type")
+  locationNote                       String?  @map("location_note")
+  description                        String?
+  proposedStartOn                    DateTime? @map("proposed_start_on") @db.Date
+  proposedEndOn                      DateTime? @map("proposed_end_on") @db.Date
+  projectManagerWorkforceMemberId    String?  @map("project_manager_workforce_member_id") @db.Uuid
+  scopeType                          String   @map("scope_type")
+  scopeId                            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId                 String   @map("owner_user_account_id") @db.Uuid
+  createdAt                          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant                             Tenant   @relation(fields: [tenantId], references: [id])
+  owner                              UserAccount @relation("ConstructionProjectOwner", fields: [ownerUserAccountId], references: [id])
+  projectManager                     WorkforceMember? @relation("ConstructionProjectManager", fields: [tenantId, projectManagerWorkforceMemberId], references: [tenantId, id])
+  authorisation                      ConstructionProjectAuthorisation?
+  scopeVersions                      ConstructionScopeVersion[]
+  sites                              ConstructionSite[]
+  wbsNodes                           ConstructionWbsNode[]
+  workPackages                       ConstructionWorkPackage[]
+  baselines                          ConstructionScheduleBaseline[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, scopeType, scopeId, projectCode])
+  @@index([tenantId, scopeId])
+  @@map("construction_projects")
+}
+
+model ConstructionProjectAuthorisation {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  projectId          String   @map("project_id") @db.Uuid
+  workflowTaskId     String   @map("workflow_task_id") @db.Uuid
+  workflowDecisionId String   @map("workflow_decision_id") @db.Uuid
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  project            ConstructionProject @relation(fields: [tenantId, projectId], references: [tenantId, id])
+  workflowTask       WorkflowTask @relation("ConstructionAuthorisationTask", fields: [workflowTaskId], references: [id])
+  workflowDecision   WorkflowDecision @relation("ConstructionAuthorisationDecision", fields: [workflowDecisionId], references: [id])
+  owner              UserAccount @relation("ConstructionAuthorisationOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, projectId])
+  @@unique([tenantId, workflowDecisionId])
+  @@index([tenantId, projectId])
+  @@map("construction_project_authorisations")
+}
+
+model ConstructionScopeVersion {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  projectId          String   @map("project_id") @db.Uuid
+  versionNumber      Int      @map("version_number")
+  scopeText          String   @map("scope_text")
+  supersedesId       String?  @map("supersedes_id") @db.Uuid
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  project            ConstructionProject @relation(fields: [tenantId, projectId], references: [tenantId, id])
+  supersedes         ConstructionScopeVersion? @relation("ConstructionScopeSupersedes", fields: [tenantId, supersedesId], references: [tenantId, id])
+  supersededBy       ConstructionScopeVersion[] @relation("ConstructionScopeSupersedes")
+  owner              UserAccount @relation("ConstructionScopeOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, projectId, versionNumber])
+  @@unique([tenantId, supersedesId])
+  @@index([tenantId, projectId])
+  @@map("construction_scope_versions")
+}
+
+model ConstructionSite {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  projectId          String   @map("project_id") @db.Uuid
+  siteCode           String   @map("site_code")
+  name               String
+  accessNote         String?  @map("access_note")
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  project            ConstructionProject @relation(fields: [tenantId, projectId], references: [tenantId, id])
+  owner              UserAccount @relation("ConstructionSiteOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, projectId, siteCode])
+  @@index([tenantId, projectId])
+  @@map("construction_sites")
+}
+
+model ConstructionWbsNode {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  projectId          String   @map("project_id") @db.Uuid
+  parentId           String?  @map("parent_id") @db.Uuid
+  code               String
+  name               String
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  project            ConstructionProject @relation(fields: [tenantId, projectId], references: [tenantId, id])
+  parent             ConstructionWbsNode? @relation("ConstructionWbsParent", fields: [tenantId, parentId], references: [tenantId, id])
+  children           ConstructionWbsNode[] @relation("ConstructionWbsParent")
+  workPackages       ConstructionWorkPackage[]
+  owner              UserAccount @relation("ConstructionWbsOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, projectId, code])
+  @@index([tenantId, projectId])
+  @@map("construction_wbs_nodes")
+}
+
+model ConstructionWorkPackage {
+  id                            String   @id @default(uuid()) @db.Uuid
+  tenantId                      String   @map("tenant_id") @db.Uuid
+  projectId                     String   @map("project_id") @db.Uuid
+  wbsNodeId                     String   @map("wbs_node_id") @db.Uuid
+  code                          String
+  name                          String
+  responsiblePartyLabel         String?  @map("responsible_party_label")
+  responsibleWorkforceMemberId  String?  @map("responsible_workforce_member_id") @db.Uuid
+  plannedStartOn                DateTime? @map("planned_start_on") @db.Date
+  plannedEndOn                  DateTime? @map("planned_end_on") @db.Date
+  scopeType                     String   @map("scope_type")
+  scopeId                       String   @map("scope_id") @db.Uuid
+  ownerUserAccountId            String   @map("owner_user_account_id") @db.Uuid
+  createdAt                     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant                        Tenant   @relation(fields: [tenantId], references: [id])
+  project                       ConstructionProject @relation(fields: [tenantId, projectId], references: [tenantId, id])
+  wbsNode                       ConstructionWbsNode @relation(fields: [tenantId, wbsNodeId], references: [tenantId, id])
+  responsible                   WorkforceMember? @relation("ConstructionWorkPackageResponsible", fields: [tenantId, responsibleWorkforceMemberId], references: [tenantId, id])
+  owner                         UserAccount @relation("ConstructionWorkPackageOwner", fields: [ownerUserAccountId], references: [id])
+  activities                    ConstructionActivity[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, projectId, code])
+  @@index([tenantId, projectId])
+  @@map("construction_work_packages")
+}
+
+model ConstructionActivity {
+  id                   String   @id @default(uuid()) @db.Uuid
+  tenantId             String   @map("tenant_id") @db.Uuid
+  workPackageId        String   @map("work_package_id") @db.Uuid
+  code                 String
+  name                 String
+  plannedStartOn       DateTime @map("planned_start_on") @db.Date
+  plannedEndOn         DateTime @map("planned_end_on") @db.Date
+  durationDays         Int      @map("duration_days")
+  progressMethod       String   @map("progress_method")
+  acceptanceCriteria   String   @map("acceptance_criteria")
+  isMilestone          Boolean  @default(false) @map("is_milestone")
+  scopeType            String   @map("scope_type")
+  scopeId              String   @map("scope_id") @db.Uuid
+  ownerUserAccountId   String   @map("owner_user_account_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant               Tenant   @relation(fields: [tenantId], references: [id])
+  workPackage          ConstructionWorkPackage @relation(fields: [tenantId, workPackageId], references: [tenantId, id])
+  owner                UserAccount @relation("ConstructionActivityOwner", fields: [ownerUserAccountId], references: [id])
+  entries              ConstructionScheduleEntry[]
+  progressReports      ConstructionProgressReport[]
+  delays               ConstructionDelay[]
+  predecessorDependencies ConstructionActivityDependency[] @relation("ConstructionDependencyPredecessor")
+  successorDependencies   ConstructionActivityDependency[] @relation("ConstructionDependencySuccessor")
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, workPackageId, code])
+  @@index([tenantId, scopeId])
+  @@map("construction_activities")
+}
+
+model ConstructionActivityDependency {
+  id                    String   @id @default(uuid()) @db.Uuid
+  tenantId              String   @map("tenant_id") @db.Uuid
+  predecessorActivityId String   @map("predecessor_activity_id") @db.Uuid
+  successorActivityId   String   @map("successor_activity_id") @db.Uuid
+  dependencyType        String   @default("finish_to_start") @map("dependency_type")
+  lagDays               Int      @default(0) @map("lag_days")
+  scopeType             String   @map("scope_type")
+  scopeId               String   @map("scope_id") @db.Uuid
+  ownerUserAccountId    String   @map("owner_user_account_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant                Tenant   @relation(fields: [tenantId], references: [id])
+  predecessor           ConstructionActivity @relation("ConstructionDependencyPredecessor", fields: [tenantId, predecessorActivityId], references: [tenantId, id])
+  successor             ConstructionActivity @relation("ConstructionDependencySuccessor", fields: [tenantId, successorActivityId], references: [tenantId, id])
+  owner                 UserAccount @relation("ConstructionDependencyOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, predecessorActivityId, successorActivityId])
+  @@index([tenantId, predecessorActivityId])
+  @@map("construction_activity_dependencies")
+}
+
+model ConstructionScheduleBaseline {
+  id                    String   @id @default(uuid()) @db.Uuid
+  tenantId              String   @map("tenant_id") @db.Uuid
+  projectId             String   @map("project_id") @db.Uuid
+  versionNumber         Int      @map("version_number")
+  supersedesId          String?  @map("supersedes_id") @db.Uuid
+  authorisedDecisionId  String   @map("authorised_decision_id") @db.Uuid
+  note                  String?
+  scopeType             String   @map("scope_type")
+  scopeId               String   @map("scope_id") @db.Uuid
+  ownerUserAccountId    String   @map("owner_user_account_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant                Tenant   @relation(fields: [tenantId], references: [id])
+  project               ConstructionProject @relation(fields: [tenantId, projectId], references: [tenantId, id])
+  supersedes            ConstructionScheduleBaseline? @relation("ConstructionBaselineSupersedes", fields: [tenantId, supersedesId], references: [tenantId, id])
+  supersededBy          ConstructionScheduleBaseline[] @relation("ConstructionBaselineSupersedes")
+  authorisedDecision    WorkflowDecision @relation("ConstructionBaselineDecision", fields: [authorisedDecisionId], references: [id])
+  owner                 UserAccount @relation("ConstructionBaselineOwner", fields: [ownerUserAccountId], references: [id])
+  entries               ConstructionScheduleEntry[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, projectId, versionNumber])
+  @@unique([tenantId, supersedesId])
+  @@unique([tenantId, authorisedDecisionId])
+  @@index([tenantId, projectId])
+  @@map("construction_schedule_baselines")
+}
+
+model ConstructionScheduleEntry {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  baselineId         String   @map("baseline_id") @db.Uuid
+  activityId         String   @map("activity_id") @db.Uuid
+  plannedStartOn     DateTime @map("planned_start_on") @db.Date
+  plannedEndOn       DateTime @map("planned_end_on") @db.Date
+  plannedQuantity    Decimal  @map("planned_quantity") @db.Decimal(20, 4)
+  quantityUnit       String   @map("quantity_unit")
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  baseline           ConstructionScheduleBaseline @relation(fields: [tenantId, baselineId], references: [tenantId, id])
+  activity           ConstructionActivity @relation(fields: [tenantId, activityId], references: [tenantId, id])
+  owner              UserAccount @relation("ConstructionEntryOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, baselineId, activityId])
+  @@index([tenantId, baselineId])
+  @@map("construction_schedule_entries")
+}
+
+model ConstructionProgressReport {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  activityId         String   @map("activity_id") @db.Uuid
+  reportedOn         DateTime @map("reported_on") @db.Date
+  reportedQuantity   Decimal  @map("reported_quantity") @db.Decimal(20, 4)
+  reportedPercentage Decimal  @map("reported_percentage") @db.Decimal(5, 2)
+  progressMethod     String   @map("progress_method")
+  evidenceObjectId   String?  @map("evidence_object_id") @db.Uuid
+  note               String?
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  activity           ConstructionActivity @relation(fields: [tenantId, activityId], references: [tenantId, id])
+  evidence           EvidenceObject? @relation("ConstructionProgressEvidence", fields: [tenantId, evidenceObjectId], references: [tenantId, id])
+  owner              UserAccount @relation("ConstructionProgressOwner", fields: [ownerUserAccountId], references: [id])
+  verifications      ConstructionProgressVerification[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, activityId])
+  @@map("construction_progress_reports")
+}
+
+model ConstructionProgressVerification {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  reportId           String   @map("report_id") @db.Uuid
+  outcome            String
+  verifiedQuantity   Decimal  @map("verified_quantity") @db.Decimal(20, 4)
+  verifiedPercentage Decimal  @map("verified_percentage") @db.Decimal(5, 2)
+  evidenceObjectId   String?  @map("evidence_object_id") @db.Uuid
+  note               String?
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  report             ConstructionProgressReport @relation(fields: [tenantId, reportId], references: [tenantId, id])
+  evidence           EvidenceObject? @relation("ConstructionVerificationEvidence", fields: [tenantId, evidenceObjectId], references: [tenantId, id])
+  owner              UserAccount @relation("ConstructionVerificationOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, reportId])
+  @@index([tenantId, reportId])
+  @@map("construction_progress_verifications")
+}
+
+model ConstructionDelay {
+  id                    String   @id @default(uuid()) @db.Uuid
+  tenantId              String   @map("tenant_id") @db.Uuid
+  activityId            String   @map("activity_id") @db.Uuid
+  reportedOn            DateTime @map("reported_on") @db.Date
+  cause                 String
+  responsiblePartyLabel String?  @map("responsible_party_label")
+  durationDays          Int      @map("duration_days")
+  scheduleImpactDays    Int      @map("schedule_impact_days")
+  mitigation            String?
+  evidenceObjectId      String?  @map("evidence_object_id") @db.Uuid
+  scopeType             String   @map("scope_type")
+  scopeId               String   @map("scope_id") @db.Uuid
+  ownerUserAccountId    String   @map("owner_user_account_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant                Tenant   @relation(fields: [tenantId], references: [id])
+  activity              ConstructionActivity @relation(fields: [tenantId, activityId], references: [tenantId, id])
+  evidence              EvidenceObject? @relation("ConstructionDelayEvidence", fields: [tenantId, evidenceObjectId], references: [tenantId, id])
+  owner                 UserAccount @relation("ConstructionDelayOwner", fields: [ownerUserAccountId], references: [id])
+
+  @@unique([tenantId, id])
+  @@index([tenantId, activityId])
+  @@map("construction_delays")
+}
+
+model ConstructionPermissionGrant {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  actorUserAccountId String   @map("actor_user_account_id") @db.Uuid
+  permissionId       String   @map("permission_id") @db.Uuid
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  status             String
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  tenant             Tenant   @relation(fields: [tenantId], references: [id])
+  actor              UserAccount @relation("ConstructionGrantActor", fields: [actorUserAccountId], references: [id])
+  owner              UserAccount @relation("ConstructionGrantOwner", fields: [ownerUserAccountId], references: [id])
+  permission         Permission @relation(fields: [permissionId], references: [id])
+
+  @@index([tenantId, actorUserAccountId])
+  @@map("construction_permission_grants")
 }

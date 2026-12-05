@@ -48,6 +48,8 @@ IMPL-010 adds `reporting_permission_grants` to the same administration branch. T
 
 IMPL-011 adds `ai_permission_grants` to the same administration branch. That follow-on does not change this acceptance.
 
+IMPL-012 adds `hospitality_permission_grants` to the same administration branch. That follow-on does not change this acceptance.
+
 ## Verification
 
 The readiness run on 30 November 2026, after `access.manage_grants` and the `workflow.read` visibility rule, passed Prisma validation, `pnpm test` with 13 suites and 54 tests, typecheck, lint, and `pnpm test:isolation` on PostgreSQL 16.16, including session lifecycle. No test was skipped. Exit code 0.

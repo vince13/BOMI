@@ -1,0 +1,113 @@
+import { z } from "zod";
+
+const uuid = z.string().uuid();
+const nodeType = z.enum(["legal_entity", "business", "brand", "branch", "location"]);
+const name = z.string().trim().min(1).max(200);
+const amount = z
+  .string()
+  .regex(/^(0|[1-9][0-9]{0,15})(\.[0-9]{1,4})?$/)
+  .max(21);
+const positiveAmount = amount.refine((v) => Number(v) > 0);
+const currency = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z]{3}$/)
+  .toUpperCase();
+const scope = { scopeType: nodeType, scopeId: uuid };
+
+export const financeLedgerAccountSchema = z
+  .object({
+    name,
+    code: z.string().trim().min(1).max(100),
+    accountType: z.enum(["asset", "liability", "equity", "income", "expense"]),
+    ...scope,
+  })
+  .strict();
+export const financeJournalLineSchema = z
+  .object({ accountId: uuid, debit: amount, credit: amount })
+  .strict();
+export const postFinanceJournalSchema = z
+  .object({ ...scope, currencyCode: currency, lines: z.array(financeJournalLineSchema).min(2) })
+  .strict();
+export const financeInvoiceSchema = z
+  .object({
+    amount: positiveAmount,
+    currencyCode: currency,
+    description: name,
+    evidenceObjectId: uuid.nullable().optional(),
+    ...scope,
+  })
+  .strict();
+export const procurementSupplierSchema = z.object({ name, ...scope }).strict();
+export const procurementRequisitionSchema = z
+  .object({ itemId: uuid, quantity: positiveAmount, description: name, ...scope })
+  .strict();
+export const procurementOrderSchema = z
+  .object({
+    requisitionId: uuid,
+    supplierId: uuid,
+    itemId: uuid,
+    quantity: positiveAmount,
+    ...scope,
+  })
+  .strict();
+export const goodsReceiptSchema = z.object({ orderId: uuid, locationId: uuid }).strict();
+export const inventoryItemSchema = z.object({ name, ...scope }).strict();
+export const inventoryLocationSchema = z.object({ name, ...scope }).strict();
+export const stockMovementSchema = z
+  .object({
+    ...scope,
+    itemId: uuid,
+    kind: z.enum(["transfer", "issue", "adjustment"]),
+    quantity: positiveAmount,
+    sourceLocationId: uuid.nullable().optional(),
+    destinationLocationId: uuid.nullable().optional(),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict();
+export const assetSchema = z
+  .object({
+    name,
+    ...scope,
+    costJournalId: uuid.nullable().optional(),
+    evidenceObjectId: uuid.nullable().optional(),
+  })
+  .strict();
+export const fbProductSchema = z
+  .object({ name, inventoryItemId: uuid.nullable().optional(), ...scope })
+  .strict();
+export const fbRecipeLineSchema = z
+  .object({ productId: uuid, itemId: uuid, quantity: positiveAmount, ...scope })
+  .strict();
+export const fbMenuSchema = z.object({ name, ...scope }).strict();
+export const fbMenuProductSchema = z.object({ menuId: uuid, productId: uuid, ...scope }).strict();
+export const fbServiceLineSchema = z
+  .object({
+    orderId: uuid,
+    productId: uuid,
+    quantity: positiveAmount,
+    ...scope,
+  })
+  .strict();
+export const fbServiceOrderSchema = z
+  .object({
+    description: name,
+    amount: positiveAmount,
+    currencyCode: currency,
+    ...scope,
+    evidenceObjectId: uuid.nullable().optional(),
+  })
+  .strict();
+export const fbProductionSchema = z
+  .object({ productId: uuid, locationId: uuid, yieldQuantity: positiveAmount })
+  .strict();
+export const fbWasteSchema = z
+  .object({ ...scope, itemId: uuid, locationId: uuid, quantity: positiveAmount, reason: name })
+  .strict();
+export const fbSettlementSchema = z
+  .object({
+    orderId: uuid,
+    currencyCode: currency,
+    lines: z.array(financeJournalLineSchema).min(2),
+  })
+  .strict();

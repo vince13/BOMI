@@ -59,6 +59,7 @@ function loadOpenAuthorisedSession() {
   const sources = [
     ["permissions.cjs", "packages/permissions/src/resolve-authorised-tenant.ts", []],
     ["verify-supabase-jwt.cjs", "apps/server/src/infrastructure/auth/verify-supabase-jwt.ts", []],
+    ["api-exception.cjs", "apps/server/src/api/api-exception.ts", []],
     [
       "authorised-session.cjs",
       "apps/server/src/infrastructure/database/authorised-session.ts",
@@ -67,6 +68,8 @@ function loadOpenAuthorisedSession() {
         ["require('@bomi/permissions')", "require('./permissions.cjs')"],
         ['require("../auth/verify-supabase-jwt")', 'require("./verify-supabase-jwt.cjs")'],
         ["require('../auth/verify-supabase-jwt')", "require('./verify-supabase-jwt.cjs')"],
+        ['require("../../api/api-exception")', 'require("./api-exception.cjs")'],
+        ["require('../../api/api-exception')", "require('./api-exception.cjs')"],
       ],
     ],
   ];
@@ -94,8 +97,14 @@ function loadOpenAuthorisedSession() {
 }
 
 async function seed(admin) {
-  await admin.query("UPDATE user_accounts SET supabase_user_id = $2 WHERE id = $1", [userB, subjectB]);
-  await admin.query("UPDATE user_accounts SET supabase_user_id = $2 WHERE id = $1", [userSuspended, subjectSuspended]);
+  await admin.query("UPDATE user_accounts SET supabase_user_id = $2 WHERE id = $1", [
+    userB,
+    subjectB,
+  ]);
+  await admin.query("UPDATE user_accounts SET supabase_user_id = $2 WHERE id = $1", [
+    userSuspended,
+    subjectSuspended,
+  ]);
   await admin.query(
     `INSERT INTO user_accounts (id, status, supabase_user_id) VALUES
       ($1, 'active', $2),
@@ -128,12 +137,16 @@ async function assertClean(client, label) {
   await client.query("SET LOCAL ROLE bomi_app");
   const visible = await client.query("SELECT count(*)::int AS count FROM organisations");
   await client.query("ROLLBACK");
-  assert(visible.rows[0].count === 0, `${label} left tenant rows visible (${visible.rows[0].count})`);
+  assert(
+    visible.rows[0].count === 0,
+    `${label} left tenant rows visible (${visible.rows[0].count})`,
+  );
   let denied = false;
   try {
     await client.query("SELECT count(*)::int AS count FROM organisations");
   } catch (error) {
-    denied = typeof error === "object" && error !== null && "code" in error && error.code === "42501";
+    denied =
+      typeof error === "object" && error !== null && "code" in error && error.code === "42501";
   }
   assert(denied, `${label} allowed bomi_login to read organisations without SET ROLE`);
 }
@@ -182,28 +195,41 @@ async function main() {
   try {
     await first.query("SELECT bomi.user_account_for_subject($1::uuid)", [subjectA]);
   } catch (error) {
-    mapperDenied = typeof error === "object" && error !== null && "code" in error && error.code === "42501";
+    mapperDenied =
+      typeof error === "object" && error !== null && "code" in error && error.code === "42501";
   }
   assert(mapperDenied, "bomi_login could call the subject mapper without SET ROLE");
   log("passed: bomi_login cannot call the subject mapper directly");
 
-  const firstVisit = await openSession(openAuthorisedSession, first, subjectA, null, async (context) => {
-    const names = await context.client.query("SELECT name FROM organisations ORDER BY name");
-    let crossTenantDenied = false;
-    try {
-      await context.client.query(
-        "INSERT INTO organisations (tenant_id, name, status) VALUES ($1, 'Smuggled', 'active')",
-        [tenantB],
-      );
-    } catch (error) {
-      crossTenantDenied = typeof error === "object" && error !== null && "code" in error && error.code === "42501";
-    }
-    return { names: names.rows.map((row) => row.name), crossTenantDenied, tenantId: context.authority.tenantId };
-  });
+  const firstVisit = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectA,
+    null,
+    async (context) => {
+      const names = await context.client.query("SELECT name FROM organisations ORDER BY name");
+      let crossTenantDenied = false;
+      try {
+        await context.client.query(
+          "INSERT INTO organisations (tenant_id, name, status) VALUES ($1, 'Smuggled', 'active')",
+          [tenantB],
+        );
+      } catch (error) {
+        crossTenantDenied =
+          typeof error === "object" && error !== null && "code" in error && error.code === "42501";
+      }
+      return {
+        names: names.rows.map((row) => row.name),
+        crossTenantDenied,
+        tenantId: context.authority.tenantId,
+      };
+    },
+  );
   assert(firstVisit.ok !== false, "user A session failed");
   assert(firstVisit.tenantId === tenantA, "user A resolved the wrong tenant");
   assert(
-    firstVisit.names.length === 2 && firstVisit.names.every((name) => name.startsWith("Organisation A")),
+    firstVisit.names.length === 2 &&
+      firstVisit.names.every((name) => name.startsWith("Organisation A")),
     `user A saw ${JSON.stringify(firstVisit.names)}`,
   );
   assert(firstVisit.crossTenantDenied === true, "user A inserted into Tenant B");
@@ -211,12 +237,21 @@ async function main() {
   log("passed: user A reads and writes only Tenant A, then the connection is clear");
 
   await first.query("SELECT set_config('bomi.user_account_id', $1, false)", [userA]);
-  const reused = await openSession(openAuthorisedSession, first, subjectB, null, async (context) => {
-    const names = await context.client.query("SELECT name FROM organisations");
-    return { names: names.rows.map((row) => row.name), tenantId: context.authority.tenantId };
-  });
+  const reused = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectB,
+    null,
+    async (context) => {
+      const names = await context.client.query("SELECT name FROM organisations");
+      return { names: names.rows.map((row) => row.name), tenantId: context.authority.tenantId };
+    },
+  );
   assert(reused.tenantId === tenantB, "reused connection resolved the wrong tenant");
-  assert(reused.names.length === 1 && reused.names[0] === "Organisation B", `user B saw ${JSON.stringify(reused.names)}`);
+  assert(
+    reused.names.length === 1 && reused.names[0] === "Organisation B",
+    `user B saw ${JSON.stringify(reused.names)}`,
+  );
   await assertClean(first, "reused connection");
   log("passed: the same connection reused for user B does not keep user A");
 
@@ -225,42 +260,114 @@ async function main() {
     { authorizationHeader: "Bearer not-a-token", jwt },
     async () => "ran",
   );
-  assert(invalid.ok === false && invalid.reason === "unauthenticated", "invalid token was accepted");
+  assert(
+    invalid.ok === false && invalid.reason === "unauthenticated",
+    "invalid token was accepted",
+  );
   await assertClean(first, "invalid token");
   log("passed: an invalid token does not reuse the previous actor");
 
-  const disabled = await openSession(openAuthorisedSession, first, "66666666-6666-4666-8666-666666666666", null, async () => "ran");
-  assert(disabled.ok === false && disabled.reason === "unauthenticated", "disabled account opened a session");
+  const disabled = await openSession(
+    openAuthorisedSession,
+    first,
+    "66666666-6666-4666-8666-666666666666",
+    null,
+    async () => "ran",
+  );
+  assert(
+    disabled.ok === false && disabled.reason === "unauthenticated",
+    "disabled account opened a session",
+  );
   await assertClean(first, "disabled account");
   log("passed: a disabled account does not establish an actor");
 
-  const suspended = await openSession(openAuthorisedSession, first, subjectSuspended, tenantA, async () => "ran");
-  assert(suspended.ok === false && suspended.reason === "no_active_membership", "suspended membership was accepted");
+  const suspended = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectSuspended,
+    tenantA,
+    async () => "ran",
+  );
+  assert(
+    suspended.ok === false && suspended.reason === "no_active_membership",
+    "suspended membership was accepted",
+  );
   await assertClean(first, "suspended membership");
   log("passed: a suspended membership is rejected");
 
-  const ambiguous = await openSession(openAuthorisedSession, first, subjectMulti, null, async () => "ran");
-  assert(ambiguous.ok === false && ambiguous.reason === "tenant_selection_required", "ambiguous tenant was guessed");
-  const chosen = await openSession(openAuthorisedSession, first, subjectMulti, tenantB, async (context) => {
-    const names = await context.client.query("SELECT name FROM organisations");
-    return names.rows.map((row) => row.name);
-  });
-  assert(Array.isArray(chosen) && chosen.length === 1 && chosen[0] === "Organisation B", "selected tenant leaked");
-  const rejected = await openSession(openAuthorisedSession, first, subjectMulti, absentTenant, async () => "ran");
-  assert(rejected.ok === false && rejected.reason === "tenant_not_authorised", "absent tenant was accepted");
+  const ambiguous = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectMulti,
+    null,
+    async () => "ran",
+  );
+  assert(
+    ambiguous.ok === false && ambiguous.reason === "tenant_selection_required",
+    "ambiguous tenant was guessed",
+  );
+  const chosen = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectMulti,
+    tenantB,
+    async (context) => {
+      const names = await context.client.query("SELECT name FROM organisations");
+      return names.rows.map((row) => row.name);
+    },
+  );
+  assert(
+    Array.isArray(chosen) && chosen.length === 1 && chosen[0] === "Organisation B",
+    "selected tenant leaked",
+  );
+  const rejected = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectMulti,
+    absentTenant,
+    async () => "ran",
+  );
+  assert(
+    rejected.ok === false && rejected.reason === "tenant_not_authorised",
+    "absent tenant was accepted",
+  );
   await assertClean(first, "multiple memberships");
   log("passed: multiple memberships require an authorised selection");
 
-  const lapsedOpen = await openSession(openAuthorisedSession, first, subjectLapsed, null, async (context) => context.authority.tenantId);
+  const lapsedOpen = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectLapsed,
+    null,
+    async (context) => context.authority.tenantId,
+  );
   assert(lapsedOpen === tenantA, "previously active member could not read before suspension");
-  await admin.query("UPDATE tenant_memberships SET status = 'suspended' WHERE user_account_id = $1", [userLapsed]);
-  const lapsedClosed = await openSession(openAuthorisedSession, first, subjectLapsed, tenantA, async () => "ran");
-  assert(lapsedClosed.ok === false && lapsedClosed.reason === "no_active_membership", "revoked access survived");
+  await admin.query(
+    "UPDATE tenant_memberships SET status = 'suspended' WHERE user_account_id = $1",
+    [userLapsed],
+  );
+  const lapsedClosed = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectLapsed,
+    tenantA,
+    async () => "ran",
+  );
+  assert(
+    lapsedClosed.ok === false && lapsedClosed.reason === "no_active_membership",
+    "revoked access survived",
+  );
   await assertClean(first, "lapsed membership");
   log("passed: suspending a membership removes access on the next session");
 
   await expectFailure(openAuthorisedSession, first);
-  const afterFailure = await openSession(openAuthorisedSession, first, subjectB, null, async (context) => context.authority.tenantId);
+  const afterFailure = await openSession(
+    openAuthorisedSession,
+    first,
+    subjectB,
+    null,
+    async (context) => context.authority.tenantId,
+  );
   assert(afterFailure === tenantB, "a failed transaction left the connection unsafe");
   await assertClean(first, "failed transaction");
   log("passed: a midway failure rolls back and the connection can serve another user");
@@ -275,8 +382,14 @@ async function main() {
       return names.rows.map((row) => row.name);
     }),
   ]);
-  assert(Array.isArray(left) && left.every((name) => name.startsWith("Organisation A")), "concurrent user A saw another tenant");
-  assert(Array.isArray(right) && right.length === 1 && right[0] === "Organisation B", "concurrent user B saw another tenant");
+  assert(
+    Array.isArray(left) && left.every((name) => name.startsWith("Organisation A")),
+    "concurrent user A saw another tenant",
+  );
+  assert(
+    Array.isArray(right) && right.length === 1 && right[0] === "Organisation B",
+    "concurrent user B saw another tenant",
+  );
   await assertClean(first, "concurrent first");
   await assertClean(second, "concurrent second");
   log("passed: two concurrent connections keep separate actors");
@@ -303,6 +416,6 @@ async function expectFailure(openAuthorisedSession, client) {
 
 main().catch((error) => {
   console.error("session lifecycle: failed");
-  console.error(error instanceof Error ? error.stack ?? error.message : error);
+  console.error(error instanceof Error ? (error.stack ?? error.message) : error);
   process.exit(1);
 });

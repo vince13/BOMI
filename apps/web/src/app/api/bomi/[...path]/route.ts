@@ -1,0 +1,103 @@
+import { readLocalSession } from "../../../../lib/session.server";
+import { requestBackend, type ApiResult } from "../../../../lib/api.server";
+const roots = [
+  "organisation",
+  "workforce",
+  "workflow",
+  "evidence",
+  "audit",
+  "business-control",
+  "food-and-beverage",
+  "operational",
+];
+const MAX_BODY = 1_000_000;
+export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, context, "GET");
+}
+export async function POST(request: Request, context: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, context, "POST");
+}
+export async function PATCH(request: Request, context: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, context, "PATCH");
+}
+async function proxy(
+  request: Request,
+  context: { params: Promise<{ path: string[] }> },
+  method: "GET" | "POST" | "PATCH",
+) {
+  const session = await readLocalSession();
+  if (!session) return json(401, "unauthenticated", "Sign in first.");
+  const { path } = await context.params;
+  if (
+    !Array.isArray(path) ||
+    path.length === 0 ||
+    path.some(
+      (part) =>
+        part.length === 0 ||
+        part === ".." ||
+        part === "." ||
+        part.includes("%") ||
+        part.includes("\\") ||
+        part.includes("\0") ||
+        part.includes("/"),
+    )
+  )
+    return json(400, "validation_failed", "Invalid API path.");
+  const root = path[0];
+  if (!roots.includes(root))
+    return json(
+      403,
+      "permission_denied",
+      "This API path is not available through the operational proxy.",
+    );
+  if (
+    method === "PATCH" &&
+    !(root === "workforce" && path[1] === "departments" && path.length === 3)
+  )
+    return json(403, "permission_denied", "This operation is not available through the proxy.");
+  let body: unknown;
+  if (method !== "GET") {
+    if (!request.headers.get("x-bomi-request") || request.headers.get("x-bomi-request") !== "1")
+      return json(403, "csrf_refused", "Missing operational request marker.");
+    if (!sameOrigin(request)) return json(403, "origin_refused", "Request origin is not allowed.");
+    if ((request.headers.get("content-type") ?? "").split(";")[0] !== "application/json")
+      return json(400, "validation_failed", "application/json is required.");
+    const text = await request.text();
+    if (text.length > MAX_BODY) return json(400, "validation_failed", "Request is too large.");
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return json(400, "validation_failed", "Valid JSON is required.");
+    }
+  }
+  const target = `/api/v1/${path.join("/")}`;
+  const result = await requestBackend(session.token, session.tenantId, target, { method, body });
+  return resultResponse(result);
+}
+function resultResponse(result: ApiResult<unknown>) {
+  return result.ok
+    ? Response.json(result.data, { status: 200 })
+    : json(result.status, result.code, result.message);
+}
+function json(status: number, code: string, message: string) {
+  return Response.json({ code, message, status }, { status });
+}
+function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    const host = (
+      request.headers.get("x-forwarded-host") ??
+      request.headers.get("host") ??
+      new URL(request.url).host
+    )
+      .split(",")[0]
+      .trim();
+    const protocol =
+      request.headers.get("x-forwarded-proto")?.split(",")[0].trim() ??
+      new URL(request.url).protocol.replace(":", "");
+    return new URL(origin).origin === new URL(`${protocol}://${host}`).origin;
+  } catch {
+    return false;
+  }
+}

@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("foundation screen states the proposition and shows no operating figures", async ({
+test("operational shell preserves the proposition and shows no fabricated operating figures", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "BOMI" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Owner workspace" })).toBeVisible();
   await expect(
     page.getByText(
       "You own the business. BOMI provides the management infrastructure to operate it.",

@@ -136,6 +136,7 @@ BEGIN
      OR TG_TABLE_NAME = 'fb_permission_grants'
      OR TG_TABLE_NAME = 'reporting_permission_grants'
      OR TG_TABLE_NAME = 'ai_permission_grants'
+     OR TG_TABLE_NAME = 'hospitality_permission_grants'
   THEN
     admin_scope_type := NEW.scope_type;
     admin_scope_id := NEW.scope_id;

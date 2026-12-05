@@ -4,7 +4,7 @@ Business Operations and Management Infrastructure, operated by TechMaloo Analyti
 
 You own the business. BOMI provides the management infrastructure to operate it.
 
-BOMI-IMPL-001, BOMI-IMPL-002, BOMI-IMPL-003, BOMI-IMPL-006, BOMI-IMPL-004, BOMI-IMPL-005, BOMI-IMPL-007, BOMI-IMPL-008, BOMI-IMPL-009, BOMI-IMPL-010, and BOMI-IMPL-011 are accepted. The package list and execution order are in `docs/implementation/implementation-register.md`. Hospitality and Construction follow AI in that release order. Hospitality and Construction are not implemented. Production is not provisioned.
+BOMI-IMPL-001, BOMI-IMPL-002, BOMI-IMPL-003, BOMI-IMPL-006, BOMI-IMPL-004, BOMI-IMPL-005, BOMI-IMPL-007, BOMI-IMPL-008, BOMI-IMPL-009, BOMI-IMPL-010, BOMI-IMPL-011, BOMI-IMPL-012, and BOMI-IMPL-013 (Construction Release 1, P10 C1–C3 only) are accepted at the database, RLS, and application-kernel layer (`apps/server` mounts `/health` only; zero domain HTTP routes or PWA operational screens exist yet). `P10 C4–C12` and other deferred capabilities, retained residuals, owner gates, and deployment gates are recorded in `docs/implementation/deferred-scope-register.md`. Platform Operationalisation governance and the proposed next scope gate (`docs/implementation/BOMI-PLATFORM-OPERATIONALISATION-GOVERNANCE.md`, `docs/implementation/BOMI-IMPL-014-SCOPE.md`) await owner decisions. The package list and execution order are in `docs/implementation/implementation-register.md`. Production is not provisioned.
 
 ## Source of the plan
 

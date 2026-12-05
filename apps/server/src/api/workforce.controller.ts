@@ -1,0 +1,298 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import {
+  assignmentCreateSchema,
+  departmentCreateSchema,
+  departmentUpdateSchema,
+  employmentCreateSchema,
+  positionCreateSchema,
+  teamCreateSchema,
+  workforceMemberCreateSchema,
+} from "@bomi/validation";
+import type { z } from "zod";
+import { AuthGuard } from "../infrastructure/authentication/auth.guard";
+import {
+  AuthorisedRequestRunner,
+  type RequestLike,
+} from "../infrastructure/database/authorised-request-runner";
+import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
+import { recordEmployment } from "../modules/workforce/application/record-employment";
+import {
+  requireAllPermissions,
+  requirePermission,
+  type PermissionScopeType,
+} from "../modules/organisation/application/require-permission";
+import { ZodValidationPipe } from "./zod-validation.pipe";
+import { ApiException } from "./api-exception";
+
+@ApiTags("workforce")
+@ApiBearerAuth()
+@Controller("api/v1/workforce")
+@UseGuards(AuthGuard)
+export class WorkforceController {
+  constructor(private readonly runner: AuthorisedRequestRunner) {}
+
+  @Get("departments")
+  async listDepartments(@Req() request: RequestLike) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) =>
+        (await client.query("SELECT * FROM departments ORDER BY created_at, id")).rows,
+    );
+  }
+
+  @Post("departments")
+  @HttpCode(201)
+  async createDepartment(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(departmentCreateSchema))
+    body: z.infer<typeof departmentCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "workforce_permission_grants",
+        permissionCode: "workforce.manage_structure",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO departments (tenant_id, parent_department_id, name, status, scope_type, scope_id, owner_user_account_id)
+        VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3, $4::uuid, bomi.current_user_account_id())`,
+        [body.parentDepartmentId ?? null, body.name, body.scopeType, body.scopeId],
+      );
+    });
+  }
+
+  @Patch("departments/:id")
+  async updateDepartment(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(departmentUpdateSchema))
+    body: z.infer<typeof departmentUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const existing = await client.query<{ scope_type: PermissionScopeType; scope_id: string }>(
+        "SELECT scope_type, scope_id FROM departments WHERE id = $1::uuid",
+        [id],
+      );
+      const node = existing.rows[0];
+      if (!node) throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      await requireAllPermissions(client, [
+        {
+          table: "workforce_permission_grants",
+          permissionCode: "workforce.read",
+          scopeType: node.scope_type,
+          scopeId: node.scope_id,
+        },
+        {
+          table: "workforce_permission_grants",
+          permissionCode: "workforce.manage_structure",
+          scopeType: node.scope_type,
+          scopeId: node.scope_id,
+        },
+      ]);
+      const result = await client.query(
+        `UPDATE departments SET
+          name = COALESCE($2, name),
+          parent_department_id = CASE WHEN $3::boolean THEN $4::uuid ELSE parent_department_id END,
+          status = COALESCE($5, status),
+          updated_at = now()
+        WHERE id = $1::uuid RETURNING id`,
+        [
+          id,
+          body.name ?? null,
+          body.parentDepartmentId !== undefined,
+          body.parentDepartmentId ?? null,
+          body.status ?? null,
+        ],
+      );
+      if (!result.rows[0])
+        throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      return { ok: true, id };
+    });
+  }
+
+  @Get("teams")
+  async listTeams(@Req() request: RequestLike) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) =>
+        (await client.query("SELECT * FROM teams ORDER BY created_at, id")).rows,
+    );
+  }
+
+  @Post("teams")
+  @HttpCode(201)
+  async createTeam(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(teamCreateSchema)) body: z.infer<typeof teamCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "workforce_permission_grants",
+        permissionCode: "workforce.manage_structure",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO teams (tenant_id, department_id, name, status, scope_type, scope_id, owner_user_account_id)
+        VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3, $4::uuid, bomi.current_user_account_id())`,
+        [body.departmentId, body.name, body.scopeType, body.scopeId],
+      );
+    });
+  }
+
+  @Get("positions")
+  async listPositions(@Req() request: RequestLike) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) =>
+        (await client.query("SELECT * FROM positions ORDER BY created_at, id")).rows,
+    );
+  }
+
+  @Post("positions")
+  @HttpCode(201)
+  async createPosition(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(positionCreateSchema)) body: z.infer<typeof positionCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "workforce_permission_grants",
+        permissionCode: "workforce.manage_structure",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO positions (tenant_id, department_id, name, responsibility, status, scope_type, scope_id, owner_user_account_id)
+        VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3, 'active', $4, $5::uuid, bomi.current_user_account_id())`,
+        [body.departmentId ?? null, body.name, body.responsibility, body.scopeType, body.scopeId],
+      );
+    });
+  }
+
+  @Get("members")
+  async listMembers(@Req() request: RequestLike) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) =>
+        (await client.query("SELECT * FROM workforce_members ORDER BY created_at, id")).rows,
+    );
+  }
+
+  @Post("members")
+  @HttpCode(201)
+  async createMember(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(workforceMemberCreateSchema))
+    body: z.infer<typeof workforceMemberCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "workforce_permission_grants",
+        permissionCode: "workforce.manage_employment",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO workforce_members (tenant_id, legal_name, user_account_id, status, scope_type, scope_id, owner_user_account_id)
+        VALUES (bomi.current_tenant_id(), $1, $2::uuid, $3, $4, $5::uuid, bomi.current_user_account_id())`,
+        [body.legalName, body.userAccountId ?? null, body.status, body.scopeType, body.scopeId],
+      );
+    });
+  }
+
+  @Get("employments")
+  async listEmployments(@Req() request: RequestLike) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) =>
+        (await client.query("SELECT * FROM employments ORDER BY created_at, id")).rows,
+    );
+  }
+
+  @Post("employments")
+  @HttpCode(201)
+  async createEmployment(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(employmentCreateSchema))
+    body: z.infer<typeof employmentCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "workforce_permission_grants",
+        permissionCode: "workforce.manage_employment",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      const result = await recordEmployment(client, body);
+      if (!result.ok)
+        throw new ApiException(403, "workforce_access_not_granted", "Permission is not granted.");
+      return result;
+    });
+  }
+
+  @Get("assignments")
+  async listAssignments(@Req() request: RequestLike) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) =>
+        (await client.query("SELECT * FROM assignments ORDER BY created_at, id")).rows,
+    );
+  }
+
+  @Post("assignments")
+  @HttpCode(201)
+  async createAssignment(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(assignmentCreateSchema))
+    body: z.infer<typeof assignmentCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "workforce_permission_grants",
+        permissionCode: "workforce.manage_employment",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO assignments (tenant_id, employment_id, scope_type, scope_id, department_id, team_id, position_id, status, owner_user_account_id)
+        VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7, bomi.current_user_account_id())`,
+        [
+          body.employmentId,
+          body.scopeType,
+          body.scopeId,
+          body.departmentId ?? null,
+          body.teamId ?? null,
+          body.positionId ?? null,
+          body.status,
+        ],
+      );
+    });
+  }
+}
+
+async function insert(
+  client: SessionQueryClient,
+  sql: string,
+  params: readonly unknown[],
+): Promise<{ ok: true; id: string }> {
+  const result = await client.query<{ id: string }>(`${sql} RETURNING id`, params);
+  return { ok: true, id: result.rows[0]?.id ?? "" };
+}

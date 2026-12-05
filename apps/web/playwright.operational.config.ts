@@ -1,0 +1,21 @@
+import { defineConfig, devices } from "@playwright/test";
+export default defineConfig({
+  testDir: "./tests",
+  testMatch: "operational-pwa.spec.ts",
+  fullyParallel: false,
+  workers: 1,
+  use: {
+    baseURL: "http://127.0.0.1:3101",
+    ...devices["Desktop Chrome"],
+    ...(process.env.PLAYWRIGHT_CHROME ? { channel: process.env.PLAYWRIGHT_CHROME } : {}),
+  },
+  webServer: {
+    command:
+      "BOMI_API_URL=http://127.0.0.1:4499 node node_modules/next/dist/bin/next dev --port 3101",
+    url: "http://127.0.0.1:3101",
+    reuseExistingServer: false,
+    timeout: 120_000,
+    stdout: "inherit",
+    stderr: "inherit",
+  },
+});

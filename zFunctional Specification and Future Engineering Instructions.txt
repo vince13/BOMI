@@ -1,0 +1,1506 @@
+# BOMI AI BUSINESS CREATION AND DIGITAL EXPERIENCE ENGINE
+## Product Vision, Functional Specification and Future Engineering Instructions
+
+**Document status:** Future Product Capability — Approved for Preservation, Not Yet Authorised for Implementation  
+**Product:** Business Operations and Management Infrastructure (BOMI)  
+**Parent organisation:** TechMaloo  
+**Document type:** Product and Engineering Specification  
+**Implementation timing:** After completion and formal closure of the currently authorised BOMI implementation roadmap, unless the owner explicitly authorises an earlier phase.
+
+---
+
+# 1. EXECUTIVE OVERVIEW
+
+BOMI must eventually provide business owners with an AI-powered environment through which they can create, launch, manage and continuously improve both the internal operations and external digital presence of their businesses.
+
+The capability described in this document is the **BOMI AI Business Creation and Digital Experience Engine**.
+
+It combines two complementary capabilities:
+
+1. **AI-assisted business creation and configuration:** Helping a business owner describe a business in ordinary language and translate that description into a structured, configurable BOMI business environment.
+2. **AI-powered website creation and management:** Helping a business owner create, publish and continuously manage a professional business website without requiring programming or technical knowledge.
+
+The objective is to make BOMI accessible to business owners who may have no software development experience.
+
+A business owner should be able to say:
+
+- "I want to start a bakery and restaurant."
+- "Create a website for my business."
+- "I want customers to see my products and place orders online."
+- "Add a delivery option."
+- "Create a Christmas promotion."
+- "Add a wedding cake section to my website."
+- "Make my website look more premium."
+- "Connect my existing domain."
+- "Show me which products are selling best."
+- "Create the departments and operational workflows my business needs."
+
+BOMI's AI should understand the request, ask relevant questions, prepare a structured proposal, generate the required configuration and present a preview for approval.
+
+The business owner should not need to understand databases, APIs, frontend frameworks, hosting, DNS, deployment pipelines or software architecture.
+
+BOMI handles those technical responsibilities behind the scenes.
+
+The result must be one integrated business platform, not a collection of disconnected AI tools.
+
+---
+
+# 2. CORE PRODUCT PRINCIPLE
+
+BOMI should eventually provide every participating business with two connected operating environments.
+
+## 2.1 Internal Business Operating Environment
+
+This is the existing BOMI management platform.
+
+It supports the internal running of a business, including:
+
+- Organisation and business structure.
+- Departments and workforce.
+- Roles, permissions and delegated authority.
+- Tasks and workflows.
+- Approvals and separation of duties.
+- Finance and financial records.
+- Procurement.
+- Inventory and asset management.
+- Food and beverage operations.
+- Hospitality operations.
+- Construction operations.
+- Evidence, audit and operational assurance.
+- Reporting and management intelligence.
+- Integrations and external services.
+
+## 2.2 External Digital Business Environment
+
+This is the public-facing environment through which customers interact with a business.
+
+It should support:
+
+- Business websites.
+- Product and service catalogues.
+- Online enquiries.
+- Customer accounts and guest checkout.
+- Online ordering.
+- Bookings and reservations where applicable.
+- Payments.
+- Delivery and collection.
+- Customer notifications.
+- Order tracking.
+- Promotions and campaigns.
+- Customer-facing business information.
+- Search engine visibility.
+- Custom business domains.
+
+These environments must be connected.
+
+For example, when a customer places an order on a bakery's website, the transaction must enter the same authoritative BOMI operational environment used by the business.
+
+The website must not create a disconnected order book that staff have to reconcile manually with BOMI.
+
+**BOMI should become both the internal operating system of a business and the infrastructure powering its external digital presence.**
+
+---
+
+# 3. PRODUCT CAPABILITY STRUCTURE
+
+Organise this future capability into the following cooperating components.
+
+## 3.1 AI Business Discovery Agent
+
+Purpose: Understand a business owner's requirements through natural-language conversation.
+
+The agent should be able to interview a business owner and gather information about:
+
+- Business name.
+- Business type and industry.
+- Products and services.
+- Target customers.
+- Business location and operating areas.
+- Business objectives.
+- Brand identity.
+- Existing digital presence.
+- Operational requirements.
+- Sales channels.
+- Payment preferences.
+- Delivery and collection arrangements.
+- Booking or reservation requirements.
+- Required business departments and operational responsibilities.
+
+The agent must not assume that it already knows the business merely because the owner has supplied a short description.
+
+It should ask follow-up questions when essential information is missing.
+
+For example, if the owner says, "I want to create a website for my restaurant," the agent should establish whether the restaurant needs:
+
+- A basic information website.
+- A menu and product catalogue.
+- Online ordering.
+- Table reservations.
+- Delivery.
+- Collection.
+- Catering enquiries.
+- Event bookings.
+- Customer accounts.
+- Promotions.
+
+The questions should be contextual and conversational rather than presenting an unnecessarily long technical questionnaire.
+
+The agent must distinguish between:
+
+- Information supplied by the owner.
+- Information inferred by the AI.
+- Information that requires confirmation.
+- Information that remains unknown.
+
+It must not invent business addresses, licences, qualifications, certifications, prices, customer testimonials, operating hours or other factual claims.
+
+## 3.2 AI Website Designer
+
+Purpose: Convert the owner's requirements into a complete website design and structured page configuration.
+
+The designer should generate:
+
+- Website architecture.
+- Navigation structure.
+- Homepage.
+- About page.
+- Products and services pages.
+- Product catalogue.
+- Contact page.
+- Location and opening-hours information.
+- Enquiry forms.
+- Booking pages where appropriate.
+- Online ordering and checkout interfaces.
+- Delivery and collection information.
+- Customer account interfaces where required.
+- Campaign and promotional pages.
+- Other industry-specific pages.
+
+The AI should choose appropriate layouts and components from an approved BOMI template and component library.
+
+It should adapt the design to the business's:
+
+- Industry.
+- Brand identity.
+- Customer audience.
+- Products and services.
+- Commercial objectives.
+- Required functionality.
+
+It should create responsive layouts suitable for mobile phones, tablets and desktop computers.
+
+The output must be a functional website, not merely a static image or design mock-up.
+
+## 3.3 AI Website Manager
+
+Purpose: Allow business owners to manage and improve their websites through ordinary conversation.
+
+After a website has been created, the owner should be able to request changes such as:
+
+- "Add a new page for wedding cakes."
+- "Add these five products."
+- "Change our opening hours."
+- "Create a Christmas promotion."
+- "Add a catering enquiry form."
+- "Make the homepage more premium."
+- "Move our contact information to the top."
+- "Add a delivery option."
+- "Add customer order tracking."
+- "Change the hero image."
+- "Improve the mobile layout."
+- "Make the checkout process simpler."
+
+The AI must understand the existing website and modify the relevant parts without unnecessarily rebuilding unrelated pages.
+
+It should:
+
+1. Understand the requested change.
+2. Identify affected pages, components and data.
+3. Check permissions and dependencies.
+4. Prepare the proposed changes.
+5. Generate a preview or change summary.
+6. Obtain the necessary approval.
+7. Apply the approved changes.
+8. Preserve the previous version.
+9. Record the action in the appropriate audit history.
+
+The AI must not silently publish consequential changes.
+
+## 3.4 Website Generation Engine
+
+Purpose: Provide the technical infrastructure used to generate, render, preview, publish and maintain business websites.
+
+This is a reusable platform capability, not an AI-generated independent application for every business.
+
+It should support:
+
+- Reusable templates.
+- Reusable page sections.
+- Reusable UI components.
+- Structured page configuration.
+- Theme and brand configuration.
+- Navigation configuration.
+- Content management.
+- Media management.
+- Preview environments.
+- Version history.
+- Publishing.
+- Rollback.
+- Custom domains.
+- HTTPS provisioning.
+- Website monitoring.
+- Performance measurement.
+- Accessibility checks.
+- Search engine optimisation.
+- Tenant isolation.
+
+The default architecture should be one shared, multi-tenant website platform with separate business configurations.
+
+Do not create a separate codebase and deployment for every small business.
+
+Dedicated deployments may be considered later for exceptional enterprise requirements.
+
+## 3.5 Continuous Improvement Engine
+
+Purpose: Improve the quality of BOMI's central website templates, reusable components and AI-generated experiences over time.
+
+The engine should learn from appropriately authorised and privacy-protected information such as:
+
+- Website performance.
+- Mobile usability.
+- Page-loading performance.
+- Accessibility results.
+- Checkout usability.
+- Conversion outcomes where available.
+- Owner feedback.
+- Customer feedback where lawfully collected.
+- Opt-in usage signals.
+- Human-reviewed examples of successful website configurations.
+
+The objective is to improve the shared platform so that future websites are better designed and easier to use.
+
+However, continuous improvement must not mean uncontrolled self-modification.
+
+BOMI must not permit an AI agent to silently modify production source code, security policies, permissions, central system instructions or global templates.
+
+Central improvements must follow a controlled release process involving evaluation, review, approval, versioning, testing and rollback.
+
+---
+
+# 4. BUSINESS OWNER EXPERIENCE
+
+The experience should be designed for nontechnical users.
+
+A business owner should not need to understand how websites are built.
+
+## 4.1 Starting a New Business Website
+
+The owner should have an obvious action inside BOMI:
+
+**Create my business website**
+
+The owner begins a conversation with the AI Business Discovery Agent.
+
+Example:
+
+"I run a bakery and restaurant in Abakaliki. We sell bread, cakes, pastries and cooked meals. I want a professional website where customers can see our products, place orders, pay and choose delivery or collection."
+
+The agent should:
+
+1. Identify the business type.
+2. Understand its products and services.
+3. Determine the likely website features.
+4. Ask for missing essential information.
+5. Identify whether relevant products already exist in BOMI.
+6. Explain the proposed website structure.
+7. Prepare an initial design.
+8. Present a responsive preview.
+
+## 4.2 Business Information and Catalogue Integration
+
+Where the business already has its products, services, prices and operational information recorded in BOMI, the AI should use the authorised existing records.
+
+The owner should not have to enter the same product information independently into a website builder.
+
+The platform should distinguish between:
+
+- Internal product and operational records.
+- Customer-facing published catalogue information.
+- Draft content awaiting approval.
+- Unpublished or discontinued products.
+
+Only information explicitly approved for public presentation should be exposed through the website.
+
+For example, a bakery may have internal production costs, supplier prices, recipe information and stock records.
+
+Those records must not automatically become public website content.
+
+The owner should be able to control:
+
+- Which products appear publicly.
+- Product descriptions.
+- Product images.
+- Public prices.
+- Availability.
+- Promotional prices.
+- Product categories.
+- Ordering restrictions.
+
+Where product and inventory information is shared with the website, the website must use the authoritative BOMI records rather than maintaining an unrelated duplicate catalogue.
+
+## 4.3 Preview and Approval
+
+The owner should be able to preview the proposed website before publication.
+
+Preview should include:
+
+- Desktop view.
+- Mobile view.
+- Tablet view where useful.
+- Navigation.
+- Product pages.
+- Forms.
+- Checkout flows where applicable.
+- Branding.
+- Page content.
+
+The owner must be able to request revisions conversationally.
+
+The website should only be published following the required approval.
+
+## 4.4 Website Management After Publication
+
+Once published, the owner should be able to return to BOMI and ask the AI to make changes.
+
+The AI should have access only to the relevant business's authorised website configuration and records.
+
+It should understand the existing website's structure, content, theme and version history.
+
+It should not regenerate the entire website whenever a small change is requested.
+
+## 4.5 Existing Website Integration
+
+BOMI must support businesses that already have websites.
+
+The business should not be forced to abandon an existing website to use BOMI's operational infrastructure.
+
+The AI and integration system should be able to help connect supported external websites through:
+
+- Secure APIs.
+- Webhooks.
+- Approved SDKs.
+- Integration adapters.
+- Supported storefront components.
+
+Potential external platforms include WordPress, Shopify, Wix and custom-built websites, subject to the availability and limitations of their APIs and integration methods.
+
+BOMI should be able to receive authorised orders and other business events from these channels and connect them to the appropriate internal workflows.
+
+---
+
+# 5. WEBSITE DEPLOYMENT MODELS
+
+Support three deployment models.
+
+## Model A: BOMI-Generated Website
+
+BOMI creates, hosts and manages the business website.
+
+Example:
+
+- Business: D Sams Oven & Table.
+- Domain: `www.dsamsoven.com`.
+- Website application: BOMI-managed shared storefront.
+- Backend: Central BOMI API.
+- Business data: Isolated tenant records in BOMI.
+
+This should be the simplest onboarding experience.
+
+## Model B: Existing Website Integration
+
+The business retains its existing website and connects it to BOMI.
+
+Example:
+
+- Existing WordPress website.
+- BOMI API integration.
+- Website orders enter BOMI.
+- BOMI manages the operational consequences of those orders.
+
+The business retains control of its existing digital property.
+
+## Model C: Hybrid Deployment
+
+The business retains its main website but uses BOMI for additional digital commerce functionality.
+
+Example:
+
+- `www.dsamsoven.com` — existing main website.
+- `shop.dsamsoven.com` — BOMI-managed storefront.
+- `api.bomi-platform.com` — central BOMI API.
+
+The three models should use the same underlying business, product, customer, order and operational records where the relevant integration is authorised.
+
+---
+
+# 6. CUSTOM DOMAIN MANAGEMENT
+
+Businesses should be able to use their own domain names.
+
+BOMI must not require every business to use a BOMI-branded domain.
+
+A business should be able to:
+
+1. Enter its domain in BOMI.
+2. Receive DNS verification instructions.
+3. Add the required DNS records through its domain registrar.
+4. Verify ownership.
+5. Associate the verified domain with the correct business and storefront.
+6. Complete domain configuration.
+7. Obtain HTTPS.
+8. Publish the website.
+
+The system must support domain lifecycle management, including:
+
+- Domain ownership verification.
+- Domain-to-business association.
+- DNS configuration checks.
+- HTTPS certificate provisioning.
+- Certificate renewal monitoring.
+- Domain reassignment controls.
+- Domain suspension.
+- Removal and recovery procedures.
+
+Domain registration should remain the responsibility and property of the business owner unless a separate contractual arrangement expressly provides otherwise.
+
+BOMI may guide the owner through domain registration, but should not imply that it owns the business's domain.
+
+## 6.1 Domain-to-Tenant Resolution
+
+The website platform must resolve the incoming verified hostname to the correct business and storefront configuration.
+
+Never trust a browser-supplied tenant ID or business ID to determine which business's data a public website can access.
+
+The server must establish the business context through the verified hostname and its authoritative database association.
+
+The resulting business context must still pass the relevant server-side access and publication checks.
+
+CORS is not an authorisation mechanism.
+
+A domain being registered to a business does not automatically grant permission to access private BOMI records.
+
+---
+
+# 7. DIGITAL COMMERCE AND BUSINESS CHANNELS
+
+The platform should eventually include a shared capability called:
+
+**Digital Commerce and Business Channels**
+
+This capability connects public digital channels to BOMI's internal operational infrastructure.
+
+It should support:
+
+- Website storefronts.
+- Product and service publishing.
+- Online ordering.
+- Customer enquiries.
+- Customer accounts.
+- Guest checkout.
+- Shopping carts.
+- Checkout.
+- Payment integrations.
+- Delivery.
+- Collection.
+- Booking and reservation integrations where applicable.
+- Order tracking.
+- Customer notifications.
+- Sales-channel reporting.
+- External website integrations.
+- Future integrations with additional channels.
+
+A business should be able to operate multiple channels without creating disconnected operational records.
+
+For example, a restaurant may receive orders through:
+
+- Its BOMI-generated website.
+- Its existing website.
+- A physical POS.
+- A supported third-party platform.
+- An approved future messaging or commerce integration.
+
+These channels should feed the appropriate shared operational records.
+
+## 7.1 Financial Integrity
+
+The platform must preserve BOMI's financial architecture.
+
+The following must remain distinct:
+
+- Customer order.
+- Payment initiation.
+- Payment confirmation.
+- Payment settlement.
+- Refund.
+- Chargeback.
+- Revenue recognition.
+- Financial journal.
+
+An order must not automatically be treated as payment or recognised revenue.
+
+A successful payment must be validated using the relevant payment provider's trusted confirmation mechanism.
+
+Payment webhooks must have:
+
+- Signature verification.
+- Amount and currency validation.
+- Reference validation.
+- Idempotency.
+- Duplicate-event handling.
+- Audit records.
+- Controlled failure and retry handling.
+
+Never trust a browser redirect or customer-supplied screenshot as proof that a payment succeeded.
+
+Payments must connect to BOMI's existing finance controls and approved posting paths.
+
+No duplicate financial posting should occur when a provider sends the same event more than once.
+
+## 7.2 Inventory and Fulfilment Integrity
+
+Website orders must integrate with the existing BOMI inventory and industry modules.
+
+The website must not independently create an alternative stock ledger.
+
+Stock reservation, production, issue, dispatch, return and waste must follow the relevant authorised BOMI operations.
+
+For Food & Beverage businesses, website orders should connect to the appropriate service-order, production and fulfilment processes where those functions are enabled.
+
+An online order must not automatically authorise stock movement, procurement, financial posting or other restricted operations outside the applicable controls.
+
+---
+
+# 8. AI-ASSISTED BUSINESS CONFIGURATION
+
+The capability should eventually extend beyond websites.
+
+It should connect with BOMI's broader AI-assisted business configuration vision.
+
+A new business owner should be able to describe a business and receive assistance setting up its operational environment.
+
+Example:
+
+"I want to establish a bakery and restaurant with two branches. I need production, purchasing, inventory, sales, finance, delivery and staff management."
+
+The AI should be able to prepare a structured configuration proposal covering:
+
+- Organisation structure.
+- Business and branch configuration.
+- Industry activation recommendations.
+- Departments.
+- Positions and responsibilities.
+- Suggested roles and permission assignments.
+- Operational workflows.
+- Approval structures.
+- Procurement processes.
+- Inventory categories.
+- Product and service configuration.
+- Relevant industry settings.
+- Website structure.
+- Digital commerce configuration.
+- Reporting requirements.
+- Suggested performance indicators.
+
+The AI should explain the proposed structure and why it is appropriate.
+
+It must distinguish between a suggested configuration and an approved configuration.
+
+A business owner or authorised administrator must validate and approve the relevant setup.
+
+The AI must not automatically create employment relationships, grant unrestricted authority, appoint financial approvers or make legally consequential decisions.
+
+This capability should reuse BOMI's existing organisation, workforce, workflow, finance, procurement, inventory, industry and permission architecture.
+
+It must not create a second independent business-management system.
+
+---
+
+# 9. TECHNICAL ARCHITECTURE
+
+The implementation must extend the approved BOMI architecture.
+
+The following is the intended architectural direction, not permission to replace existing approved infrastructure.
+
+## 9.1 Application Architecture
+
+The expected architecture is:
+
+- Shared Next.js storefront and website-rendering application.
+- Existing BOMI frontend and management interface.
+- Central NestJS backend.
+- Supabase PostgreSQL.
+- Supabase Auth.
+- BOMI-owned authorisation and permission engine.
+- PostgreSQL Row Level Security.
+- Prisma with reviewed SQL migrations.
+- Cloudflare R2 for private media and file storage where appropriate.
+- Approved payment-provider integrations.
+- Background jobs for asynchronous work.
+- Versioned AI tool interfaces.
+- Centralised monitoring and audit.
+
+The existing hosting decisions should be respected:
+
+- Frontend hosting: Vercel.
+- Database and authentication: Supabase.
+- Object storage: Cloudflare R2.
+- Backend hosting: subject to the existing unresolved infrastructure decision.
+
+Do not silently introduce a new hosting provider, database, framework or infrastructure dependency.
+
+## 9.2 Shared Multi-Tenant Website Engine
+
+The default implementation must use a shared rendering platform.
+
+A business website should be represented through structured configuration and content rather than a separate application codebase.
+
+The platform should have reusable:
+
+- Templates.
+- Themes.
+- Page definitions.
+- Sections.
+- Components.
+- Navigation definitions.
+- Content blocks.
+- Product displays.
+- Forms.
+- Checkout components.
+- Responsive layout rules.
+
+Each business receives its own isolated website configuration.
+
+A change to one tenant's website must not affect another tenant.
+
+The platform must support controlled template and component versioning.
+
+## 9.3 Suggested Domain Boundaries
+
+The future implementation should consider these bounded capabilities:
+
+1. Business Discovery and Configuration.
+2. AI Orchestration and Tool Execution.
+3. Website Configuration and Content Management.
+4. Template and Component Registry.
+5. Website Rendering and Publishing.
+6. Domain and Certificate Management.
+7. Digital Catalogue and Publishing.
+8. Customer and Customer Identity.
+9. Commerce and Orders.
+10. Payment Integration.
+11. Delivery and Fulfilment Integration.
+12. Website Analytics and Performance.
+13. Continuous Improvement and Evaluation.
+
+These are logical domain boundaries. They do not require separate microservices.
+
+Continue using the BOMI modular-monolith approach unless evidence demonstrates that a service boundary is necessary.
+
+## 9.4 Suggested Data Concepts
+
+The implementation agent must inspect the existing schema before creating anything.
+
+The following are conceptual entities, not instructions to create duplicate tables:
+
+- Website.
+- WebsiteDomain.
+- WebsiteVersion.
+- WebsitePage.
+- WebsiteTheme.
+- WebsiteNavigation.
+- WebsiteSection.
+- WebsiteAsset.
+- WebsitePublication.
+- WebsiteChangeRequest.
+- WebsiteApproval.
+- Template.
+- TemplateVersion.
+- Component.
+- ComponentVersion.
+- BusinessProfile.
+- PublicCatalogueConfiguration.
+- PublicProduct.
+- Customer.
+- CustomerAccount.
+- SalesChannel.
+- Cart.
+- CommerceOrder.
+- PaymentAttempt.
+- PaymentEvent.
+- Refund.
+- FulfilmentRequest.
+- DeliveryConfiguration.
+- AIConversation.
+- AIActionProposal.
+- AIActionExecution.
+- AIEvaluation.
+- ImprovementExperiment.
+
+Use existing BOMI entities wherever appropriate.
+
+Do not create duplicate representations of businesses, users, tenants, permissions, financial journals, inventory or industry records.
+
+Every tenant-owned record must follow BOMI's established tenant-isolation and authorisation rules.
+
+---
+
+# 10. AI EXECUTION AND CONTROL MODEL
+
+The AI must operate through controlled BOMI capabilities.
+
+It must not receive unrestricted database access.
+
+The AI should not directly execute arbitrary SQL or modify production infrastructure.
+
+Its available actions must be implemented through authorised, versioned tools or APIs.
+
+Examples include:
+
+- Read authorised business profile.
+- Read authorised public catalogue records.
+- Propose website creation.
+- Generate a website draft.
+- Preview a website version.
+- Propose a content change.
+- Publish an approved version.
+- Configure a verified domain.
+- Propose a new product page.
+- Create a draft promotion.
+- Request an approved commerce configuration.
+- Retrieve authorised website analytics.
+
+Every tool must enforce the relevant permissions independently of the AI's own reasoning.
+
+## 10.1 Proposal and Execution Lifecycle
+
+Consequential AI actions should follow this lifecycle:
+
+1. User request.
+2. Intent interpretation.
+3. Business and permission context resolution.
+4. Information gathering.
+5. Proposed action.
+6. Validation and dependency checks.
+7. Preview or impact summary.
+8. Human approval where required.
+9. Controlled execution.
+10. Verification.
+11. Audit record.
+12. Version history and rollback where applicable.
+
+The AI must not report an action as completed before the underlying operation confirms success.
+
+If an operation fails, the AI must explain the failure and whether any partial changes occurred.
+
+## 10.2 Approval Requirements
+
+The following should require appropriate human approval:
+
+- Initial website publication.
+- Changes to important business identity information.
+- Public price changes where they affect commercial commitments.
+- Changes to payment destinations or settlement configuration.
+- Domain reassignment.
+- Major website redesigns.
+- Changes to customer-facing policies.
+- Publication of sensitive or legally significant claims.
+- High-impact business configuration changes.
+
+Routine, low-risk draft edits may be prepared without publication approval.
+
+The precise approval matrix must integrate with BOMI's existing permission and workflow architecture.
+
+## 10.3 Prohibited AI Authority
+
+AI must not independently:
+
+- Approve financial payments.
+- Dismiss or hire employees.
+- Create legally binding agreements on behalf of a business.
+- Grant itself or another party unrestricted permissions.
+- Override separation of duties.
+- Change security policies.
+- Modify tenant isolation controls.
+- Rewrite immutable evidence.
+- Certify audits or assurance findings.
+- Declare people guilty of misconduct.
+- Make legally consequential decisions.
+- Silently publish unapproved high-impact changes.
+- Alter production source code or security controls.
+
+AI recommendations must remain distinguishable from verified facts and authorised human decisions.
+
+---
+
+# 11. WEBSITE CONTENT, DESIGN AND QUALITY
+
+A website generated by BOMI must meet professional quality standards.
+
+The platform should support:
+
+## 11.1 Design Quality
+
+- Consistent visual identity.
+- Professional typography.
+- Appropriate spacing and layout.
+- Industry-appropriate visual presentation.
+- Responsive design.
+- Mobile-first usability.
+- Consistent navigation.
+- Accessible interactions.
+- High-quality image handling.
+- Clear calls to action.
+
+The AI should not produce generic websites that look identical across every business.
+
+Templates should provide structure without preventing meaningful brand differentiation.
+
+## 11.2 Search Engine Optimisation
+
+The engine should support:
+
+- Page titles.
+- Meta descriptions.
+- Canonical URLs.
+- Sitemap generation.
+- Robots directives.
+- Structured data where appropriate.
+- Social sharing metadata.
+- Search-friendly URLs.
+- Image alternative text.
+- Indexing controls.
+- Redirect management.
+
+AI-generated factual claims must be validated by the owner before publication.
+
+## 11.3 Accessibility
+
+Generated websites should be tested against recognised accessibility standards, targeting WCAG 2.2 AA where applicable.
+
+The system should check:
+
+- Keyboard navigation.
+- Colour contrast.
+- Form labels.
+- Alternative text.
+- Semantic structure.
+- Focus visibility.
+- Screen-reader compatibility.
+- Responsive text and controls.
+
+## 11.4 Performance
+
+The platform should evaluate:
+
+- Page-loading performance.
+- Image optimisation.
+- Caching.
+- Rendering performance.
+- Mobile performance.
+- Core Web Vitals.
+- Unnecessary scripts and assets.
+
+Performance recommendations should be presented to the owner where they require business decisions.
+
+---
+
+# 12. MEDIA AND BRAND MANAGEMENT
+
+The website engine should support business branding and media management.
+
+Business owners should be able to provide:
+
+- Logos.
+- Brand colours.
+- Product photographs.
+- Business photographs.
+- Videos.
+- Brand guidelines.
+- Existing marketing materials.
+- Product descriptions.
+
+The AI may assist with:
+
+- Brand colour suggestions.
+- Image selection.
+- Image cropping and optimisation.
+- Product description drafting.
+- Marketing copy.
+- Page content.
+- Campaign content.
+
+The system must respect intellectual property and content permissions.
+
+Do not assume that an image uploaded by a user is automatically authorised for every use.
+
+Private business documents and internal operational media must not automatically become public website assets.
+
+Use private storage, authorised access and controlled publication.
+
+Public media should be published through an intentional, secure process.
+
+---
+
+# 13. CUSTOMER DATA AND PRIVACY
+
+The public website and customer-facing commerce environment must be designed with appropriate privacy and security controls.
+
+Requirements include:
+
+- Customer data minimisation.
+- Secure authentication where accounts are supported.
+- Secure guest checkout.
+- Appropriate consent management.
+- Access controls.
+- Retention policies.
+- Data export and deletion processes where applicable.
+- Protection against unauthorised cross-tenant access.
+- Secure handling of payment-provider references.
+- Protection against account enumeration and abuse.
+- Appropriate rate limiting and bot protection.
+
+Customer information belonging to one business must not become visible to another business.
+
+A business must only access customer information within its authorised scope and applicable legal permissions.
+
+AI must not use private customer data from one tenant to improve another tenant's website or AI experience without explicit, appropriate permission.
+
+---
+
+# 14. CONTINUOUS IMPROVEMENT AND CENTRAL TEMPLATE EVOLUTION
+
+This is an important part of the long-term product vision.
+
+BOMI should become better at creating business websites over time.
+
+The platform should evaluate the performance and usability of its central templates, components and AI-generated configurations.
+
+For example, BOMI may discover through appropriately aggregated and authorised evidence that:
+
+- A particular mobile navigation pattern performs better.
+- A checkout layout has fewer usability problems.
+- A product catalogue layout is easier to browse.
+- A form design produces fewer incomplete submissions.
+- A particular accessibility improvement benefits multiple templates.
+
+These insights may inform improvements to the shared template and component library.
+
+However, the platform must use a controlled improvement lifecycle:
+
+1. Collect appropriately authorised signals.
+2. Apply privacy protections and aggregation.
+3. Identify a potential improvement.
+4. Form an improvement hypothesis.
+5. Create a proposed template or component change.
+6. Evaluate it in a controlled environment.
+7. Run design, accessibility, security and performance tests.
+8. Obtain the required human review and approval.
+9. Release a versioned update.
+10. Monitor the outcome.
+11. Roll back if quality or safety deteriorates.
+
+Tenant-specific private content, customer data and confidential business information must not be used to train or improve experiences for other tenants without explicit permission and an appropriate lawful basis.
+
+BOMI must distinguish between:
+
+- Learning from authorised, privacy-protected performance signals.
+- Improving central reusable components.
+- Improving AI prompts and evaluation methods.
+- Modifying production code.
+- Modifying security or authorisation policies.
+
+The first three may be supported through controlled processes.
+
+The last two must never be autonomous production activities.
+
+---
+
+# 15. VERSIONING, PUBLISHING AND ROLLBACK
+
+Every published website must have a traceable version history.
+
+The system should preserve:
+
+- Version identifier.
+- Business and website association.
+- Author or initiating actor.
+- AI involvement where applicable.
+- Change description.
+- Approval record.
+- Publication time.
+- Previous version reference.
+- Publication result.
+
+A website change should be prepared as a draft before publication.
+
+The platform must support:
+
+- Drafts.
+- Previews.
+- Approval.
+- Publishing.
+- Publication history.
+- Rollback.
+- Failed publication recovery.
+
+Rollback must restore an earlier approved website configuration without deleting audit history.
+
+Changes to business records and website content must preserve the appropriate original records and audit trail.
+
+---
+
+# 16. ANALYTICS AND BUSINESS INTELLIGENCE
+
+The website should not become an isolated reporting environment.
+
+Website activity should contribute to relevant BOMI reporting.
+
+Where available and lawfully collected, reporting may include:
+
+- Website visits.
+- Product views.
+- Enquiries.
+- Cart activity.
+- Checkout completion.
+- Orders.
+- Payment outcomes.
+- Sales by channel.
+- Product demand.
+- Customer acquisition sources.
+- Campaign performance.
+- Delivery and collection activity.
+
+The platform should distinguish between observed events, estimated metrics and verified financial records.
+
+Website analytics must not be presented as financial actuals unless reconciled to the authoritative financial records.
+
+AI may explain trends and recommend improvements, but it must distinguish analysis from verified operational facts.
+
+---
+
+# 17. SECURITY AND MULTI-TENANT ISOLATION
+
+This capability must inherit BOMI's existing security architecture.
+
+It must not introduce a weaker security model for public websites or AI features.
+
+Mandatory principles:
+
+- Tenant isolation.
+- Verified business context.
+- Server-side authorisation.
+- BOMI-owned permission engine.
+- PostgreSQL RLS.
+- Least privilege.
+- Private object storage.
+- Short-lived authorised access URLs where required.
+- Secure secret management.
+- Audit history.
+- Input validation.
+- Rate limiting.
+- Secure webhook handling.
+- Protection against cross-site scripting.
+- Protection against injection.
+- Protection against cross-site request forgery where applicable.
+- Secure customer authentication.
+- Abuse prevention.
+- Dependency and vulnerability scanning.
+
+Public storefront access must be separated from internal management access.
+
+A customer browsing a public catalogue must not receive access to internal product costs, staff records, supplier records, financial records, production information or private business documents.
+
+A website integration key must not provide unrestricted access to BOMI.
+
+AI tools must be subject to the same authorisation requirements as other application interfaces.
+
+---
+
+# 18. INTEGRATIONS
+
+The platform should be designed for future integration with external services.
+
+Potential integrations include:
+
+- Payment providers.
+- Domain registrars and DNS providers.
+- Email services.
+- SMS providers.
+- Messaging platforms.
+- Delivery services.
+- Maps and location services.
+- Analytics services.
+- External website platforms.
+- Customer relationship management systems.
+- Supported POS systems.
+
+Every integration must have:
+
+- A defined purpose.
+- A documented permission model.
+- Secure credential storage.
+- Input and output validation.
+- Failure handling.
+- Retry policies.
+- Idempotency where applicable.
+- Auditability.
+- Tenant-specific configuration.
+
+Do not assume that a provider supports a required API or capability without verifying its documentation.
+
+Do not hard-code a single external provider into a domain that should support multiple providers.
+
+---
+
+# 19. IMPLEMENTATION PHASING
+
+This specification preserves the complete product vision. It does not authorise immediate implementation.
+
+The future engineering agent must first inspect the final BOMI architecture, repository, implementation registers, approved migrations and completed packages.
+
+The agent must determine which capabilities already exist and which are genuinely new.
+
+Do not recreate completed functionality.
+
+Do not change the current IMPL package sequence or add this feature to an existing package without explicit owner approval.
+
+A future implementation proposal should consider the following logical phases.
+
+## Phase A — Product and Architecture Discovery
+
+- Review the completed BOMI roadmap.
+- Review the existing AI architecture and management intelligence work.
+- Review the existing organisation and permission model.
+- Review website and integration requirements.
+- Identify existing reusable infrastructure.
+- Define the domain boundaries.
+- Produce a dependency map.
+- Produce an implementation plan.
+- Identify external service dependencies and costs.
+
+No production implementation should begin during this discovery phase.
+
+## Phase B — Digital Experience Foundation
+
+- Website domain model.
+- Tenant-aware website configuration.
+- Template and component registry.
+- Page configuration.
+- Theme configuration.
+- Media integration.
+- Draft and preview environment.
+- Version history.
+- Publication controls.
+
+## Phase C — AI Business Discovery and Website Generation
+
+- Conversational business discovery.
+- Business requirements extraction.
+- Website architecture generation.
+- Template selection.
+- Page and section generation.
+- Content drafting.
+- Catalogue integration.
+- Responsive preview.
+- Owner approval.
+
+## Phase D — Website Hosting and Domain Management
+
+- Shared website rendering.
+- Business hostname resolution.
+- Domain verification.
+- DNS instructions.
+- HTTPS provisioning.
+- Publishing.
+- Rollback.
+- Monitoring.
+
+## Phase E — Digital Commerce
+
+- Public catalogue.
+- Customer interfaces.
+- Cart and checkout.
+- Orders.
+- Payment integrations.
+- Webhook verification.
+- Delivery and collection.
+- Customer notifications.
+- Operational integration.
+
+## Phase F — AI Website Management
+
+- Existing website understanding.
+- Conversational change requests.
+- Impact analysis.
+- Draft changes.
+- Previews.
+- Approval.
+- Controlled publication.
+- Version history.
+
+## Phase G — Existing Website Integrations
+
+- External website connectors.
+- APIs and SDKs.
+- Webhook ingestion.
+- Integration management.
+- Shared operational records.
+
+## Phase H — Continuous Improvement
+
+- Website analytics.
+- Privacy-protected evaluation signals.
+- Template quality evaluation.
+- Controlled experiments.
+- Human review.
+- Versioned releases.
+- Rollback.
+
+## Phase I — Broader AI Business Configuration
+
+- Business discovery.
+- Organisation configuration proposals.
+- Department and role recommendations.
+- Workflow configuration proposals.
+- Industry configuration.
+- Website and commerce setup.
+- Controlled deployment of approved configurations.
+
+The future implementation agent may recommend a different technical execution order if the completed BOMI architecture establishes different dependencies. Any material departure from this product scope or owner-approved architecture must be submitted for approval.
+
+---
+
+# 20. REQUIRED TESTING AND ACCEPTANCE
+
+The capability must not be considered complete merely because an AI can generate a visually attractive website.
+
+Acceptance must demonstrate end-to-end functionality.
+
+## 20.1 Business Isolation
+
+- Tenant A cannot access Tenant B's website configuration.
+- Tenant A cannot read Tenant B's unpublished content.
+- Tenant A cannot modify Tenant B's domain.
+- Tenant A cannot access Tenant B's customers or orders.
+- Domain resolution cannot be manipulated through browser-supplied tenant identifiers.
+
+## 20.2 Website Generation
+
+- An authorised owner can create a website.
+- The AI gathers sufficient business information.
+- Missing critical information is requested.
+- A complete draft website is generated.
+- Mobile and desktop previews work.
+- Changes can be requested conversationally.
+- Unrelated pages remain unchanged after targeted edits.
+- The owner can approve and publish.
+- Previous versions remain recoverable.
+
+## 20.3 Catalogue and Commerce
+
+- Only approved public catalogue data is exposed.
+- Orders enter the correct tenant and business.
+- Duplicate payment events do not produce duplicate financial postings.
+- Invalid payment webhooks are rejected.
+- Payment amounts and currencies are verified.
+- Orders and payments remain distinct records.
+- Stock changes use authorised BOMI operations.
+- Delivery and collection status is traceable.
+
+## 20.4 AI Authorisation
+
+- AI cannot bypass BOMI permissions.
+- AI cannot access another tenant's records.
+- AI cannot grant itself permissions.
+- AI cannot directly execute unrestricted SQL.
+- High-impact publication requires the appropriate approval.
+- AI actions are auditable.
+- Failed actions are reported accurately.
+- AI-generated claims are distinguishable from verified facts.
+
+## 20.5 Domain and Publishing
+
+- Unverified domains cannot be attached to a business.
+- Domain ownership verification works.
+- Domain-to-business mapping is secure.
+- HTTPS provisioning is validated.
+- Publication failures are recoverable.
+- Rollback restores an earlier approved version.
+
+## 20.6 Quality
+
+- Responsive design tests pass.
+- Accessibility checks pass against the chosen target.
+- Security tests pass.
+- Performance tests meet defined thresholds.
+- SEO metadata is correctly generated.
+- Automated and manual end-to-end tests cover critical workflows.
+
+## 20.7 Continuous Improvement
+
+- Tenant data is protected.
+- Opt-in and permitted data use is enforced.
+- Central templates are versioned.
+- Changes are tested before release.
+- Human review is enforced where required.
+- Rollback is available.
+- No autonomous production source-code or security-policy modification occurs.
+
+Formal acceptance must include evidence of testing, security review, implementation records and owner review.
+
+---
+
+# 21. PRODUCT OWNERSHIP AND BUSINESS TRUST
+
+The business owner must retain meaningful ownership and control of the business's digital identity.
+
+BOMI should provide infrastructure and management capabilities, not create unnecessary lock-in.
+
+The business should retain ownership or appropriate rights over:
+
+- Its registered domain.
+- Its brand identity.
+- Its supplied content.
+- Its business photographs and authorised media.
+- Its business information.
+- Its customer and operational data, subject to applicable law and contractual obligations.
+
+BOMI should provide reasonable export and migration mechanisms.
+
+A business should not lose its domain, brand or essential business information simply because it stops using BOMI.
+
+The platform's commercial model should be transparent about hosting, AI usage, integrations, transaction fees and other charges where applicable.
+
+---
+
+# 22. NON-GOALS AND EXPLICIT LIMITATIONS
+
+The following are not authorised or implied by this document:
+
+1. Replacing the existing BOMI architecture.
+2. Rebuilding the entire BOMI platform.
+3. Creating a separate application codebase for every business by default.
+4. Giving AI unrestricted database or infrastructure access.
+5. Allowing AI to autonomously change production security controls.
+6. Allowing AI to publish every consequential change without approval.
+7. Treating website orders as confirmed payments.
+8. Treating website analytics as audited financial actuals.
+9. Duplicating the existing finance or inventory systems.
+10. Exposing internal business records through public websites.
+11. Training across private tenant content without appropriate permission.
+12. Replacing existing website platforms without the business owner's agreement.
+13. Introducing unapproved paid infrastructure or external services.
+14. Changing the authorised implementation sequence.
+15. Treating this document as approval to begin implementation.
+
+---
+
+# 23. INSTRUCTIONS TO THE FUTURE DEVELOPMENT AGENT
+
+When this capability is formally authorised for development, follow these instructions.
+
+**First: inspect the actual repository.**
+
+Read the latest project constitution, architecture documents, product requirements, database architecture, API specifications, security architecture, implementation roadmap, engineering framework and implementation/acceptance registers.
+
+Inspect the actual codebase, migrations, existing AI modules, permission engine, audit infrastructure, tenant isolation and relevant completed implementation packages.
+
+Do not rely exclusively on this document or on previous conversation summaries.
+
+**Second: establish what already exists.**
+
+Identify existing capabilities that can be reused.
+
+Do not duplicate existing functionality.
+
+Do not introduce a parallel permission engine, financial ledger, inventory system, customer identity system or tenant model.
+
+**Third: produce an architecture and implementation proposal.**
+
+The proposal must include:
+
+- Scope.
+- Domain boundaries.
+- Dependencies.
+- Data model changes.
+- API contracts.
+- AI tool definitions.
+- Authorisation requirements.
+- Workflow and approval requirements.
+- Security implications.
+- Hosting implications.
+- External integrations.
+- Cost implications.
+- Testing strategy.
+- Implementation packages.
+- Acceptance criteria.
+
+**Fourth: obtain owner approval before making material architectural changes or starting unauthorised implementation.**
+
+Respect existing owner-approved decisions.
+
+Do not silently change the canonical roadmap, existing implementation package numbering, technology stack or accepted architecture.
+
+**Fifth: implement incrementally.**
+
+Use reviewed migrations, tests, documented interfaces, tenant-isolation checks and formal acceptance reviews.
+
+Do not run unapproved production SQL, provision paid services, expose production data or deploy live functionality without the relevant authority.
+
+**Sixth: preserve the product vision.**
+
+Do not reduce this capability to a basic AI chatbot that generates static HTML.
+
+The intended product is an integrated business creation, website generation, website management and digital commerce platform connected to BOMI's internal business operating infrastructure.
+
+The website must be functional, maintainable, secure, versioned and connected to authoritative business records.
+
+The AI must be able to understand business requirements and execute approved actions through controlled BOMI interfaces.
+
+The business owner must remain in control of consequential decisions.
+
+---
+
+# 24. FINAL PRODUCT OUTCOME
+
+When fully implemented, a business owner should be able to join BOMI and say:
+
+"I want to start a business."
+
+BOMI should help the owner understand and configure the business.
+
+The owner should then be able to say:
+
+"Create my website."
+
+BOMI should generate a professional, responsive, industry-appropriate website, connect authorised business information, prepare the necessary customer-facing features and guide the owner through publication.
+
+The owner should then be able to say:
+
+"Let my customers order and pay online."
+
+BOMI should configure the appropriate digital commerce capabilities and connect them to the existing internal operational infrastructure.
+
+Later, the owner should be able to say:
+
+"Add a new product, create a promotion, improve the website and show me how customers are responding."
+
+BOMI should understand the request, prepare the required changes, obtain approval where necessary and execute them through controlled platform capabilities.
+
+The same platform should continue supporting the internal running of the business through workforce, workflows, procurement, inventory, finance, industry operations, reporting and operational assurance.
+
+The long-term objective is to make BOMI a comprehensive business infrastructure platform in which AI makes sophisticated business technology accessible to ordinary business owners without removing human authority, business ownership, financial integrity or operational accountability.
+
+**This is the preserved product vision for the BOMI AI Business Creation and Digital Experience Engine.**
+
+**Implementation status: Future capability. Development requires a separate explicit owner authorisation after the current authorised BOMI roadmap has been completed and reviewed.**

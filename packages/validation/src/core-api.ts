@@ -1,0 +1,182 @@
+import { z } from "zod";
+
+export const uuidSchema = z.string().uuid();
+export const organisationNodeTypeSchema = z.enum([
+  "legal_entity",
+  "business",
+  "brand",
+  "branch",
+  "location",
+]);
+export const scopeTypeSchema = z.enum([
+  "tenant",
+  "legal_entity",
+  "business",
+  "brand",
+  "branch",
+  "location",
+]);
+const nameSchema = z.string().trim().min(1).max(200);
+const statusActiveArchived = z.enum(["active", "archived"]);
+
+export const tenantSelectionSchema = z
+  .object({ tenantId: uuidSchema.nullable().optional() })
+  .strict();
+
+export const legalEntityCreateSchema = z.object({ name: nameSchema }).strict();
+export const businessCreateSchema = z
+  .object({ legalEntityId: uuidSchema, name: nameSchema })
+  .strict();
+export const brandCreateSchema = z.object({ businessId: uuidSchema, name: nameSchema }).strict();
+export const branchCreateSchema = z
+  .object({ businessId: uuidSchema, brandId: uuidSchema.nullable().optional(), name: nameSchema })
+  .strict();
+export const locationCreateSchema = z.object({ branchId: uuidSchema, name: nameSchema }).strict();
+
+export const industryModuleSchema = z.enum(["food_and_beverage", "hospitality", "construction"]);
+export const moduleActivationCreateSchema = z
+  .object({
+    moduleCode: industryModuleSchema,
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const accessGrantCreateSchema = z
+  .object({
+    actorUserAccountId: uuidSchema,
+    permissionId: uuidSchema,
+    scopeType: scopeTypeSchema,
+    scopeId: uuidSchema.nullable(),
+    // `status` is not accepted on create; grants are created active.
+  })
+  .strict();
+
+export const moduleAccessGrantCreateSchema = z
+  .object({
+    actorUserAccountId: uuidSchema,
+    sourceModule: industryModuleSchema,
+    targetModule: industryModuleSchema,
+    action: z.enum(["read", "write"]),
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const departmentCreateSchema = z
+  .object({
+    name: nameSchema,
+    parentDepartmentId: uuidSchema.nullable().optional(),
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const departmentUpdateSchema = z
+  .object({
+    name: nameSchema.optional(),
+    parentDepartmentId: uuidSchema.nullable().optional(),
+    status: statusActiveArchived.optional(),
+  })
+  .strict();
+
+export const teamCreateSchema = z
+  .object({
+    departmentId: uuidSchema,
+    name: nameSchema,
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+export const positionCreateSchema = z
+  .object({
+    name: nameSchema,
+    responsibility: z.string().trim().min(1).max(500),
+    departmentId: uuidSchema.nullable().optional(),
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const workforceMemberCreateSchema = z
+  .object({
+    legalName: nameSchema,
+    userAccountId: uuidSchema.nullable().optional(),
+    status: z.enum(["active", "archived"]).default("active"),
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const employmentCreateSchema = z
+  .object({
+    workforceMemberId: uuidSchema,
+    status: z.enum(["active", "suspended", "ended"]),
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+    evidenceObjectId: uuidSchema.nullable().optional(),
+  })
+  .strict();
+
+export const assignmentCreateSchema = z
+  .object({
+    employmentId: uuidSchema,
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+    departmentId: uuidSchema.nullable().optional(),
+    teamId: uuidSchema.nullable().optional(),
+    positionId: uuidSchema.nullable().optional(),
+    status: z.enum(["active", "ended"]).default("active"),
+  })
+  .strict();
+
+export const workflowTaskCreateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(500),
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const workflowDecisionCreateSchema = z
+  .object({
+    decision: z.enum(["approved", "rejected"]),
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const workflowEscalationCreateSchema = z
+  .object({
+    assigneeUserAccountId: uuidSchema,
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const workflowDelegationCreateSchema = z
+  .object({
+    delegateUserAccountId: uuidSchema,
+    permissionId: uuidSchema,
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+    status: z.enum(["active", "revoked"]).default("active"),
+  })
+  .strict();
+
+export const evidenceObjectCreateSchema = z
+  .object({
+    storageProvider: z.string().trim().min(1).max(100).default("cloudflare_r2"),
+    bucket: z.string().trim().min(1).max(200),
+    objectKey: z.string().trim().min(1).max(1000),
+    checksumSha256: z.string().trim().min(1).max(200).nullable().optional(),
+    byteSize: z.number().int().nonnegative().nullable().optional(),
+    contentType: z.string().trim().min(1).max(200).nullable().optional(),
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const evidenceAnnotationCreateSchema = z
+  .object({ note: z.string().trim().min(1).max(4000) })
+  .strict();

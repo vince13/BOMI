@@ -58,7 +58,7 @@ CREATE TABLE management_report_sources (
 );
 
 COMMENT ON TABLE management_report_sources IS
-  'One cited record. hospitality and construction are accepted names. A citation of either fails until that module records the row.';
+  'One cited record. A hospitality room, reservation, stay, or maintenance row can be cited. Construction is an accepted name and a citation fails until that module records the row.';
 
 CREATE TABLE operational_exceptions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -214,7 +214,7 @@ BEGIN
   IF pg_catalog.pg_trigger_depth() < 1 THEN
     RAISE EXCEPTION 'a report source is checked by its record' USING ERRCODE = '42501';
   END IF;
-  IF source_module IN ('hospitality', 'construction') THEN
+  IF source_module = 'construction' THEN
     RAISE EXCEPTION 'that industry module is not recorded' USING ERRCODE = '23514';
   END IF;
 
@@ -312,6 +312,22 @@ BEGIN
     SELECT exception_row.scope_type, exception_row.scope_id INTO found_scope_type, found_scope_id
     FROM public.operational_exceptions AS exception_row
     WHERE exception_row.tenant_id = bomi.current_tenant_id() AND exception_row.id = source_id;
+  ELSIF source_module = 'hospitality' AND source_kind = 'hospitality_room' THEN
+    SELECT room.scope_type, room.scope_id INTO found_scope_type, found_scope_id
+    FROM public.hospitality_rooms AS room
+    WHERE room.tenant_id = bomi.current_tenant_id() AND room.id = source_id;
+  ELSIF source_module = 'hospitality' AND source_kind = 'hospitality_reservation' THEN
+    SELECT reservation.scope_type, reservation.scope_id INTO found_scope_type, found_scope_id
+    FROM public.hospitality_reservations AS reservation
+    WHERE reservation.tenant_id = bomi.current_tenant_id() AND reservation.id = source_id;
+  ELSIF source_module = 'hospitality' AND source_kind = 'hospitality_stay' THEN
+    SELECT stay.scope_type, stay.scope_id INTO found_scope_type, found_scope_id
+    FROM public.hospitality_stays AS stay
+    WHERE stay.tenant_id = bomi.current_tenant_id() AND stay.id = source_id;
+  ELSIF source_module = 'hospitality' AND source_kind = 'hospitality_maintenance' THEN
+    SELECT maintenance.scope_type, maintenance.scope_id INTO found_scope_type, found_scope_id
+    FROM public.hospitality_maintenance AS maintenance
+    WHERE maintenance.tenant_id = bomi.current_tenant_id() AND maintenance.id = source_id;
   ELSE
     RAISE EXCEPTION 'a report source is not recognised' USING ERRCODE = '23514';
   END IF;
@@ -364,6 +380,10 @@ BEGIN
     END IF;
   ELSIF source_module = 'reporting' THEN
     IF NOT bomi.current_actor_holds_reporting_permission('reporting.read', found_scope_type, found_scope_id) THEN
+      RAISE EXCEPTION 'reporting access is not granted' USING ERRCODE = '42501';
+    END IF;
+  ELSIF source_module = 'hospitality' THEN
+    IF NOT bomi.current_actor_holds_hospitality_permission('hospitality.read', found_scope_type, found_scope_id) THEN
       RAISE EXCEPTION 'reporting access is not granted' USING ERRCODE = '42501';
     END IF;
   ELSE
@@ -470,7 +490,7 @@ BEGIN
     IF report_kind IN ('owner_executive', 'performance', 'departmental') THEN
       RETURN NEW;
     END IF;
-    IF report_kind = 'sales' AND NEW.source_kind IN ('finance_journal', 'fb_service_order') THEN
+    IF report_kind = 'sales' AND NEW.source_kind IN ('finance_journal', 'fb_service_order', 'hospitality_reservation') THEN
       RETURN NEW;
     END IF;
     IF report_kind = 'expense' AND NEW.source_kind IN ('finance_journal', 'finance_payment', 'finance_budget', 'finance_commitment') THEN

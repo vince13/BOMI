@@ -1,8 +1,8 @@
 # BOMI API
 
-NestJS process for the authoritative API. This package serves `GET /health` and OpenAPI at `/docs`.
+NestJS process for the authoritative API. Currently `AppModule` mounts only `GET /health` and OpenAPI at `/docs`.
 
-Tenant authorisation is implemented as a function and covered by tests. It is not yet mounted on an HTTP route, because membership lookup would otherwise pretend that a database is configured.
+Accepted database query/command application modules exist under `src/modules/` (`tenants`, `identity`, `organisation`, `evidence`, `workforce`, `workflow`, `finance`, `procurement`, `food-and-beverage`, `reporting`, `ai`, `hospitality`, `construction`), alongside `openAuthorisedSession` and `verifySupabaseAccessToken` in `src/infrastructure/`. None of these domain modules or the tenant-session flow is mounted on an HTTP route yet; HTTP API wiring awaits owner approval of the Platform Operationalisation governance and scope gate (`docs/implementation/BOMI-IMPL-014-SCOPE.md`).
 
 R2 signing is implemented and stays inactive until `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET` are present in the server environment. The factory fails closed when they are absent.
 

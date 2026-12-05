@@ -1,7 +1,36 @@
 import { Module } from "@nestjs/common";
+import { APP_FILTER } from "@nestjs/core";
+import { ApiExceptionFilter } from "../api/api-exception.filter";
+import { AuditController } from "../api/audit.controller";
+import { BusinessControlController } from "../api/business-control.controller";
+import { AuthController } from "../api/auth.controller";
+import { EvidenceController } from "../api/evidence.controller";
+import { FoodAndBeverageController } from "../api/food-and-beverage.controller";
 import { HealthController } from "../api/health.controller";
+import { OperationalReadController } from "../api/operational-read.controller";
+import { OrganisationController } from "../api/organisation.controller";
+import { WorkflowController } from "../api/workflow.controller";
+import { WorkforceController } from "../api/workforce.controller";
+import { AuthorisedRequestRunner } from "../infrastructure/database/authorised-request-runner";
+import { DatabasePool } from "../infrastructure/database/database-pool";
 
 @Module({
-  controllers: [HealthController],
+  controllers: [
+    HealthController,
+    AuthController,
+    OrganisationController,
+    OperationalReadController,
+    WorkforceController,
+    WorkflowController,
+    EvidenceController,
+    AuditController,
+    BusinessControlController,
+    FoodAndBeverageController,
+  ],
+  providers: [
+    DatabasePool,
+    AuthorisedRequestRunner,
+    { provide: APP_FILTER, useClass: ApiExceptionFilter },
+  ],
 })
 export class AppModule {}

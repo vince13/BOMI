@@ -1,0 +1,380 @@
+import { Controller, Get, Query, Req, UseGuards } from "@nestjs/common";
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { z } from "zod";
+import { AuthGuard } from "../infrastructure/authentication/auth.guard";
+import {
+  AuthorisedRequestRunner,
+  type RequestLike,
+} from "../infrastructure/database/authorised-request-runner";
+import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
+import {
+  requirePermission,
+  type PermissionGrantTable,
+  type PermissionScopeType,
+} from "../modules/organisation/application/require-permission";
+import { ZodValidationPipe } from "./zod-validation.pipe";
+
+const querySchema = z
+  .object({
+    scopeType: z.enum(["legal_entity", "business", "brand", "branch", "location"]).optional(),
+    scopeId: z.string().uuid().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(100),
+    offset: z.coerce.number().int().min(0).default(0),
+  })
+  .strict()
+  .refine((value) => (value.scopeType === undefined) === (value.scopeId === undefined), {
+    message: "scope pair required",
+  });
+type Query = z.infer<typeof querySchema>;
+
+interface ReadRoute {
+  path: string;
+  table: string;
+  permission: string;
+  grantTable: PermissionGrantTable;
+  order: string;
+}
+
+const routes: readonly ReadRoute[] = [
+  {
+    path: "finance/ledger-accounts",
+    table: "finance_ledger_accounts",
+    permission: "finance.read",
+    grantTable: "finance_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "finance/journals",
+    table: "finance_journals",
+    permission: "finance.read",
+    grantTable: "finance_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "finance/journal-lines",
+    table: "finance_journal_lines",
+    permission: "finance.read",
+    grantTable: "finance_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "finance/invoices",
+    table: "finance_invoices",
+    permission: "finance.read",
+    grantTable: "finance_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "finance/payments",
+    table: "finance_payments",
+    permission: "finance.read",
+    grantTable: "finance_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "finance/budgets",
+    table: "finance_budgets",
+    permission: "finance.read",
+    grantTable: "finance_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "finance/commitments",
+    table: "finance_commitments",
+    permission: "finance.read",
+    grantTable: "finance_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "procurement/suppliers",
+    table: "procurement_suppliers",
+    permission: "procurement.read",
+    grantTable: "procurement_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "procurement/requisitions",
+    table: "procurement_requisitions",
+    permission: "procurement.read",
+    grantTable: "procurement_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "procurement/orders",
+    table: "procurement_orders",
+    permission: "procurement.read",
+    grantTable: "procurement_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "procurement/receipts",
+    table: "procurement_receipts",
+    permission: "procurement.read",
+    grantTable: "procurement_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "procurement/invoice-matches",
+    table: "procurement_invoice_matches",
+    permission: "procurement.read",
+    grantTable: "procurement_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "inventory/items",
+    table: "inventory_items",
+    permission: "inventory.read",
+    grantTable: "inventory_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "inventory/locations",
+    table: "inventory_locations",
+    permission: "inventory.read",
+    grantTable: "inventory_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "inventory/movements",
+    table: "inventory_movements",
+    permission: "inventory.read",
+    grantTable: "inventory_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "inventory/counts",
+    table: "inventory_counts",
+    permission: "inventory.read",
+    grantTable: "inventory_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "assets",
+    table: "assets",
+    permission: "asset.read",
+    grantTable: "asset_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/products",
+    table: "fb_products",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/recipe-lines",
+    table: "fb_recipe_lines",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/menus",
+    table: "fb_menus",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/menu-products",
+    table: "fb_menu_products",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/service-orders",
+    table: "fb_service_orders",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/service-lines",
+    table: "fb_service_lines",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/production",
+    table: "fb_production_batches",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/production-consumptions",
+    table: "fb_production_consumptions",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/waste",
+    table: "fb_waste_records",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "fb/settlements",
+    table: "fb_service_settlements",
+    permission: "food_and_beverage.read",
+    grantTable: "fb_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "workflow/decisions",
+    table: "workflow_decisions",
+    permission: "workflow.read",
+    grantTable: "workflow_permission_grants",
+    order: "created_at, id",
+  },
+  {
+    path: "exceptions",
+    table: "operational_exceptions",
+    permission: "reporting.read",
+    grantTable: "reporting_permission_grants",
+    order: "created_at, id",
+  },
+];
+
+@ApiTags("operational-reads")
+@ApiBearerAuth()
+@Controller("api/v1/operational")
+@UseGuards(AuthGuard)
+export class OperationalReadController {
+  constructor(private readonly runner: AuthorisedRequestRunner) {}
+
+  @Get("effective-permissions")
+  @ApiOkResponse({
+    description: "The current actor's active exact-node grants; never another actor's grants.",
+  })
+  async effectivePermissions(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => effectivePermissions(client));
+  }
+
+  @Get("inventory/stock-levels")
+  @ApiOkResponse({
+    description: "Read-only stock-on-hand computed from immutable inventory movements.",
+  })
+  async stockLevels(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(querySchema)) query: Query,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await checkScope(client, query, "inventory.read", "inventory_permission_grants");
+      const params: unknown[] = [];
+      const scope = scopeSql(query, params, "item.scope_type", "item.scope_id");
+      const limitIndex = params.length + 1;
+      params.push(query.limit, query.offset);
+      const result = await client.query(
+        `SELECT item.id AS item_id, item.name AS item_name, item.scope_type, item.scope_id,
+           location.id AS location_id, location.name AS location_name,
+           COALESCE(SUM(CASE WHEN movement.destination_location_id = location.id THEN movement.quantity ELSE 0 END), 0)
+             - COALESCE(SUM(CASE WHEN movement.source_location_id = location.id THEN movement.quantity ELSE 0 END), 0) AS on_hand_quantity
+         FROM inventory_items item
+         JOIN inventory_locations location ON location.tenant_id = item.tenant_id
+           AND location.scope_type = item.scope_type AND location.scope_id = item.scope_id
+         LEFT JOIN inventory_movements movement ON movement.tenant_id = item.tenant_id AND movement.item_id = item.id
+           AND (movement.source_location_id = location.id OR movement.destination_location_id = location.id)
+         WHERE item.tenant_id = bomi.current_tenant_id() AND location.tenant_id = bomi.current_tenant_id()${scope}
+         GROUP BY item.id, item.name, item.scope_type, item.scope_id, location.id, location.name
+         ORDER BY item.name, location.name, item.id, location.id
+         LIMIT $${limitIndex} OFFSET $${limitIndex + 1}`,
+        params,
+      );
+      return result.rows;
+    });
+  }
+}
+
+// Register bounded read-only routes over accepted tables. RLS remains authoritative;
+// no table name, order clause, tenant, actor, or permission comes from request input.
+for (const route of routes) {
+  const prototype = OperationalReadController.prototype as unknown as Record<string, unknown>;
+  prototype[route.path] = async function (
+    this: OperationalReadController,
+    request: RequestLike,
+    query: Query,
+  ) {
+    const runner = (this as unknown as { runner: AuthorisedRequestRunner }).runner;
+    return runner.withSession(request, async ({ client }) => {
+      await checkScope(client, query, route.permission, route.grantTable);
+      const params: unknown[] = [];
+      const scope = scopeSql(query, params, `${route.table}.scope_type`, `${route.table}.scope_id`);
+      const limitIndex = params.length + 1;
+      params.push(query.limit, query.offset);
+      const result = await client.query(
+        `SELECT ${route.table}.* FROM ${route.table} WHERE ${route.table}.tenant_id = bomi.current_tenant_id()${scope}
+         ORDER BY ${route.order} LIMIT $${limitIndex} OFFSET $${limitIndex + 1}`,
+        params,
+      );
+      return result.rows;
+    });
+  };
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, route.path)!;
+  Get(route.path)(prototype, route.path, descriptor);
+  ApiOkResponse({ description: `Read-only ${route.table} rows visible to this actor.` })(
+    prototype,
+    route.path,
+    descriptor,
+  );
+  Req()(prototype, route.path, 0);
+  Query(new ZodValidationPipe(querySchema))(prototype, route.path, 1);
+}
+
+async function checkScope(
+  client: SessionQueryClient,
+  query: Query,
+  permissionCode: string,
+  table: PermissionGrantTable,
+): Promise<void> {
+  if (query.scopeType && query.scopeId) {
+    await requirePermission(client, {
+      table,
+      permissionCode,
+      scopeType: query.scopeType as PermissionScopeType,
+      scopeId: query.scopeId,
+    });
+  }
+}
+
+function scopeSql(query: Query, params: unknown[], typeColumn: string, idColumn: string): string {
+  if (!query.scopeType || !query.scopeId) return "";
+  params.push(query.scopeType, query.scopeId);
+  return ` AND ${typeColumn} = $${params.length - 1} AND ${idColumn} = $${params.length}::uuid`;
+}
+
+async function effectivePermissions(client: SessionQueryClient): Promise<unknown[]> {
+  const tables = [
+    "access_permission_grants",
+    "workforce_permission_grants",
+    "workflow_permission_grants",
+    "evidence_permission_grants",
+    "finance_permission_grants",
+    "procurement_permission_grants",
+    "inventory_permission_grants",
+    "asset_permission_grants",
+    "fb_permission_grants",
+    "reporting_permission_grants",
+    "ai_permission_grants",
+    "hospitality_permission_grants",
+    "construction_permission_grants",
+  ];
+  const union = tables
+    .map(
+      (table) =>
+        `SELECT permission.code, access_grant.scope_type, access_grant.scope_id, '${table}' AS source FROM ${table} access_grant JOIN permissions permission ON permission.id = access_grant.permission_id WHERE access_grant.tenant_id = bomi.current_tenant_id() AND access_grant.actor_user_account_id = bomi.current_user_account_id() AND access_grant.status = 'active'`,
+    )
+    .join(" UNION ALL ");
+  const result = await client.query<{
+    code: string;
+    scope_type: string;
+    scope_id: string | null;
+    source: string;
+  }>(`${union} ORDER BY code, scope_type, scope_id`);
+  return result.rows;
+}

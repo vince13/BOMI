@@ -1,0 +1,262 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { NodeChoice, NodeType } from "../lib/organisation.server";
+export type FieldType = "text" | "number" | "uuid" | "select" | "textarea" | "email";
+export interface Field {
+  name: string;
+  label: string;
+  type?: FieldType;
+  required?: boolean;
+  placeholder?: string;
+  options?: readonly string[];
+  help?: string;
+  defaultValue?: string;
+  min?: string;
+  max?: string;
+  step?: string;
+}
+interface Props {
+  title: string;
+  endpoint: string;
+  permission?: string;
+  nodes?: readonly NodeChoice[];
+  scope?: boolean;
+  fields: readonly Field[];
+  submitLabel?: string;
+  hidden?: Record<string, string>;
+  method?: "POST" | "PATCH";
+  testId?: string;
+  endpointField?: string;
+  endpointToken?: string;
+}
+export function ApiForm({
+  title,
+  endpoint,
+  nodes = [],
+  scope = true,
+  fields,
+  submitLabel = "Save",
+  hidden = {},
+  method = "POST",
+  testId,
+  endpointField,
+  endpointToken = "{taskId}",
+}: Props) {
+  const router = useRouter();
+  const [scopeType, setScopeType] = useState<NodeType>(nodes[0]?.scopeType ?? "business");
+  const [scopeId, setScopeId] = useState(nodes[0]?.id ?? "");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const selectedNode = nodes.find((node) => node.scopeType === scopeType && node.id === scopeId);
+  const scopedNodes = nodes.filter((node) => node.scopeType === scopeType);
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    setMessage("");
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const body: Record<string, string> = { ...hidden };
+    for (const field of fields) {
+      const value = data.get(field.name);
+      if (endpointField === field.name) {
+        if (typeof value !== "string" || !value.trim()) {
+          setError(`${field.label} is required.`);
+          setLoading(false);
+          return;
+        }
+        continue;
+      }
+      if (typeof value === "string" && value.trim() !== "") body[field.name] = value.trim();
+      else if (field.required) {
+        setError(`${field.label} is required.`);
+        setLoading(false);
+        return;
+      }
+    }
+    if (scope) {
+      if (!scopeId) {
+        setError("Choose an organisational scope.");
+        setLoading(false);
+        return;
+      }
+      body.scopeType = scopeType;
+      body.scopeId = scopeId;
+    }
+    let target = endpoint;
+    if (endpointField && typeof data.get(endpointField) === "string")
+      target = endpoint.replace(
+        endpointToken,
+        encodeURIComponent(String(data.get(endpointField)).trim()),
+      );
+    try {
+      const response = await fetch(target, {
+        method,
+        headers: { "content-type": "application/json", "x-bomi-request": "1" },
+        body: JSON.stringify(body),
+        credentials: "same-origin",
+      });
+      const result = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        setError(result.message ?? "The request was refused.");
+        return;
+      }
+      setMessage("Saved. The list has been refreshed.");
+      form.reset();
+      router.refresh();
+    } catch {
+      setError("The operation could not be completed. No success is claimed.");
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <section
+      className="mt-6 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4"
+      data-testid={testId ?? `form-${title}`}
+    >
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+        {scope && (
+          <fieldset className="rounded border border-[var(--bomi-line)] p-3">
+            <legend>Organisational scope</legend>
+            {nodes.length === 0 ? (
+              <p className="text-sm text-[var(--bomi-muted)]">
+                No organisational node is available. Ask an administrator; no tenant-wide substitute
+                is assumed.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor={`${title}-scope-type`} className="block text-sm font-medium">
+                    Scope type
+                  </label>
+                  <select
+                    id={`${title}-scope-type`}
+                    value={scopeType}
+                    onChange={(event) => {
+                      const next = event.target.value as NodeType;
+                      setScopeType(next);
+                      setScopeId(nodes.find((node) => node.scopeType === next)?.id ?? "");
+                    }}
+                    className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+                  >
+                    {[...new Set(nodes.map((node) => node.scopeType))].map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor={`${title}-scope-id`} className="block text-sm font-medium">
+                    Scope node
+                  </label>
+                  <select
+                    id={`${title}-scope-id`}
+                    value={scopeId}
+                    onChange={(event) => setScopeId(event.target.value)}
+                    className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+                  >
+                    <option value="">Choose node</option>
+                    {scopedNodes.map((node) => (
+                      <option key={`${node.scopeType}-${node.id}`} value={node.id}>
+                        {node.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+          </fieldset>
+        )}
+        {fields.map((field) => (
+          <div key={field.name}>
+            <label htmlFor={`${title}-${field.name}`} className="block text-sm font-medium">
+              {field.label}
+              {field.required && " *"}
+            </label>
+            {field.type === "select" ? (
+              <select
+                id={`${title}-${field.name}`}
+                name={field.name}
+                required={field.required}
+                defaultValue={field.defaultValue ?? field.options?.[0]}
+                className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+              >
+                {field.options?.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            ) : field.type === "textarea" ? (
+              <textarea
+                id={`${title}-${field.name}`}
+                name={field.name}
+                required={field.required}
+                placeholder={field.placeholder}
+                defaultValue={field.defaultValue}
+                className="mt-1 min-h-20 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+              />
+            ) : (
+              <input
+                id={`${title}-${field.name}`}
+                name={field.name}
+                type={
+                  field.type === "number" ? "number" : field.type === "email" ? "email" : "text"
+                }
+                required={field.required}
+                placeholder={field.placeholder}
+                defaultValue={field.defaultValue}
+                pattern={
+                  field.type === "uuid"
+                    ? "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+                    : undefined
+                }
+                inputMode={field.type === "number" ? "decimal" : undefined}
+                min={field.min}
+                max={field.max}
+                step={field.step ?? (field.type === "number" ? "any" : undefined)}
+                className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+              />
+            )}
+            {field.help && <p className="mt-1 text-xs text-[var(--bomi-muted)]">{field.help}</p>}
+          </div>
+        ))}
+        {error && (
+          <p
+            role="alert"
+            className="rounded bg-red-50 p-3 text-sm text-red-900"
+            data-testid="form-error"
+          >
+            {error}
+          </p>
+        )}
+        {message && (
+          <p
+            role="status"
+            className="rounded bg-green-50 p-3 text-sm text-green-900"
+            data-testid="form-success"
+          >
+            {message}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={loading || (scope && !scopeId && nodes.length === 0)}
+          className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-white disabled:opacity-50"
+        >
+          {loading ? "Saving…" : submitLabel}
+        </button>
+      </form>
+      {selectedNode && (
+        <p className="mt-2 text-xs text-[var(--bomi-muted)]">
+          Server will recheck permissions at {selectedNode.scopeType}:{selectedNode.id}.
+        </p>
+      )}
+    </section>
+  );
+}
