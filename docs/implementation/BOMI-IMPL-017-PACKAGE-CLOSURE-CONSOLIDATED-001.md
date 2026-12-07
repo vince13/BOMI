@@ -216,7 +216,7 @@ When preconditions are met, owner may record:
 
 **Updated:** `implementation-register.md` and `approval-register.md` — Free tier **OWNER-APPROVED**; C-14–C-17 **not executed**; package **not** accepted (no C-18).
 
-**IMPL-017 remains:** **REGISTERED — WP01–WP04 OWNER-ACCEPTED; PACKAGE NOT ACCEPTED.**
+**IMPL-017 (current register status):** **OWNER-ACCEPTED (C-18, 7 Dec 2026)** — `BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md`. Historical closure matrix text above is preserved; update registers for present status only.
 
 ---
 

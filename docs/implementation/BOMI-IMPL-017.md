@@ -1,8 +1,8 @@
 # BOMI-IMPL-017 — Reusable Business Onboarding Foundation
 
-**Date:** 7 December 2026. **Status: REGISTERED — OWNER SCOPE APPROVED. WP01–WP04 individually OWNER-ACCEPTED; PACKAGE NOT ACCEPTED (explicit package closure not recorded).** WP01 ACCEPTED BY PROJECT OWNER (6 Dec 2026). WP02–WP04 OWNER-ACCEPTED (7 Dec 2026). No accepted IMPL-001–016 record changed; no `BOMI-IMPL-018`. **DEC-024** concurrent design / sequential implementation.
+**Date:** 7 December 2026. **Status: OWNER-ACCEPTED (C-18, 7 Dec 2026).** WP01 ACCEPTED BY PROJECT OWNER (6 Dec 2026). WP02–WP04 OWNER-ACCEPTED (7 Dec 2026). Package acceptance: `docs/implementation/BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md`. Final evidence: `docs/implementation/BOMI-IMPL-017-FINAL-SCOPE-RECONCILIATION-001.md` §12.7. No accepted IMPL-001–016 record changed; no `BOMI-IMPL-018`. **DEC-024** concurrent design / sequential implementation.
 
-**Package closure still required for:** formal owner acceptance of **BOMI-IMPL-017 as a package** (separate decision); migration review + staging apply (`0015`–`016`); hosted/staging assurance; open platform residuals (**R9**, **RES-1–8**, **R2/RES-2**); `authority_limits.enforcement = not_enforced`. Stage 1 sequential work packages **WP01→WP02→WP03→WP04 are complete and owner-accepted** — no further registered WPs under Stage 1 §10.
+**C-18 acceptance is not production-readiness certification.** Open platform residuals remain: **R9**, **RES-1–8**, **R2/RES-2**; `authority_limits.enforcement = not_enforced`; **P1-001** / **P1-003**; Playwright **mac13** limitation. Stage 1 sequential work packages **WP01→WP02→WP03→WP04 are complete and owner-accepted** — no further registered WPs under Stage 1 §10.
 
 **Package closure programme (7 Dec 2026):** `BOMI-IMPL-017-PACKAGE-CLOSURE-CONSOLIDATED-001.md` (authoritative closure matrix); `BOMI-IMPL-017-PACKAGE-CLOSURE-REVIEW.md` (**NOT ACCEPTANCE-READY**); migration review `BOMI-IMPL-017-MIGRATION-INDEPENDENT-REVIEW-001.md`; execution plan `BOMI-IMPL-017-MIGRATION-EXECUTION-PLAN-001.md` (**STOP before shared/live**); hosted plan `BOMI-IMPL-017-HOSTED-ASSURANCE-PLAN-001.md`; residuals `BOMI-IMPL-017-RESIDUAL-RECONCILIATION-001.md`.
 
@@ -46,4 +46,4 @@ No application code; no schema/migration create/execute; no SQL shared/live; no 
 
 ## Owner approval + registration
 
-Owner approved scope + `BOMI-IMPL-017`; registered in `docs/implementation/implementation-register.md`, `docs/implementation/approval-register.md`. **WP01–WP04 owner-accepted; package not accepted; no shared/live migration execution without separate authorisation.**
+Owner approved scope + `BOMI-IMPL-017`; registered in `docs/implementation/implementation-register.md`, `docs/implementation/approval-register.md`. **WP01–WP04 owner-accepted; package OWNER-ACCEPTED (C-18).** Shared/live migration execution beyond recorded hosted evidence still requires separate authorisation where applicable.

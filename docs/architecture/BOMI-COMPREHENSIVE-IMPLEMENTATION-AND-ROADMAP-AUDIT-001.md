@@ -2,13 +2,15 @@
 
 **Date:** 7 December 2026.  
 **Type:** Read-only planning, architecture, implementation, and readiness assessment.  
-**Authority:** No new decisions, no record changes, no implementation. Preserves owner acceptance boundaries for IMPL-001–016 and IMPL-017 WP01–WP04.
+**Authority:** Historical snapshot from 7 December 2026 session. **IMPL-017 package acceptance and post–IMPL-017 programme baseline are superseded** by owner **C-18** acceptance (`docs/implementation/BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md`) and `docs/architecture/BOMI-POST-IMPL-017-COMPLETION-AUDIT-001.md` / `docs/architecture/BOMI-COMPLETION-ROADMAP-001.md` (8 December 2026 governance). Retain this document for earlier gap inventory only; do not treat §IMPL-017 “not accepted” as current.
 
 ---
 
 ## 1. Executive assessment
 
 BOMI is a **modular-monolith platform** whose **database and domain kernel (migrations `0001`–`0016`, RLS, server application services, Nest HTTP layer, and operational PWA)** are substantially built. **Owner acceptance** covers **IMPL-001–016** (with documented exceptions/residuals) and **IMPL-017 WP01–WP04 only**. **IMPL-017 as a package is not owner-accepted.** **IMPL-018, IMPL-019, IMPL-020, and IMPL-021 have no registered definitions** in the repository.
+
+**Update (8 December 2026):** **IMPL-017 is OWNER-ACCEPTED (C-18).** Remaining programme work is mapped in `docs/architecture/BOMI-CONSOLIDATED-EXECUTION-PLAN-001.md` without reopening accepted packages.
 
 **P00–P21** remain the planning baseline (`docs/implementation/phase-register.md`). Full P-specification texts live primarily in **`docs/project-history/source/`** (PDF); the repo holds **registers, scopes, and traceability**, not a complete duplicate of every P-document body.
 

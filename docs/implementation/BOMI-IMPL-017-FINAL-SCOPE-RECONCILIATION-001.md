@@ -2,7 +2,7 @@
 
 **Date:** 7 December 2026.  
 **Type:** Tightly scoped IMPL-017 completion (defect correction + evidence).  
-**Status:** **BUILD FIX LIVE (`336dae2` / `dpl_91wRM54kN26exwGs86obKiUx6QEk`); P1-002/P1-004 **OWNER-ACCEPTED** ON PRODUCTION UI; E2E AUTH **REVERIFIED** — §12.6.5 (expired static test JWT, not integration defect); **C-18 NOT RECORDED.**
+**Status:** **PACKAGE OWNER-ACCEPTED (C-18, 7 Dec 2026)** — `BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md`. Evidence chain includes §12.7 Production browser E2E **PASS** (`dpl_3y1Gc6HMMKSra9QEkXGFTwG4cYow`, `4e87613`).
 
 **Production verification:** **§12** (pre-fix attempt) and **§12.6** (post redeploy).
 
@@ -146,7 +146,7 @@ No bypass: create still goes through `/api/bomi/onboarding` → Nest `AuthGuard`
 | ESLint build fix (unused import only) | **DONE** — `336dae2` |
 | Vercel Production deploy | **READY** — `dpl_91wRM54kN26exwGs86obKiUx6QEk` (commit `336dae2`, §12.6) |
 | Production alias serving correction | **YES** — `bomi-murex.vercel.app` → `dpl_91wRM54kN26exwGs86obKiUx6QEk` |
-| **C-18** package acceptance | **NOT RECORDED** — owner decision; see §12.6 for residual E2E session blocker |
+| **C-18** package acceptance | **OWNER-ACCEPTED** — `BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md` (subject to limitations §7) |
 
 **Deploy surface:** `@bomi/web` only. **No Render/DB/env change** in this approval.
 
@@ -157,12 +157,12 @@ No bypass: create still goes through `/api/bomi/onboarding` → Nest `AuthGuard`
 | ID | Item | Prior | After post-deploy verification (§12) |
 | -- | ---- | ----- | -------------------------------------- |
 | C-01 | WP01–WP04 delivered | DONE | **DONE** (unchanged — WP01–WP04 acceptance records preserved) |
-| C-16 | Hosted + PWA assurance | PARTIAL | **PARTIAL** — P1-002/004 **accepted**; authenticated create→list **PASS** with fresh JWT (§12.6.5); Playwright **mac13** still open |
-| C-18 | Package owner acceptance | NOT RECORDED | **Owner decision** — UI defects corrected on Production; E2E session residual §12.6 |
+| C-16 | Hosted + PWA assurance | PARTIAL | **NEAR COMPLETE** — Production **browser** create→list **PASS** (§12.7); A2–A7 retained; Playwright **mac13** open |
+| C-18 | Package owner acceptance | NOT RECORDED | **OWNER-ACCEPTED** — `BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md` |
 | C-19–C-22 | R9 / RES / authority_limits | PLATFORM OPEN | **UNCHANGED** |
-| **NEW-PWA-001** | Onboarding tenant-wide UI (P1-002/004) | FAIL | **FIX LIVE (UI + client body)** — deploy `336dae2` **Ready**; E2E success **pending** session restore |
+| **NEW-PWA-001** | Onboarding tenant-wide UI (P1-002/004) | FAIL | **VERIFIED LIVE** — UI E2E §12.7 **PASS** |
 
-Does **not** record **C-18**; owner judges package acceptance against §12.6 and platform residuals.
+**C-18** recorded in `BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md`; platform residuals in §7 remain **OPEN**.
 
 ---
 
@@ -328,4 +328,70 @@ Procedure: mint HS256 access token for hosted seed subject `33333333-3333-4333-8
 
 ---
 
-**STOP:** **C-18 not recorded.** Owner decides package acceptance; P1-002/004 Production corrections accepted; §12.6.5 closes the session/E2E residual as **credential freshness**, not integration defect.
+**STOP (§12.6.5 era):** Session/E2E residual closed as **credential freshness** (text preserved). **C-18** subsequently **OWNER-ACCEPTED** — §12.8.
+
+### 12.7 Final production browser verification (7 Dec 2026 ~22:33 GMT+1)
+
+**Objective:** Authorised operator creates a tenant-wide onboarding draft through the **live Production UI** with a **fresh** HS256 session (C-18 prerequisite). No code/deploy/env/DB changes; no deletion of `491e816c-…` or `bf50c8c3-…`.
+
+#### 12.7.1 Authentication preparation
+
+| Step | Result |
+| ---- | ------ |
+| Method | Same contract as `scripts/hosted/hosted-assurance-a2-a7.mjs` — HS256 mint for hosted seed subject `33333333-3333-4333-8333-333333333333`, tenant `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa` |
+| Stored credential | **Refreshed** in gitignored `.local/browser-test-creds.json` (not committed); **not** the expired JWT from §12.6.5 analysis |
+| Token checks (no secret/token logged) | `alg`: HS256; `iss`/`aud` match; `sigOk`: true; `expValid`: true (exp ~**2026-12-07T23:34:22Z**) |
+| Production `POST /api/session` probe | **201** (after transient **503** on first probe while Render woke) |
+
+#### 12.7.2 Production deployment context
+
+| Field | Value |
+| ----- | ----- |
+| URL | https://bomi-murex.vercel.app |
+| Deployment ID | `dpl_3y1Gc6HMMKSra9QEkXGFTwG4cYow` |
+| Git commit | `4e87613` |
+| Alias status | **Ready** (created ~2026-12-07 **21:57** GMT+1) |
+
+#### 12.7.3 Browser execution (operator login UI)
+
+| Step | Result | Evidence |
+| ---- | ------ | -------- |
+| Open `/login` | **PASS** | Standard operator form |
+| Sign in (tenant UUID + bearer paste → `POST /api/session` → redirect) | **PASS** | Session cookies established; `/onboarding/new` shows **Sign out** |
+| Navigate `/onboarding/new`, zero org nodes | **PASS** | Scope **tenant (tenant-wide draft)**; **Create draft** enabled |
+| Submit tenant-wide draft | **PASS** | UI status: *“Saved. The list has been refreshed.”* |
+| Outgoing request body | **PASS** | `{"scopeType":"tenant"}` only — **no `scopeId`** (in-page `fetch` instrumentation) |
+| HTTP response | **PASS** | **200**; created draft **`25c54b1d-c986-4322-b2cd-1d66a02b9b94`** (`scope_type: tenant` per API) |
+| List verification `/onboarding` | **PASS** | Row **`25c54b1d-c986-4322-b2cd-1d66a02b9b94 — draft`** present alongside existing `491e816c-…`, `bf50c8c3-…` |
+
+**Screenshots (local session artifacts):** `impl-017-final-browser-create-success.png`, `impl-017-final-onboarding-list.png`.
+
+#### 12.7.4 Regression and safety
+
+| Check | Result |
+| ----- | ------ |
+| Unauthenticated `GET`/`POST` `/api/bomi/onboarding` | **401** |
+| Application code / infra | **Unchanged** (this task) |
+| Extra test data | **One** UI-created draft (`25c54b1d-…`) for this verification only |
+
+#### 12.7.5 Closure assessment (not C-18)
+
+| Question | Answer |
+| -------- | ------ |
+| Authenticated **browser** submission passed? | **YES** |
+| New draft on list? | **YES** — `25c54b1d-c986-4322-b2cd-1d66a02b9b94` |
+| Remaining limitations | P1-001 manual JWT; P1-003 public shell **200**; Playwright **mac13**; R9 / RES-1–8 / `authority_limits`; no IMPL-018+ |
+| Ready for **C-18** owner acceptance? | **RECORDED** — owner acceptance **7 December 2026**; see `BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md` |
+
+---
+
+### 12.8 C-18 owner acceptance cross-reference
+
+| Field | Value |
+| ----- | ----- |
+| Record | `docs/implementation/BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md` |
+| Registers | `approval-register.md`, `implementation-register.md`, `BOMI-IMPL-017.md` |
+| Not waived | P1-001, P1-003, Playwright mac13, R9, RES-1–8, R2/RES-2, `authority_limits.enforcement=not_enforced` |
+| Not implied | Production-readiness certification; IMPL-018+ |
+
+**STOP (final):** C-18 recorded. WP01–WP04 acceptance records and platform residuals preserved.
