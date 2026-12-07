@@ -26,6 +26,7 @@ const pool = new URL(`postgresql://${host}:${port}/postgres`);
 pool.username = `bomi_login.${tenant}`;
 pool.password = poolPwd;
 pool.searchParams.set("sslmode", "require");
+pool.searchParams.set("uselibpqcompat", "true");
 
 const lines = [
   `DATABASE_URL_APP=${pool.toString()}`,

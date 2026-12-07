@@ -1,6 +1,6 @@
 # BOMI-IMPL-017 — WP05 Hosted Application Assurance Evidence 001
 
-**Date:** 7 December 2026. **Status:** **IN PROGRESS** — DB seed and deploy tooling complete; **live API not deployed** in this session; **A2–A7 not PASS** until API URL + JWT are configured.
+**Date:** 7 December 2026. **Status:** **A2–A7 PASS** against live Render API; Vercel `BOMI_API_URL` still unset (frontend not wired to API).
 
 **Frontend (retained):** `https://bomi-murex.vercel.app/` — Vercel project `vincents-projects-634c172c/bomi`.  
 **Database:** Supabase BOMI `wadhuazwjgyvdcfceunu` (onboarding head `ONBOARDING_THROUGH_0016`).
@@ -20,8 +20,9 @@
 | Nest build | `pnpm --filter @bomi/server... build` | **PASS** | — |
 | Docker image | `docker build -f apps/server/Dockerfile -t bomi-server:staging .` | **IN PROGRESS / ENV-DEPENDENT** | Long build on maintainer machine; image required before Fly/Render deploy |
 | Fly deploy | `scripts/hosted/deploy-fly-staging.sh` | **BLOCKED** | `fly auth whoami` — **no** `FLY_API_TOKEN` / interactive login in agent session |
-| Render API | Blueprint `render.yaml` / `infrastructure/render.yaml` | **CONFIG FIXED** — deploy pending | Root cause: Dashboard **Root Directory** `apps/server` shrinks Docker context; blueprint now enforces repo root + `dockerContext: .`. See `infrastructure/RENDER-DOCKER-MONOREPO.md`. Agent has no `RENDER_API_KEY` for remote trigger. |
-| JWT for Nest | Root `.env.local` `SUPABASE_JWT_SECRET` | **BLOCKED** | Empty — required for API boot + `scripts/hosted/hosted-assurance-a2-a7.mjs` (Dashboard → API → legacy HS256 JWT secret) |
+| Render API | Service **BOMI** `https://bomi-gtxf.onrender.com` (`srv-dcbdslflk1mc73d6v2qg`) | **LIVE** | Deploy `dep-dcbg7aflot8c73bu5390` (2026-12-07 ~19:07 UTC) after `DATABASE_URL_APP` TLS fix (`uselibpqcompat=true` + `sslmode=require`). |
+| JWT for Nest | Render env `SUPABASE_JWT_*` + root `.env.local` | **PASS** | HS256 verification; assurance script signs test JWTs locally. |
+| TLS pool connect | `DATABASE_URL_APP` on Render | **PASS** | Prior 503 `database_not_configured` traced to `SELF_SIGNED_CERT_IN_CHAIN` under `sslmode=require`; resolved with `uselibpqcompat=true` (not `sslmode=no-verify`). |
 
 ---
 
@@ -31,12 +32,12 @@ Automation: `node scripts/hosted/hosted-assurance-a2-a7.mjs` with `BOMI_API_URL`
 
 | ID | Criterion | Status | Evidence |
 | -- | --------- | ------ | -------- |
-| A2 | Auth & session (401 without token; 200 `/api/v1/tenants` with test JWT) | **NOT EXECUTED** | No live `BOMI_API_URL` |
-| A3 | Tenant isolation (cross-tenant 403/404) | **NOT EXECUTED** | Same |
-| A4 | Onboarding list authorised | **NOT EXECUTED** | Same |
-| A5 | Onboarding create (`scopeType: tenant`) | **NOT EXECUTED** | Same |
-| A6 | API `/health` → `bomi-server` | **NOT EXECUTED** | Same |
-| A7 | Unauthenticated onboarding rejected | **NOT EXECUTED** | Same |
+| A2 | Auth & session (401 without token; 200 `/api/v1/tenants` with test JWT) | **PASS** | `BOMI_API_URL=https://bomi-gtxf.onrender.com`; manual: 401 no auth, 200 + JSON array with JWT (`hosted-assurance-a2-a7.mjs` 2026-12-07) |
+| A3 | Tenant isolation (cross-tenant 403/404) | **PASS** | Cross-tenant `legal-entities` 403/404; own tenant 200 (`hosted-assurance-a2-a7.mjs`) |
+| A4 | Onboarding list authorised | **PASS** | `GET /api/v1/onboarding` 200, array (`hosted-assurance-a2-a7.mjs`) |
+| A5 | Onboarding create (`scopeType: tenant`) | **PASS** | `POST /api/v1/onboarding` 201/200 (`hosted-assurance-a2-a7.mjs`) |
+| A6 | API `/health` → `bomi-server` | **PASS** | `curl` 200 `{"status":"ok","service":"bomi-server",...}` |
+| A7 | Unauthenticated onboarding rejected | **PASS** | `GET /api/v1/onboarding` without token → 401 (`hosted-assurance-a2-a7.mjs`) |
 
 **A1 / A8 / A9:** unchanged **PASS** — `BOMI-IMPL-017-HOSTED-EXECUTION-EVIDENCE-001.md`.
 
@@ -48,7 +49,7 @@ Automation: `node scripts/hosted/hosted-assurance-a2-a7.mjs` with `BOMI_API_URL`
 
 | Variable | Source |
 | -------- | ------ |
-| `DATABASE_URL_APP` | `scripts/hosted/print-staging-server-secrets-for-host.mjs` (transaction pooler **6543**, user `bomi_login.wadhuazwjgyvdcfceunu`) |
+| `DATABASE_URL_APP` | `scripts/hosted/print-staging-server-secrets-for-host.mjs` (transaction pooler **6543**, user `bomi_login.wadhuazwjgyvdcfceunu`, `sslmode=require`, `uselibpqcompat=true`) |
 | `SUPABASE_JWT_*` | Root `.env.local` — **not** `DATABASE_ADMIN_URL` |
 | `DATABASE_POOL_MAX` | `5` |
 | `PORT` | `4000` |
@@ -81,9 +82,7 @@ Capture stdout in §2 table updates on PASS/FAIL.
 
 | Blocker | Resolution |
 | ------- | ---------- |
-| Empty `SUPABASE_JWT_SECRET` | Owner adds legacy JWT secret to `.env.local` and API host env |
-| No Fly/Render credentials in execution environment | Owner `fly auth login` or `FLY_API_TOKEN`, or Render dashboard blueprint + API key |
-| Missing `BOMI_API_URL` on Vercel | Set after API deploy |
+| Missing `BOMI_API_URL` on Vercel | Set to `https://bomi-gtxf.onrender.com` and redeploy PWA (`npx vercel env add BOMI_API_URL production`) |
 
 No paid tier requested. No C-18 recorded.
 
