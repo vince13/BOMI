@@ -1,0 +1,43 @@
+# BOMI NestJS API — staging (Render Free). Blueprint path: infrastructure/render.yaml (or repo-root render.yaml).
+#
+# Docker monorepo requirements (Render docs):
+# - Do NOT set rootDir to apps/server — Docker services cannot read files outside rootDir;
+#   the Dockerfile COPYs from repository root (pnpm-workspace.yaml, packages/*, database/*).
+# - rootDir: omitted → repository root.
+# - dockerfilePath / dockerContext: relative to rootDir → use ./apps/server/Dockerfile and context ".".
+#
+# Dashboard (if not using Blueprint sync): Root Directory blank, Dockerfile Path apps/server/Dockerfile,
+# Docker build context directory = repository root (.).
+services:
+  - type: web
+    name: bomi-api-staging
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./apps/server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - apps/server/**
+        - packages/**
+        - database/package.json
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - apps/server/Dockerfile
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL_APP
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: SUPABASE_JWT_ISSUER
+        value: https://wadhuazwjgyvdcfceunu.supabase.co/auth/v1
+      - key: SUPABASE_JWT_AUDIENCE
+        value: authenticated
+      - key: DATABASE_POOL_MAX
+        value: "5"

@@ -1,0 +1,34 @@
+# BOMI Render Blueprint (canonical for Dashboard default path). Same definition as infrastructure/render.yaml.
+services:
+  - type: web
+    name: bomi-api-staging
+    runtime: docker
+    region: frankfurt
+    plan: free
+    dockerfilePath: ./apps/server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - apps/server/**
+        - packages/**
+        - database/package.json
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - apps/server/Dockerfile
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL_APP
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: SUPABASE_JWT_ISSUER
+        value: https://wadhuazwjgyvdcfceunu.supabase.co/auth/v1
+      - key: SUPABASE_JWT_AUDIENCE
+        value: authenticated
+      - key: DATABASE_POOL_MAX
+        value: "5"

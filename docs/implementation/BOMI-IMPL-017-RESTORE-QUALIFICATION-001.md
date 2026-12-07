@@ -69,15 +69,18 @@ Effects:
 
 ---
 
-## 6. Repository re-apply recovery result
+## 6. Repository re-apply recovery result (7 Dec 2026)
 
-*(Updated after execution — see consolidated closure / evidence bundle.)*
+**Method:** Disposable `postgres:17-alpine` @ `127.0.0.1:54349` → `apply-reviewed-sql-baseline.mjs` → `HOSTED_EXECUTION_APPROVED=1 apply-onboarding-migrations.mjs` → post-check + head check.
 
-| Check | Expected |
-| ----- | -------- |
-| `migration_head` | `ONBOARDING_THROUGH_0016` |
-| Roles `bomi_app`, `bomi_login` | Present with correct attributes |
-| Post-check | PASS |
+| Check | Result |
+| ----- | ------ |
+| `migration_head` | **`ONBOARDING_THROUGH_0016`** |
+| Roles `bomi_app`, `bomi_login` | **Present** (baseline includes `002_bomi_login.sql`) |
+| `db:hosted-onboarding-post-check` | **PASS** |
+| Policies / grants | **Applied without pg_restore role errors** |
+
+**Interpretation:** **Operational recoverability** on Free tier is **primarily repository re-apply** (procedure A), not naked `pg_restore` alone.
 
 ---
 

@@ -98,6 +98,12 @@ npm run db:hosted-head-check
 
 Do not commit credentials. Backups: `npm run db:hosted-free-backup` → `.local/backups/` (gitignored).
 
+### WP05 application pooler login (ops)
+
+Hosted API uses **`bomi_login.{project-ref}`** on transaction pooler port **6543**, not the session `postgres.*` migration URL. Set **`BOMI_LOGIN_POOLER_PASSWORD`** in root `.env.local` after `ALTER ROLE bomi_login LOGIN PASSWORD` (see `scripts/database/bomi-staging-pooler-rehearsal.mjs` with `SUPABASE_POOLER_HOST=aws-0-eu-west-1.pooler.supabase.com`).  
+Staging seed: `node scripts/database/hosted-staging-seed.mjs`.  
+Deploy helpers: `scripts/hosted/deploy-fly-staging.sh`, `infrastructure/render.yaml`, `scripts/hosted/configure-vercel-bomi-api-url.sh`.
+
 **IMPL-017 onboarding batch (`0015`–`016`)** remains a separate owner authorisation after baseline + preflight pass on the chosen target.
 
 ## Scripts

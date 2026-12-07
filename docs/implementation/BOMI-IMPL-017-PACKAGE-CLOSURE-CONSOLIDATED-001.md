@@ -9,7 +9,7 @@
 **Related:** `BOMI-IMPL-017-PACKAGE-CLOSURE-REVIEW.md`, `BOMI-IMPL-017-RESIDUAL-RECONCILIATION-001.md`, `BOMI-STAGING-PROVISIONING-RECOVERY-001.md`, `BOMI-IMPL-017-HOSTED-ASSURANCE-PLAN-001.md`, `BOMI-IMPL-017-MIGRATION-EXECUTION-PLAN-001.md`, `BOMI-IMPL-017-HOSTED-APPROVAL-REQUEST-001.md`.
 
 **End-to-end execution (7 Dec 2026):** Local pooler **PASS**; WP04 orchestrator **PASS**; all authorised local/disposable work **complete**.  
-**Hosted execution (7 Dec rev.4):** Project **`wadhuazwjgyvdcfceunu`** (Free, `eu-west-1`) — **C-14 PASS**, **C-15 PASS**, **C-17 PASS (manual dump + restore drill)**, **C-16 PARTIAL** (DB + pooler; live API/PWA **NOT EXECUTED**). Evidence: `BOMI-IMPL-017-HOSTED-EXECUTION-EVIDENCE-001.md`. **NOT ACCEPTANCE-READY** (C-16 + C-18).
+**Hosted execution (7 Dec rev.6):** DB + pooler **PASS**; **C-14–C-15, C-17 (qualified)**; **C-16 PARTIAL** (A1/A8/A9 + hosted seed; A2–A7 pending live API); **WP05 IN PROGRESS** — `BOMI-IMPL-017-WP05-HOSTED-ASSURANCE-EVIDENCE-001.md`. Billing tier **pending dashboard** — `BOMI-IMPL-017-FREE-TIER-BILLING-VERIFICATION-001.md`. **NOT ACCEPTANCE-READY**. **C-18 not recorded.**
 
 ---
 
@@ -34,7 +34,7 @@ Legend: **DONE** | **PASS** | **FAIL** | **BLOCKED** | **NOT EXECUTED** | **PLAT
 | C-13 | Docker cold-start DNS / health | Staging recovery | **DOCUMENTED** | Ops | `--dns-resolver https`, `--ignore-health-check` in README + recovery §1 | Yes |
 | C-14 | **Hosted** Supabase **Free** project identity ($0) | Preflight §1 | **PASS** | **AUTH-FREE** | `wadhuazwjgyvdcfceunu`; evidence §1 | Yes |
 | C-15 | **Hosted/staging** apply `0015`–`016` | Execution plan | **PASS** | C-14 | Head `ONBOARDING_THROUGH_0016`; evidence §2 | Yes |
-| C-16 | **Hosted/staging** assurance (Nest + PG + PWA live) | Assurance plan | **PARTIAL** | C-15 | A1/A8/A9 **PASS**; A2–A7 **NOT EXECUTED** (no staging deploy) | **PKG-BLOCKER** |
+| C-16 | **Hosted/staging** assurance (Nest + PG + PWA live) | Assurance plan | **PARTIAL** | C-15 | A1/A8/A9 **PASS**; hosted seed **PASS**; PWA URL live; A2–A7 **NOT EXECUTED** (API deploy + JWT) — WP05 evidence 001 | **PKG-BLOCKER** |
 | C-17 | **Manual** backup / restore on hosted Free (no PITR) | Approval §6 | **PASS (limited)** | C-14 | `.local/backups/` + restore drill; no PITR claim | Yes |
 | C-18 | Package-level owner acceptance | IMPL-017 | **NOT RECORDED** | C-15, C-16 recommended | Separate owner decision | **AUTH** |
 | C-19 | **R9** open | IMPL-014, residuals | **PLATFORM** | Platform programme | Not closable via IMPL-017 | No waiver |
