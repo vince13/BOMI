@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { applyReviewedSqlBaseline } from "./reviewed-sql-baseline.mjs";
 
 const { Client } = pg;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -23,40 +23,6 @@ const userDisabled = "99999999-9999-4999-8999-999999999999";
 const userOther = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const userNoConstruction = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const subjectDisabled = "66666666-6666-4666-8666-666666666666";
-
-const sqlFiles = [
-  "database/migrations/0001_tenant_foundation.sql",
-  "database/functions/001_tenant_access.sql",
-  "database/migrations/0002_organisation_hierarchy.sql",
-  "database/migrations/0003_evidence_audit_foundation.sql",
-  "database/migrations/0004_workforce.sql",
-  "database/migrations/0005_workflow.sql",
-  "database/migrations/0006_grant_administration.sql",
-  "database/migrations/0007_finance.sql",
-  "database/migrations/0008_procurement_inventory_assets.sql",
-  "database/migrations/0009_food_and_beverage.sql",
-  "database/migrations/0010_reporting_assurance.sql",
-  "database/migrations/0011_ai_intelligence.sql",
-  "database/migrations/0012_hospitality.sql",
-  "database/migrations/0013_construction.sql",
-  "database/migrations/0014_r9_hardening.sql",
-  "database/policies/001_rls_tenant_isolation.sql",
-  "database/policies/002_organisation_rls.sql",
-  "database/policies/003_evidence_audit_rls.sql",
-  "database/policies/004_workforce_rls.sql",
-  "database/policies/005_workflow_rls.sql",
-  "database/policies/006_grant_administration_rls.sql",
-  "database/policies/007_finance_rls.sql",
-  "database/policies/008_procurement_inventory_assets_rls.sql",
-  "database/policies/009_food_and_beverage_rls.sql",
-  "database/policies/010_reporting_assurance_rls.sql",
-  "database/policies/011_ai_intelligence_rls.sql",
-  "database/policies/012_hospitality_rls.sql",
-  "database/policies/013_construction_rls.sql",
-  "database/policies/014_r9_hardening_rls.sql",
-  "database/functions/002_subject_identity.sql",
-  "database/roles/002_bomi_login.sql",
-];
 
 function assert(condition, message) {
   if (!condition) {
@@ -81,9 +47,7 @@ async function recreateDatabase() {
 }
 
 async function applySql(client) {
-  for (const relativePath of sqlFiles) {
-    await client.query(readFileSync(path.join(root, relativePath), "utf8"));
-  }
+  await applyReviewedSqlBaseline(client);
 }
 
 async function withActor(client, userId, tenantId, fn) {

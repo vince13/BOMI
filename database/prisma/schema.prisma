@@ -130,6 +130,7 @@ model Tenant {
   constructionDelays ConstructionDelay[]
   constructionPermissionGrants ConstructionPermissionGrant[]
 
+  onboardingSessions OnboardingSession[]
   @@map("tenants")
 }
 
@@ -270,6 +271,12 @@ model UserAccount {
   ownedConstructionDelays ConstructionDelay[] @relation("ConstructionDelayOwner")
   constructionPermissionActors ConstructionPermissionGrant[] @relation("ConstructionGrantActor")
   ownedConstructionPermissionGrants ConstructionPermissionGrant[] @relation("ConstructionGrantOwner")
+  ownedOnboardingSessions OnboardingSession[] @relation("OnboardingOwner")
+  onboardingRevisionsCreated OnboardingRevision[] @relation("OnboardingRevisionCreatedBy")
+  onboardingRevisionsSubmitted OnboardingRevision[] @relation("OnboardingSubmittedBy")
+  onboardingReferencesCreated OnboardingReference[] @relation("OnboardingReferenceCreatedBy")
+  onboardingSourcesSubmitted OnboardingSource[] @relation("OnboardingSourceSubmittedBy")
+  onboardingReviewsAuthored OnboardingReview[] @relation("OnboardingReviewer")
 
   @@map("user_accounts")
 }
@@ -297,6 +304,7 @@ model Organisation {
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
+  onboardingSessions OnboardingSession[]
   @@map("organisations")
 }
 
@@ -340,6 +348,7 @@ model EvidenceObject {
   @@unique([bucket, objectKey])
   @@unique([tenantId, id])
   @@index([tenantId])
+  onboardingSources OnboardingSource[]
   @@map("evidence_objects")
 }
 
@@ -2670,4 +2679,114 @@ model ConstructionPermissionGrant {
 
   @@index([tenantId, actorUserAccountId])
   @@map("construction_permission_grants")
+}
+
+model OnboardingSession {
+  id                   String   @id @default(uuid()) @db.Uuid
+  tenantId             String   @map("tenant_id") @db.Uuid
+  scopeType            String   @default("tenant") @map("scope_type")
+  scopeId              String?  @map("scope_id") @db.Uuid
+  organisationId       String?  @map("organisation_id") @db.Uuid
+  ownerUserAccountId   String   @map("owner_user_account_id") @db.Uuid
+  status               String   @default("draft")
+  revision             BigInt   @default(1)
+  draftContent         Json     @default("{}") @map("draft_content")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  tenant               Tenant   @relation(fields: [tenantId], references: [id])
+  organisation         Organisation? @relation(fields: [organisationId], references: [id])
+  owner                UserAccount @relation("OnboardingOwner", fields: [ownerUserAccountId], references: [id])
+  revisions            OnboardingRevision[]
+  references           OnboardingReference[]
+  sources              OnboardingSource[]
+  reviews              OnboardingReview[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, scopeType, scopeId])
+  @@index([tenantId, ownerUserAccountId])
+  @@index([tenantId, status])
+  @@map("onboarding_sessions")
+}
+
+model OnboardingRevision {
+  id             String    @id @default(uuid()) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  sessionId      String    @map("session_id") @db.Uuid
+  revisionNumber BigInt    @map("revision_number")
+  kind           String
+  content        Json      @default("{}")
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  submittedBy    String?   @map("submitted_by") @db.Uuid
+  submittedAt    DateTime? @map("submitted_at") @db.Timestamptz(6)
+  session        OnboardingSession @relation(fields: [tenantId, sessionId], references: [tenantId, id])
+  createdByUser  UserAccount @relation("OnboardingRevisionCreatedBy", fields: [createdBy], references: [id])
+  submittedByUser UserAccount? @relation("OnboardingSubmittedBy", fields: [submittedBy], references: [id])
+  sources        OnboardingSource[]
+  reviews        OnboardingReview[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, sessionId, kind, revisionNumber])
+  @@index([tenantId, sessionId, kind, revisionNumber])
+  @@map("onboarding_revisions")
+}
+
+model OnboardingReference {
+  id               String @id @default(uuid()) @db.Uuid
+  tenantId         String @map("tenant_id") @db.Uuid
+  sessionId        String @map("session_id") @db.Uuid
+  referenceType    String @map("reference_type")
+  referenceId      String? @map("reference_id") @db.Uuid
+  referenceState   String @default("resolved") @map("reference_state")
+  unresolvedDetail String? @map("unresolved_detail")
+  createdBy        String @map("created_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  session          OnboardingSession @relation(fields: [tenantId, sessionId], references: [tenantId, id])
+  createdByUser    UserAccount @relation("OnboardingReferenceCreatedBy", fields: [createdBy], references: [id])
+
+  @@index([tenantId, sessionId, referenceType])
+  @@map("onboarding_references")
+}
+
+model OnboardingSource {
+  id               String    @id @default(uuid()) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  sessionId        String    @map("session_id") @db.Uuid
+  revisionId       String?   @map("revision_id") @db.Uuid
+  sourceType       String    @map("source_type")
+  sourceScope      String?   @map("source_scope")
+  sourceReference  String?   @map("source_reference")
+  sourceSupplier   String?   @map("source_supplier")
+  submittedBy      String    @map("submitted_by") @db.Uuid
+  submittedAt      DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  evidenceObjectId String?   @map("evidence_object_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  session          OnboardingSession @relation(fields: [tenantId, sessionId], references: [tenantId, id])
+  revision         OnboardingRevision? @relation(fields: [tenantId, revisionId], references: [tenantId, id])
+  submittedByUser  UserAccount @relation("OnboardingSourceSubmittedBy", fields: [submittedBy], references: [id])
+  evidence         EvidenceObject? @relation(fields: [tenantId, evidenceObjectId], references: [tenantId, id])
+
+  @@index([tenantId, sessionId, revisionId])
+  @@map("onboarding_sources")
+}
+
+model OnboardingReview {
+  id                     String    @id @default(uuid()) @db.Uuid
+  tenantId               String    @map("tenant_id") @db.Uuid
+  sessionId              String    @map("session_id") @db.Uuid
+  revisionId             String    @map("revision_id") @db.Uuid
+  decision               String
+  reason                 String?
+  reviewerUserAccountId  String    @map("reviewer_user_account_id") @db.Uuid
+  reviewedAt             DateTime  @default(now()) @map("reviewed_at") @db.Timestamptz(6)
+  scopeType              String    @map("scope_type")
+  scopeId                String?   @map("scope_id") @db.Uuid
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  session                OnboardingSession @relation(fields: [tenantId, sessionId], references: [tenantId, id])
+  revision               OnboardingRevision @relation(fields: [tenantId, revisionId], references: [tenantId, id])
+  reviewer               UserAccount @relation("OnboardingReviewer", fields: [reviewerUserAccountId], references: [id])
+
+  @@index([tenantId, sessionId, revisionId])
+  @@index([tenantId, reviewerUserAccountId])
+  @@map("onboarding_reviews")
 }

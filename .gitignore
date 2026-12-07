@@ -16,3 +16,4 @@ database/src/generated/
 playwright-report/
 test-results/
 blob-report/
+.local/

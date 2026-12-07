@@ -1,0 +1,126 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ApiForm } from "../../../../../components/ApiForm";
+import { DataPanel } from "../../../../../components/DataPanel";
+import { PageHeader } from "../../../../../components/PageHeader";
+import { apiGet } from "../../../../../lib/api.server";
+import { hasWorkflowOnScope } from "../../../../../lib/onboarding-permissions";
+import { listPermissions } from "../../../../../lib/organisation.server";
+import type { JsonRecord } from "../../../../../lib/records";
+
+export const dynamic = "force-dynamic";
+
+export default async function OnboardingReviewPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const [session, submitted, reviews, audit, permissions, auth] = await Promise.all([
+    apiGet<JsonRecord>(`/api/v1/onboarding/${id}`),
+    apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/submitted-revisions`),
+    apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/reviews`),
+    apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/audit`),
+    listPermissions(),
+    apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
+  ]);
+  if (!session.ok) notFound();
+
+  const row = session.data;
+  const scopeType = String(row.scope_type ?? "tenant");
+  const scopeId = row.scope_id == null ? null : String(row.scope_id);
+  const perms = permissions.ok ? permissions.data : [];
+  const canReview = hasWorkflowOnScope(perms, "workflow.approve", scopeType, scopeId);
+  const own = auth.ok ? auth.data.userAccountId : "";
+  const owner = String(row.owner_user_account_id ?? "");
+
+  return (
+    <main>
+      <PageHeader
+        title="Owner review"
+        description="Explicit workflow.approve at exact scope is required. Self-review of your own session or submission is forbidden. Approval does not activate the business."
+      />
+      <p className="text-sm">
+        <Link href={`/onboarding/${id}`} className="underline">
+          Back to workspace
+        </Link>
+      </p>
+      <DataPanel
+        title="Submitted revisions awaiting review"
+        result={submitted}
+        columns={["id", "revision_number", "submitted_by", "submitted_at"]}
+        empty="No submitted revision is visible yet."
+      />
+      <DataPanel
+        title="Review decisions"
+        result={reviews}
+        columns={["decision", "reviewer_user_account_id", "reason", "reviewed_at"]}
+      />
+      <DataPanel
+        title="Audit trail (session)"
+        result={audit}
+        columns={["action", "object_type", "occurred_at"]}
+      />
+      {!canReview ? (
+        <p className="mt-4 text-sm text-[var(--bomi-muted)]" role="status">
+          You do not hold `workflow.approve` at this onboarding scope. `access.manage_grants` is not
+          required for review.
+        </p>
+      ) : (
+        <>
+          <p className="mt-4 text-sm">
+            Session owner: {owner}. Your actor: {own}. You must not review your own submission.
+          </p>
+          <ApiForm
+            title="Approve submitted revision"
+            endpoint={`/api/bomi/onboarding/${id}/approve`}
+            scope={false}
+            fields={[
+              {
+                name: "revisionId",
+                label: "Submitted revision UUID",
+                required: true,
+                type: "uuid",
+              },
+              { name: "reason", label: "Reason (optional for approve)", type: "textarea" },
+            ]}
+            submitLabel="Record approval"
+            testId="onboarding-approve"
+          />
+          <ApiForm
+            title="Reject submitted revision"
+            endpoint={`/api/bomi/onboarding/${id}/reject`}
+            scope={false}
+            fields={[
+              {
+                name: "revisionId",
+                label: "Submitted revision UUID",
+                required: true,
+                type: "uuid",
+              },
+              { name: "reason", label: "Rejection reason", required: true, type: "textarea" },
+            ]}
+            submitLabel="Record rejection"
+            testId="onboarding-reject"
+          />
+          <ApiForm
+            title="Request clarification"
+            endpoint={`/api/bomi/onboarding/${id}/request-clarification`}
+            scope={false}
+            fields={[
+              {
+                name: "revisionId",
+                label: "Submitted revision UUID",
+                required: true,
+                type: "uuid",
+              },
+              { name: "reason", label: "Clarification request", required: true, type: "textarea" },
+            ]}
+            submitLabel="Request clarification"
+            testId="onboarding-clarify"
+          />
+        </>
+      )}
+    </main>
+  );
+}

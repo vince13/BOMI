@@ -9,6 +9,7 @@ const links = [
   ["/food-and-beverage", "Food & Beverage"],
   ["/workflow", "Workflow"],
   ["/evidence", "Evidence & audit"],
+  ["/onboarding", "Onboarding"],
 ];
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (

@@ -7,6 +7,7 @@ import { AuthController } from "../api/auth.controller";
 import { EvidenceController } from "../api/evidence.controller";
 import { FoodAndBeverageController } from "../api/food-and-beverage.controller";
 import { HealthController } from "../api/health.controller";
+import { OnboardingController } from "../api/onboarding.controller";
 import { OperationalReadController } from "../api/operational-read.controller";
 import { OrganisationController } from "../api/organisation.controller";
 import { WorkflowController } from "../api/workflow.controller";
@@ -26,6 +27,7 @@ import { DatabasePool } from "../infrastructure/database/database-pool";
     AuditController,
     BusinessControlController,
     FoodAndBeverageController,
+    OnboardingController,
   ],
   providers: [
     DatabasePool,

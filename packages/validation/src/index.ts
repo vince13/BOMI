@@ -8,4 +8,6 @@ export type TenantAccessRequestInput = z.infer<typeof tenantAccessRequestSchema>
 
 export * from "./core-api";
 
+export * from "./onboarding";
+
 export * from "./business-control-food";

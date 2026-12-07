@@ -1,0 +1,15 @@
+import type { EffectivePermission } from "./organisation.server";
+
+export function hasWorkflowOnScope(
+  permissions: readonly EffectivePermission[],
+  code: "workflow.submit" | "workflow.approve",
+  scopeType: string,
+  scopeId: string | null,
+): boolean {
+  return permissions.some(
+    (permission) =>
+      permission.code === code &&
+      permission.scope_type === scopeType &&
+      (scopeType === "tenant" ? permission.scope_id == null : permission.scope_id === scopeId),
+  );
+}

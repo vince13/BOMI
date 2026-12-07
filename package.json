@@ -11,6 +11,11 @@
     "format:check": "prettier --check .",
     "test": "jest --runInBand",
     "test:isolation": "node scripts/database/run-isolation.mjs",
+    "test:baseline-disposable": "node scripts/database/apply-reviewed-sql-baseline-disposable-test.mjs",
+    "db:hosted-head-check": "node scripts/database/hosted-migration-head-check.mjs",
+    "db:hosted-onboarding-post-check": "node scripts/database/hosted-onboarding-post-check.mjs",
+    "db:hosted-free-backup": "node scripts/database/hosted-free-backup.mjs",
+    "test:onboarding-wp04": "node scripts/database/run-onboarding-wp04-verification.mjs",
     "test:e2e": "pnpm --filter @bomi/web test:e2e",
     "build": "pnpm -r --if-present build",
     "db:validate": "pnpm --filter @bomi/database prisma:validate"

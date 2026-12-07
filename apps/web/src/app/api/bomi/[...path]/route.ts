@@ -9,6 +9,7 @@ const roots = [
   "business-control",
   "food-and-beverage",
   "operational",
+  "onboarding",
 ];
 const MAX_BODY = 1_000_000;
 export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
@@ -52,7 +53,8 @@ async function proxy(
     );
   if (
     method === "PATCH" &&
-    !(root === "workforce" && path[1] === "departments" && path.length === 3)
+    !(root === "workforce" && path[1] === "departments" && path.length === 3) &&
+    !(root === "onboarding" && path.length >= 2)
   )
     return json(403, "permission_denied", "This operation is not available through the proxy.");
   let body: unknown;
