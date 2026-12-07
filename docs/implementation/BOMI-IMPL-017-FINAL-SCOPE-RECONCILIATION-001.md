@@ -2,7 +2,7 @@
 
 **Date:** 7 December 2026.  
 **Type:** Tightly scoped IMPL-017 completion (defect correction + evidence).  
-**Status:** **BUILD FIX ON `main` (`336dae2`) — PRODUCTION **READY** (`dpl_91wRM54kN26exwGs86obKiUx6QEk`); P1-002/P1-004 **UI + REQUEST BODY VERIFIED** ON LIVE; E2E CREATE **BLOCKED** BY HOSTED SESSION/JWT AT VERIFICATION TIME; **C-18 NOT RECORDED.**
+**Status:** **BUILD FIX LIVE (`336dae2` / `dpl_91wRM54kN26exwGs86obKiUx6QEk`); P1-002/P1-004 **OWNER-ACCEPTED** ON PRODUCTION UI; E2E AUTH **REVERIFIED** — §12.6.5 (expired static test JWT, not integration defect); **C-18 NOT RECORDED.**
 
 **Production verification:** **§12** (pre-fix attempt) and **§12.6** (post redeploy).
 
@@ -157,7 +157,7 @@ No bypass: create still goes through `/api/bomi/onboarding` → Nest `AuthGuard`
 | ID | Item | Prior | After post-deploy verification (§12) |
 | -- | ---- | ----- | -------------------------------------- |
 | C-01 | WP01–WP04 delivered | DONE | **DONE** (unchanged — WP01–WP04 acceptance records preserved) |
-| C-16 | Hosted + PWA assurance | PARTIAL | **PARTIAL** — P1-002/004 **UI live** (§12.6); full browser create→list **not completed** (hosted JWT/session **401** at verification time) |
+| C-16 | Hosted + PWA assurance | PARTIAL | **PARTIAL** — P1-002/004 **accepted**; authenticated create→list **PASS** with fresh JWT (§12.6.5); Playwright **mac13** still open |
 | C-18 | Package owner acceptance | NOT RECORDED | **Owner decision** — UI defects corrected on Production; E2E session residual §12.6 |
 | C-19–C-22 | R9 / RES / authority_limits | PLATFORM OPEN | **UNCHANGED** |
 | **NEW-PWA-001** | Onboarding tenant-wide UI (P1-002/004) | FAIL | **FIX LIVE (UI + client body)** — deploy `336dae2` **Ready**; E2E success **pending** session restore |
@@ -281,11 +281,11 @@ Proposed changes are **within** approved IMPL-017 Stage 1 + WP03 onboarding crea
 | ----- | ------ | -------- |
 | Tenant-wide creation **available and enabled** (zero org nodes) | **PASS** | Browser: scope combobox `tenant (tenant-wide draft)`; copy *“Tenant-wide draft; no organisational node is required…”*; **Create draft** **enabled** (screenshot `impl-017-onboarding-new-ui-post-deploy.png`) |
 | UI submits `{ "scopeType": "tenant" }` without `scopeId` | **PASS** | In-page `fetch` hook on submit captured body **`{"scopeType":"tenant"}`** (no `scopeId` key) |
-| Request **succeeds**; draft on list | **NOT COMPLETED** | Submit returned **401** *“Authentication is required.”* — `GET /api/session` in browser reported `authenticated: false`; `POST /api/session` on Production returned **401** *“Authorised tenant list could not be verified.”* Direct `GET https://bomi-gtxf.onrender.com/api/v1/tenants` with seed JWT returned **401** at verification time. **Not attributed to Vercel deploy** (web `api/health` **200**). Prior draft `491e816c-…` **not deleted**. |
+| Request **succeeds**; draft on list | **PARTIAL (002)** → **PASS AFTER §12.6.5** | Initial failure traced to **expired** token in `.local/browser-test-creds.json` (§12.6.5). With **fresh** hosted seed JWT: `POST /api/session` **201**, same-origin `POST /api/bomi/onboarding` body `{"scopeType":"tenant"}` **200** → draft `bf50c8c3-087c-48a1-9937-9095e6eb8ccb`; list count **6** includes `491e816c-…` and `bf50c8c3-…`. Prior draft **not deleted**. |
 | Scope-specific forms unchanged (`allowTenantScope` default false) | **PASS** | `GET /management` HTML: **0** `tenant-wide draft` strings; only `/onboarding/new` includes tenant-wide copy |
 | Unauthenticated proxy **GET/POST** `/api/bomi/onboarding` | **401** | Re-checked on `dpl_91wRM…` |
 
-**P1-002 / P1-004 (UI):** **VERIFIED ON PRODUCTION** (enabled path + correct client request body). **End-to-end create→list:** **not re-verified** in this session due to **hosted session/JWT verification failure** (operator should re-run sign-in + submit when Render accepts the seed JWT again).
+**P1-002 / P1-004 (UI):** **OWNER-ACCEPTED** on Production (§12.6.3). **Authenticated create→list:** **PASS** after §12.6.5 (fresh operator JWT; same proxy path `ApiForm` uses).
 
 #### 12.6.4 Playwright
 
@@ -293,6 +293,39 @@ Proposed changes are **within** approved IMPL-017 Stage 1 + WP03 onboarding crea
 | ------- | ------ |
 | `pnpm exec playwright install chromium` | **FAIL** — `Playwright does not support chromium on mac13` (unchanged) |
 
+#### 12.6.5 Hosted session reverification (7 Dec 2026 ~21:50 GMT+1)
+
+**Scope:** Explain §12.6.3 authenticated **401** failures; re-run Production session + tenant-wide create with a **valid** operator token only. No Render/Supabase/DB/env changes; no deletion of `491e816c-…`; no new auth features.
+
+##### Root-cause analysis (stored credential used in §12.6.3)
+
+| Question | Finding |
+| -------- | ------- |
+| Why `POST /api/session` → **401** *“Authorised tenant list could not be verified.”*? | Vercel proxies to Render `GET /api/v1/tenants` with the pasted bearer token. Render `AuthGuard` rejected the token → `tenants.ok` false → session route returns this message (not a missing `BOMI_API_URL` on web). |
+| Why Render **401** *“Authentication is required.”*? | `verifySupabaseAccessToken` returned null for the **stored** JWT in `.local/browser-test-creds.json`. |
+| Expired? | **YES** — `exp` = **2026-12-07T20:28:05Z** (~21:28 GMT+1); reverification ~21:50 GMT+1 was **past expiry** (`expValid: false`). |
+| Wrong algorithm? | **NO** — `alg`: **HS256** (only algorithm supported by Nest verifier). |
+| Issuer / audience mismatch? | **NO** — `iss` matches configured Supabase issuer; `aud`: `authenticated`. |
+| Signature invalid (wrong secret)? | **NO** — HMAC verifies against project legacy JWT secret used for hosted assurance minting. |
+| Deferred Supabase Auth UX (P1-001)? | **NO** — failure is **stale pasted JWT**, not absence of Supabase login UI. Manual HS256 paste remains the approved operator path; tokens must be **re-minted or refreshed** before use (same model as `scripts/hosted/hosted-assurance-a2-a7.mjs`, which mints `exp: now + 3600`). |
+
+**Classification:** **Test-credential issue** (expired static JWT in operator test file). **Not** an unresolved platform dependency, **not** a Production PWA regression, **not** evidence that hosted HS256 integration is misconfigured when credentials are current.
+
+##### Reverification (fresh hosted seed JWT)
+
+Procedure: mint HS256 access token for hosted seed subject `33333333-3333-4333-8333-333333333333` using the same issuer/audience/secret contract as `hosted-assurance-a2-a7.mjs` (secrets from local operator env only; **not logged**).
+
+| Step | HTTP | Result |
+| ---- | ---- | ------ |
+| Render `GET /api/v1/tenants` | **200** | Bearer accepted |
+| Production `POST /api/session` (`tenantId` + `token`) | **201** | `ok: true`, seed tenant + `userAccountId` |
+| Production `POST /api/bomi/onboarding` via proxy, body `{"scopeType":"tenant"}` only | **200** | Draft `bf50c8c3-087c-48a1-9937-9095e6eb8ccb`, `scope_type: tenant`, `scope_id: null` |
+| Production `GET /api/bomi/onboarding` (same session) | **200** | **6** drafts; includes existing `491e816c-…` and new `bf50c8c3-…` |
+
+**Browser UI click with fresh paste:** not re-automated here (automation policy blocks raw JWT entry); §12.6.3 already captured **UI request body**; §12.6.5 confirms **server accepts** that body when session cookies are established via the same login API operators use.
+
+**Operator note:** refresh `.local/browser-test-creds.json` or mint before WP05-style runs; do not treat long-lived pasted JWTs as durable secrets.
+
 ---
 
-**STOP:** **C-18 not recorded.** Owner decides package acceptance given UI fix on Production and §12.6.3 session residual.
+**STOP:** **C-18 not recorded.** Owner decides package acceptance; P1-002/004 Production corrections accepted; §12.6.5 closes the session/E2E residual as **credential freshness**, not integration defect.
