@@ -1,6 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  buildScopedRequestFields,
+  isApiFormSubmitDisabled,
+  type FormScopeType,
+} from "../lib/api-form-scope";
 import type { NodeChoice, NodeType } from "../lib/organisation.server";
 export type FieldType = "text" | "number" | "uuid" | "select" | "textarea" | "email";
 export interface Field {
@@ -29,12 +34,15 @@ interface Props {
   testId?: string;
   endpointField?: string;
   endpointToken?: string;
+  /** When true, POST may use approved tenant-wide onboarding scope (scopeType tenant, no scopeId). */
+  allowTenantScope?: boolean;
 }
 export function ApiForm({
   title,
   endpoint,
   nodes = [],
   scope = true,
+  allowTenantScope = false,
   fields,
   submitLabel = "Save",
   hidden = {},
@@ -44,13 +52,23 @@ export function ApiForm({
   endpointToken = "{taskId}",
 }: Props) {
   const router = useRouter();
-  const [scopeType, setScopeType] = useState<NodeType>(nodes[0]?.scopeType ?? "business");
+  const initialScopeType: FormScopeType =
+    nodes.length === 0 && allowTenantScope ? "tenant" : (nodes[0]?.scopeType ?? "business");
+  const [scopeType, setScopeType] = useState<FormScopeType>(initialScopeType);
   const [scopeId, setScopeId] = useState(nodes[0]?.id ?? "");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const selectedNode = nodes.find((node) => node.scopeType === scopeType && node.id === scopeId);
-  const scopedNodes = nodes.filter((node) => node.scopeType === scopeType);
+  const selectedNode =
+    scopeType === "tenant"
+      ? undefined
+      : nodes.find((node) => node.scopeType === scopeType && node.id === scopeId);
+  const scopedNodes =
+    scopeType === "tenant" ? [] : nodes.filter((node) => node.scopeType === scopeType);
+  const scopeTypeOptions: FormScopeType[] = [
+    ...(allowTenantScope ? (["tenant"] as const) : []),
+    ...[...new Set(nodes.map((node) => node.scopeType))],
+  ];
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
@@ -77,13 +95,13 @@ export function ApiForm({
       }
     }
     if (scope) {
-      if (!scopeId) {
-        setError("Choose an organisational scope.");
+      const scoped = buildScopedRequestFields(scope, scopeType, scopeId, allowTenantScope);
+      if (!scoped.ok) {
+        setError(scoped.message);
         setLoading(false);
         return;
       }
-      body.scopeType = scopeType;
-      body.scopeId = scopeId;
+      Object.assign(body, scoped.fields);
     }
     let target = endpoint;
     if (endpointField && typeof data.get(endpointField) === "string")
@@ -122,7 +140,7 @@ export function ApiForm({
         {scope && (
           <fieldset className="rounded border border-[var(--bomi-line)] p-3">
             <legend>Organisational scope</legend>
-            {nodes.length === 0 ? (
+            {nodes.length === 0 && !allowTenantScope ? (
               <p className="text-sm text-[var(--bomi-muted)]">
                 No organisational node is available. Ask an administrator; no tenant-wide substitute
                 is assumed.
@@ -137,37 +155,45 @@ export function ApiForm({
                     id={`${title}-scope-type`}
                     value={scopeType}
                     onChange={(event) => {
-                      const next = event.target.value as NodeType;
+                      const next = event.target.value as FormScopeType;
                       setScopeType(next);
-                      setScopeId(nodes.find((node) => node.scopeType === next)?.id ?? "");
+                      if (next === "tenant") setScopeId("");
+                      else setScopeId(nodes.find((node) => node.scopeType === next)?.id ?? "");
                     }}
                     className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
                   >
-                    {[...new Set(nodes.map((node) => node.scopeType))].map((type) => (
+                    {scopeTypeOptions.map((type) => (
                       <option key={type} value={type}>
-                        {type}
+                        {type === "tenant" ? "tenant (tenant-wide draft)" : type}
                       </option>
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label htmlFor={`${title}-scope-id`} className="block text-sm font-medium">
-                    Scope node
-                  </label>
-                  <select
-                    id={`${title}-scope-id`}
-                    value={scopeId}
-                    onChange={(event) => setScopeId(event.target.value)}
-                    className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
-                  >
-                    <option value="">Choose node</option>
-                    {scopedNodes.map((node) => (
-                      <option key={`${node.scopeType}-${node.id}`} value={node.id}>
-                        {node.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {scopeType !== "tenant" ? (
+                  <div>
+                    <label htmlFor={`${title}-scope-id`} className="block text-sm font-medium">
+                      Scope node
+                    </label>
+                    <select
+                      id={`${title}-scope-id`}
+                      value={scopeId}
+                      onChange={(event) => setScopeId(event.target.value)}
+                      className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+                    >
+                      <option value="">Choose node</option>
+                      {scopedNodes.map((node) => (
+                        <option key={`${node.scopeType}-${node.id}`} value={node.id}>
+                          {node.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <p className="self-end text-sm text-[var(--bomi-muted)]">
+                    Tenant-wide draft; no organisational node is required. Permissions are rechecked
+                    on the server.
+                  </p>
+                )}
               </div>
             )}
           </fieldset>
@@ -246,7 +272,14 @@ export function ApiForm({
         )}
         <button
           type="submit"
-          disabled={loading || (scope && !scopeId && nodes.length === 0)}
+          disabled={isApiFormSubmitDisabled({
+            loading,
+            scope,
+            scopeType,
+            scopeId,
+            nodeCount: nodes.length,
+            allowTenantScope,
+          })}
           className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-white disabled:opacity-50"
         >
           {loading ? "Saving…" : submitLabel}

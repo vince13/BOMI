@@ -52,6 +52,7 @@ let authUser = submitter;
 let permissions = [...submitPerms];
 let failListOnce = false;
 let failSubmitOnce = false;
+let emptyOrganisationNodes = false;
 const capturedBodies: Record<string, unknown>[] = [];
 
 function json(res: http.ServerResponse, status: number, body: unknown) {
@@ -74,6 +75,7 @@ function resetStore() {
   capturedBodies.length = 0;
   failListOnce = false;
   failSubmitOnce = false;
+  emptyOrganisationNodes = false;
 }
 
 function startBackend(): Promise<void> {
@@ -95,7 +97,13 @@ function startBackend(): Promise<void> {
         return;
       }
       if (path.startsWith("/api/v1/organisation/")) {
-        json(res, 200, [{ id: business, name: "Mock business", status: "active" }]);
+        json(
+          res,
+          200,
+          emptyOrganisationNodes
+            ? []
+            : [{ id: business, name: "Mock business", status: "active" }],
+        );
         return;
       }
 
@@ -118,11 +126,15 @@ function startBackend(): Promise<void> {
         const body = await readBody(req);
         capturedBodies.push(body);
         const id = randomUUID();
+        const scopeType = String(body.scopeType ?? "business");
         const row: SessionRow = {
           id,
           tenant_id: tenant,
-          scope_type: String(body.scopeType ?? "business"),
-          scope_id: String(body.scopeId ?? business),
+          scope_type: scopeType,
+          scope_id:
+            scopeType === "tenant"
+              ? tenant
+              : String(body.scopeId ?? business),
           owner_user_account_id: authUser,
           status: "draft",
           revision: "1",
@@ -311,6 +323,19 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await expect(form.getByTestId("form-success")).toBeVisible({ timeout: 15_000 });
     expect(capturedBodies[0]).not.toHaveProperty("tenantId");
     expect(capturedBodies[0]).not.toHaveProperty("ownerUserAccountId");
+    expect(sessions.size).toBe(1);
+  });
+
+  test("create tenant-wide onboarding when no organisation nodes", async ({ page }) => {
+    emptyOrganisationNodes = true;
+    await signIn(page);
+    await page.goto("/onboarding/new");
+    const form = page.getByTestId("onboarding-create");
+    await expect(form.getByRole("button", { name: "Create draft", exact: true })).toBeEnabled();
+    await form.getByRole("button", { name: "Create draft", exact: true }).click();
+    await expect(form.getByTestId("form-success")).toBeVisible({ timeout: 15_000 });
+    expect(capturedBodies.at(-1)).toEqual({ scopeType: "tenant" });
+    expect(capturedBodies.at(-1)).not.toHaveProperty("scopeId");
     expect(sessions.size).toBe(1);
   });
 

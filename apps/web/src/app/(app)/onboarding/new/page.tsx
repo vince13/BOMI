@@ -23,6 +23,7 @@ export default async function OnboardingNewPage() {
         endpoint="/api/bomi/onboarding"
         nodes={nodes}
         scope
+        allowTenantScope
         fields={[
           {
             name: "organisationId",
