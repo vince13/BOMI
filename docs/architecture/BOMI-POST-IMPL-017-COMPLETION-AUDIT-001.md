@@ -12,9 +12,9 @@
 | Item | Value |
 | ---- | ----- |
 | **Branch** | `main` |
-| **HEAD** | `4e876132b3945bd5bb64caffd395c9c49253f6c6` (`docs(impl-017): explain session 401 as expired test JWT`) |
-| **Working tree** | **STEP-01:** documentation-only commit prepared 8 Dec 2026 (C-18, registers, audit, roadmap, consolidated plan). Push not performed without owner authorisation. |
-| **`origin/main`** | At `4e87613` until STEP-01 push; local commit advances HEAD with governance docs only. |
+| **HEAD** | `c46a25e` (`docs(programme): STEP-01 governance — C-18, completion audit, roadmap, workstreams`) |
+| **Working tree** | Clean after STEP-01 documentation commit (8 Dec 2026). |
+| **`origin/main`** | `4e87613` — **1 commit ahead locally**; push awaits owner authorisation. |
 | **Migrations in repo** | `database/migrations/0001`–`0016` (16 files) |
 | **Nest controllers** | 11 (`apps/server/src/api/*.controller.ts`) — verified by glob |
 | **PWA app routes** | 14 `page.tsx` under `apps/web/src/app/(app)/` — onboarding, management, finance, procurement, inventory, assets, F&B, workflow, evidence |
