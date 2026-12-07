@@ -6,7 +6,7 @@ import {
   isApiFormSubmitDisabled,
   type FormScopeType,
 } from "../lib/api-form-scope";
-import type { NodeChoice, NodeType } from "../lib/organisation.server";
+import type { NodeChoice } from "../lib/organisation.server";
 export type FieldType = "text" | "number" | "uuid" | "select" | "textarea" | "email";
 export interface Field {
   name: string;
