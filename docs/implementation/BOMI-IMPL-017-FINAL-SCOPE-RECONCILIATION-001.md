@@ -2,7 +2,9 @@
 
 **Date:** 7 December 2026.  
 **Type:** Tightly scoped IMPL-017 completion (defect correction + evidence).  
-**Status:** **IMPLEMENTED LOCALLY — NOT DEPLOYED; NOT COMMITTED; C-18 NOT RECORDED.**
+**Status:** **BUILD FIX ON `main` (`336dae2`) — PRODUCTION **READY** (`dpl_91wRM54kN26exwGs86obKiUx6QEk`); P1-002/P1-004 **UI + REQUEST BODY VERIFIED** ON LIVE; E2E CREATE **BLOCKED** BY HOSTED SESSION/JWT AT VERIFICATION TIME; **C-18 NOT RECORDED.**
+
+**Production verification:** **§12** (pre-fix attempt) and **§12.6** (post redeploy).
 
 Preserves: accepted WP01–WP04 records; P00–P21 baseline; no IMPL-018+; no DB/hosted/infrastructure changes; R9/RES/authority_limits unchanged.
 
@@ -96,7 +98,7 @@ No bypass: create still goes through `/api/bomi/onboarding` → Nest `AuthGuard`
 | ------- | ------ | ----- |
 | `npx jest --runInBand apps/web/src/lib/api-form-scope.spec.ts packages/validation/src/onboarding.spec.ts` | **PASS** (9 tests) | Tenant-wide body; contract unchanged |
 | `pnpm --filter @bomi/web typecheck` | **PASS** | |
-| `pnpm test:e2e:onboarding` (apps/web) | **NOT RUN PASS** | Environment: Playwright Chromium binary missing (`pnpm exec playwright install` required on runner) |
+| `pnpm test:e2e:onboarding` (apps/web) | **NOT PASS** | `pnpm exec playwright install chromium` → **ERROR: Playwright does not support chromium on mac13** (Darwin 22.6.0) |
 | `npm run test:onboarding-wp04` | **NOT RUN** (this session) | Owner may re-run before deploy; prior WP04 acceptance record unchanged |
 | Hosted `hosted-assurance-a2-a7.mjs` | **NOT RE-RUN** | No server change; prior **PASS** retained |
 
@@ -136,30 +138,31 @@ No bypass: create still goes through `/api/bomi/onboarding` → Nest `AuthGuard`
 
 ---
 
-## 8. Deployment requirements (await owner approval)
+## 8. Deployment requirements (owner decision)
 
-| Step | Owner action |
-| ---- | ------------ |
-| 1 | Review this reconciliation + diff |
-| 2 | Approve **commit** and **Vercel Production** deploy (web only; no Render/DB change required) |
-| 3 | Re-run `BOMI-IMPL-017-WP05-PRODUCTION-PWA-VERIFICATION-001.md` checklist items for **onboarding create UI** |
-| 4 | Decide **C-18** package acceptance separately |
+| Step | Status (7 Dec 2026) |
+| ---- | ------------------- |
+| Commit on `main` with four correction files | **DONE** — `8fd7e56` |
+| ESLint build fix (unused import only) | **DONE** — `336dae2` |
+| Vercel Production deploy | **READY** — `dpl_91wRM54kN26exwGs86obKiUx6QEk` (commit `336dae2`, §12.6) |
+| Production alias serving correction | **YES** — `bomi-murex.vercel.app` → `dpl_91wRM54kN26exwGs86obKiUx6QEk` |
+| **C-18** package acceptance | **NOT RECORDED** — owner decision; see §12.6 for residual E2E session blocker |
 
-**Deploy surface:** `@bomi/web` only (`allowTenantScope` + `ApiForm`).
+**Deploy surface:** `@bomi/web` only. **No Render/DB/env change** in this approval.
 
 ---
 
 ## 9. Updated IMPL-017 closure matrix proposal
 
-| ID | Item | Prior | Proposed after local fix + deploy verify |
-| -- | ---- | ----- | ---------------------------------------- |
-| C-01 | WP01–WP04 delivered | DONE | **DONE** (unchanged) |
-| C-16 | Hosted + PWA assurance | PARTIAL | **PARTIAL → NEAR COMPLETE** after Vercel deploy + PWA re-test of create path; A2–A7 API **PASS** retained |
-| C-18 | Package owner acceptance | NOT RECORDED | **Still requires owner sign-off** after deploy verification |
+| ID | Item | Prior | After post-deploy verification (§12) |
+| -- | ---- | ----- | -------------------------------------- |
+| C-01 | WP01–WP04 delivered | DONE | **DONE** (unchanged — WP01–WP04 acceptance records preserved) |
+| C-16 | Hosted + PWA assurance | PARTIAL | **PARTIAL** — P1-002/004 **UI live** (§12.6); full browser create→list **not completed** (hosted JWT/session **401** at verification time) |
+| C-18 | Package owner acceptance | NOT RECORDED | **Owner decision** — UI defects corrected on Production; E2E session residual §12.6 |
 | C-19–C-22 | R9 / RES / authority_limits | PLATFORM OPEN | **UNCHANGED** |
-| **NEW-PWA-001** | Onboarding tenant-wide UI (P1-002/004) | FAIL | **FIX READY** — local code + Jest **PASS**; deploy pending |
+| **NEW-PWA-001** | Onboarding tenant-wide UI (P1-002/004) | FAIL | **FIX LIVE (UI + client body)** — deploy `336dae2` **Ready**; E2E success **pending** session restore |
 
-Does **not** automatically set **ACCEPTANCE-READY** until owner confirms production PWA create path and C-18 criteria.
+Does **not** record **C-18**; owner judges package acceptance against §12.6 and platform residuals.
 
 ---
 
@@ -178,4 +181,118 @@ Does **not** automatically set **ACCEPTANCE-READY** until owner confirms product
 
 Proposed changes are **within** approved IMPL-017 Stage 1 + WP03 onboarding create contract and **align** with WP02 Zod. **No scope conflict identified.**
 
-**STOP:** Await owner approval before commit, push, deploy, and C-18 acceptance.
+---
+
+## 12. Post-deployment production verification 001 (read-only)
+
+**Session:** 7 December 2026, ~20:18–21:20 GMT+1.  
+**Production URL:** https://bomi-murex.vercel.app/  
+**Operator:** authorised seed tenant `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa` (hosted assurance actor; zero visible organisation nodes in PWA).  
+**Constraints observed:** no code commit, push, env, Render, or DB changes; no test-record deletion.
+
+### 12.1 Deployed build identity
+
+| Deployment | ID | Git commit | Created (GMT+1) | Status | Serves `bomi-murex.vercel.app` |
+| ---------- | -- | ---------- | ----------------- | ------ | ------------------------------ |
+| **Live Production (alias)** | `dpl_G11g8qsniHoTJbC3imEwnys5K3Ht` | `36dc3d5` | 2026-12-07 **20:23:16** | **Ready** | **YES** |
+| **Correction attempt** | `dpl_4zjsK4yq8Zn1JyMbNXzcu5ZZpk4b` | `8fd7e56` | 2026-12-07 **21:13:51** | **Error** | **NO** (failed build; alias unchanged) |
+
+**Failed build root cause (Vercel logs):** `apps/web/src/components/ApiForm.tsx` — `@typescript-eslint/no-unused-vars`: `'NodeType' is defined but never used` during `next build` lint phase.
+
+**Four approved correction files on `8fd7e56` (present in git, absent from live bundle):**
+
+| File | On `main` (`8fd7e56`) | In live Production (`36dc3d5`) |
+| ---- | --------------------- | ------------------------------- |
+| `apps/web/src/lib/api-form-scope.ts` | **YES** | **NO** — not in client chunks |
+| `apps/web/src/components/ApiForm.tsx` (correction) | **YES** (commit; build failed) | **NO** — no `allowTenantScope` / `buildScopedRequestFields` in sampled `/_next/static/chunks/*` |
+| `apps/web/src/app/(app)/onboarding/new/page.tsx` | **YES** | **NO** — SSR HTML still shows legacy copy |
+| `apps/web/tests/onboarding-pwa.spec.ts` | **YES** | N/A (not shipped to browser) |
+
+**Bundle / SSR signals (live):** `GET /onboarding/new` HTML contains `no tenant-wide substitute`; does **not** contain `tenant-wide draft` or `allowTenantScope`. Chunk `app/(app)/onboarding/new/page-67930efb966ad90f.js` — **0** matches for correction symbols.
+
+### 12.2 Production onboarding creation (P1-002 / P1-004)
+
+| Check | Result | Evidence |
+| ----- | ------ | -------- |
+| Open `/onboarding/new` with authorised session | **OPEN** | Browser snapshot + screenshot `impl-017-onboarding-new-production.png` (session ~21:18 GMT+1) |
+| Tenant-wide creation **available and enabled** in UI | **FAIL** | Message: *“No organisational node is available. Ask an administrator; no tenant-wide substitute is assumed.”* **Create draft** button **disabled** |
+| Submit tenant-wide draft from UI; body `{ "scopeType": "tenant" }` only | **NOT EXECUTED** | Submit control disabled — cannot observe browser POST from UI |
+| **Proxy API** tenant-wide create (authorised, same Production app) | **PASS** | `POST https://bomi-murex.vercel.app/api/bomi/onboarding` with cookies from `POST /api/session` (`tenantId` + `token`), headers `Content-Type: application/json`, `x-bomi-request: 1`, body **`{"scopeType":"tenant"}`** → **HTTP 200** |
+| Response shape | **PASS** | Example: `{"id":"491e816c-e0d1-41b0-a505-9ca0b089102f","scope_type":"tenant","scope_id":null,"status":"draft",...}` |
+| Draft in onboarding list | **PASS** | `/onboarding` lists `491e816c-e0d1-41b0-a505-9ca0b089102f — draft` after API create (browser, authenticated) |
+
+**P1-002 / P1-004 production UI verdict:** **NOT VERIFIED (still failing)** — defects match `BOMI-IMPL-017-WP05-PRODUCTION-PWA-VERIFICATION-001.md`. **Backend/proxy path** for tenant-wide create **does** satisfy WP02 Zod when called directly.
+
+### 12.3 Regression checks (production)
+
+| Check | Result | Notes |
+| ----- | ------ | ----- |
+| Unauthenticated `GET /api/bomi/onboarding` | **401** | `{"code":"unauthenticated",...}` |
+| Unauthenticated `POST /api/bomi/onboarding` | **401** | body `{"scopeType":"tenant"}` |
+| Unauthenticated `GET /onboarding` (shell) | **200** | Navigation chrome only — **no** proxy data without session (P1-003 unchanged) |
+| Other `ApiForm` usages default `allowTenantScope=false` | **NOT RE-TESTED ON LIVE** (code not deployed) | Local design unchanged; only `onboarding/new` sets prop on `8fd7e56` |
+| Scope-specific create includes `scopeId` | **NOT RE-TESTED ON LIVE UI** | Prior WP05 + server contract unchanged |
+| Playwright `onboarding-pwa.spec.ts` | **NOT PASS** | Chromium install blocked on **mac13** — do not report as passing |
+
+### 12.4 Local regression (verification session)
+
+| Command | Result |
+| ------- | ------ |
+| `npx jest --runInBand apps/web/src/lib/api-form-scope.spec.ts` | **PASS** (4 tests) |
+
+### 12.5 Remaining failures / limitations
+
+- Production PWA **create journey** for zero-org tenants remains blocked until a **Ready** deploy includes the correction.
+- Failed Vercel build on `8fd7e56` must be cleared before alias promotion.
+- P1-001 (manual JWT), P1-003 (shell 200), R9, RES-1–8, `authority_limits` — **unchanged** (§7).
+- Verification added one tenant-wide **draft** on the seed tenant via authorised API (`491e816c-…`); **not deleted** (per instruction).
+
+---
+
+**STOP (001):** Superseded for deploy by **§12.6** after owner-approved build fix.
+
+### 12.6 Production verification 002 — build fix redeploy (7 Dec 2026 ~21:30–21:45 GMT+1)
+
+**Owner approval:** remove unused `NodeType` import only (`336dae2`); Vercel Production redeploy; repeat §12.2 checks. No Render/Supabase/DB/env/data changes.
+
+#### 12.6.1 Build fix and CI (local)
+
+| Step | Result |
+| ---- | ------ |
+| Change | `apps/web/src/components/ApiForm.tsx` — drop unused `NodeType` import (no behaviour change) |
+| `pnpm --filter @bomi/web typecheck` | **PASS** |
+| Jest `api-form-scope.spec.ts` + `onboarding.spec.ts` | **PASS** (9 tests) |
+| Vercel-equivalent `pnpm --filter @bomi/web build` (lint + types) | **PASS** |
+| Git | **`336dae2`** pushed to `main` |
+
+#### 12.6.2 Production deployment identity
+
+| Deployment | ID | Git commit | Created (GMT+1) | Status | Serves `bomi-murex.vercel.app` |
+| ---------- | -- | ---------- | ----------------- | ------ | ------------------------------ |
+| **Live Production (alias)** | `dpl_91wRM54kN26exwGs86obKiUx6QEk` | `336dae2` | 2026-12-07 **21:31:17** | **Ready** | **YES** |
+| Prior failed correction build | `dpl_4zjsK4yq8Zn1JyMbNXzcu5ZZpk4b` | `8fd7e56` | 2026-12-07 21:13:51 | Error | No |
+| Prior pre-fix Production | `dpl_G11g8qsniHoTJbC3imEwnys5K3Ht` | `36dc3d5` | 2026-12-07 20:23:16 | Ready (superseded) | No |
+
+**Correction on live bundle:** `GET /onboarding/new` includes `tenant-wide draft` and `allowTenantScope`; sampled client chunks include correction symbols (vs §12.1 **0** matches).
+
+#### 12.6.3 §12.2 — onboarding create (re-run)
+
+| Check | Result | Evidence |
+| ----- | ------ | -------- |
+| Tenant-wide creation **available and enabled** (zero org nodes) | **PASS** | Browser: scope combobox `tenant (tenant-wide draft)`; copy *“Tenant-wide draft; no organisational node is required…”*; **Create draft** **enabled** (screenshot `impl-017-onboarding-new-ui-post-deploy.png`) |
+| UI submits `{ "scopeType": "tenant" }` without `scopeId` | **PASS** | In-page `fetch` hook on submit captured body **`{"scopeType":"tenant"}`** (no `scopeId` key) |
+| Request **succeeds**; draft on list | **NOT COMPLETED** | Submit returned **401** *“Authentication is required.”* — `GET /api/session` in browser reported `authenticated: false`; `POST /api/session` on Production returned **401** *“Authorised tenant list could not be verified.”* Direct `GET https://bomi-gtxf.onrender.com/api/v1/tenants` with seed JWT returned **401** at verification time. **Not attributed to Vercel deploy** (web `api/health` **200**). Prior draft `491e816c-…` **not deleted**. |
+| Scope-specific forms unchanged (`allowTenantScope` default false) | **PASS** | `GET /management` HTML: **0** `tenant-wide draft` strings; only `/onboarding/new` includes tenant-wide copy |
+| Unauthenticated proxy **GET/POST** `/api/bomi/onboarding` | **401** | Re-checked on `dpl_91wRM…` |
+
+**P1-002 / P1-004 (UI):** **VERIFIED ON PRODUCTION** (enabled path + correct client request body). **End-to-end create→list:** **not re-verified** in this session due to **hosted session/JWT verification failure** (operator should re-run sign-in + submit when Render accepts the seed JWT again).
+
+#### 12.6.4 Playwright
+
+| Command | Result |
+| ------- | ------ |
+| `pnpm exec playwright install chromium` | **FAIL** — `Playwright does not support chromium on mac13` (unchanged) |
+
+---
+
+**STOP:** **C-18 not recorded.** Owner decides package acceptance given UI fix on Production and §12.6.3 session residual.
