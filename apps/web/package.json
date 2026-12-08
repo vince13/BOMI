@@ -15,7 +15,7 @@
   "dependencies": {
     "@bomi/design-system": "workspace:*",
     "@bomi/ui": "workspace:*",
-    "next": "^15.5.6",
+    "next": "^16.5.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
