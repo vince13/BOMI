@@ -48,6 +48,7 @@ const routes = [
   { name: "procurement-desktop", path: "/procurement", device: devices["Desktop Chrome"] },
   { name: "inventory-desktop", path: "/inventory", device: devices["Desktop Chrome"] },
   { name: "food-and-beverage-desktop", path: "/food-and-beverage", device: devices["Desktop Chrome"] },
+  { name: "assets-desktop", path: "/assets", device: devices["Desktop Chrome"] },
   { name: "finance-desktop", path: "/finance", device: devices["Desktop Chrome"] },
   { name: "onboarding-desktop", path: "/onboarding", device: devices["Desktop Chrome"] },
   { name: "evidence-desktop", path: "/evidence", device: devices["Desktop Chrome"] },
@@ -55,6 +56,8 @@ const routes = [
   { name: "workflow-mobile", path: "/workflow", device: devices["iPhone 13"] },
   { name: "management-mobile", path: "/management", device: devices["iPhone 13"] },
   { name: "procurement-mobile", path: "/procurement", device: devices["iPhone 13"] },
+  { name: "finance-mobile", path: "/finance", device: devices["iPhone 13"] },
+  { name: "assets-mobile", path: "/assets", device: devices["iPhone 13"] },
 ];
 
 await mkdir(outDir, { recursive: true });
@@ -64,7 +67,7 @@ const browser = await chromium.launch({
 });
 
 async function signIn(page) {
-  await page.goto("/login");
+  await page.goto("/login?mode=operator");
   await page.getByLabel("Authorised tenant UUID").fill(tenant);
   await page.getByLabel("Bearer access token").fill(token);
   const sessionPromise = page
