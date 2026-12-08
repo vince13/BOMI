@@ -14,7 +14,7 @@
     "@bomi/permissions": "workspace:*",
     "@bomi/validation": "workspace:*",
     "@nestjs/common": "^11.1.9",
-    "@nestjs/core": "^11.1.9",
+    "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^11.1.9",
     "@nestjs/swagger": "^11.2.3",
     "jose": "^6.3.1",
