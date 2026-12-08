@@ -65,13 +65,22 @@ export async function POST(request: Request) {
     method: "GET",
   });
   if (!tenants.ok) {
+    const status = tenants.status === 401 ? 401 : 403;
+    const code =
+      tenants.code === "account_not_provisioned"
+        ? "account_not_provisioned"
+        : tenants.code === "unauthenticated"
+          ? "auth_failed"
+          : "tenant_lookup_failed";
     return NextResponse.json(
       {
-        code: "tenant_lookup_failed",
+        code,
         message:
-          "Signed in to Supabase but no BOMI membership is linked for this account. Contact your administrator.",
+          tenants.code === "account_not_provisioned"
+            ? tenants.message
+            : "Signed in to Supabase but no BOMI membership is linked for this account. Contact your administrator.",
       },
-      { status: 403 },
+      { status },
     );
   }
   const list = normaliseTenantList(tenants.data);
@@ -123,7 +132,7 @@ async function establishSession(accessToken: string, tenantId: string) {
   );
 }
 
-function normaliseTenantList(data: unknown): { tenantId: string }[] {
+function normaliseTenantList(data: unknown): { tenantId: string; legalName: string }[] {
   const raw = Array.isArray(data)
     ? data
     : Array.isArray((data as { tenants?: unknown })?.tenants)
@@ -131,10 +140,16 @@ function normaliseTenantList(data: unknown): { tenantId: string }[] {
       : [];
   return raw
     .filter(
-      (entry): entry is { tenantId: string } =>
+      (entry): entry is { tenantId: string; legalName?: string } =>
         typeof entry === "object" &&
         entry !== null &&
         typeof (entry as { tenantId?: unknown }).tenantId === "string",
     )
-    .map((e) => ({ tenantId: e.tenantId }));
+    .map((e) => ({
+      tenantId: e.tenantId,
+      legalName:
+        typeof e.legalName === "string" && e.legalName.trim()
+          ? e.legalName.trim()
+          : e.tenantId,
+    }));
 }

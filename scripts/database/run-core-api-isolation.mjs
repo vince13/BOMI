@@ -44,6 +44,7 @@ const sqlFiles = [
   "database/policies/013_construction_rls.sql",
   "database/policies/014_r9_hardening_rls.sql",
   "database/functions/002_subject_identity.sql",
+  "database/functions/003_authorised_tenant_labels.sql",
   "database/roles/002_bomi_login.sql",
 ];
 

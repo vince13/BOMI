@@ -1,5 +1,9 @@
 import { createHmac } from "node:crypto";
-import { openAuthorisedSession, type SessionQueryClient } from "./authorised-session";
+import {
+  listAuthorisedTenants,
+  openAuthorisedSession,
+  type SessionQueryClient,
+} from "./authorised-session";
 
 const secret = "local-test-secret";
 const issuer = "https://project-ref.supabase.co/auth/v1";
@@ -20,6 +24,7 @@ function token(claims: Record<string, unknown> = { sub: subject, iss: issuer, au
 function client(options: {
   mappedId?: string | null;
   memberships?: Array<{ tenant_id: string; user_account_id: string; status: "active" | "suspended" | "revoked" }>;
+  tenantLabels?: Array<{ tenant_id: string; legal_name: string }>;
   superuser?: boolean;
   failOn?: string;
 }): SessionQueryClient & { sql: string[]; params: unknown[][] } {
@@ -42,6 +47,9 @@ function client(options: {
       if (statement.includes("user_account_for_subject")) {
         return { rows: [{ id: options.mappedId ?? null }] as unknown as Row[] };
       }
+      if (statement.includes("authorised_tenant_labels")) {
+        return { rows: (options.tenantLabels ?? []) as unknown as Row[] };
+      }
       if (statement.includes("FROM tenant_memberships")) {
         return { rows: (options.memberships ?? []) as unknown as Row[] };
       }
@@ -61,7 +69,7 @@ describe("openAuthorisedSession", () => {
     const database = client({ mappedId: userAccountId, memberships: [activeMembership] });
     const decision = await openAuthorisedSession(
       database,
-      { authorizationHeader: `Bearer ${token()}`, jwt: { secret: "  ", issuer, audience } },
+      { authorizationHeader: `Bearer ${token()}`, jwt: { secret: "  ", issuer: "", audience } },
       async () => "ran",
     );
     expect(decision).toEqual({ ok: false, reason: "identity_not_configured" });
@@ -122,7 +130,7 @@ describe("openAuthorisedSession", () => {
     expect(database.params.filter((values) => values.length === 1 && values[0] === "").length).toBeGreaterThan(0);
   });
 
-  it("does not set an actor when the subject has no active account", async () => {
+  it("does not set an actor when the subject has no provisioned account", async () => {
     const database = client({ mappedId: null, memberships: [activeMembership] });
     let ran = false;
     const decision = await openAuthorisedSession(
@@ -133,7 +141,7 @@ describe("openAuthorisedSession", () => {
         return "ran";
       },
     );
-    expect(decision).toEqual({ ok: false, reason: "unauthenticated" });
+    expect(decision).toEqual({ ok: false, reason: "account_not_provisioned" });
     expect(ran).toBe(false);
     expect(database.sql).toContain("ROLLBACK");
     expect(database.params.some((values) => values.includes(userAccountId))).toBe(false);
@@ -182,5 +190,35 @@ describe("openAuthorisedSession", () => {
     ).rejects.toThrow("Authorised session failed");
     expect(database.sql).toContain("ROLLBACK");
     expect(database.sql.join("\n")).not.toContain("database detail");
+  });
+});
+
+describe("listAuthorisedTenants", () => {
+  it("returns provision-only failure when subject is not mapped", async () => {
+    const database = client({ mappedId: null });
+    const result = await listAuthorisedTenants(database, {
+      authorizationHeader: `Bearer ${token()}`,
+      jwt,
+    });
+    expect(result).toEqual({ ok: false, reason: "account_not_provisioned" });
+    expect(database.sql).not.toContain("authorised_tenant_labels");
+  });
+
+  it("returns legal names for active memberships without selecting a tenant", async () => {
+    const database = client({
+      mappedId: userAccountId,
+      tenantLabels: [{ tenant_id: tenantId, legal_name: "Assurance Legal Ltd" }],
+    });
+    const result = await listAuthorisedTenants(database, {
+      authorizationHeader: `Bearer ${token()}`,
+      jwt,
+    });
+    expect(result).toEqual({
+      ok: true,
+      tenants: [{ tenantId, legalName: "Assurance Legal Ltd" }],
+    });
+    expect(database.sql.some((statement) => statement.includes("authorised_tenant_labels"))).toBe(
+      true,
+    );
   });
 });

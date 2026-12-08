@@ -9,6 +9,7 @@ module.exports = {
     "^@bomi/contracts$": "<rootDir>/packages/contracts/src/index.ts",
     "^@bomi/validation$": "<rootDir>/packages/validation/src/index.ts",
   },
+  transformIgnorePatterns: ["/node_modules/(?!jose/)"],
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",

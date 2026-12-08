@@ -43,6 +43,7 @@ const applyOrder = [
   "database/policies/013_construction_rls.sql",
   "database/policies/014_r9_hardening_rls.sql",
   "database/functions/002_subject_identity.sql",
+  "database/functions/003_authorised_tenant_labels.sql",
   "database/roles/002_bomi_login.sql",
   "database/migrations/0015_onboarding_foundation.sql",
   "database/policies/015_onboarding_rls.sql",

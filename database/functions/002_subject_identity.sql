@@ -1,4 +1,5 @@
--- Maps a subject uuid to an active BOMI user account id.
+-- Maps a subject uuid to an active BOMI user account id (provision-only: set supabase_user_id administratively).
+-- Login must not create accounts, memberships, or grants. This function only looks up existing rows.
 -- The application must already have checked the token. This function does not.
 -- It returns an id or null. Disabled accounts return null. It does not return other columns.
 -- SECURITY DEFINER is required because user_accounts row-level security only allows a user

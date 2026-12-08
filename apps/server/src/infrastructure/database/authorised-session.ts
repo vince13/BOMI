@@ -55,7 +55,7 @@ export async function openAuthorisedSession<T>(
   if (!token) {
     return { ok: false, reason: "unauthenticated" };
   }
-  const verified = verifySupabaseAccessToken(token, settings);
+  const verified = await verifySupabaseAccessToken(token, settings);
   if (!verified) {
     return { ok: false, reason: "unauthenticated" };
   }
@@ -78,7 +78,7 @@ export async function openAuthorisedSession<T>(
     const userAccountId = mapped.rows[0]?.id ?? null;
     if (!userAccountId || !ACCOUNT_ID.test(userAccountId)) {
       await client.query("ROLLBACK");
-      return { ok: false, reason: "unauthenticated" };
+      return { ok: false, reason: "account_not_provisioned" };
     }
     await client.query("SELECT set_config('bomi.user_account_id', $1, false)", [""]);
     await client.query("SELECT set_config('bomi.user_account_id', $1, true)", [userAccountId]);
@@ -151,6 +151,7 @@ function readBearerToken(header: string | undefined): string | null {
 
 export interface AuthorisedTenantSummary {
   tenantId: string;
+  legalName: string;
 }
 
 export type AuthorisedTenantListResult =
@@ -173,7 +174,7 @@ export async function listAuthorisedTenants(
   if (!token) {
     return { ok: false, reason: "unauthenticated" };
   }
-  const verified = verifySupabaseAccessToken(token, settings);
+  const verified = await verifySupabaseAccessToken(token, settings);
   if (!verified) {
     return { ok: false, reason: "unauthenticated" };
   }
@@ -196,18 +197,16 @@ export async function listAuthorisedTenants(
     const userAccountId = mapped.rows[0]?.id ?? null;
     if (!userAccountId || !ACCOUNT_ID.test(userAccountId)) {
       await client.query("ROLLBACK");
-      return { ok: false, reason: "unauthenticated" };
+      return { ok: false, reason: "account_not_provisioned" };
     }
-    await client.query("SELECT set_config('bomi.user_account_id', $1, false)", [""]);
-    await client.query("SELECT set_config('bomi.user_account_id', $1, true)", [userAccountId]);
-    const memberships = await client.query<{
-      tenant_id: string;
-      user_account_id: string;
-      status: TenantMembership["status"];
-    }>("SELECT tenant_id, user_account_id, status FROM tenant_memberships");
-    const tenants = memberships.rows
-      .filter((row) => row.user_account_id === userAccountId && row.status === "active")
-      .map((row) => ({ tenantId: row.tenant_id }));
+    const labels = await client.query<{ tenant_id: string; legal_name: string }>(
+      "SELECT tenant_id, legal_name FROM bomi.authorised_tenant_labels($1::uuid)",
+      [userAccountId],
+    );
+    const tenants = labels.rows.map((row) => ({
+      tenantId: row.tenant_id,
+      legalName: row.legal_name,
+    }));
     await client.query("COMMIT");
     return { ok: true, tenants };
   } catch {

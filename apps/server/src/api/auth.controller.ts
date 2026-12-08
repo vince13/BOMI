@@ -31,7 +31,9 @@ export class AuthController {
   @ApiOkResponse({
     description: "Active memberships for the verified actor; no tenant is selected.",
   })
-  async tenants(@Req() request: RequestLike): Promise<readonly { tenantId: string }[]> {
+  async tenants(
+    @Req() request: RequestLike,
+  ): Promise<readonly { tenantId: string; legalName: string }[]> {
     return this.runner.listTenants(request);
   }
 }

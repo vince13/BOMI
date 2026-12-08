@@ -18,6 +18,10 @@ export function customerAuthEnabled(): boolean {
   return process.env.BOMI_CUSTOMER_AUTH_ENABLED === "true" && readSupabaseAuthConfig() !== null;
 }
 
+export function registrationEnabled(): boolean {
+  return process.env.BOMI_REGISTRATION_ENABLED === "true" && readSupabaseAuthConfig() !== null;
+}
+
 export async function supabasePasswordGrant(
   config: SupabaseAuthConfig,
   email: string,

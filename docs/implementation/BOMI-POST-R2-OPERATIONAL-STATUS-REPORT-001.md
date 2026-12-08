@@ -1,6 +1,6 @@
 # BOMI — Post-R2 operational status report 001
 
-**Date:** 8 December 2026 (updated ~15:15 UTC).  
+**Date:** 8 December 2026 (updated ~19:30 UTC — Workstream B evidence milestone closure).  
 **Scope:** R2 PUT + evidence authorisation investigation. No hosted SQL executed. No secrets, presigned URLs, or keys recorded below.
 
 **Supersedes outdated R2 lines in** `BOMI-LIVE-DEPLOYMENT-AND-OPERATIONAL-ACCEPTANCE-REPORT-001.md` **for configuration status** (see §C).
@@ -36,7 +36,7 @@
 | Signing / presign host | **PASS** (code) | AWS SDK presigner uses same S3 client endpoint; no separate “region” mismatch in app |
 | `HeadBucket` (live credential test) | **PASS** | SDK can reach bucket with current account + bucket + token |
 | `PutObject` (live credential test) | **PASS** | Owner replaced R2 API token with **write** scope; SDK `PutObject` + delete probe **PASS** (2026-12-08, local env aligned with Render) |
-| Presigned PUT client headers (R2 quirk) | **FIX LOCAL** | Sending `x-amz-meta-*` or `x-amz-checksum-sha256` on presigned PUT → **403** on R2 even when those fields are in the sign command. Upload intent now returns **Content-Type only** in `intent.headers` (`r2-object-storage.ts`); **not deployed** until next API push/deploy |
+| Presigned PUT client headers (R2 quirk) | **PASS** (deployed) | Content-Type-only client headers on presign; deployed on Render (`651a23f` / later `1d3c30b` per git); production browser PUT **PASS** (§J.6) |
 | R2 only on API (not Vercel) | **PASS** | No `R2_*` on Vercel production env list |
 | OTEL | **NOT CONFIGURED** | `otel_exporter: not_configured` |
 
@@ -46,10 +46,10 @@
 
 | Check | Status | Notes |
 | ----- | ------ | ----- |
-| Create upload intent (hosted seed admin subject `66666666-…`) | **FAIL** | HTTP **403** `permission_denied` — no `evidence.capture` at tested business scope |
-| Create upload intent (hosted submitter subject `33333333-…`) | **FAIL** | HTTP **403** `permission_denied` |
-| Presigned PUT URL issued by API | **NOT RUN** | Blocked upstream by permission gate (never reached presign) |
-| File type / size validation | **NOT RUN** | No intent created |
+| Create upload intent (hosted seed admin subject `66666666-…`) | **FAIL** → **PASS** | Historical **403** before grants; **201** after owner grants (`hosted-evidence-grants-assurance.mjs`, 2026-12-08) |
+| Create upload intent (hosted submitter subject `33333333-…`) | **FAIL** | Historical **403** (expected — submitter not assurance admin actor) |
+| Presigned PUT URL issued by API | **FAIL** → **PASS** | Issued with upload intent **201**; PUT **200** production |
+| File type / size validation | **NOT RUN** | No negative matrix re-run beyond contract defaults |
 
 **Test scope used:** tenant `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa`, business scope id `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab`, file `live-verify.txt` (small plaintext), SHA-256 checksum per contract.
 
@@ -74,20 +74,20 @@
 
 ### B.5 Browser evidence flow
 
-| Step | Status |
-| ---- | ------ |
-| Bucket CORS for Vercel origin | **NOT VERIFIED** |
-| `/evidence` upload UI | **NOT RUN** |
-| Metadata registration after PUT | **NOT RUN** |
-| In-app download + byte compare | **NOT RUN** |
-| Expired presigned URL | **NOT RUN** |
+| Step | Status | Notes (historical → see **§J**) |
+| ---- | ------ | -------------------------------- |
+| Bucket CORS for Vercel origin | **NOT VERIFIED** → **FAIL** → **PASS** | §J.3 (preflight **403**); **§J.6** (preflight **204** after owner CORS) |
+| `/evidence` upload UI | **NOT RUN** → **BLOCKED** → **PASS** | **§J.6** — Playwright (Chrome) upload toast + R2 PUT from PWA |
+| Metadata registration after PUT | **NOT RUN** → **PASS** (API) → **PASS** (browser) | **§J.6** — proxy `GET /api/bomi/evidence/objects` lists new row by checksum |
+| In-app download + byte compare | **NOT RUN** → **NOT RUN** (UI) → **PASS** (session API) | **§J.6** — `download-intent` + presigned GET via session cookie; bytes match (no download button in UI) |
+| Expired presigned URL | **NOT RUN** → **PASS** (API) | §J.3 — tampered signature / URL without query **400** (unchanged) |
 
-**Not reported as successful** — blocked by §B.2 and §B.3.
+**Historical note:** Arrows preserve earlier states; authoritative browser-byte pass is **§J.6** (2026-12-08).
 
 ### B.6 R2 conclusion
 
-**Configuration / reachability:** **PASS**.  
-**Object write + full evidence workflow:** **FAIL** — fix **token write permission** (§B.1), then owner SQL for **evidence.capture/read** (§E), then CORS + browser pass (§B.5).
+**Historical (pre-remediation):** Configuration **PASS**; object write + full workflow **FAIL** (read-only token, grants, CORS).  
+**Current (2026-12-08):** Configuration **PASS**; API + production browser evidence workflow **PASS** (§J.7). **RES-2 / PLAT-R2-LIFECYCLE** platform residual remains partially open for retention drill and multi-tenant operational closure — see `deferred-scope-register.md` addendum 8 Dec 2026.
 
 ---
 
@@ -126,7 +126,7 @@
 | Item | Status | Verification |
 | ---- | ------ | -------------- |
 | `0015_bomi_job_outbox.sql` | **NOT RUN** (owner SQL) | No agent query against hosted DB; `BOMI_WORKER_MODE` absent on Render |
-| `0017_hosted_evidence_grants_assurance.sql` | **PREPARED / NOT RUN** | Owner SQL ready; upload-intent **403** until executed |
+| `0017_hosted_evidence_grants_assurance.sql` | **PASS** (owner) | Org nodes + bootstrap via SQL Editor; evidence grants via `hosted-evidence-grants-assurance.mjs` (2026-12-08); post-flight shows `evidence.capture` / `evidence.read` active at business `…aaab` |
 | `0017_hosted_operational_visual_grants.sql` | **NOT RUN** | Finance/procurement (separate from evidence) |
 | Organisation nodes / module activation | **PARTIAL** | Business fixture `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab` used in tests; **confirm row exists** on hosted via pre-flight in SQL file |
 | Durable worker processing on hosted | **NOT RUN** | In-process worker code on `main`; not enabled or proven |
@@ -211,8 +211,126 @@ BOMI_R2_TEST_TENANT=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa \
 # 3) Browser — https://bomi-murex.vercel.app/evidence (CORS required)
 ```
 
-**CORS policy (owner):** allow `PUT`, `GET`, `HEAD` from `https://bomi-murex.vercel.app` on bucket `bomi-evidence-staging`.
+**CORS policy (owner):** allow `PUT`, `GET`, `HEAD` from `https://bomi-murex.vercel.app` on bucket `bomi-evidence-staging`. Exact JSON: **§J.2**.
 
 ---
 
-*Agent did not push, deploy, execute hosted SQL, or rotate credentials. Report and `0017_hosted_evidence_grants_assurance.sql` remain local.*
+## J. Production browser evidence verification (2026-12-08 ~18:40 UTC)
+
+**Scope:** Code inspection + live API + production PWA `/evidence` (operator assurance). No grant changes, no deploy, no credential rotation. Presigned URLs not recorded below.
+
+### J.1 Application contract (from code)
+
+| Step | Implementation |
+| ---- | -------------- |
+| Upload intent | Browser `POST /api/bomi/evidence/upload-intents` → Nest `POST /api/v1/evidence/upload-intents` — expect **201** with `uploadUrl`, `method`, `headers`, `bucket`, `objectKey`, `expiresInSeconds` (`EvidenceUploadField.tsx`, `evidence-r2.service.ts`) |
+| Browser PUT | `fetch(uploadUrl, { method: 'PUT', headers, body: file })` — **cross-origin** to `*.r2.cloudflarestorage.com`; **`headers` from API are only `content-type`** (no client `x-amz-*` after presign fix) |
+| Metadata registration | **Automatic in UI** after successful PUT — `POST /api/bomi/evidence/objects` with `storageProvider`, `bucket`, `objectKey`, checksum, scope — expect **201** `{ "ok": true, "id": "<uuid>" }` (`evidence.controller.ts`) |
+| Download | API only: `GET /api/v1/evidence/objects/:id/download-intent` → `{ url, expiresInSeconds }`; **no** `/evidence` download UI in current PWA |
+
+### J.2 Cloudflare R2 CORS JSON (`bomi-evidence-staging`)
+
+Derived from `EvidenceUploadField.tsx` (PUT headers) and presigned GET (no extra request headers). **Do not** add `*` origins or unused `x-amz-*` request headers.
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "https://bomi-murex.vercel.app"
+    ],
+    "AllowedMethods": [
+      "PUT",
+      "GET",
+      "HEAD"
+    ],
+    "AllowedHeaders": [
+      "content-type"
+    ],
+    "ExposeHeaders": [
+      "etag"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Apply in Cloudflare Dashboard → R2 → `bomi-evidence-staging` → **Settings** → **CORS policy**.
+
+### J.3 Verification matrix (first pass — before bucket CORS)
+
+| Check | Result | Evidence |
+| ----- | ------ | -------- |
+| Bucket CORS configured | **FAIL** | `OPTIONS` on presigned PUT URL with `Origin: https://bomi-murex.vercel.app` → **403**; no CORS allow headers (2026-12-08) |
+| Upload intent (operator API) | **PASS** | **201** — tenant `aaaaaaaa-…`, business `…aaab`, admin JWT sub `66666666-…` |
+| Presigned PUT (server-side fetch) | **PASS** | **200** after grants + write token |
+| Browser PUT from PWA origin | **BLOCKED** | CORS **FAIL** (§J.3 row 1); automation could not attach file in MCP browser; operator session on `/evidence` **PASS** (UI + business scope selectable) |
+| Metadata registration `POST …/objects` | **PASS** | **201**, body `{ ok, id }` (e.g. id issued 2026-12-08; UUID not required for acceptance) |
+| Download intent (authorised API) | **PASS** | **200** `{ url, expiresInSeconds }` |
+| Presigned GET + byte equality | **PASS** | GET **200**; SHA-256 bytes match upload |
+| Browser GET from PWA | **NOT RUN** | No download UI; would need CORS **GET** once policy applied |
+| Unauthenticated upload intent / register / download intent | **PASS** | Render API **401**; Vercel proxy `POST /api/bomi/evidence/upload-intents` without session **401** |
+| Tampered / unsigned presigned GET | **PASS** | Bad signature or URL without query → **400** |
+| True TTL expiry (≥900 s) | **NOT RUN** | Not waited; tamper/unsigned probes suffice for negative control |
+
+### J.4 Browser `/evidence` (production — first pass)
+
+| Step | Result |
+| ---- | ------ |
+| Operator sign-in (`/login?mode=operator`) | **PASS** |
+| `/evidence` load, R2 upload section visible | **PASS** |
+| Scope **business** + **Hosted Assurance Business** (`…aaab`) | **PASS** |
+| End-to-end file upload toast “uploaded and registered” | **BLOCKED** | Pending bucket CORS (§J.2) |
+
+### J.5 Conclusion (first pass — superseded by §J.7)
+
+**API evidence byte lifecycle:** **PASS** (intent → PUT → register → download → bytes).  
+**Production browser bytes:** **BLOCKED** until owner applies **§J.2** CORS on `bomi-evidence-staging`, then re-run upload on `/evidence`.
+
+### J.6 CORS + browser re-verification (after owner CORS — 2026-12-08 ~18:45 UTC)
+
+Fresh upload intent **201** → presigned PUT host `bomi-evidence-staging.*.r2.cloudflarestorage.com`.
+
+| Check | Result | Evidence |
+| ----- | ------ | -------- |
+| CORS `OPTIONS` preflight | **PASS** | **204**; `Access-Control-Allow-Origin: https://bomi-murex.vercel.app`; `Access-Control-Allow-Methods: PUT, GET, HEAD`; `Access-Control-Allow-Headers: content-type`; `Access-Control-Max-Age: 3600` |
+| Browser PUT from `/evidence` | **PASS** | Operator assurance login; scope **business** / `…aaab`; toast “Evidence file uploaded and registered.”; no failed requests to `cloudflarestorage.com` |
+| Metadata registration (UI chain) | **PASS** | Session `GET /api/bomi/evidence/objects` **200**; new object located by checksum (e.g. `d82d8987-df5a-42e9-81b4-a712ca53649e`) |
+| Download intent + GET + bytes | **PASS** | Session `GET …/download-intent` **200**; presigned GET **200**; plaintext bytes equal uploaded file |
+| In-app download control | **NOT RUN** | Still no download UI; verified via session API + presigned GET (same CORS **GET** allowance) |
+
+### J.7 Conclusion (current)
+
+**API evidence byte lifecycle:** **PASS**.  
+**Production browser evidence workflow:** **PASS** (intent → browser PUT → automatic metadata registration → download-intent → bytes) with **§J.2** CORS on `bomi-evidence-staging`.
+
+**Explicit limitations (remain open):**
+
+- **In-app download control** — **NOT RUN**; download verified via authenticated session API + presigned GET only (§J.6).
+- **True 900 s presigned URL expiry** — **NOT RUN**; tampered/unsigned URLs **400** (§J.3).
+- **Unrelated Workstream B residuals** — workers, OTEL, customer Auth, privileged form grants, Vercel SHA provenance — **open** until independently verified (`BOMI-WORKSTREAM-B-FINAL-STATUS-AND-ACCEPTANCE-REPORT-001.md`).
+
+---
+
+## K. Evidence milestone — owner acceptance record (draft)
+
+**Status:** **Awaiting owner acceptance** — evidence assembled; agent does **not** accept on owner's behalf.
+
+| Milestone item | Verification | Result |
+| -------------- | ------------ | ------ |
+| R2 credentials on Render API | `/health/ready` `r2_credentials: ok` | **PASS** |
+| R2 object write (SDK + presigned) | Round-trip script + live PUT | **PASS** (after write token + presign header fix) |
+| Hosted evidence grants | SQL 1b/2 + `hosted-evidence-grants-assurance.mjs`; post-flight `evidence.capture` / `evidence.read` active | **PASS** (owner-executed) |
+| Presigned upload/download | API + browser | **PASS** |
+| R2 CORS + preflight | `OPTIONS` **204** with Vercel origin | **PASS** (owner-configured) |
+| Production operator auth | HS256 assurance path on `bomi-murex.vercel.app` | **PASS** |
+| Browser `/evidence` upload | Playwright (Chrome) + toast + metadata list | **PASS** |
+| Postgres metadata registration | `POST /api/v1/evidence/objects` **201** `{ ok, id }` | **PASS** |
+| Byte integrity | Presigned GET vs upload checksum | **PASS** |
+
+**Historical failures retained:** §B.1 PutObject AccessDenied; §B.2 upload-intent **403**; §J.3 CORS **403**; self-grant SQL **42501**; `SET ROLE bomi_app` SQL editor block — all resolved per §J.6–§J.7 and grant runbook.
+
+**Companion:** `BOMI-EVIDENCE-MILESTONE-OWNER-ACCEPTANCE-RECORD-001.md`.
+
+---
+
+*Closure pass 8 December 2026: documentation and registers updated locally. No push, deploy, hosted SQL, or credential rotation in this pass.*

@@ -4,9 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type TenantChoice = { tenantId: string };
+type TenantChoice = { tenantId: string; legalName: string };
 
-export function CustomerLoginPanel({ enabled }: { enabled: boolean }) {
+export function CustomerLoginPanel({
+  enabled,
+  registrationEnabled = false,
+}: {
+  enabled: boolean;
+  registrationEnabled?: boolean;
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,11 +51,18 @@ export function CustomerLoginPanel({ enabled }: { enabled: boolean }) {
         >
           Email sign-in not enabled on this host
         </button>
-        <p className="text-sm">
-          <Link href="/register" className="underline">
-            Create an account
-          </Link>
-        </p>
+        {registrationEnabled ? (
+          <p className="text-sm">
+            <Link href="/register" className="underline">
+              Create an account
+            </Link>
+          </p>
+        ) : (
+          <p className="text-xs text-[var(--bomi-text-muted)]">
+            New accounts are provisioned by your organisation administrator — self-service
+            registration is not enabled on this environment.
+          </p>
+        )}
         <p className="text-xs text-[var(--bomi-text-muted)]">
           Engineering verification: use{" "}
           <Link href="/login?mode=operator" className="underline">
@@ -130,7 +143,7 @@ export function CustomerLoginPanel({ enabled }: { enabled: boolean }) {
                 className="w-full rounded-md border border-[var(--bomi-border)] px-3 py-2 text-left text-sm hover:bg-[var(--bomi-surface)]"
                 onClick={() => pickTenant(t.tenantId)}
               >
-                {t.tenantId}
+                <span className="font-medium">{t.legalName}</span>
               </button>
             </li>
           ))}
@@ -184,11 +197,18 @@ export function CustomerLoginPanel({ enabled }: { enabled: boolean }) {
       >
         {loading ? "Signing in…" : "Sign in"}
       </button>
-      <p className="text-sm">
-        <Link href="/register" className="underline">
-          Create an account
-        </Link>
-      </p>
+      {registrationEnabled ? (
+        <p className="text-sm">
+          <Link href="/register" className="underline">
+            Create an account
+          </Link>
+        </p>
+      ) : (
+        <p className="text-xs text-[var(--bomi-text-muted)]">
+          Accounts are created by your organisation administrator. Self-service registration is not
+          available here.
+        </p>
+      )}
       <p className="text-xs text-[var(--bomi-text-muted)]">
         <Link href="/login?mode=operator" className="underline">
           Operator assurance

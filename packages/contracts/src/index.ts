@@ -15,6 +15,7 @@ export interface TenantAccessSuccess {
 
 export type TenantAccessFailureReason =
   | "unauthenticated"
+  | "account_not_provisioned"
   | "no_active_membership"
   | "tenant_not_authorised"
   | "tenant_selection_required"

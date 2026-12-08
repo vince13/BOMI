@@ -1,7 +1,18 @@
 # Canonical Deferred Scope, Residuals, and Gates Register
 
-Updated: 4 December 2026.  
+Updated: 8 December 2026 (Workstream B evidence reconciliation addendum).  
 Authority baseline: `P00`–`P21`, `docs/implementation/implementation-register.md`, `docs/implementation/approval-register.md`, `docs/implementation/BOMI-IMPL-013-SCOPE.md`, `docs/implementation/BOMI-IMPL-013.md`, `docs/decisions/README.md`, and `docs/operations/`.
+
+### Addendum — 8 December 2026 (Workstream B evidence slice; does not close R9 or RES-1–8)
+
+| Ref | Update |
+| --- | ------ |
+| `PLAT-R2-LIFECYCLE` | **Partially completed in production** for assurance tenant: private bucket `bomi-evidence-staging`, Render `R2_*`, presigned PUT/GET, CORS, browser `/evidence` E2E, metadata registration (`BOMI-POST-R2-OPERATIONAL-STATUS-REPORT-001.md` §J–§K). **Remaining:** retention lifecycle proof, paired DB+R2 restore drill, multi-tenant operational closure, in-app download UI. **RES-2** not waived. |
+| `PLAT-QUEUE-WORKERS` | Unchanged — outbox code local; `0015` / `BOMI_WORKER_MODE` **not** hosted-verified. |
+| `PLAT-OBSERVABILITY` | Unchanged — `otel_exporter: not_configured`. |
+| Customer Auth (P1-001 / BL-03) | Still **blocked** on Vercel env — deferred to Workstream **C-PKG-01** (`BOMI-WORKSTREAM-C-EXECUTION-PLAN-001.md`). |
+
+**R9**, **RES-1–8**, **P1-003**, and **`authority_limits.enforcement = not_enforced`** remain **OPEN** unchanged.
 
 This register exists so approved but unbuilt BOMI capabilities remain permanently visible and are never lost, conflated with accepted database foundations, or misclassified as security debt. **No P22 or higher planning phase is introduced, and no unapproved `BOMI-IMPL-*` identifier is silently pre-assigned or registered.**
 

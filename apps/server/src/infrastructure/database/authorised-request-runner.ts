@@ -12,6 +12,7 @@ import { DatabasePool } from "./database-pool";
 
 const TENANT_FAILURES = new Set<TenantAccessFailureReason>([
   "unauthenticated",
+  "account_not_provisioned",
   "no_active_membership",
   "tenant_not_authorised",
   "tenant_selection_required",
@@ -134,6 +135,13 @@ function isTenantAccessFailure(value: unknown): value is TenantAccessFailure {
 function mapTenantFailure(failure: TenantAccessFailure): ApiException {
   if (failure.reason === "unauthenticated") {
     return new ApiException(401, "unauthenticated", "Authentication is required.");
+  }
+  if (failure.reason === "account_not_provisioned") {
+    return new ApiException(
+      403,
+      "account_not_provisioned",
+      "This sign-in is not linked to an active BOMI account. Contact your administrator.",
+    );
   }
   if (failure.reason === "identity_not_configured") {
     return new ApiException(503, "identity_not_configured", "Authentication is not configured.");

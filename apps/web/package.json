@@ -9,7 +9,8 @@
     "start": "next start --port 3100",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:e2e": "playwright test",
-    "test:e2e:onboarding": "playwright test -c playwright.onboarding.config.ts"
+    "test:e2e:onboarding": "playwright test -c playwright.onboarding.config.ts",
+    "test:e2e:customer-auth": "playwright test -c playwright.customer-auth.config.ts"
   },
   "dependencies": {
     "@bomi/design-system": "workspace:*",
