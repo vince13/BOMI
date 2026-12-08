@@ -11,7 +11,7 @@
 | ---- | ------ |
 | Git push (reconciliation commits) | **PASS** — `773f887` on `origin/main` |
 | Render API deploy | **PASS** — live at `https://bomi-gtxf.onrender.com`, deploy `dep-dcbv4h1ksfps73clkr20` |
-| Vercel PWA | **PASS** (existing prod) — `https://bomi-murex.vercel.app`; **new** auth/worker commits pending redeploy (see §3) |
+| Vercel PWA | **PARTIAL** — `https://bomi-murex.vercel.app` serves prior build; CLI `vercel deploy --prod` **FAIL** (`Not authorized`); owner must deploy via Vercel dashboard/Git integration |
 | Hosted HTTP assurance A2–A7 | **PASS** | 
 | R2 evidence round-trip | **BLOCKED** — no `R2_*` on Render; `/health/ready` reports `r2_credentials: not_configured` |
 | Customer Supabase Auth | **BLOCKED** — `SUPABASE_ANON_KEY` empty in owner `.env.local`; flags not set on Vercel |
@@ -29,7 +29,7 @@
 | Workstream A base | `db0643f` |
 | Pushed reconciliation | `555cc59`, `8f61537`, `773f887` |
 | Render live commit | `773f887a0239da044e95b32088d2bf434514f1d9` |
-| Post-push implementation (local, deploy pending) | Health `DATABASE_URL_APP` fix, customer auth routes, outbox worker bootstrap, migration package |
+| Post-push implementation | `517e257` — health `DATABASE_URL_APP` fix, customer auth routes, outbox worker bootstrap, migration package (Render auto-deploy triggered) |
 
 **Push:** `git push origin main` — **PASS** (2026-12-08T12:04:19Z).
 
