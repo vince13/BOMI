@@ -1,3 +1,4 @@
+import { Card } from "@bomi/ui";
 import { LoginForm } from "../../components/LoginForm";
 
 export default async function LoginPage({
@@ -15,8 +16,10 @@ export default async function LoginPage({
         authentication runbook in the repository for minting and rotation. BOMI re-verifies session
         and tenant isolation on every operation.
       </p>
-      <div className="mt-8">
-        <LoginForm nextPath={nextPath} />
+      <div className="mt-8 max-w-md">
+        <Card title="Sign in">
+          <LoginForm nextPath={nextPath} />
+        </Card>
       </div>
       <p className="mt-6 text-sm text-[var(--bomi-muted)]">
         No account, token, tenant, or production environment is created here.

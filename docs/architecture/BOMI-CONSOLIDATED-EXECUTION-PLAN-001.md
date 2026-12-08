@@ -118,7 +118,7 @@ Establish an evidence-backed security and isolation posture so later work does n
 
 ### Objective
 
-Reusable operational infrastructure: staging stack, evidence bytes, async jobs, observability, recoverability.
+Reusable operational infrastructure: staging stack, evidence bytes, async jobs, observability, recoverability — **in parallel with** the **frontend UX audit** and design-system foundation (`docs/architecture/BOMI-PRODUCT-EXPERIENCE-DIRECTIVE-001.md`).
 
 ### Roadmap coverage
 
@@ -126,11 +126,13 @@ Reusable operational infrastructure: staging stack, evidence bytes, async jobs, 
 
 ### Deliverables
 
-1. **GATE-STAGING checklist** — ADR owner decisions recorded (`deferred-scope-register.md` §3; Fly.io ADR-002, Resend ADR-009, monitoring ADR-011, R2 ADR-007).
-2. **R2 lifecycle** — Private bucket, presigned upload/confirm, checksum; closes **RES-2** byte path for evidence.
-3. **Workers** — `pgmq` worker process (ADR-008), tenant-safe job context.
-4. **Observability** — OTEL export + alert smoke test (`monitoring.md` redaction).
-5. **Backup/restore** — Paired DB+R2 drill, RPO/RTO (ADR-013).
+1. **Frontend audit + backlog** — `docs/architecture/BOMI-FRONTEND-AUDIT-AND-BACKLOG-001.md` (route inventory, defects, BL-xx priorities).
+2. **Design system spec + tokens + `@bomi/ui` primitives** — `docs/architecture/BOMI-DESIGN-SYSTEM-SPEC-001.md`, `packages/design-system`, `packages/ui`.
+3. **GATE-STAGING checklist** — ADR owner decisions recorded (`deferred-scope-register.md` §3; Fly.io ADR-002, Resend ADR-009, monitoring ADR-011, R2 ADR-007).
+4. **R2 lifecycle** — Private bucket, presigned upload/confirm, checksum; closes **RES-2** byte path for evidence.
+5. **Workers** — `pgmq` worker process (ADR-008), tenant-safe job context.
+6. **Observability** — OTEL export + alert smoke test (`monitoring.md` redaction).
+7. **Backup/restore** — Paired DB+R2 drill, RPO/RTO (ADR-013).
 
 ### Dependencies
 
@@ -152,7 +154,7 @@ Reusable operational infrastructure: staging stack, evidence bytes, async jobs, 
 
 ### Objective
 
-Complete **shared** operational surfaces on the accepted kernel: workforce, workflow, finance, procurement, inventory, assets, evidence, reporting dashboards, PWA workflows — **without** rewriting IMPL-001–013 domain logic.
+Complete **shared** operational surfaces on the accepted kernel **and deliver the principal frontend redesign** (premium shell, dashboard, design-system rollout, entity pickers replacing UUID forms, standard UX states) — **without** rewriting IMPL-001–013 domain logic.
 
 ### Roadmap coverage
 
@@ -179,7 +181,7 @@ Staging E2E per domain; isolation unchanged; OpenAPI/Zod parity with existing co
 
 ### Objective
 
-Approved industry modules operational on platform foundations.
+Approved industry modules operational on platform foundations, **using the Workstream C design system** (F&B first for D Sams pilot — not separate visual identity).
 
 ### Roadmap coverage
 

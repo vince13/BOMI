@@ -1,22 +1,60 @@
 :root {
+  /* Brand */
   --bomi-ink: #0e1a24;
   --bomi-paper: #f4f1ea;
   --bomi-copper: #c4622d;
   --bomi-line: #d9d3c7;
   --bomi-good: #1f6b4a;
   --bomi-muted: #5c6b76;
-  color: var(--bomi-ink);
+  /* Semantic surfaces (Workstream C UX) */
+  --bomi-surface: #faf8f4;
+  --bomi-surface-raised: #ffffff;
+  --bomi-border: var(--bomi-line);
+  --bomi-text: var(--bomi-ink);
+  --bomi-text-muted: var(--bomi-muted);
+  --bomi-warn: #9a6700;
+  --bomi-danger: #9b2c2c;
+  --bomi-info: #1d4f91;
+  /* Typography */
+  --bomi-font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --bomi-font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Spacing (4px base) */
+  --bomi-space-1: 0.25rem;
+  --bomi-space-2: 0.5rem;
+  --bomi-space-3: 0.75rem;
+  --bomi-space-4: 1rem;
+  --bomi-space-5: 1.25rem;
+  --bomi-space-6: 1.5rem;
+  --bomi-space-8: 2rem;
+  /* Radius & shadow */
+  --bomi-radius-sm: 0.375rem;
+  --bomi-radius-md: 0.5rem;
+  --bomi-radius-lg: 0.75rem;
+  --bomi-shadow-sm: 0 1px 2px rgba(14, 26, 36, 0.06);
+  --bomi-shadow-md: 0 4px 12px rgba(14, 26, 36, 0.08);
+  color: var(--bomi-text);
   background: var(--bomi-paper);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--bomi-font-ui);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(circle at top left, rgba(196, 98, 45, 0.16), transparent 32rem),
+    radial-gradient(circle at top left, rgba(196, 98, 45, 0.1), transparent 28rem),
     var(--bomi-paper);
-  color: var(--bomi-ink);
+  color: var(--bomi-text);
+  font-family: var(--bomi-font-ui);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+.bomi-display {
+  font-family: var(--bomi-font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 a {

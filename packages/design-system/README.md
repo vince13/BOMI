@@ -1,7 +1,8 @@
 # BOMI visual baseline
 
-These tokens are a working baseline for the engineering foundation. They are not an approved final brand.
+**Specification:** `docs/architecture/BOMI-DESIGN-SYSTEM-SPEC-001.md`  
+**Product directive:** `docs/architecture/BOMI-PRODUCT-EXPERIENCE-DIRECTIVE-001.md`
 
-The palette is BOMI's own: ink, paper, and copper. OkposiDigital remains a reference for finish only. Do not copy its colours, wordmark, or assets.
+Tokens: ink, paper, copper — BOMI-owned. OkposiDigital / TechMaloo are **finish references only** (do not copy assets).
 
-A shared `packages/ui` component library starts when a second screen needs the same component. Empty component folders are not part of this package.
+**Components** live in `packages/ui` (`@bomi/ui`), importing these CSS variables.
