@@ -1,5 +1,10 @@
 import { apiGet } from "../../../lib/api.server";
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
+import {
+  evidenceToOptions,
+  ledgerAccountsToOptions,
+} from "../../../lib/entity-options";
+import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { JournalForm } from "../../../components/JournalForm";
@@ -7,7 +12,7 @@ import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 export default async function FinanceWorkspace() {
-  const [nodes, ps, accounts, journals, lines, invoices, payments, budgets, commitments] =
+  const [nodes, ps, accounts, journals, lines, invoices, payments, budgets, commitments, evidence] =
     await Promise.all([
       listNodes(),
       listPermissions(),
@@ -18,8 +23,48 @@ export default async function FinanceWorkspace() {
       apiGet<JsonRecord[]>("/api/v1/operational/finance/payments"),
       apiGet<JsonRecord[]>("/api/v1/operational/finance/budgets"),
       apiGet<JsonRecord[]>("/api/v1/operational/finance/commitments"),
+      apiGet<JsonRecord[]>("/api/v1/evidence/objects"),
     ]);
   const permissions = ps.ok ? ps.data : [];
+  const accountOpts = accounts.ok ? ledgerAccountsToOptions(accounts.data) : [];
+  const evidenceOpts = evidence.ok ? evidenceToOptions(evidence.data) : [];
+  const accountLabels = accounts.ok ? labelMap(accounts.data, "id", ["code", "name"]) : new Map();
+  const journalLabels = journals.ok ? labelMap(journals.data, "id", ["currency_code"]) : new Map();
+  const invoiceLabels = invoices.ok ? labelMap(invoices.data, "id", ["description"]) : new Map();
+  const evidenceLabels = evidence.ok ? labelMap(evidence.data, "id", ["object_key"]) : new Map();
+
+  const linesDisplay = lines.ok
+    ? enrichRowLabels(lines.data, [
+        { sourceKey: "account_id", targetKey: "account_label", lookup: accountLabels },
+        { sourceKey: "journal_id", targetKey: "journal_label", lookup: journalLabels },
+      ])
+    : [];
+  const paymentsDisplay = payments.ok
+    ? enrichRowLabels(payments.data, [
+        { sourceKey: "invoice_id", targetKey: "invoice_label", lookup: invoiceLabels },
+        { sourceKey: "account_id", targetKey: "account_label", lookup: accountLabels },
+      ])
+    : [];
+  const budgetsDisplay = budgets.ok
+    ? enrichRowLabels(budgets.data, [
+        { sourceKey: "account_id", targetKey: "account_label", lookup: accountLabels },
+      ])
+    : [];
+  const commitmentsDisplay = commitments.ok
+    ? enrichRowLabels(commitments.data, [
+        { sourceKey: "account_id", targetKey: "account_label", lookup: accountLabels },
+      ])
+    : [];
+  const invoicesDisplay = invoices.ok
+    ? enrichRowLabels(invoices.data, [
+        {
+          sourceKey: "evidence_object_id",
+          targetKey: "evidence_label",
+          lookup: evidenceLabels,
+        },
+      ])
+    : [];
+
   return (
     <main>
       <PageHeader
@@ -29,67 +74,52 @@ export default async function FinanceWorkspace() {
       <DataPanel
         title="Ledger accounts"
         result={accounts}
-        columns={[
-          "code",
-          "name",
-          "account_type",
-          "status",
-          "currency_code",
-          "scope_type",
-          "scope_id",
-        ]}
+        columns={["code", "name", "account_type", "status", "currency_code", "scope_type"]}
       />
       <DataPanel
         title="Posted journals"
         result={journals}
-        columns={[
-          "created_at",
-          "currency_code",
-          "status",
-          "scope_type",
-          "scope_id",
-          "owner_user_account_id",
-        ]}
+        columns={["created_at", "currency_code", "status", "scope_type"]}
       />
       <DataPanel
         title="Journal lines / transaction history"
-        result={lines}
+        result={lines.ok ? { ok: true as const, data: linesDisplay } : lines}
         columns={[
-          "journal_id",
-          "account_id",
+          "journal_label",
+          "account_label",
           "debit_amount",
           "credit_amount",
           "scope_type",
-          "scope_id",
         ]}
       />
       <DataPanel
         title="Invoices"
-        result={invoices}
+        result={invoices.ok ? { ok: true as const, data: invoicesDisplay } : invoices}
         columns={[
           "created_at",
           "amount",
           "currency_code",
           "description",
-          "evidence_object_id",
+          "evidence_label",
           "scope_type",
-          "scope_id",
         ]}
       />
       <DataPanel
         title="Payments (read-only)"
-        result={payments}
-        columns={["created_at", "amount", "currency_code", "invoice_id", "scope_type", "scope_id"]}
+        result={payments.ok ? { ok: true as const, data: paymentsDisplay } : payments}
+        columns={["created_at", "amount", "currency_code", "invoice_label", "scope_type"]}
       />
       <DataPanel
         title="Budgets (read-only)"
-        result={budgets}
-        columns={["account_id", "amount", "currency_code", "scope_type", "scope_id"]}
+        result={budgets.ok ? { ok: true as const, data: budgetsDisplay } : budgets}
+        columns={["account_label", "amount", "currency_code", "scope_type"]}
       />
       <DataPanel
         title="Commitments (read-only)"
-        result={commitments}
-        columns={["account_id", "amount", "currency_code", "scope_type", "scope_id"]}
+        result={
+          commitments.ok ? { ok: true as const, data: commitmentsDisplay } : commitments
+        }
+        columns={["account_label", "amount", "currency_code", "scope_type"]}
       />
       {canAny(permissions, "finance.manage_accounts", nodes) && (
         <ApiForm
@@ -114,6 +144,7 @@ export default async function FinanceWorkspace() {
           title="Post balanced journal"
           endpoint="/api/bomi/business-control/finance/journals"
           nodes={nodes}
+          ledgerAccountOptions={accountOpts}
         />
       )}
       {canAny(permissions, "finance.record_invoice", nodes) && (
@@ -134,9 +165,13 @@ export default async function FinanceWorkspace() {
             { name: "description", label: "Description", required: true },
             {
               name: "evidenceObjectId",
-              label: "Evidence UUID",
-              type: "uuid",
-              help: "Reference only; not proof of bytes.",
+              label: "Supporting evidence (optional)",
+              type: "entity",
+              entityOptions: evidenceOpts,
+              help:
+                evidenceOpts.length > 0
+                  ? "Link existing evidence metadata. File upload uses R2 when enabled."
+                  : "No evidence metadata visible yet; create metadata elsewhere or upload when R2 is live.",
             },
           ]}
           submitLabel="Record invoice"

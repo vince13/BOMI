@@ -1,17 +1,22 @@
 import { apiGet } from "../../../lib/api.server";
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
+import { evidenceToOptions, journalsToOptions } from "../../../lib/entity-options";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 export default async function AssetsWorkspace() {
-  const [nodes, ps, assets] = await Promise.all([
+  const [nodes, ps, assets, evidence, journals] = await Promise.all([
     listNodes(),
     listPermissions(),
     apiGet<JsonRecord[]>("/api/v1/operational/assets"),
+    apiGet<JsonRecord[]>("/api/v1/evidence/objects"),
+    apiGet<JsonRecord[]>("/api/v1/operational/finance/journals"),
   ]);
   const p = ps.ok ? ps.data : [];
+  const evidenceOpts = evidence.ok ? evidenceToOptions(evidence.data) : [];
+  const journalOpts = journals.ok ? journalsToOptions(journals.data) : [];
   return (
     <main>
       <PageHeader
@@ -38,12 +43,18 @@ export default async function AssetsWorkspace() {
           nodes={nodes}
           fields={[
             { name: "name", label: "Asset name", required: true },
-            { name: "costJournalId", label: "Cost journal UUID", type: "uuid" },
+            {
+              name: "costJournalId",
+              label: "Cost journal",
+              type: "entity",
+              entityOptions: journalOpts,
+            },
             {
               name: "evidenceObjectId",
-              label: "Evidence UUID",
-              type: "uuid",
-              help: "Reference only; no evidence-byte verification.",
+              label: "Supporting evidence",
+              type: "entity",
+              entityOptions: evidenceOpts,
+              help: "Metadata reference until R2 upload UI is live.",
             },
           ]}
           submitLabel="Register asset"

@@ -9,6 +9,7 @@ import {
 import { EntityPicker } from "./EntityPicker";
 import type { EntityOption } from "../lib/entity-options";
 import type { NodeChoice } from "../lib/organisation.server";
+import { useToast } from "./ToastProvider";
 export type FieldType = "text" | "number" | "uuid" | "select" | "textarea" | "email" | "entity";
 export interface Field {
   name: string;
@@ -55,6 +56,7 @@ export function ApiForm({
   endpointToken = "{taskId}",
 }: Props) {
   const router = useRouter();
+  const toast = useToast();
   const initialScopeType: FormScopeType =
     nodes.length === 0 && allowTenantScope ? "tenant" : (nodes[0]?.scopeType ?? "business");
   const [scopeType, setScopeType] = useState<FormScopeType>(initialScopeType);
@@ -125,6 +127,7 @@ export function ApiForm({
         return;
       }
       setMessage("Saved. The list has been refreshed.");
+      toast.success("Saved. The list has been refreshed.");
       form.reset();
       router.refresh();
     } catch {

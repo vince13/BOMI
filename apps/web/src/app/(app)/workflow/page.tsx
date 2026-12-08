@@ -4,6 +4,7 @@ import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { WorkflowTaskActionForm } from "../../../components/WorkflowTaskActionForm";
 import { membersToOptions } from "../../../lib/entity-options";
+import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
@@ -25,6 +26,16 @@ export default async function WorkflowWorkspace() {
   const submitted = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
   const own = session.ok ? session.data.userAccountId : "";
   const decidable = submitted.filter((task) => task.submitted_by !== own);
+  const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
+  const withActors = (rows: JsonRecord[]) =>
+    enrichRowLabels(rows, [
+      { sourceKey: "submitted_by", targetKey: "submitted_by_label", lookup: actorLabels },
+      {
+        sourceKey: "assignee_user_account_id",
+        targetKey: "assignee_label",
+        lookup: actorLabels,
+      },
+    ]);
   return (
     <main>
       <PageHeader
@@ -33,28 +44,22 @@ export default async function WorkflowWorkspace() {
       />
       <DataPanel
         title="Tasks"
-        result={tasks}
+        result={tasks.ok ? { ok: true as const, data: withActors(tasks.data) } : tasks}
         columns={[
           "title",
           "status",
-          "submitted_by",
-          "assignee_user_account_id",
+          "submitted_by_label",
+          "assignee_label",
           "scope_type",
-          "scope_id",
           "updated_at",
         ]}
       />
       <DataPanel
         title="Submitted / outstanding actions"
-        result={tasks.ok ? { ok: true, data: submitted } : tasks}
-        columns={[
-          "title",
-          "submitted_by",
-          "assignee_user_account_id",
-          "scope_type",
-          "scope_id",
-          "created_at",
-        ]}
+        result={
+          tasks.ok ? { ok: true as const, data: withActors(submitted) } : tasks
+        }
+        columns={["title", "submitted_by_label", "assignee_label", "scope_type", "created_at"]}
         empty="No submitted tasks are visible."
       />
       <DataPanel
@@ -112,7 +117,7 @@ export default async function WorkflowWorkspace() {
         <h2 className="font-semibold">Permission notes</h2>
         <p className="mt-2 text-sm">
           Decision requires `workflow.approve`; escalation requires `workflow.escalate`; submitted
-          tasks owned by {own || "you"} are not shown as self-decidable. {decidable.length} non-self
+          tasks you submitted are not shown as self-decidable. {decidable.length} non-self
           submitted task(s) are listed above. `workflow.read` is still required for history.
         </p>
       </section>

@@ -1,6 +1,11 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
-import { evidenceAnnotationCreateSchema, evidenceObjectCreateSchema } from "@bomi/validation";
+import {
+  evidenceAnnotationCreateSchema,
+  evidenceObjectCreateSchema,
+  evidenceUploadIntentSchema,
+} from "@bomi/validation";
+import { EvidenceR2Service } from "../modules/evidence/application/evidence-r2.service";
 import type { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
 import {
@@ -19,7 +24,15 @@ import { ApiException } from "./api-exception";
 @Controller("api/v1/evidence")
 @UseGuards(AuthGuard)
 export class EvidenceController {
-  constructor(private readonly runner: AuthorisedRequestRunner) {}
+  constructor(
+    private readonly runner: AuthorisedRequestRunner,
+    private readonly evidenceR2: EvidenceR2Service,
+  ) {}
+
+  @Get("capabilities")
+  capabilities() {
+    return this.evidenceR2.storageStatus();
+  }
 
   @Get("objects")
   async listObjects(@Req() request: RequestLike) {
@@ -45,6 +58,25 @@ export class EvidenceController {
         throw new ApiException(403, "evidence_access_not_granted", "Permission is not granted.");
       return result.rows[0];
     });
+  }
+
+  @Post("upload-intents")
+  @HttpCode(201)
+  async createUploadIntent(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(evidenceUploadIntentSchema))
+    body: z.infer<typeof evidenceUploadIntentSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      this.evidenceR2.createUploadIntent(client, body),
+    );
+  }
+
+  @Get("objects/:id/download-intent")
+  async downloadIntent(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      this.evidenceR2.createDownloadIntent(client, id),
+    );
   }
 
   @Post("objects")

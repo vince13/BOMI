@@ -23,6 +23,27 @@ describe("BOMI API foundation", () => {
     });
   });
 
+  it("reports configuration readiness without opening a database connection", async () => {
+    const response = await request(app.getHttpServer()).get("/health/ready").expect(200);
+    expect(response.body.service).toBe("bomi-server");
+    expect(response.body.checks).toMatchObject({
+      r2_credentials: expect.stringMatching(/^(ok|not_configured)$/),
+      otel_exporter: expect.stringMatching(/^(ok|not_configured)$/),
+    });
+    expect(response.body.kind).toBe("configuration");
+    expect(["ok", "degraded"]).toContain(response.body.status);
+  });
+
+  it("does not probe dependencies unless explicitly enabled", async () => {
+    const previous = process.env.BOMI_DEPENDENCY_PROBE;
+    delete process.env.BOMI_DEPENDENCY_PROBE;
+    const response = await request(app.getHttpServer()).get("/health/dependencies").expect(200);
+    expect(response.body.kind).toBe("dependency");
+    expect(response.body.status).toBe("not_probed");
+    if (previous === undefined) delete process.env.BOMI_DEPENDENCY_PROBE;
+    else process.env.BOMI_DEPENDENCY_PROBE = previous;
+  });
+
   it("publishes an OpenAPI document", async () => {
     const response = await request(app.getHttpServer()).get("/docs-json").expect(200);
     expect(response.body.info.title).toBe("BOMI API");

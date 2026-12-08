@@ -64,17 +64,35 @@ describe("R2 upload intents", () => {
   it("signs a private put without making the bucket public", async () => {
     const storage = new R2ObjectStorage({
       bucket: "bomi-evidence-dev",
-      presign: async (parameters) => {
+      presignPut: async (parameters) => {
         expect(parameters.metadata.tenant_id).toBe(tenant);
         expect(parameters).not.toHaveProperty("acl");
-        return "https://example.r2.cloudflarestorage.com/signed";
+        return "https://example.r2.cloudflarestorage.com/signed-put";
       },
+      presignGet: async () => "https://example.r2.cloudflarestorage.com/signed-get",
     });
     const intent = await storage.createUploadIntent(validRequest);
     expect(intent.method).toBe("PUT");
     expect(intent.expiresInSeconds).toBeLessThanOrEqual(900);
-    expect(intent.url).toContain("signed");
+    expect(intent.url).toContain("signed-put");
     expect("deleteObject" in storage).toBe(false);
+  });
+
+  it("signs a private get for an authorised tenant key", async () => {
+    const storage = new R2ObjectStorage({
+      bucket: "bomi-evidence-dev",
+      presignPut: async () => "put",
+      presignGet: async (parameters) => {
+        expect(parameters.key).toBe(`${tenant}/evidence/receipt.pdf`);
+        return "https://example.r2.cloudflarestorage.com/signed-get";
+      },
+    });
+    const intent = await storage.createDownloadIntent({
+      authorisedTenantId: tenant,
+      objectKey: `${tenant}/evidence/receipt.pdf`,
+    });
+    expect(intent.url).toContain("signed-get");
+    expect(intent.expiresInSeconds).toBeLessThanOrEqual(900);
   });
 
   it("builds a private read from the stored tenant key", () => {

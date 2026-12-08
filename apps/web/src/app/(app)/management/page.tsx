@@ -135,12 +135,6 @@ export default async function ManagementWorkspace() {
           fields={[
             { name: "legalName", label: "Legal name", required: true },
             {
-              name: "userAccountId",
-              label: "Existing user account UUID",
-              type: "uuid",
-              help: "Optional; not an owner/actor override.",
-            },
-            {
               name: "status",
               label: "Status",
               type: "select",

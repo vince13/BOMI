@@ -108,13 +108,14 @@ export class R2ObjectStorage {
   constructor(
     private readonly options: {
       bucket: string;
-      presign: (parameters: R2PutParameters) => Promise<string>;
+      presignPut: (parameters: R2PutParameters) => Promise<string>;
+      presignGet: (parameters: R2GetParameters) => Promise<string>;
     },
   ) {}
 
   async createUploadIntent(request: UploadIntentRequest): Promise<UploadIntent> {
     const parameters = buildR2PutParameters(this.options.bucket, request);
-    const url = await this.options.presign(parameters);
+    const url = await this.options.presignPut(parameters);
     return {
       url,
       method: "PUT",
@@ -122,6 +123,21 @@ export class R2ObjectStorage {
         "content-type": parameters.contentType,
         "x-amz-meta-tenant_id": parameters.metadata.tenant_id,
       },
+      expiresInSeconds: parameters.expiresInSeconds,
+      bucket: parameters.bucket,
+      objectKey: parameters.key,
+    };
+  }
+
+  async createDownloadIntent(request: {
+    authorisedTenantId: string;
+    objectKey: string;
+    expiresInSeconds?: number;
+  }): Promise<{ url: string; expiresInSeconds: number; bucket: string; objectKey: string }> {
+    const parameters = buildR2GetParameters(this.options.bucket, request);
+    const url = await this.options.presignGet(parameters);
+    return {
+      url,
       expiresInSeconds: parameters.expiresInSeconds,
       bucket: parameters.bucket,
       objectKey: parameters.key,

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { apiGet } from "../../lib/api.server";
 import { listNodesDetailed, listPermissions } from "../../lib/organisation.server";
 import { DataTable } from "../../components/DataTable";
@@ -28,6 +29,27 @@ export default async function DashboardPage() {
         description="Business status from authorised records only. Unavailable data is shown explicitly — never as zero."
       />
       {!session.ok && <Unavailable result={session} />}
+      <nav
+        aria-label="Quick links"
+        className="mb-6 flex flex-wrap gap-2 text-sm"
+      >
+        {[
+          { href: "/workflow", label: "Workflow" },
+          { href: "/management", label: "Management" },
+          { href: "/procurement", label: "Procurement" },
+          { href: "/inventory", label: "Inventory" },
+          { href: "/food-and-beverage", label: "Food & beverage" },
+          { href: "/onboarding", label: "Onboarding" },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="rounded-md border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-3 py-1.5 hover:bg-[var(--bomi-surface)]"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
       <section
         aria-label="Business overview"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"

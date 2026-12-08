@@ -1,6 +1,11 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { R2ObjectStorage, readR2Configuration, type R2PutParameters } from "./r2-object-storage";
+import {
+  R2ObjectStorage,
+  readR2Configuration,
+  type R2GetParameters,
+  type R2PutParameters,
+} from "./r2-object-storage";
 
 /**
  * Server-only factory. The AWS SDK here talks to the R2 S3-compatible endpoint.
@@ -26,7 +31,7 @@ export function createR2ObjectStorageFromEnv(env: {
   });
   return new R2ObjectStorage({
     bucket: configuration.bucket,
-    presign: async (parameters: R2PutParameters) => {
+    presignPut: async (parameters: R2PutParameters) => {
       try {
         return await getSignedUrl(
           client,
@@ -41,7 +46,21 @@ export function createR2ObjectStorageFromEnv(env: {
           { expiresIn: parameters.expiresInSeconds },
         );
       } catch {
-        throw new Error("R2 presign failed");
+        throw new Error("R2 presign put failed");
+      }
+    },
+    presignGet: async (parameters: R2GetParameters) => {
+      try {
+        return await getSignedUrl(
+          client,
+          new GetObjectCommand({
+            Bucket: parameters.bucket,
+            Key: parameters.key,
+          }),
+          { expiresIn: parameters.expiresInSeconds },
+        );
+      } catch {
+        throw new Error("R2 presign get failed");
       }
     },
   });

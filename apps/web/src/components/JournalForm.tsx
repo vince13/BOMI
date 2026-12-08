@@ -1,14 +1,25 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { EntityOption } from "../lib/entity-options";
 import type { NodeChoice, NodeType } from "../lib/organisation.server";
+import { EntityPicker } from "./EntityPicker";
 interface Props {
   title: string;
   endpoint: string;
   nodes: readonly NodeChoice[];
   ordered?: boolean;
+  orderedOrderOptions?: readonly EntityOption[];
+  ledgerAccountOptions?: readonly EntityOption[];
 }
-export function JournalForm({ title, endpoint, nodes, ordered = false }: Props) {
+export function JournalForm({
+  title,
+  endpoint,
+  nodes,
+  ordered = false,
+  orderedOrderOptions,
+  ledgerAccountOptions,
+}: Props) {
   const router = useRouter();
   const [scopeType, setScopeType] = useState<NodeType>(nodes[0]?.scopeType ?? "business");
   const [scopeId, setScopeId] = useState(nodes[0]?.id ?? "");
@@ -62,15 +73,25 @@ export function JournalForm({ title, endpoint, nodes, ordered = false }: Props) 
       <h2 className="text-lg font-semibold">{title}</h2>
       <form onSubmit={submit} noValidate className="mt-4 space-y-4">
         {ordered ? (
-          <label className="block">
-            Service order UUID
-            <input
+          orderedOrderOptions?.length ? (
+            <EntityPicker
+              id="journal-service-order"
               name="orderId"
+              label="Service order"
               required
-              pattern="[0-9a-fA-F-]{36}"
-              className="mt-1 w-full rounded border px-2 py-2"
+              options={orderedOrderOptions}
             />
-          </label>
+          ) : (
+            <label className="block">
+              Service order UUID
+              <input
+                name="orderId"
+                required
+                pattern="[0-9a-fA-F-]{36}"
+                className="mt-1 w-full rounded border px-2 py-2"
+              />
+            </label>
+          )
         ) : (
           <fieldset className="grid gap-3 rounded border p-3 sm:grid-cols-2">
             <legend>Scope</legend>
@@ -127,24 +148,45 @@ export function JournalForm({ title, endpoint, nodes, ordered = false }: Props) 
               className="mt-1 w-full rounded border px-2 py-2"
             />
           </label>
-          <label>
-            Debit account UUID
-            <input
-              name="debitAccountId"
-              required
-              pattern="[0-9a-fA-F-]{36}"
-              className="mt-1 w-full rounded border px-2 py-2"
-            />
-          </label>
-          <label>
-            Credit account UUID
-            <input
-              name="creditAccountId"
-              required
-              pattern="[0-9a-fA-F-]{36}"
-              className="mt-1 w-full rounded border px-2 py-2"
-            />
-          </label>
+          {ledgerAccountOptions?.length ? (
+            <>
+              <EntityPicker
+                id="journal-debit-account"
+                name="debitAccountId"
+                label="Debit account"
+                required
+                options={ledgerAccountOptions}
+              />
+              <EntityPicker
+                id="journal-credit-account"
+                name="creditAccountId"
+                label="Credit account"
+                required
+                options={ledgerAccountOptions}
+              />
+            </>
+          ) : (
+            <>
+              <label>
+                Debit account UUID
+                <input
+                  name="debitAccountId"
+                  required
+                  pattern="[0-9a-fA-F-]{36}"
+                  className="mt-1 w-full rounded border px-2 py-2"
+                />
+              </label>
+              <label>
+                Credit account UUID
+                <input
+                  name="creditAccountId"
+                  required
+                  pattern="[0-9a-fA-F-]{36}"
+                  className="mt-1 w-full rounded border px-2 py-2"
+                />
+              </label>
+            </>
+          )}
         </div>
         {error && (
           <p role="alert" className="rounded bg-red-50 p-3 text-sm">

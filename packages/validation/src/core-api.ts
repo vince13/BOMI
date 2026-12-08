@@ -180,3 +180,21 @@ export const evidenceObjectCreateSchema = z
 export const evidenceAnnotationCreateSchema = z
   .object({ note: z.string().trim().min(1).max(4000) })
   .strict();
+
+const evidenceFileName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9._-]+$/, "File name must be a safe basename");
+
+export const evidenceUploadIntentSchema = z
+  .object({
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+    fileName: evidenceFileName,
+    contentType: z.string().trim().min(1).max(200),
+    byteSize: z.number().int().positive().max(25 * 1024 * 1024),
+    checksumSha256: z.string().trim().min(1).max(200),
+  })
+  .strict();

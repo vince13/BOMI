@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { APP_FILTER } from "@nestjs/core";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ApiExceptionFilter } from "../api/api-exception.filter";
 import { AuditController } from "../api/audit.controller";
 import { BusinessControlController } from "../api/business-control.controller";
@@ -14,7 +14,8 @@ import { WorkflowController } from "../api/workflow.controller";
 import { WorkforceController } from "../api/workforce.controller";
 import { AuthorisedRequestRunner } from "../infrastructure/database/authorised-request-runner";
 import { DatabasePool } from "../infrastructure/database/database-pool";
-
+import { EvidenceR2Service } from "../modules/evidence/application/evidence-r2.service";
+import { HttpLoggingInterceptor } from "../infrastructure/observability/http-logging.interceptor";
 @Module({
   controllers: [
     HealthController,
@@ -32,7 +33,9 @@ import { DatabasePool } from "../infrastructure/database/database-pool";
   providers: [
     DatabasePool,
     AuthorisedRequestRunner,
+    EvidenceR2Service,
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
+    { provide: APP_INTERCEPTOR, useClass: HttpLoggingInterceptor },
   ],
 })
 export class AppModule {}

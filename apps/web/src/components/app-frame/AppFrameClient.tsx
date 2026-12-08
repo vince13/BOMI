@@ -48,7 +48,7 @@ export function AppFrameClient({
                     aria-current={isActive(item.href) ? "page" : undefined}
                     className={`block rounded-md px-3 py-2 text-sm no-underline ${
                       isActive(item.href)
-                        ? "bg-[var(--bomi-ink)] text-[var(--bomi-paper)]"
+                        ? "bg-[var(--bomi-ink)] font-medium text-[#f4f1ea] shadow-sm"
                         : "text-[var(--bomi-text)] hover:bg-[var(--bomi-surface)]"
                     }`}
                   >

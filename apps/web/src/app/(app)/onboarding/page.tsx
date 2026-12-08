@@ -1,13 +1,34 @@
 import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
+import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { DataPanel } from "../../../components/DataPanel";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 
 export const dynamic = "force-dynamic";
 
+function sessionLinkLabel(row: JsonRecord): string {
+  const status = String(row.status ?? "draft");
+  const rev = row.revision != null ? `rev ${row.revision}` : "";
+  const updated = row.updated_at ? String(row.updated_at).slice(0, 10) : "";
+  return [status, rev, updated].filter(Boolean).join(" · ");
+}
+
 export default async function OnboardingListPage() {
-  const sessions = await apiGet<JsonRecord[]>("/api/v1/onboarding");
+  const [sessions, members] = await Promise.all([
+    apiGet<JsonRecord[]>("/api/v1/onboarding"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+  ]);
+  const ownerLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
+  const display = sessions.ok
+    ? enrichRowLabels(sessions.data, [
+        { sourceKey: "owner_user_account_id", targetKey: "owner_label", lookup: ownerLabels },
+      ]).map((row) => ({
+        ...row,
+        session_summary: sessionLinkLabel(row),
+      }))
+  : [];
+
   return (
     <main>
       <PageHeader
@@ -21,15 +42,14 @@ export default async function OnboardingListPage() {
       </p>
       <DataPanel
         title="Onboarding sessions"
-        result={sessions}
+        result={sessions.ok ? { ok: true as const, data: display } : sessions}
         columns={[
-          "id",
+          "session_summary",
           "status",
           "scope_type",
-          "scope_id",
           "revision",
           "updated_at",
-          "owner_user_account_id",
+          "owner_label",
         ]}
         empty="No onboarding sessions are visible to this actor."
         testId="onboarding-sessions"
@@ -41,7 +61,7 @@ export default async function OnboardingListPage() {
             {sessions.data.map((row) => (
               <li key={String(row.id)}>
                 <Link href={`/onboarding/${row.id}`} className="underline">
-                  {String(row.id)} — {String(row.status)}
+                  {sessionLinkLabel(row)}
                 </Link>
               </li>
             ))}

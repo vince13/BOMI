@@ -6,6 +6,7 @@ import { PageHeader } from "../../../../../components/PageHeader";
 import { apiGet } from "../../../../../lib/api.server";
 import { hasWorkflowOnScope } from "../../../../../lib/onboarding-permissions";
 import { listPermissions } from "../../../../../lib/organisation.server";
+import { revisionsToOptions } from "../../../../../lib/entity-options";
 import type { JsonRecord } from "../../../../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export default async function OnboardingReviewPage({
   const canReview = hasWorkflowOnScope(perms, "workflow.approve", scopeType, scopeId);
   const own = auth.ok ? auth.data.userAccountId : "";
   const owner = String(row.owner_user_account_id ?? "");
+  const revisionOpts = submitted.ok ? revisionsToOptions(submitted.data) : [];
 
   return (
     <main>
@@ -78,9 +80,10 @@ export default async function OnboardingReviewPage({
             fields={[
               {
                 name: "revisionId",
-                label: "Submitted revision UUID",
+                label: "Submitted revision",
                 required: true,
-                type: "uuid",
+                type: "entity",
+                entityOptions: revisionOpts,
               },
               { name: "reason", label: "Reason (optional for approve)", type: "textarea" },
             ]}
@@ -94,9 +97,10 @@ export default async function OnboardingReviewPage({
             fields={[
               {
                 name: "revisionId",
-                label: "Submitted revision UUID",
+                label: "Submitted revision",
                 required: true,
-                type: "uuid",
+                type: "entity",
+                entityOptions: revisionOpts,
               },
               { name: "reason", label: "Rejection reason", required: true, type: "textarea" },
             ]}
@@ -110,9 +114,10 @@ export default async function OnboardingReviewPage({
             fields={[
               {
                 name: "revisionId",
-                label: "Submitted revision UUID",
+                label: "Submitted revision",
                 required: true,
-                type: "uuid",
+                type: "entity",
+                entityOptions: revisionOpts,
               },
               { name: "reason", label: "Clarification request", required: true, type: "textarea" },
             ]}

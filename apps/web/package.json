@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "screenshots": "node scripts/capture-tranche-screenshots.mjs",
     "dev": "next dev --port 3100",
     "build": "next build",
     "start": "next start --port 3100",

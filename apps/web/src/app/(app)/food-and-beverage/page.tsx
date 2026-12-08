@@ -1,5 +1,14 @@
 import { apiGet } from "../../../lib/api.server";
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
+import {
+  inventoryItemsToOptions,
+  evidenceToOptions,
+  ledgerAccountsToOptions,
+  locationsToOptions,
+  menusToOptions,
+  productsToOptions,
+  serviceOrdersToOptions,
+} from "../../../lib/entity-options";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { JournalForm } from "../../../components/JournalForm";
@@ -20,6 +29,10 @@ export default async function FoodBeverageWorkspace() {
     consumptions,
     waste,
     settlements,
+    items,
+    locations,
+    accounts,
+    evidence,
   ] = await Promise.all([
     listNodes(),
     listPermissions(),
@@ -33,8 +46,19 @@ export default async function FoodBeverageWorkspace() {
     apiGet<JsonRecord[]>("/api/v1/operational/fb/production-consumptions"),
     apiGet<JsonRecord[]>("/api/v1/operational/fb/waste"),
     apiGet<JsonRecord[]>("/api/v1/operational/fb/settlements"),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/locations"),
+    apiGet<JsonRecord[]>("/api/v1/operational/finance/ledger-accounts"),
+    apiGet<JsonRecord[]>("/api/v1/evidence/objects"),
   ]);
   const p = ps.ok ? ps.data : [];
+  const productOpts = products.ok ? productsToOptions(products.data) : [];
+  const itemOpts = items.ok ? inventoryItemsToOptions(items.data) : [];
+  const menuOpts = menus.ok ? menusToOptions(menus.data) : [];
+  const locOpts = locations.ok ? locationsToOptions(locations.data) : [];
+  const orderOpts = orders.ok ? serviceOrdersToOptions(orders.data) : [];
+  const accountOpts = accounts.ok ? ledgerAccountsToOptions(accounts.data) : [];
+  const evidenceOpts = evidence.ok ? evidenceToOptions(evidence.data) : [];
   const catalogue = canAny(p, "food_and_beverage.manage_catalogue", nodes);
   const service = canAny(p, "food_and_beverage.record_service", nodes);
   const productionAllowed =
@@ -109,7 +133,12 @@ export default async function FoodBeverageWorkspace() {
           nodes={nodes}
           fields={[
             { name: "name", label: "Product name", required: true },
-            { name: "inventoryItemId", label: "Shared inventory item UUID", type: "uuid" },
+            {
+              name: "inventoryItemId",
+              label: "Linked stock item",
+              type: "entity",
+              entityOptions: itemOpts,
+            },
           ]}
           submitLabel="Add product"
         />
@@ -120,8 +149,20 @@ export default async function FoodBeverageWorkspace() {
           endpoint="/api/bomi/food-and-beverage/recipe-lines"
           nodes={nodes}
           fields={[
-            { name: "productId", label: "Product UUID", required: true, type: "uuid" },
-            { name: "itemId", label: "Ingredient item UUID", required: true, type: "uuid" },
+            {
+              name: "productId",
+              label: "Product",
+              required: true,
+              type: "entity",
+              entityOptions: productOpts,
+            },
+            {
+              name: "itemId",
+              label: "Ingredient item",
+              required: true,
+              type: "entity",
+              entityOptions: itemOpts,
+            },
             {
               name: "quantity",
               label: "Quantity",
@@ -149,8 +190,20 @@ export default async function FoodBeverageWorkspace() {
           endpoint="/api/bomi/food-and-beverage/menu-products"
           nodes={nodes}
           fields={[
-            { name: "menuId", label: "Menu UUID", required: true, type: "uuid" },
-            { name: "productId", label: "Product UUID", required: true, type: "uuid" },
+            {
+              name: "menuId",
+              label: "Menu",
+              required: true,
+              type: "entity",
+              entityOptions: menuOpts,
+            },
+            {
+              name: "productId",
+              label: "Product",
+              required: true,
+              type: "entity",
+              entityOptions: productOpts,
+            },
           ]}
           submitLabel="Add to menu"
         />
@@ -171,7 +224,16 @@ export default async function FoodBeverageWorkspace() {
               step: "0.0001",
             },
             { name: "currencyCode", label: "Currency", required: true },
-            { name: "evidenceObjectId", label: "Evidence UUID", type: "uuid" },
+            {
+              name: "evidenceObjectId",
+              label: "Supporting evidence (optional)",
+              type: "entity",
+              entityOptions: evidenceOpts,
+              help:
+                evidenceOpts.length > 0
+                  ? "Select evidence metadata. Direct upload will use R2 presign when Workstream B HTTP is live."
+                  : "No evidence records visible; optional field can be left empty.",
+            },
           ]}
           submitLabel="Create order"
         />
@@ -182,8 +244,20 @@ export default async function FoodBeverageWorkspace() {
           endpoint="/api/bomi/food-and-beverage/service-lines"
           nodes={nodes}
           fields={[
-            { name: "orderId", label: "Service order UUID", required: true, type: "uuid" },
-            { name: "productId", label: "Product UUID", required: true, type: "uuid" },
+            {
+              name: "orderId",
+              label: "Service order",
+              required: true,
+              type: "entity",
+              entityOptions: orderOpts,
+            },
+            {
+              name: "productId",
+              label: "Product",
+              required: true,
+              type: "entity",
+              entityOptions: productOpts,
+            },
             {
               name: "quantity",
               label: "Quantity",
@@ -202,8 +276,20 @@ export default async function FoodBeverageWorkspace() {
           endpoint="/api/bomi/food-and-beverage/production"
           scope={false}
           fields={[
-            { name: "productId", label: "Product UUID", required: true, type: "uuid" },
-            { name: "locationId", label: "Production location UUID", required: true, type: "uuid" },
+            {
+              name: "productId",
+              label: "Product",
+              required: true,
+              type: "entity",
+              entityOptions: productOpts,
+            },
+            {
+              name: "locationId",
+              label: "Production location",
+              required: true,
+              type: "entity",
+              entityOptions: locOpts,
+            },
             {
               name: "yieldQuantity",
               label: "Yield quantity",
@@ -222,8 +308,20 @@ export default async function FoodBeverageWorkspace() {
           endpoint="/api/bomi/food-and-beverage/waste"
           nodes={nodes}
           fields={[
-            { name: "itemId", label: "Inventory item UUID", required: true, type: "uuid" },
-            { name: "locationId", label: "Location UUID", required: true, type: "uuid" },
+            {
+              name: "itemId",
+              label: "Inventory item",
+              required: true,
+              type: "entity",
+              entityOptions: itemOpts,
+            },
+            {
+              name: "locationId",
+              label: "Location",
+              required: true,
+              type: "entity",
+              entityOptions: locOpts,
+            },
             {
               name: "quantity",
               label: "Waste quantity",
@@ -243,6 +341,8 @@ export default async function FoodBeverageWorkspace() {
           endpoint="/api/bomi/food-and-beverage/settlements"
           nodes={nodes}
           ordered
+          orderedOrderOptions={orderOpts}
+          ledgerAccountOptions={accountOpts}
         />
       )}
     </main>

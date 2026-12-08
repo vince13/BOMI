@@ -44,3 +44,92 @@ export function genericNameOptions(rows: JsonRecord[], nameKey = "name"): Entity
     label: String(row[nameKey] ?? row.id),
   }));
 }
+
+export function suppliersToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.name ?? row.id),
+    detail: row.scope_type ? String(row.scope_type) : undefined,
+  }));
+}
+
+export function requisitionsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.description ?? `Requisition ${String(row.id).slice(0, 8)}`),
+    detail: row.quantity != null ? `Qty ${row.quantity}` : undefined,
+  }));
+}
+
+export function ordersToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: `Order ${String(row.id).slice(0, 8)}…`,
+    detail: row.quantity != null ? `Qty ${row.quantity}` : undefined,
+  }));
+}
+
+export function locationsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return genericNameOptions(rows, "name");
+}
+
+export function productsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return genericNameOptions(rows, "name");
+}
+
+export function menusToOptions(rows: JsonRecord[]): EntityOption[] {
+  return genericNameOptions(rows, "name");
+}
+
+export function serviceOrdersToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.description ?? `Order ${String(row.id).slice(0, 8)}`),
+    detail: row.amount != null ? `${row.amount} ${row.currency_code ?? ""}`.trim() : undefined,
+  }));
+}
+
+export function ledgerAccountsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.name ?? row.code ?? row.id),
+    detail: row.code ? String(row.code) : undefined,
+  }));
+}
+
+export function revisionsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: `Revision ${row.revision_number ?? row.id}`,
+    detail: row.submitted_at ? String(row.submitted_at) : undefined,
+  }));
+}
+
+export function evidenceToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => {
+    const key = String(row.object_key ?? "");
+    const leaf = key.includes("/") ? key.split("/").pop() : key;
+    return {
+      id: String(row.id),
+      label: leaf ? leaf : `Evidence ${String(row.id).slice(0, 8)}`,
+      detail: row.content_type ? String(row.content_type) : undefined,
+    };
+  });
+}
+
+export function journalsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: `Journal ${String(row.id).slice(0, 8)}…`,
+    detail: row.currency_code ? String(row.currency_code) : undefined,
+  }));
+}
+
+export function invoicesToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.description ?? `Invoice ${String(row.id).slice(0, 8)}`),
+    detail:
+      row.amount != null ? `${row.amount} ${row.currency_code ?? ""}`.trim() : undefined,
+  }));
+}
