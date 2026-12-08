@@ -120,8 +120,9 @@ export class R2ObjectStorage {
       url,
       method: "PUT",
       headers: {
+        // R2 presigned PUT: only Content-Type may be sent; client checksum/metadata
+        // headers break signature validation even when those fields are in the sign command.
         "content-type": parameters.contentType,
-        "x-amz-meta-tenant_id": parameters.metadata.tenant_id,
       },
       expiresInSeconds: parameters.expiresInSeconds,
       bucket: parameters.bucket,
