@@ -108,6 +108,9 @@ importers:
       '@bomi/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
+      '@bomi/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       next:
         specifier: ^15.5.6
         version: 15.5.29(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -162,6 +165,22 @@ importers:
 
   packages/permissions:
     devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/ui:
+    dependencies:
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.7
+        version: 19.3.3
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
