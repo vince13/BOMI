@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readSupabaseAuthConfig, supabaseSignUp } from "../../../lib/supabase-auth.server";
 
 /** Registration contract — Supabase Auth wiring pending owner-approved staging config. */
 export async function POST(request: Request) {
@@ -39,16 +40,36 @@ export async function POST(request: Request) {
       {
         code: "registration_not_configured",
         message:
-          "Registration is not enabled on this environment. Supabase Auth staging must be approved and configured first.",
+          "Registration is not enabled on this environment. Set BOMI_REGISTRATION_ENABLED=true after Supabase Auth is configured.",
       },
       { status: 503 },
     );
   }
+  const config = readSupabaseAuthConfig();
+  if (!config) {
+    return NextResponse.json(
+      {
+        code: "registration_not_configured",
+        message: "SUPABASE_URL and SUPABASE_ANON_KEY are required on the web host.",
+      },
+      { status: 503 },
+    );
+  }
+  const result = await supabaseSignUp(config, email, password, fullName);
+  if ("userId" in result) {
+    return NextResponse.json(
+      {
+        code: "registered",
+        message:
+          "Supabase account created. Organisation provisioning in BOMI requires a linked user_accounts row — complete owner onboarding SQL or an approved provisioning workflow before signing in.",
+        supabaseUserId: result.userId,
+      },
+      { status: 201 },
+    );
+  }
+  const status = result.error.includes("confirm") ? 202 : 400;
   return NextResponse.json(
-    {
-      code: "not_implemented",
-      message: "Registration handler will call Supabase Auth when staging is approved.",
-    },
-    { status: 501 },
+    { code: status === 202 ? "registration_pending" : "registration_failed", message: result.error },
+    { status },
   );
 }

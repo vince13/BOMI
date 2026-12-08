@@ -53,7 +53,8 @@ export class HealthController {
       "Configuration readiness only (env vars). Does not prove database, R2, or workers are reachable.",
   })
   getConfigurationReadiness(): ConfigurationReadinessResponse {
-    const databaseUrl = process.env.DATABASE_URL?.trim();
+    const databaseUrl =
+      process.env.DATABASE_URL_APP?.trim() || process.env.DATABASE_URL?.trim();
     const r2 = readR2Configuration({
       R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
       R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
@@ -112,6 +113,7 @@ export class HealthController {
     const probe = await probeDatabaseConnection({
       BOMI_DEPENDENCY_PROBE: process.env.BOMI_DEPENDENCY_PROBE,
       DATABASE_URL: process.env.DATABASE_URL,
+      DATABASE_URL_APP: process.env.DATABASE_URL_APP,
     });
     if (probe.ok === false && probe.reason === "not_enabled") {
       return {

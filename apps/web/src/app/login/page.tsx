@@ -1,6 +1,7 @@
 import { Card } from "@bomi/ui";
 import { CustomerLoginPanel } from "../../components/CustomerLoginPanel";
 import { LoginForm } from "../../components/LoginForm";
+import { customerAuthEnabled } from "../../lib/supabase-auth.server";
 
 export default async function LoginPage({
   searchParams,
@@ -10,6 +11,7 @@ export default async function LoginPage({
   const params = await searchParams;
   const nextPath = params.next;
   const operator = params.mode === "operator";
+  const customerAuth = customerAuthEnabled();
   return (
     <main className="mx-auto max-w-xl px-6 py-16">
       <h1 className="bomi-display text-3xl font-semibold">Sign in to BOMI</h1>
@@ -33,7 +35,11 @@ export default async function LoginPage({
       </nav>
       <div className="mt-8 max-w-md">
         <Card title={operator ? "Operator assurance" : "Customer sign-in"}>
-          {operator ? <LoginForm nextPath={nextPath} /> : <CustomerLoginPanel />}
+          {operator ? (
+            <LoginForm nextPath={nextPath} />
+          ) : (
+            <CustomerLoginPanel enabled={customerAuth} />
+          )}
         </Card>
       </div>
     </main>

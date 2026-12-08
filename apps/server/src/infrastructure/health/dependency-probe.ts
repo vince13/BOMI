@@ -11,11 +11,12 @@ export type DependencyProbeResult =
 export async function probeDatabaseConnection(env: {
   BOMI_DEPENDENCY_PROBE?: string;
   DATABASE_URL?: string;
+  DATABASE_URL_APP?: string;
 }): Promise<DependencyProbeResult> {
   if (env.BOMI_DEPENDENCY_PROBE?.trim() !== "1") {
     return { ok: false, reason: "not_enabled" };
   }
-  const databaseUrl = env.DATABASE_URL?.trim();
+  const databaseUrl = env.DATABASE_URL_APP?.trim() || env.DATABASE_URL?.trim();
   if (!databaseUrl) {
     return { ok: false, reason: "missing_url" };
   }
