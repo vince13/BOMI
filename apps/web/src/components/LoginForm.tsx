@@ -1,8 +1,24 @@
 "use client";
 import { useState } from "react";
-export function LoginForm() {
+
+function readJwtExpiryUtc(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"))) as {
+      exp?: number;
+    };
+    if (typeof payload.exp !== "number") return null;
+    return new Date(payload.exp * 1000).toISOString();
+  } catch {
+    return null;
+  }
+}
+
+export function LoginForm({ nextPath }: { nextPath?: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [expHint, setExpHint] = useState<string | null>(null);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
@@ -19,7 +35,9 @@ export function LoginForm() {
         setError(body.message ?? "Sign-in failed.");
         return;
       }
-      window.location.assign("/");
+      const dest =
+        nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+      window.location.assign(dest);
     } catch {
       setError("Sign-in service is unavailable.");
     } finally {
@@ -51,11 +69,16 @@ export function LoginForm() {
           type="password"
           autoComplete="off"
           className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-3 py-2"
+          onChange={(e) => setExpHint(readJwtExpiryUtc(e.target.value))}
         />
         <p className="mt-1 text-sm text-[var(--bomi-muted)]">
-          Existing HS256 token; no token is stored in the browser or exposed to client-side API
-          calls.
+          HS256 operator token per{" "}
+          <code className="text-xs">docs/operations/operator-authentication-runbook.md</code>. Session
+          cookies are httpOnly; tokens are not sent to client-side API calls.
         </p>
+        {expHint && (
+          <p className="mt-1 text-sm text-[var(--bomi-muted)]">Token expires (UTC): {expHint}</p>
+        )}
       </div>
       {error && (
         <p role="alert" className="rounded bg-red-50 p-3 text-red-900">

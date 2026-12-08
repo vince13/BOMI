@@ -11,6 +11,8 @@
     "format:check": "prettier --check .",
     "test": "jest --runInBand",
     "test:isolation": "node scripts/database/run-isolation.mjs",
+    "test:r9-disposable": "node scripts/database/r9-wp01-disposable-matrix.mjs",
+    "test:hosted-assurance": "node scripts/hosted/workstream-a-http-evidence.mjs",
     "test:baseline-disposable": "node scripts/database/apply-reviewed-sql-baseline-disposable-test.mjs",
     "db:hosted-head-check": "node scripts/database/hosted-migration-head-check.mjs",
     "db:hosted-onboarding-post-check": "node scripts/database/hosted-onboarding-post-check.mjs",

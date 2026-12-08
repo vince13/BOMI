@@ -254,15 +254,15 @@ Controlled transition to pilot and production **only** with owner gates.
 
 | STEP | Title | Status (8 Dec 2026) | Workstream |
 | ---- | ----- | ------------------- | ---------- |
-| 01 | Programme governance | **Technically complete** (local doc commit); owner acceptance + push pending | — |
-| 02 | Hosted R9 closure | Not started | A |
+| 01 | Programme governance | **Owner-accepted** — `origin/main` **a066779** | — |
+| 02 | Hosted R9 closure | **Technically complete (bounded)** — disposable PASS; HTTP PASS; catalog criterion **7 OPEN** | A |
 | 03 | Staging gate | Not started | B |
 | 04 | R2 lifecycle | Not started | B |
-| 05 | Auth productization | Not started | A |
+| 05 | Auth productization | **Technically complete** — runbook + middleware + mint script | A |
 | 06 | Observability | Not started | B |
 | 07 | Queue workers | Not started | B |
 | 08 | Backup/recovery | Not started | B |
-| 09 | Authority limits spec | Not started | A |
+| 09 | Authority limits spec | **Technically complete** — specification only; not enforced | A |
 | 10 | F&B / core ops | Not started | C + D |
 | 11 | Hospitality ops | Not started | D |
 | 12 | Construction C4–C12 | Not started (deferred baseline) | D |

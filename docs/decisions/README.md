@@ -51,10 +51,11 @@ Approval status is either an owner decision or a recommendation waiting for one.
 - **Selected approach.** Verify Supabase JWTs in NestJS. Map the subject to `user_accounts`. Decide the tenant with BOMI membership.
 - **Reasons.** A second identity system would duplicate the selected platform. Putting permissions in Auth metadata would hide authority from the audit model.
 - **Consequences.** BOMI-IMPL-002 verifies an HS256 token locally against the legacy shared secret, the configured issuer, and the configured audience, then maps the subject inside one `bomi_app` transaction. No Supabase project is connected. Missing configuration fails closed. Asymmetric signing keys and JWKS are not implemented; adopting them needs an owner decision.
+- **Interim execution (8 December 2026, Workstream A).** Owner directed **continue HS256** with the **operator authentication runbook** (`docs/operations/operator-authentication-runbook.md`) and `scripts/hosted/mint-operator-hs256-jwt.mjs`. **JWKS migration is explicitly not authorised** without a separately justified decision.
 - **Security.** The anon key may reach the browser when login is built. The service role may not. The JWT secret, issuer, and audience stay on the server.
 - **Cost.** Included in the Supabase plan until monthly active users pass the plan allowance. Pro includes 100,000, then $0.00325 per extra user. Source: Supabase pricing, checked 29 November 2026.
 - **Reversibility.** Moderate. User ids are stored in `user_accounts.supabase_user_id` so a later provider can be mapped without merging identity and employment.
-- **Approval.** Approved.
+- **Approval.** Approved. HS256 interim reaffirmed 8 December 2026.
 
 ## ADR-005 — Row-level security and BOMI authorisation
 
