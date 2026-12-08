@@ -6,8 +6,10 @@ import {
   isApiFormSubmitDisabled,
   type FormScopeType,
 } from "../lib/api-form-scope";
+import { EntityPicker } from "./EntityPicker";
+import type { EntityOption } from "../lib/entity-options";
 import type { NodeChoice } from "../lib/organisation.server";
-export type FieldType = "text" | "number" | "uuid" | "select" | "textarea" | "email";
+export type FieldType = "text" | "number" | "uuid" | "select" | "textarea" | "email" | "entity";
 export interface Field {
   name: string;
   label: string;
@@ -15,6 +17,7 @@ export interface Field {
   required?: boolean;
   placeholder?: string;
   options?: readonly string[];
+  entityOptions?: readonly EntityOption[];
   help?: string;
   defaultValue?: string;
   min?: string;
@@ -200,10 +203,23 @@ export function ApiForm({
         )}
         {fields.map((field) => (
           <div key={field.name}>
-            <label htmlFor={`${title}-${field.name}`} className="block text-sm font-medium">
-              {field.label}
-              {field.required && " *"}
-            </label>
+            {field.type === "entity" ? (
+              <EntityPicker
+                id={`${title}-${field.name}`}
+                name={field.name}
+                label={field.label + (field.required ? " *" : "")}
+                required={field.required}
+                options={field.entityOptions ?? []}
+                help={field.help}
+                defaultValue={field.defaultValue}
+              />
+            ) : null}
+            {field.type !== "entity" ? (
+              <label htmlFor={`${title}-${field.name}`} className="block text-sm font-medium">
+                {field.label}
+                {field.required && " *"}
+              </label>
+            ) : null}
             {field.type === "select" ? (
               <select
                 id={`${title}-${field.name}`}
@@ -227,7 +243,7 @@ export function ApiForm({
                 defaultValue={field.defaultValue}
                 className="mt-1 min-h-20 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
               />
-            ) : (
+            ) : field.type === "entity" ? null : (
               <input
                 id={`${title}-${field.name}`}
                 name={field.name}
@@ -249,7 +265,9 @@ export function ApiForm({
                 className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
               />
             )}
-            {field.help && <p className="mt-1 text-xs text-[var(--bomi-muted)]">{field.help}</p>}
+            {field.help && field.type !== "entity" ? (
+              <p className="mt-1 text-xs text-[var(--bomi-muted)]">{field.help}</p>
+            ) : null}
           </div>
         ))}
         {error && (

@@ -2,18 +2,22 @@ import { apiGet } from "../../../lib/api.server";
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
+import { WorkflowTaskActionForm } from "../../../components/WorkflowTaskActionForm";
+import { membersToOptions } from "../../../lib/entity-options";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 export default async function WorkflowWorkspace() {
-  const [nodes, ps, tasks, decisions, delegations, session] = await Promise.all([
+  const [nodes, ps, tasks, decisions, delegations, session, members] = await Promise.all([
     listNodes(),
     listPermissions(),
     apiGet<JsonRecord[]>("/api/v1/workflow/tasks"),
     apiGet<JsonRecord[]>("/api/v1/operational/workflow/decisions"),
     apiGet<JsonRecord[]>("/api/v1/workflow/delegations"),
     apiGet<{ userAccountId: string; tenantId: string }>("/api/v1/auth/session"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/members"),
   ]);
+  const memberOptions = members.ok ? membersToOptions(members.data) : [];
   const p = ps.ok ? ps.data : [];
   const submit = canAny(p, "workflow.submit", nodes);
   const approve = canAny(p, "workflow.approve", nodes);
@@ -87,46 +91,21 @@ export default async function WorkflowWorkspace() {
         />
       )}
       {approve && (
-        <ApiForm
-          title="Record explicit decision"
-          endpoint="/api/bomi/workflow/tasks/{taskId}/decisions"
-          endpointField="taskId"
-          nodes={nodes}
-          scope={false}
-          fields={[
-            { name: "taskId", label: "Task UUID", required: true, type: "uuid" },
-            {
-              name: "decision",
-              label: "Decision",
-              type: "select",
-              options: ["approved", "rejected"],
-            },
-            { name: "scopeType", label: "Task scope type", required: true },
-            { name: "scopeId", label: "Task scope UUID", required: true, type: "uuid" },
-          ]}
-          submitLabel="Record decision"
+        <WorkflowTaskActionForm
+          title="Record decision"
+          endpointTemplate="/api/bomi/workflow/tasks/{taskId}/decisions"
+          tasks={decidable}
+          memberOptions={memberOptions}
+          mode="decision"
         />
       )}
       {escalate && (
-        <ApiForm
+        <WorkflowTaskActionForm
           title="Escalate task"
-          endpoint="/api/bomi/workflow/tasks/{taskId}/escalations"
-          endpointField="taskId"
-          endpointToken="{taskId}"
-          nodes={nodes}
-          scope={false}
-          fields={[
-            { name: "taskId", label: "Task UUID", required: true, type: "uuid" },
-            {
-              name: "assigneeUserAccountId",
-              label: "Escalation recipient UUID",
-              required: true,
-              type: "uuid",
-            },
-            { name: "scopeType", label: "Task scope type", required: true },
-            { name: "scopeId", label: "Task scope UUID", required: true, type: "uuid" },
-          ]}
-          submitLabel="Escalate"
+          endpointTemplate="/api/bomi/workflow/tasks/{taskId}/escalations"
+          tasks={submitted}
+          memberOptions={memberOptions}
+          mode="escalate"
         />
       )}
       <section className="mt-6 rounded-xl border p-4">

@@ -1,0 +1,51 @@
+export interface NavItem {
+  href: string;
+  label: string;
+}
+
+export interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    items: [{ href: "/", label: "Dashboard" }],
+  },
+  {
+    id: "operations",
+    label: "Operations",
+    items: [
+      { href: "/management", label: "Management" },
+      { href: "/workflow", label: "Workflow" },
+      { href: "/evidence", label: "Evidence & audit" },
+    ],
+  },
+  {
+    id: "finance",
+    label: "Finance & supply",
+    items: [
+      { href: "/finance", label: "Finance" },
+      { href: "/procurement", label: "Procurement" },
+      { href: "/inventory", label: "Inventory" },
+      { href: "/assets", label: "Assets" },
+    ],
+  },
+  {
+    id: "industry",
+    label: "Industries",
+    items: [{ href: "/food-and-beverage", label: "Food & beverage" }],
+  },
+  {
+    id: "setup",
+    label: "Setup",
+    items: [{ href: "/onboarding", label: "Business onboarding" }],
+  },
+];
+
+export function flattenNav(): NavItem[] {
+  return NAV_GROUPS.flatMap((g) => g.items);
+}

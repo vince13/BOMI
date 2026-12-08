@@ -21,8 +21,13 @@ export default async function LoginPage({
           <LoginForm nextPath={nextPath} />
         </Card>
       </div>
-      <p className="mt-6 text-sm text-[var(--bomi-muted)]">
-        No account, token, tenant, or production environment is created here.
+      <p className="mt-6 text-sm">
+        Need an account?{" "}
+        <a href="/register" className="underline">
+          Register
+        </a>{" "}
+        (when enabled). Operators may still use the{" "}
+        <code className="text-xs">operator-authentication-runbook</code> interim flow.
       </p>
     </main>
   );

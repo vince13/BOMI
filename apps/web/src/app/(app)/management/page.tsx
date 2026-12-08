@@ -4,6 +4,7 @@ import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
+import { departmentsToOptions, membersToOptions } from "../../../lib/entity-options";
 export const dynamic = "force-dynamic";
 export default async function ManagementWorkspace() {
   const [
@@ -29,6 +30,15 @@ export default async function ManagementWorkspace() {
   ]);
   const permissions = permissionResult.ok ? permissionResult.data : [];
   const outstanding = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
+  const memberOptions = members.ok ? membersToOptions(members.data) : [];
+  const employmentOptions = employments.ok
+    ? employments.data.map((row) => ({
+        id: String(row.id),
+        label: `Employment ${String(row.workforce_member_id ?? row.id).slice(0, 8)}…`,
+        detail: row.status ? String(row.status) : undefined,
+      }))
+    : [];
+  const departmentOptions = departments.ok ? departmentsToOptions(departments.data) : [];
   return (
     <main>
       <PageHeader
@@ -148,7 +158,14 @@ export default async function ManagementWorkspace() {
           endpoint="/api/bomi/workforce/employments"
           nodes={nodes}
           fields={[
-            { name: "workforceMemberId", label: "Staff UUID", required: true, type: "uuid" },
+            {
+              name: "workforceMemberId",
+              label: "Staff member",
+              required: true,
+              type: "entity",
+              entityOptions: memberOptions,
+              help: memberOptions.length === 0 ? "No staff visible to select." : undefined,
+            },
             {
               name: "status",
               label: "Employment status",
@@ -166,13 +183,20 @@ export default async function ManagementWorkspace() {
           endpoint="/api/bomi/workforce/assignments"
           nodes={nodes}
           fields={[
-            { name: "employmentId", label: "Employment UUID", required: true, type: "uuid" },
+            {
+              name: "employmentId",
+              label: "Employment record",
+              required: true,
+              type: "entity",
+              entityOptions: employmentOptions,
+            },
             {
               name: "departmentId",
-              label: "Department UUID",
+              label: "Department",
               required: true,
-              type: "uuid",
-              help: "A department/team/position match at the same node is required by BOMI.",
+              type: "entity",
+              entityOptions: departmentOptions,
+              help: "Department, team and position must align at the same node.",
             },
           ]}
           hidden={{ status: "active" }}

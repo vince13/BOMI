@@ -1,0 +1,39 @@
+import { readLocalSession } from "./session.server";
+import { requestBackend } from "./api.server";
+
+export async function loadAppFrameContext(): Promise<{
+  session: { tenantId: string; userAccountId: string } | null;
+  tenantLabel: string;
+}> {
+  const local = await readLocalSession();
+  if (!local) {
+    return { session: null, tenantLabel: "Not signed in" };
+  }
+  const verified = await requestBackend<{ userAccountId: string; tenantId: string }>(
+    local.token,
+    local.tenantId,
+    "/api/v1/auth/session",
+    { method: "GET" },
+  );
+  if (!verified.ok) {
+    return { session: null, tenantLabel: "Session expired" };
+  }
+  const orgs = await requestBackend<Array<{ id: string; legal_name?: string; name?: string }>>(
+    local.token,
+    local.tenantId,
+    "/api/v1/organisation/legal-entities",
+    { method: "GET" },
+  );
+  let tenantLabel = `Tenant ${local.tenantId.slice(0, 8)}…`;
+  if (orgs.ok && orgs.data[0]) {
+    const row = orgs.data[0];
+    tenantLabel = String(row.legal_name ?? row.name ?? tenantLabel);
+  }
+  return {
+    session: {
+      tenantId: verified.data.tenantId,
+      userAccountId: verified.data.userAccountId,
+    },
+    tenantLabel,
+  };
+}

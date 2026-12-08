@@ -129,13 +129,13 @@ Workforce `members` use `legal_name` for people — operational HR record, not s
 
 | Priority | ID | Workstream | Item | Depends |
 | -------- | -- | ---------- | ---- | ------- |
-| P0 | BL-01 | B/C | Design tokens v2 + `@bomi/ui` primitives | — |
-| P0 | BL-02 | C | `AppFrame` shell (sidebar, user menu, tenant context) | BL-01 |
+| P0 | BL-01 | B/C | Design tokens v2 + `@bomi/ui` primitives | — | **Done (local)** |
+| P0 | BL-02 | C | `AppFrame` shell (sidebar, user menu, tenant context) | BL-01 | **Done (local)** |
 | P0 | BL-03 | C | Supabase Auth sign-up/sign-in UI (ADR-004 evolution) | Owner approves hosted Auth config |
 | P0 | BL-04 | C | Remove tenant UUID from login — post-auth tenant select | BL-03, API |
-| P1 | BL-05 | C | `EntityPicker` + replace UUID fields on management/workflow | List APIs |
-| P1 | BL-06 | C | `DataTable` with human labels + formatting | BL-01 |
-| P1 | BL-07 | C | Dashboard redesign `/` | BL-02, BL-06 |
+| P1 | BL-05 | C | `EntityPicker` + replace UUID fields on management/workflow | List APIs | **Partial (local)** |
+| P1 | BL-06 | C | `DataTable` with human labels + formatting | BL-01 | **Done (local)** |
+| P1 | BL-07 | C | Dashboard redesign `/` | BL-02, BL-06 | **Done (local)** |
 | P1 | BL-08 | C | Onboarding review — drop revision UUID entry | Onboarding API ids in page data |
 | P2 | BL-09 | C | Finance/procurement/inventory form UX pass | BL-05 |
 | P2 | BL-10 | D | F&B pilot screens (menus, orders, service) | BL-02, BL-05 |

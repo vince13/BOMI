@@ -4,25 +4,15 @@ import type { NextRequest } from "next/server";
 const ACCESS_COOKIE = "bomi_access_token";
 const TENANT_COOKIE = "bomi_tenant_id";
 
-const OPERATIONAL_PREFIXES = [
-  "/onboarding",
-  "/management",
-  "/workflow",
-  "/finance",
-  "/procurement",
-  "/inventory",
-  "/assets",
-  "/food-and-beverage",
-  "/evidence",
-];
+const PUBLIC_PREFIXES = ["/login", "/register"];
 
-function isOperationalPath(pathname: string): boolean {
-  return OPERATIONAL_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (!isOperationalPath(pathname)) {
+  if (isPublicPath(pathname) || pathname.startsWith("/api")) {
     return NextResponse.next();
   }
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
@@ -37,15 +27,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/onboarding/:path*",
-    "/management/:path*",
-    "/workflow/:path*",
-    "/finance/:path*",
-    "/procurement/:path*",
-    "/inventory/:path*",
-    "/assets/:path*",
-    "/food-and-beverage/:path*",
-    "/evidence/:path*",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest).*)"],
 };
