@@ -20,6 +20,7 @@
     "test:onboarding-wp04": "node scripts/database/run-onboarding-wp04-verification.mjs",
     "test:c-ux-04-disposable": "node scripts/database/run-c-ux-04-disposable.mjs",
     "test:g-c4-postflight": "node --test scripts/database/g-c4-postflight.test.mjs",
+    "test:c-pkg-06-disposable": "node scripts/database/run-c-ux-04-disposable.mjs",
     "test:e2e": "pnpm --filter @bomi/web test:e2e",
     "build": "pnpm -r --if-present build",
     "db:validate": "pnpm --filter @bomi/database prisma:validate"

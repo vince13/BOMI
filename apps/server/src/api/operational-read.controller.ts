@@ -1,7 +1,12 @@
 import { Controller, Get, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
-import { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
+import {
+  operationalListQuerySchema,
+  scopeSql,
+  searchSql,
+  type OperationalListQuery,
+} from "./operational-list-query";
 import {
   AuthorisedRequestRunner,
   type RequestLike,
@@ -14,18 +19,8 @@ import {
 } from "../modules/organisation/application/require-permission";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 
-const querySchema = z
-  .object({
-    scopeType: z.enum(["legal_entity", "business", "brand", "branch", "location"]).optional(),
-    scopeId: z.string().uuid().optional(),
-    limit: z.coerce.number().int().min(1).max(100).default(100),
-    offset: z.coerce.number().int().min(0).default(0),
-  })
-  .strict()
-  .refine((value) => (value.scopeType === undefined) === (value.scopeId === undefined), {
-    message: "scope pair required",
-  });
-type Query = z.infer<typeof querySchema>;
+const querySchema = operationalListQuerySchema;
+type Query = OperationalListQuery;
 
 interface ReadRoute {
   path: string;
@@ -33,6 +28,7 @@ interface ReadRoute {
   permission: string;
   grantTable: PermissionGrantTable;
   order: string;
+  searchColumns?: readonly string[];
 }
 
 const routes: readonly ReadRoute[] = [
@@ -42,6 +38,7 @@ const routes: readonly ReadRoute[] = [
     permission: "finance.read",
     grantTable: "finance_permission_grants",
     order: "created_at, id",
+    searchColumns: ["code", "name"],
   },
   {
     path: "finance/journals",
@@ -91,6 +88,7 @@ const routes: readonly ReadRoute[] = [
     permission: "procurement.read",
     grantTable: "procurement_permission_grants",
     order: "created_at, id",
+    searchColumns: ["name"],
   },
   {
     path: "procurement/requisitions",
@@ -126,6 +124,7 @@ const routes: readonly ReadRoute[] = [
     permission: "inventory.read",
     grantTable: "inventory_permission_grants",
     order: "created_at, id",
+    searchColumns: ["name", "sku"],
   },
   {
     path: "inventory/locations",
@@ -319,10 +318,11 @@ for (const route of routes) {
       await checkScope(client, query, route.permission, route.grantTable);
       const params: unknown[] = [];
       const scope = scopeSql(query, params, `${route.table}.scope_type`, `${route.table}.scope_id`);
+      const search = searchSql(query, params, route.table, route.searchColumns ?? []);
       const limitIndex = params.length + 1;
       params.push(query.limit, query.offset);
       const result = await client.query(
-        `SELECT ${route.table}.* FROM ${route.table} WHERE ${route.table}.tenant_id = bomi.current_tenant_id()${scope}
+        `SELECT ${route.table}.* FROM ${route.table} WHERE ${route.table}.tenant_id = bomi.current_tenant_id()${scope}${search}
          ORDER BY ${route.order} LIMIT $${limitIndex} OFFSET $${limitIndex + 1}`,
         params,
       );
@@ -354,12 +354,6 @@ async function checkScope(
       scopeId: query.scopeId,
     });
   }
-}
-
-function scopeSql(query: Query, params: unknown[], typeColumn: string, idColumn: string): string {
-  if (!query.scopeType || !query.scopeId) return "";
-  params.push(query.scopeType, query.scopeId);
-  return ` AND ${typeColumn} = $${params.length - 1} AND ${idColumn} = $${params.length}::uuid`;
 }
 
 async function effectivePermissions(client: SessionQueryClient): Promise<unknown[]> {

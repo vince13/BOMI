@@ -26,6 +26,25 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ userAccountId: "44444444-4444-4444-8444-444444444444", tenantId: tenant }));
       return;
     }
+    if (url.pathname === "/api/v1/operational/effective-permissions") {
+      res.end(
+        JSON.stringify([
+          {
+            code: "evidence.read",
+            scope_type: "business",
+            scope_id: business,
+            source: "evidence_permission_grants",
+          },
+          {
+            code: "evidence.download",
+            scope_type: "business",
+            scope_id: business,
+            source: "evidence_permission_grants",
+          },
+        ]),
+      );
+      return;
+    }
     if (url.pathname === "/api/v1/evidence/capabilities") {
       res.end(JSON.stringify({ r2Configured: true, uploadSupported: true }));
       return;

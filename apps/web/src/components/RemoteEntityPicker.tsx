@@ -1,0 +1,163 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { EntityOption } from "../lib/entity-options";
+import { suppliersToOptions, inventoryItemsToOptions, ledgerAccountsToOptions } from "../lib/entity-options";
+import type { JsonRecord } from "../lib/records";
+
+type ListKind = "procurement-suppliers" | "inventory-items" | "finance-ledger-accounts";
+
+const pathByKind: Record<ListKind, string> = {
+  "procurement-suppliers": "/api/bomi/operational/procurement/suppliers",
+  "inventory-items": "/api/bomi/operational/inventory/items",
+  "finance-ledger-accounts": "/api/bomi/operational/finance/ledger-accounts",
+};
+
+function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
+  if (kind === "procurement-suppliers") return suppliersToOptions(rows);
+  if (kind === "inventory-items") return inventoryItemsToOptions(rows);
+  return ledgerAccountsToOptions(rows);
+}
+
+export function RemoteEntityPicker({
+  id,
+  name,
+  label,
+  required,
+  listKind,
+  scopeType,
+  scopeId,
+  help,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  required?: boolean;
+  listKind: ListKind;
+  scopeType: string;
+  scopeId: string;
+  help?: string;
+}) {
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState("");
+  const [options, setOptions] = useState<EntityOption[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const fetchOptions = useCallback(
+    async (q: string) => {
+      if (!scopeType || !scopeId) return;
+      setLoading(true);
+      setError("");
+      const params = new URLSearchParams({
+        scopeType,
+        scopeId,
+        limit: "50",
+        offset: "0",
+      });
+      if (q.trim()) params.set("q", q.trim());
+      try {
+        const res = await fetch(`${pathByKind[listKind]}?${params.toString()}`, {
+          credentials: "same-origin",
+        });
+        const body = (await res.json()) as JsonRecord[] | { message?: string };
+        if (!res.ok) {
+          setError(
+            typeof body === "object" && body !== null && "message" in body
+              ? String((body as { message?: string }).message)
+              : "List unavailable.",
+          );
+          setOptions([]);
+          return;
+        }
+        setOptions(toOptions(listKind, Array.isArray(body) ? body : []));
+      } catch {
+        setError("Could not load records.");
+        setOptions([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [listKind, scopeId, scopeType],
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchOptions(query);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [fetchOptions, query]);
+
+  const current = useMemo(() => options.find((o) => o.id === selected), [options, selected]);
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium">
+        {label}
+        {required ? " *" : ""}
+      </label>
+      <input type="hidden" name={name} value={selected} required={required} />
+      <input
+        id={id}
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search by name or code…"
+        autoComplete="off"
+        className="mt-1 w-full rounded-md border border-[var(--bomi-border)] px-3 py-2 text-sm"
+        data-testid={`remote-picker-${name}`}
+      />
+      {help ? (
+        <p id={`${id}-help`} className="mt-1 text-xs text-[var(--bomi-text-muted)]">
+          {help}
+        </p>
+      ) : null}
+      {loading ? (
+        <p role="status" className="mt-1 text-sm text-[var(--bomi-text-muted)]">
+          Searching…
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-1 text-sm text-red-800">
+          {error}
+        </p>
+      ) : null}
+      {current ? (
+        <p className="mt-1 text-sm text-[var(--bomi-good)]">
+          Selected: <strong>{current.label}</strong>
+        </p>
+      ) : null}
+      <ul
+        className="mt-2 max-h-40 overflow-y-auto rounded-md border border-[var(--bomi-border)]"
+        role="listbox"
+        aria-label={`${label} options`}
+      >
+        {options.length === 0 && !loading ? (
+          <li className="px-3 py-2 text-sm text-[var(--bomi-text-muted)]">No matches.</li>
+        ) : (
+          options.map((opt) => (
+            <li key={opt.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={selected === opt.id}
+                onClick={() => {
+                  setSelected(opt.id);
+                  setQuery(opt.label);
+                }}
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-[var(--bomi-surface)] ${
+                  selected === opt.id ? "bg-[var(--bomi-surface)] font-medium" : ""
+                }`}
+              >
+                {opt.label}
+                {opt.detail ? (
+                  <span className="ml-2 text-xs text-[var(--bomi-text-muted)]">{opt.detail}</span>
+                ) : null}
+              </button>
+            </li>
+          ))
+        )}
+      </ul>
+    </div>
+  );
+}

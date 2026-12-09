@@ -9,6 +9,7 @@
 | **C-PKG-02** | Entity pickers (onboarding, journals) | Vercel PWA |
 | **C-PKG-03** | Workflow depth, delegation UI, catalogue read | Vercel PWA |
 | **C-PKG-05** | Evidence library + presigned download UI | Vercel PWA |
+| **C-PKG-06** | Reporting + finance reconciliation (`/reporting`, `/finance/reconciliation`) + `GET .../operational/reporting/*` | Vercel PWA + Render API if not on prod SHA |
 
 Render API (`BOMI_API_URL`) already serves C-PKG-01; **no Render change required** for this package unless operational-read routes are behind an older deploy (verify `workflow-catalogue` + existing evidence download-intent on target SHA).
 
@@ -16,7 +17,7 @@ Render API (`BOMI_API_URL`) already serves C-PKG-01; **no Render change required
 
 1. Local `main` includes `442d8d1` (C-PKG-05 baseline) and subsequent C-UX-4 / register commits.
 2. `pnpm --filter @bomi/web build` **PASS** on deploy SHA.
-3. Playwright: `test:e2e:operational`, `test:e2e:evidence`, `test:e2e:onboarding` regression on target branch.
+3. Playwright: `test:e2e:operational`, `test:e2e:evidence`, `test:e2e:onboarding`, `test:e2e:reporting` regression on target branch.
 4. **G-C4** hosted grants for assurance user if finance/procurement **write** must work in production (separate from this PWA-only cutover).
 
 ## Vercel (web)

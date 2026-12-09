@@ -9,6 +9,7 @@ import { FoodAndBeverageController } from "../api/food-and-beverage.controller";
 import { HealthController } from "../api/health.controller";
 import { OnboardingController } from "../api/onboarding.controller";
 import { OperationalReadController } from "../api/operational-read.controller";
+import { ReportingOperationalController } from "../api/reporting-operational.controller";
 import { OrganisationController } from "../api/organisation.controller";
 import { WorkflowController } from "../api/workflow.controller";
 import { WorkforceController } from "../api/workforce.controller";
@@ -22,6 +23,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     AuthController,
     OrganisationController,
     OperationalReadController,
+    ReportingOperationalController,
     WorkforceController,
     WorkflowController,
     EvidenceController,

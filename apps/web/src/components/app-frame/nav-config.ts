@@ -22,6 +22,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/management", label: "Management" },
       { href: "/workflow", label: "Workflow" },
       { href: "/evidence", label: "Evidence & audit" },
+      { href: "/reporting", label: "Reporting" },
     ],
   },
   {
@@ -29,6 +30,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Finance & supply",
     items: [
       { href: "/finance", label: "Finance" },
+      { href: "/finance/reconciliation", label: "Reconciliation" },
       { href: "/procurement", label: "Procurement" },
       { href: "/inventory", label: "Inventory" },
       { href: "/assets", label: "Assets" },

@@ -7,10 +7,23 @@ import {
   type FormScopeType,
 } from "../lib/api-form-scope";
 import { EntityPicker } from "./EntityPicker";
+import { RemoteEntityPicker } from "./RemoteEntityPicker";
 import type { EntityOption } from "../lib/entity-options";
 import type { NodeChoice } from "../lib/organisation.server";
 import { useToast } from "./ToastProvider";
-export type FieldType = "text" | "number" | "uuid" | "select" | "textarea" | "email" | "entity";
+export type FieldType =
+  | "text"
+  | "number"
+  | "uuid"
+  | "select"
+  | "textarea"
+  | "email"
+  | "entity"
+  | "remoteEntity";
+export type RemoteEntityListKind =
+  | "procurement-suppliers"
+  | "inventory-items"
+  | "finance-ledger-accounts";
 export interface Field {
   name: string;
   label: string;
@@ -19,6 +32,7 @@ export interface Field {
   placeholder?: string;
   options?: readonly string[];
   entityOptions?: readonly EntityOption[];
+  remoteListKind?: RemoteEntityListKind;
   help?: string;
   defaultValue?: string;
   min?: string;
@@ -217,7 +231,25 @@ export function ApiForm({
                 defaultValue={field.defaultValue}
               />
             ) : null}
-            {field.type !== "entity" ? (
+            {field.type === "remoteEntity" && field.remoteListKind ? (
+              scopeType !== "tenant" && scopeId ? (
+                <RemoteEntityPicker
+                  id={`${title}-${field.name}`}
+                  name={field.name}
+                  label={field.label}
+                  required={field.required}
+                  listKind={field.remoteListKind}
+                  scopeType={scopeType}
+                  scopeId={scopeId}
+                  help={field.help}
+                />
+              ) : (
+                <p className="text-sm text-[var(--bomi-muted)]">
+                  Choose organisational scope above to search catalogue records.
+                </p>
+              )
+            ) : null}
+            {field.type !== "entity" && field.type !== "remoteEntity" ? (
               <label htmlFor={`${title}-${field.name}`} className="block text-sm font-medium">
                 {field.label}
                 {field.required && " *"}
@@ -268,7 +300,7 @@ export function ApiForm({
                 className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
               />
             )}
-            {field.help && field.type !== "entity" ? (
+            {field.help && field.type !== "entity" && field.type !== "remoteEntity" ? (
               <p className="mt-1 text-xs text-[var(--bomi-muted)]">{field.help}</p>
             ) : null}
           </div>

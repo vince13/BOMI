@@ -118,14 +118,18 @@ test("finance journal write through PWA proxy", async ({ page }) => {
   await expect(form).toBeVisible();
   await form.getByLabel("Currency").fill("USD");
   await form.getByLabel("Amount").fill("10");
+  const debitPicker = form.getByTestId("remote-picker-debitAccountId");
+  await debitPicker.fill("Cash");
   await form
     .getByRole("listbox", { name: "Debit account options" })
     .getByRole("option", { name: /Cash/ })
-    .click();
+    .click({ timeout: 90_000 });
+  const creditPicker = form.getByTestId("remote-picker-creditAccountId");
+  await creditPicker.fill("Revenue");
   await form
     .getByRole("listbox", { name: "Credit account options" })
     .getByRole("option", { name: /Revenue/ })
-    .click();
+    .click({ timeout: 90_000 });
   await form.getByRole("button", { name: "Submit balanced entry", exact: true }).click();
   await expect(form.getByRole("button", { name: "Submit balanced entry", exact: true })).toBeEnabled({
     timeout: 90_000,

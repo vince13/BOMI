@@ -5,7 +5,6 @@ import {
   ordersToOptions,
   locationsToOptions,
   requisitionsToOptions,
-  suppliersToOptions,
 } from "../../../lib/entity-options";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
@@ -28,7 +27,6 @@ export default async function ProcurementWorkspace() {
   ]);
   const p = ps.ok ? ps.data : [];
   const itemOpts = items.ok ? inventoryItemsToOptions(items.data) : [];
-  const supplierOpts = suppliers.ok ? suppliersToOptions(suppliers.data) : [];
   const reqOpts = requisitions.ok ? requisitionsToOptions(requisitions.data) : [];
   const orderOpts = orders.ok ? ordersToOptions(orders.data) : [];
   const [locations] = await Promise.all([
@@ -90,8 +88,8 @@ export default async function ProcurementWorkspace() {
               name: "itemId",
               label: "Stock item",
               required: true,
-              type: "entity",
-              entityOptions: itemOpts,
+              type: "remoteEntity",
+              remoteListKind: "inventory-items",
             },
             {
               name: "quantity",
@@ -123,15 +121,15 @@ export default async function ProcurementWorkspace() {
               name: "supplierId",
               label: "Supplier",
               required: true,
-              type: "entity",
-              entityOptions: supplierOpts,
+              type: "remoteEntity",
+              remoteListKind: "procurement-suppliers",
             },
             {
               name: "itemId",
               label: "Stock item",
               required: true,
-              type: "entity",
-              entityOptions: itemOpts,
+              type: "remoteEntity",
+              remoteListKind: "inventory-items",
             },
             {
               name: "quantity",

@@ -8,6 +8,7 @@ import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { JournalForm } from "../../../components/JournalForm";
+import Link from "next/link";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
@@ -71,6 +72,11 @@ export default async function FinanceWorkspace() {
         title="Finance"
         description="One authoritative ledger. Posted journal actuals, invoices, available payment/budget/commitment records and history are separate. No payment is invented from an invoice."
       />
+      <p className="mb-4 text-sm">
+        <Link href="/finance/reconciliation" className="underline">
+          Finance reconciliation (read-only)
+        </Link>
+      </p>
       <DataPanel
         title="Ledger accounts"
         result={accounts}

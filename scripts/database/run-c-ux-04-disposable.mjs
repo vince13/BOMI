@@ -119,7 +119,12 @@ async function main() {
     const jest = path.join(root, "node_modules/.bin/jest");
     const result = spawnSync(
       jest,
-      ["--runInBand", "apps/server/test/c-ux-04-domain-write-http-database.spec.ts"],
+      [
+        "--runInBand",
+        "apps/server/test/c-ux-04-domain-write-http-database.spec.ts",
+        "apps/server/test/c-pkg-06-reporting-http-database.spec.ts",
+        "apps/server/test/operational-list-search-http-database.spec.ts",
+      ],
       {
         cwd: root,
         stdio: "inherit",

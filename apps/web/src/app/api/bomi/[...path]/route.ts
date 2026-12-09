@@ -72,7 +72,8 @@ async function proxy(
       return json(400, "validation_failed", "Valid JSON is required.");
     }
   }
-  const target = `/api/v1/${path.join("/")}`;
+  const inbound = new URL(request.url);
+  const target = `/api/v1/${path.join("/")}${inbound.search}`;
   const result = await requestBackend(session.token, session.tenantId, target, { method, body });
   return resultResponse(result);
 }

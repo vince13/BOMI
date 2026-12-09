@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { tasksToOptions } from "../lib/entity-options";
 import type { EntityOption } from "../lib/entity-options";
 import type { JsonRecord } from "../lib/records";
+import { SearchPick } from "./SearchPick";
 
 export function WorkflowTaskActionForm({
   title,
@@ -24,6 +25,7 @@ export function WorkflowTaskActionForm({
   const [taskId, setTaskId] = useState("");
   const [assignee, setAssignee] = useState("");
   const [decision, setDecision] = useState("approved");
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -34,6 +36,7 @@ export function WorkflowTaskActionForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setMessage("");
     if (!taskId || !scopeType || !scopeId) {
       setError("Select a task with a valid scope.");
       return;
@@ -61,6 +64,7 @@ export function WorkflowTaskActionForm({
         setError(data.message ?? "Request refused.");
         return;
       }
+      setMessage(mode === "decision" ? "Decision recorded." : "Escalation recorded.");
       router.refresh();
     } catch {
       setError("Could not complete the request.");
@@ -70,7 +74,10 @@ export function WorkflowTaskActionForm({
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
+    <section
+      className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4"
+      data-testid={`form-${title}`}
+    >
       <h2 className="text-lg font-semibold">{title}</h2>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <SearchPick
@@ -80,6 +87,7 @@ export function WorkflowTaskActionForm({
           onChange={setTaskId}
           options={taskOptions}
           placeholder="Search submitted tasks…"
+          testId="workflow-task-search"
         />
         {mode === "decision" ? (
           <label className="block text-sm font-medium">
@@ -101,16 +109,20 @@ export function WorkflowTaskActionForm({
             onChange={setAssignee}
             options={memberOptions}
             placeholder="Search staff…"
+            testId="workflow-escalation-search"
           />
         )}
         {selected ? (
-          <p className="text-xs text-[var(--bomi-text-muted)]">
-            Scope taken from task: {scopeType}
-          </p>
+          <p className="text-xs text-[var(--bomi-text-muted)]">Scope taken from task: {scopeType}</p>
         ) : null}
         {error ? (
           <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-900">
             {error}
+          </p>
+        ) : null}
+        {message ? (
+          <p role="status" className="rounded bg-green-50 p-2 text-sm" data-testid="form-success">
+            {message}
           </p>
         ) : null}
         <button
@@ -122,79 +134,5 @@ export function WorkflowTaskActionForm({
         </button>
       </form>
     </section>
-  );
-}
-
-function SearchPick({
-  label,
-  value,
-  onChange,
-  options,
-  placeholder,
-  required,
-}: {
-  label: string;
-  value: string;
-  onChange: (id: string) => void;
-  options: EntityOption[];
-  placeholder?: string;
-  required?: boolean;
-}) {
-  const [query, setQuery] = useState("");
-  const filtered = options.filter(
-    (o) =>
-      o.label.toLowerCase().includes(query.toLowerCase()) ||
-      o.id.toLowerCase().includes(query.toLowerCase()),
-  );
-  const current = options.find((o) => o.id === value);
-  return (
-    <div>
-      <span className="block text-sm font-medium">
-        {label}
-        {required ? " *" : ""}
-      </span>
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={placeholder}
-        className="mt-1 w-full rounded-md border border-[var(--bomi-border)] px-3 py-2 text-sm"
-        aria-autocomplete="list"
-      />
-      {current ? (
-        <p className="mt-1 text-sm text-[var(--bomi-good)]">Selected: {current.label}</p>
-      ) : null}
-      <ul
-        className="mt-2 max-h-36 overflow-y-auto rounded-md border border-[var(--bomi-border)]"
-        role="listbox"
-        aria-label={label}
-      >
-        {filtered.length === 0 ? (
-          <li className="px-3 py-2 text-sm text-[var(--bomi-text-muted)]">No matches.</li>
-        ) : (
-          filtered.slice(0, 40).map((opt) => (
-            <li key={opt.id}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={value === opt.id}
-                onClick={() => {
-                  onChange(opt.id);
-                  setQuery(opt.label);
-                }}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-[var(--bomi-surface)] ${
-                  value === opt.id ? "bg-[var(--bomi-surface)] font-medium" : ""
-                }`}
-              >
-                {opt.label}
-                {opt.detail ? (
-                  <span className="ml-2 text-xs text-[var(--bomi-text-muted)]">{opt.detail}</span>
-                ) : null}
-              </button>
-            </li>
-          ))
-        )}
-      </ul>
-    </div>
   );
 }

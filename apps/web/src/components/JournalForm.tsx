@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { EntityOption } from "../lib/entity-options";
 import type { NodeChoice, NodeType } from "../lib/organisation.server";
 import { EntityPicker } from "./EntityPicker";
+import { RemoteEntityPicker } from "./RemoteEntityPicker";
 interface Props {
   title: string;
   endpoint: string;
@@ -146,7 +147,33 @@ export function JournalForm({
               className="mt-1 w-full rounded border px-2 py-2"
             />
           </label>
-          {ledgerAccountOptions?.length ? (
+          {!ordered && scopeId ? (
+            <>
+              <RemoteEntityPicker
+                id="journal-debit-account"
+                name="debitAccountId"
+                label="Debit account"
+                required
+                listKind="finance-ledger-accounts"
+                scopeType={scopeType}
+                scopeId={scopeId}
+              />
+              <RemoteEntityPicker
+                id="journal-credit-account"
+                name="creditAccountId"
+                label="Credit account"
+                required
+                listKind="finance-ledger-accounts"
+                scopeType={scopeType}
+                scopeId={scopeId}
+              />
+            </>
+          ) : ordered ? null : (
+            <p role="status" className="col-span-2 text-sm text-[var(--bomi-text-muted)]">
+              Choose scope above to search ledger accounts.
+            </p>
+          )}
+          {ordered && ledgerAccountOptions?.length ? (
             <>
               <EntityPicker
                 id="journal-debit-account"
@@ -163,12 +190,7 @@ export function JournalForm({
                 options={ledgerAccountOptions}
               />
             </>
-          ) : (
-            <p role="status" className="col-span-2 text-sm text-[var(--bomi-text-muted)]">
-              No ledger accounts are visible. Open an account using the form above, or ask an
-              administrator for finance visibility on this scope.
-            </p>
-          )}
+          ) : null}
         </div>
         {error && (
           <p role="alert" className="rounded bg-red-50 p-3 text-sm">
@@ -185,7 +207,7 @@ export function JournalForm({
             loading ||
             (!ordered && !scopeId) ||
             (ordered && !orderedOrderOptions?.length) ||
-            !ledgerAccountOptions?.length
+            (ordered && !ledgerAccountOptions?.length)
           }
           className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-white disabled:opacity-50"
         >
