@@ -29,12 +29,12 @@ async function customerLogin(page: import("@playwright/test").Page) {
 
 const journeys: { path: string; heading: string | RegExp }[] = [
   { path: "/workflow", heading: /Workforce and workflow/i },
-  { path: "/onboarding", heading: /Onboarding/i },
-  { path: "/procurement", heading: /Procurement/i },
+  { path: "/onboarding", heading: "Business onboarding" },
+  { path: "/procurement", heading: "Procurement" },
   { path: "/finance", heading: /Finance/i },
-  { path: "/evidence", heading: /Evidence/i },
-  { path: "/reporting", heading: /Reporting/i },
-  { path: "/finance/reconciliation", heading: /Finance reconciliation/i },
+  { path: "/evidence", heading: "Evidence and audit" },
+  { path: "/reporting", heading: "Reporting" },
+  { path: "/finance/reconciliation", heading: "Finance reconciliation" },
 ];
 
 for (const { path, heading } of journeys) {
@@ -42,7 +42,9 @@ for (const { path, heading } of journeys) {
     await customerLogin(page);
     const response = await page.goto(path, { waitUntil: "domcontentloaded", timeout: 90_000 });
     expect(response?.status(), `HTTP status for ${path}`).toBeLessThan(500);
-    await expect(page.getByRole("heading", { name: heading })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { name: heading, exact: typeof heading === "string" })).toBeVisible({
+      timeout: 60_000,
+    });
     const body = await page.locator("body").innerText();
     expect(body).not.toMatch(/Internal Server Error|Application error/i);
   });

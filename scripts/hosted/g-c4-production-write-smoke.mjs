@@ -64,18 +64,38 @@ const supplier = await post("/api/v1/business-control/procurement/suppliers", {
   ...scope,
   name: `G-C4 Smoke Supplier ${suffix}`,
 });
-const ledger = await post("/api/v1/business-control/finance/ledger-accounts", {
+const debit = await post("/api/v1/business-control/finance/ledger-accounts", {
   ...scope,
-  code: `GC4${String(suffix).slice(-6)}`,
-  name: `G-C4 cash ${suffix}`,
+  code: `D${String(suffix).slice(-5)}`,
+  name: `G-C4 debit ${suffix}`,
   accountType: "asset",
-  currencyCode: "USD",
 });
+const credit = await post("/api/v1/business-control/finance/ledger-accounts", {
+  ...scope,
+  code: `C${String(suffix).slice(-5)}`,
+  name: `G-C4 credit ${suffix}`,
+  accountType: "income",
+});
+const debitId = debit.json?.id;
+const creditId = credit.json?.id;
+const journal =
+  debit.status === 201 && credit.status === 201 && debitId && creditId
+    ? await post("/api/v1/business-control/finance/journals", {
+        ...scope,
+        currencyCode: "USD",
+        lines: [
+          { accountId: debitId, debit: "10.0000", credit: "0" },
+          { accountId: creditId, debit: "0", credit: "10.0000" },
+        ],
+      })
+    : { status: 0, json: { reason: "ledger_accounts_not_created" } };
 
+const ok = supplier.status === 201 && debit.status === 201 && credit.status === 201 && journal.status === 201;
 const report = {
-  event: supplier.status === 201 && ledger.status === 201 ? "g_c4_write_smoke_ok" : "g_c4_write_smoke_failed",
+  event: ok ? "g_c4_write_smoke_ok" : "g_c4_write_smoke_failed",
   supplier: { status: supplier.status },
-  ledgerAccount: { status: ledger.status },
+  ledgerAccounts: { debit: debit.status, credit: credit.status },
+  journal: { status: journal.status },
 };
 console.log(JSON.stringify(report));
 process.exit(report.event.endsWith("_ok") ? 0 : 1);
