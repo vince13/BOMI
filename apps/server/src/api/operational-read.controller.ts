@@ -132,6 +132,7 @@ const routes: readonly ReadRoute[] = [
     permission: "inventory.read",
     grantTable: "inventory_permission_grants",
     order: "created_at, id",
+    searchColumns: ["name"],
   },
   {
     path: "inventory/movements",
@@ -160,6 +161,7 @@ const routes: readonly ReadRoute[] = [
     permission: "food_and_beverage.read",
     grantTable: "fb_permission_grants",
     order: "created_at, id",
+    searchColumns: ["name"],
   },
   {
     path: "fb/recipe-lines",
@@ -174,6 +176,7 @@ const routes: readonly ReadRoute[] = [
     permission: "food_and_beverage.read",
     grantTable: "fb_permission_grants",
     order: "created_at, id",
+    searchColumns: ["name"],
   },
   {
     path: "fb/menu-products",
@@ -188,6 +191,7 @@ const routes: readonly ReadRoute[] = [
     permission: "food_and_beverage.read",
     grantTable: "fb_permission_grants",
     order: "created_at, id",
+    searchColumns: ["description"],
   },
   {
     path: "fb/service-lines",

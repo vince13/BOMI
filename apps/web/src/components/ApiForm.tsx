@@ -23,7 +23,11 @@ export type FieldType =
 export type RemoteEntityListKind =
   | "procurement-suppliers"
   | "inventory-items"
-  | "finance-ledger-accounts";
+  | "inventory-locations"
+  | "finance-ledger-accounts"
+  | "fb-products"
+  | "fb-menus"
+  | "fb-service-orders";
 export interface Field {
   name: string;
   label: string;

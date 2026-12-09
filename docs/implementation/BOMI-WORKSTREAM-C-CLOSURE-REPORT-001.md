@@ -3,6 +3,8 @@
 **Date:** 9 December 2026  
 **Recommendation:** **WORKSTREAM C CLOSED** for mandatory C scope, production gates G-C4/G-C5, and production customer regression — subject to documented programme residuals (R9, RES-1–8, Prettier drift) and one optional mock-only evidence download flake noted below.
 
+**Owner programme decision (9 December 2026):** Workstream C **accepted as closed**; residuals listed in this report and the closure mandate remain independently tracked. Workstream D (`P11-FB-OPS-UI`) is authorised to proceed without reopening C.
+
 ---
 
 ## Deployment SHAs

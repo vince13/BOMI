@@ -2,20 +2,43 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { EntityOption } from "../lib/entity-options";
-import { suppliersToOptions, inventoryItemsToOptions, ledgerAccountsToOptions } from "../lib/entity-options";
+import {
+  suppliersToOptions,
+  inventoryItemsToOptions,
+  ledgerAccountsToOptions,
+  productsToOptions,
+  menusToOptions,
+  serviceOrdersToOptions,
+  locationsToOptions,
+} from "../lib/entity-options";
 import type { JsonRecord } from "../lib/records";
 
-type ListKind = "procurement-suppliers" | "inventory-items" | "finance-ledger-accounts";
+type ListKind =
+  | "procurement-suppliers"
+  | "inventory-items"
+  | "inventory-locations"
+  | "finance-ledger-accounts"
+  | "fb-products"
+  | "fb-menus"
+  | "fb-service-orders";
 
 const pathByKind: Record<ListKind, string> = {
   "procurement-suppliers": "/api/bomi/operational/procurement/suppliers",
   "inventory-items": "/api/bomi/operational/inventory/items",
+  "inventory-locations": "/api/bomi/operational/inventory/locations",
   "finance-ledger-accounts": "/api/bomi/operational/finance/ledger-accounts",
+  "fb-products": "/api/bomi/operational/fb/products",
+  "fb-menus": "/api/bomi/operational/fb/menus",
+  "fb-service-orders": "/api/bomi/operational/fb/service-orders",
 };
 
 function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
   if (kind === "procurement-suppliers") return suppliersToOptions(rows);
   if (kind === "inventory-items") return inventoryItemsToOptions(rows);
+  if (kind === "inventory-locations") return locationsToOptions(rows);
+  if (kind === "fb-products") return productsToOptions(rows);
+  if (kind === "fb-menus") return menusToOptions(rows);
+  if (kind === "fb-service-orders") return serviceOrdersToOptions(rows);
   return ledgerAccountsToOptions(rows);
 }
 

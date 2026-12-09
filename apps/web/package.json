@@ -16,7 +16,8 @@
     "test:e2e:domain-write": "playwright test -c playwright.domain-write.config.ts",
     "test:e2e:reporting": "playwright test -c playwright.reporting.config.ts",
     "test:e2e:operational": "playwright test -c playwright.operational.config.ts",
-    "test:e2e:workstream-c-production": "playwright test -c playwright.workstream-c-production.config.ts"
+    "test:e2e:workstream-c-production": "playwright test -c playwright.workstream-c-production.config.ts",
+    "test:e2e:fb-ops": "playwright test -c playwright.fb-ops.config.ts"
   },
   "dependencies": {
     "@bomi/design-system": "workspace:*",
