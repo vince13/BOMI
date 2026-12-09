@@ -1,0 +1,126 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { apiGet } from "../../../../lib/api.server";
+import { listNodes } from "../../../../lib/organisation.server";
+import { enrichRowLabels, labelMap } from "../../../../lib/display-rows";
+import {
+  evidenceDownloadFileName,
+  evidenceFileLabel,
+  scopeLabelMap,
+} from "../../../../lib/evidence-display";
+import { DataPanel } from "../../../../components/DataPanel";
+import { EvidenceDownloadButton } from "../../../../components/EvidenceDownloadButton";
+import { PageHeader } from "../../../../components/PageHeader";
+import type { JsonRecord } from "../../../../lib/records";
+
+export const dynamic = "force-dynamic";
+
+export default async function EvidenceDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const [object, annotations, capabilities, nodes, members] = await Promise.all([
+    apiGet<JsonRecord>(`/api/v1/evidence/objects/${id}`),
+    apiGet<JsonRecord[]>(`/api/v1/evidence/objects/${id}/annotations`),
+    apiGet<{ r2Configured?: boolean; uploadSupported?: boolean }>("/api/v1/evidence/capabilities"),
+    listNodes(),
+    apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+  ]);
+
+  if (!object.ok) {
+    if (object.status === 403 || object.status === 401) notFound();
+    return (
+      <main>
+        <PageHeader title="Evidence detail" description="Original metadata and secure download." />
+        <p className="mt-4 text-sm text-red-900" role="alert">
+          {object.message} ({object.code})
+        </p>
+        <Link href="/evidence" className="mt-4 inline-block text-sm underline">
+          Back to evidence library
+        </Link>
+      </main>
+    );
+  }
+
+  const row = object.data;
+  const scopeLabels = scopeLabelMap(nodes);
+  const scopeType = String(row.scope_type ?? "");
+  const scopeId = String(row.scope_id ?? "");
+  const scopeLabel = scopeLabels.get(`${scopeType}:${scopeId}`) ?? scopeType;
+  const fileLabel = evidenceFileLabel(String(row.object_key ?? ""));
+  const downloadName = evidenceDownloadFileName(row);
+  const r2Ready = capabilities.ok && Boolean(capabilities.data.r2Configured);
+  const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
+  const annotationsDisplay = annotations.ok
+    ? enrichRowLabels(annotations.data, [
+        {
+          sourceKey: "created_by",
+          targetKey: "author_label",
+          lookup: actorLabels,
+        },
+      ])
+    : [];
+
+  return (
+    <main>
+      <PageHeader
+        title={fileLabel}
+        description="Registered evidence metadata. Download uses a short-lived presigned URL; bytes are never served from this application host."
+      />
+      <p className="text-sm">
+        <Link href="/evidence" className="underline">
+          Back to evidence library
+        </Link>
+      </p>
+
+      <section className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
+        <h2 className="text-lg font-semibold">Original file</h2>
+        <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-[var(--bomi-text-muted)]">Business scope</dt>
+            <dd>{scopeLabel}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--bomi-text-muted)]">Content type</dt>
+            <dd>{String(row.content_type ?? "—")}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--bomi-text-muted)]">Byte size</dt>
+            <dd>{row.byte_size != null ? `${row.byte_size}` : "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--bomi-text-muted)]">SHA-256</dt>
+            <dd className="break-all font-mono text-xs">{String(row.checksum_sha256 ?? "—")}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--bomi-text-muted)]">Registered</dt>
+            <dd>{String(row.created_at ?? "—")}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--bomi-text-muted)]">Storage</dt>
+            <dd>
+              {String(row.storage_provider ?? "—")} / {String(row.bucket ?? "private bucket")}
+            </dd>
+          </div>
+        </dl>
+        <EvidenceDownloadButton
+          evidenceId={id}
+          fileName={downloadName}
+          disabled={!r2Ready}
+          disabledReason={
+            r2Ready ? undefined : "Private R2 credentials are not configured on the API service."
+          }
+        />
+      </section>
+
+      <DataPanel
+        title="Annotations"
+        result={annotations.ok ? { ok: true as const, data: annotationsDisplay } : annotations}
+        columns={["created_at", "author_label", "note"]}
+        empty="No annotations are recorded for this original."
+      />
+    </main>
+  );
+}

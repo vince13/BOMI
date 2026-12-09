@@ -69,7 +69,10 @@ export function JournalForm({
     }
   }
   return (
-    <section className="mt-6 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
+    <section
+      className="mt-6 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4"
+      data-testid={`form-${title}`}
+    >
       <h2 className="text-lg font-semibold">{title}</h2>
       <form onSubmit={submit} noValidate className="mt-4 space-y-4">
         {ordered ? (

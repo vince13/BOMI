@@ -263,6 +263,21 @@ dbDescribe("NestJS Core API over disposable PostgreSQL", () => {
       .set("authorization", a())
       .set("x-tenant-id", tenantA)
       .expect(200);
+    const downloadIntent = await request(app.getHttpServer())
+      .get(`/api/v1/evidence/objects/${evidence.body.id}/download-intent`)
+      .set("authorization", a())
+      .set("x-tenant-id", tenantA);
+    expect([200, 503]).toContain(downloadIntent.status);
+    if (downloadIntent.status === 503) {
+      expect(downloadIntent.body.code).toBe("r2_not_configured");
+    } else {
+      expect(typeof downloadIntent.body.url).toBe("string");
+    }
+    await request(app.getHttpServer())
+      .get(`/api/v1/evidence/objects/${evidence.body.id}/download-intent`)
+      .set("authorization", b())
+      .set("x-tenant-id", tenantA)
+      .expect(403);
     await request(app.getHttpServer())
       .get("/api/v1/audit/events")
       .set("authorization", a())

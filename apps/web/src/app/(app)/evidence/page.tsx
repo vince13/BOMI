@@ -1,10 +1,12 @@
 import { apiGet } from "../../../lib/api.server";
 import { listNodes } from "../../../lib/organisation.server";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
+import { enrichEvidenceRows, scopeLabelMap } from "../../../lib/evidence-display";
 import { DataPanel } from "../../../components/DataPanel";
 import { EvidenceUploadSection } from "../../../components/EvidenceUploadSection";
+import { EvidenceRecordList } from "../../../components/EvidenceRecordList";
 import { PageHeader } from "../../../components/PageHeader";
-import { AnnotationViewer } from "../../../components/AnnotationViewer";
+import { Unavailable } from "../../../components/DataPanel";
 import type { JsonRecord } from "../../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +20,8 @@ export default async function EvidenceWorkspace() {
     apiGet<JsonRecord[]>("/api/v1/workforce/members"),
   ]);
   const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
-  const evidenceRows = evidence.ok
-    ? evidence.data.map((row) => {
-        const key = String(row.object_key ?? "");
-        const leaf = key.includes("/") ? key.split("/").pop() : key;
-        return { ...row, file_label: leaf || key };
-      })
-    : [];
+  const scopeLabels = scopeLabelMap(nodes);
+  const evidenceRows = evidence.ok ? enrichEvidenceRows(evidence.data, scopeLabels) : [];
   const auditDisplay = audit.ok
     ? enrichRowLabels(audit.data, [
         {
@@ -35,14 +32,38 @@ export default async function EvidenceWorkspace() {
       ])
     : [];
 
+  const downloadReady = capabilities.ok && Boolean(capabilities.data.r2Configured);
   const uploadReady = capabilities.ok && capabilities.data.uploadSupported;
 
   return (
     <main>
       <PageHeader
         title="Evidence and audit"
-        description="Capture supporting files with tenant-scoped storage when R2 is configured. Metadata alone is not proof that bytes exist until upload and registration succeed."
+        description="Browse registered originals in your authorised business scopes. Downloads use private presigned URLs — never public object ACLs or client-side storage credentials."
       />
+      <section className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
+        <h2 className="text-lg font-semibold">Evidence library</h2>
+        <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
+          {downloadReady
+            ? "Select Download original for a short-lived GET to private object storage. If a link expires, use Try again to mint a fresh intent."
+            : "Metadata is listed below. Byte download requires R2 configuration on the API service (server-only credentials)."}
+        </p>
+        {!evidence.ok ? (
+          <div className="mt-4">
+            <Unavailable result={evidence} />
+          </div>
+        ) : (
+          <EvidenceRecordList
+            rows={evidenceRows}
+            downloadEnabled={downloadReady}
+            storageMessage={
+              downloadReady
+                ? undefined
+                : "R2 is not configured on BOMI_API_URL. Upload and download bytes are disabled; metadata may still be visible."
+            }
+          />
+        )}
+      </section>
       <section className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
         <h2 className="text-lg font-semibold">Upload evidence</h2>
         <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
@@ -55,25 +76,11 @@ export default async function EvidenceWorkspace() {
         </div>
       </section>
       <DataPanel
-        title="Evidence metadata"
-        result={evidence.ok ? { ok: true as const, data: evidenceRows } : evidence}
-        columns={[
-          "created_at",
-          "file_label",
-          "content_type",
-          "byte_size",
-          "checksum_sha256",
-          "scope_type",
-        ]}
-        empty="No evidence metadata is visible."
-      />
-      <DataPanel
         title="Audit history"
         result={audit.ok ? { ok: true as const, data: auditDisplay } : audit}
         columns={["occurred_at", "actor_label", "action", "object_type"]}
         empty="No audit event is visible; audit.read may be required."
       />
-      <AnnotationViewer />
     </main>
   );
 }
