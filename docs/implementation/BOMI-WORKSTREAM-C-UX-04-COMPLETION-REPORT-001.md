@@ -111,4 +111,4 @@ Domain-write Playwright summary:
 
 ## 8. Commit
 
-**SHA:** _(recorded after commit below — local `main`, not pushed)._
+**SHA:** `94ea554` (`94ea554d5b1de2b155ba9578b4b93826c6e8727a`) on local `main` (not pushed).
