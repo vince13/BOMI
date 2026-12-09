@@ -176,7 +176,7 @@ export function JournalForm({
           </p>
         )}
         {message && (
-          <p role="status" className="rounded bg-green-50 p-3 text-sm">
+          <p role="status" className="rounded bg-green-50 p-3 text-sm" data-testid="form-success">
             {message}
           </p>
         )}

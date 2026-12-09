@@ -14,7 +14,7 @@ Authority baseline: `P00`–`P21`, `docs/implementation/implementation-register.
 | Entity pickers — server search (BL-05) | **Open** — C-PKG-02 **provisionally accepted** locally; `?q=` list APIs not added; production PWA deploy pending. |
 | C-PKG-02 / C-PKG-03 production PWA deploy | **Pending** owner push/deploy authorisation | Local commits `d440618`, `1b6b50d` + C-PKG-03 commit on `main`. |
 | C-UX-3 workflow operator depth (BL-08) | **Partially completed** — C-PKG-03 **provisionally accepted** locally; `WorkflowTaskActionForm` SearchPick migration open; production verify pending deploy. |
-| C-UX-4 finance/procurement write E2E | **Deferred** | Requires **G-C4** per-domain hosted grants SQL. |
+| C-UX-4 finance/procurement write E2E | **Partially completed locally** | Disposable PG + PWA forms (`BOMI-WORKSTREAM-C-UX-04-COMPLETION-REPORT-001.md`); **hosted/production write** awaits **G-C4**. |
 
 **R9**, **RES-1–8**, **P1-003**, and **`authority_limits.enforcement = not_enforced`** remain **OPEN** unchanged.
 

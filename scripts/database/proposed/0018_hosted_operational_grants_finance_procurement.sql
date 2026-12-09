@@ -1,20 +1,70 @@
 -- OWNER-EXECUTED PROPOSAL (G-C4) — not applied by agents.
--- Grants finance + procurement operational write permissions for hosted assurance tenant.
--- Pattern mirrors 0017_hosted_evidence_grants_assurance.sql (bootstrap + bomi_app session).
+-- Finance + procurement operational write grants for hosted assurance tenant/business.
+-- Idempotent: ON CONFLICT / NOT EXISTS patterns; safe to re-run after 0017 org bootstrap.
 --
--- Tenant / business / admin UA: same fixtures as 0017 (core-api / PWA assurance).
--- Permissions granted at business scope:
+-- Tenant:   aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+-- Business: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab  (assurance fixture — same as core-api / PWA)
+-- Admin UA: 55555555-5555-4555-8555-555555555555  (JWT sub 66666666-6666-4666-8666-666666666666)
+-- Submitter:11111111-1111-4111-8111-111111111111  (grants appointed to admin — no self-grant)
+--
+-- Least privilege for C-UX-4:
 --   finance.read, finance.manage_accounts, finance.post, finance.record_invoice
---   procurement.manage_suppliers, procurement.request, procurement.order, procurement.receive
---   inventory.read, inventory.manage, inventory.move (requisitions / receipts)
+--   procurement.read, procurement.manage_suppliers, procurement.request, procurement.order, procurement.receive
+--   inventory.read, inventory.manage, inventory.move  (receipt path; NOT inventory.adjust)
 --
--- === Owner request (consolidated) ===
--- Execute this script in Supabase SQL Editor (or equivalent) after 0017 org nodes exist.
--- Confirm post-flight with operational effective-permissions for the assurance JWT actor.
+-- Prerequisites: 0017 sections 1b + 2 (org nodes + bootstrap access.manage_grants for admin).
+-- Recommended grant application: node scripts/database/hosted-operational-grants-finance-procurement.mjs
 
--- Pre-flight:
--- SELECT code FROM permissions WHERE code LIKE 'finance.%' OR code LIKE 'procurement.%' ORDER BY code;
--- SELECT * FROM businesses WHERE tenant_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+-- === 1. Pre-flight (read-only) ===
+-- SELECT id, name FROM businesses WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'::uuid;
+-- SELECT code FROM permissions WHERE code IN (
+--   'finance.read','finance.manage_accounts','finance.post','finance.record_invoice',
+--   'procurement.manage_suppliers','procurement.request','procurement.order','procurement.receive',
+--   'inventory.read','inventory.manage','inventory.move'
+-- ) ORDER BY code;
 
--- (Grant INSERT blocks omitted — copy structure from 0017 sections 2–3, substituting grant tables:
---  finance_permission_grants, procurement_permission_grants, inventory_permission_grants.)
+-- === 2. Bootstrap (repeat-safe — skip if 0017 step 2 already ran) ===
+-- See 0017_hosted_evidence_grants_assurance.sql §2.
+
+-- === 3. Domain grants via pooler script (recommended) ===
+-- Self-grant to admin is forbidden. Run:
+--   node scripts/database/hosted-operational-grants-finance-procurement.mjs
+-- with DATABASE_ADMIN_URL / BOMI_LOGIN_POOLER_PASSWORD (same as evidence script).
+
+-- === 4. Post-flight verification (read-only) ===
+-- SELECT p.code, g.scope_type, g.scope_id::text, g.status
+-- FROM finance_permission_grants g
+-- JOIN permissions p ON p.id = g.permission_id
+-- WHERE g.tenant_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+--   AND g.actor_user_account_id = '55555555-5555-4555-8555-555555555555'::uuid
+--   AND g.scope_type = 'business' AND g.scope_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'::uuid
+-- UNION ALL
+-- SELECT p.code, g.scope_type, g.scope_id::text, g.status
+-- FROM procurement_permission_grants g
+-- JOIN permissions p ON p.id = g.permission_id
+-- WHERE g.tenant_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+--   AND g.actor_user_account_id = '55555555-5555-4555-8555-555555555555'::uuid
+--   AND g.scope_type = 'business' AND g.scope_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'::uuid
+-- UNION ALL
+-- SELECT p.code, g.scope_type, g.scope_id::text, g.status
+-- FROM inventory_permission_grants g
+-- JOIN permissions p ON p.id = g.permission_id
+-- WHERE g.tenant_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+--   AND g.actor_user_account_id = '55555555-5555-4555-8555-555555555555'::uuid
+--   AND g.scope_type = 'business' AND g.scope_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'::uuid
+-- ORDER BY 1;
+
+-- === 5. API post-flight (JWT admin + X-Tenant-Id) ===
+-- GET /api/v1/operational/effective-permissions
+-- Expect codes listed in § least privilege above at business …aaab.
+-- POST /api/v1/business-control/finance/ledger-accounts → 201
+-- POST /api/v1/business-control/procurement/suppliers → 201
+
+-- === 6. Rollback / remediation ===
+-- Revoke one domain (example finance):
+--   UPDATE finance_permission_grants SET status = 'revoked', updated_at = now()
+--   WHERE tenant_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+--     AND actor_user_account_id = '55555555-5555-4555-8555-555555555555'::uuid
+--     AND scope_type = 'business' AND scope_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'::uuid
+--     AND status = 'active';
+-- Re-run hosted-operational-grants-finance-procurement.mjs to restore idempotently.

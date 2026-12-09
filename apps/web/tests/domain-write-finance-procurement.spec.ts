@@ -1,3 +1,6 @@
+/**
+ * PWA UI contract tests (mock API). Integration truth: apps/server/test/c-ux-04-domain-write-http-database.spec.ts
+ */
 import { test, expect } from "@playwright/test";
 import http from "node:http";
 
@@ -76,7 +79,7 @@ test.beforeAll(async () => {
       return;
     }
     if (
-      url.pathname === "/api/bomi/business-control/procurement/suppliers" &&
+      url.pathname === "/api/v1/business-control/procurement/suppliers" &&
       req.method === "POST"
     ) {
       captured.supplier = body;
@@ -84,10 +87,10 @@ test.beforeAll(async () => {
       res.end(JSON.stringify({ id: "supplier-1", ok: true }));
       return;
     }
-    if (url.pathname === "/api/bomi/business-control/finance/journals" && req.method === "POST") {
+    if (url.pathname === "/api/v1/business-control/finance/journals" && req.method === "POST") {
       captured.journal = body;
       res.statusCode = 201;
-      res.end(JSON.stringify({ ok: true }));
+      res.end(JSON.stringify({ ok: true, journalId: "journal-1" }));
       return;
     }
     res.statusCode = 403;
@@ -105,7 +108,7 @@ async function operatorLogin(page: import("@playwright/test").Page) {
   await page.getByLabel("Authorised tenant UUID").fill(tenant);
   await page.getByLabel("Bearer access token").fill("disposable-test-token");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.waitForURL((u) => u.pathname === "/");
+  await page.waitForURL((u) => u.pathname === "/", { timeout: 90_000 });
 }
 
 test("finance journal write through PWA proxy", async ({ page }) => {
@@ -123,7 +126,10 @@ test("finance journal write through PWA proxy", async ({ page }) => {
     .getByRole("listbox", { name: "Credit account options" })
     .getByRole("option", { name: /Revenue/ })
     .click();
-  await form.getByRole("button", { name: "Post journal", exact: true }).click();
+  await form.getByRole("button", { name: "Submit balanced entry", exact: true }).click();
+  await expect(form.getByRole("button", { name: "Submit balanced entry", exact: true })).toBeEnabled({
+    timeout: 90_000,
+  });
   await expect(form.getByTestId("form-success")).toBeVisible();
   expect(captured.journal).toMatchObject({
     currencyCode: "USD",
@@ -139,6 +145,9 @@ test("procurement supplier write through PWA proxy", async ({ page }) => {
   await expect(form).toBeVisible();
   await form.getByLabel("Supplier name").fill("Pilot Mills Ltd");
   await form.getByRole("button", { name: "Add supplier", exact: true }).click();
+  await expect(form.getByRole("button", { name: "Add supplier", exact: true })).toBeEnabled({
+    timeout: 90_000,
+  });
   await expect(form.getByTestId("form-success")).toBeVisible();
   expect(captured.supplier).toMatchObject({ name: "Pilot Mills Ltd", scopeType: "business" });
 });

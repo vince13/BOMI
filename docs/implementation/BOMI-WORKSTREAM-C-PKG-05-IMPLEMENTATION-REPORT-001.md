@@ -118,7 +118,7 @@ No P22; no push/deploy; no hosted SQL execution by agent; C-PKG-02/03 records un
 
 ## 9. Acceptance recommendation
 
-**Recommend provisional local acceptance** of **C-PKG-05** subject to evidence in §5. Production cutover remains gated with C-PKG-02/03 (**G-C5**).
+**Status (9 December 2026):** **Provisionally accepted** per owner directive; baseline commit **`442d8d1`** and this report remain authoritative. Production cutover remains gated with C-PKG-02/03 (**G-C5**).
 
 **Commit:** `663035e` on local `main` (not pushed).
 

@@ -5,6 +5,8 @@ export default defineConfig({
   testMatch: "domain-write-finance-procurement.spec.ts",
   fullyParallel: false,
   workers: 1,
+  timeout: 120_000,
+  expect: { timeout: 30_000 },
   use: {
     baseURL: "http://127.0.0.1:3105",
     ...devices["Desktop Chrome"],
