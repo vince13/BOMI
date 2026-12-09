@@ -2,7 +2,7 @@
 
 **Date:** 7 December 2026. **Status: OWNER-ACCEPTED (C-18, 7 Dec 2026).** WP01 ACCEPTED BY PROJECT OWNER (6 Dec 2026). WP02–WP04 OWNER-ACCEPTED (7 Dec 2026). Package acceptance: `docs/implementation/BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md`. Final evidence: `docs/implementation/BOMI-IMPL-017-FINAL-SCOPE-RECONCILIATION-001.md` §12.7. No accepted IMPL-001–016 record changed; no `BOMI-IMPL-018`. **DEC-024** concurrent design / sequential implementation.
 
-**C-18 acceptance is not production-readiness certification.** Open platform residuals remain: **R9**, **RES-1–8**, **R2/RES-2**; `authority_limits.enforcement = not_enforced`; **P1-001** / **P1-003**; Playwright **mac13** limitation. Stage 1 sequential work packages **WP01→WP02→WP03→WP04 are complete and owner-accepted** — no further registered WPs under Stage 1 §10.
+**C-18 acceptance is not production-readiness certification.** Open platform residuals remain: **R9**, **RES-1–8**, **R2/RES-2**; `authority_limits.enforcement = not_enforced`; **P1-001** / **P1-003**; Playwright **mac13** limitation. Stage 1 sequential work packages **WP01→WP02→WP03→WP04 are complete and owner-accepted** — no further registered WPs under Stage 1 §10.  
 
 **Package closure programme (7 Dec 2026):** `BOMI-IMPL-017-PACKAGE-CLOSURE-CONSOLIDATED-001.md` (authoritative closure matrix); `BOMI-IMPL-017-PACKAGE-CLOSURE-REVIEW.md` (**NOT ACCEPTANCE-READY**); migration review `BOMI-IMPL-017-MIGRATION-INDEPENDENT-REVIEW-001.md`; execution plan `BOMI-IMPL-017-MIGRATION-EXECUTION-PLAN-001.md` (**STOP before shared/live**); hosted plan `BOMI-IMPL-017-HOSTED-ASSURANCE-PLAN-001.md`; residuals `BOMI-IMPL-017-RESIDUAL-RECONCILIATION-001.md`.
 
