@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import {
   accessGrantCreateSchema,
+  accessGrantStatusSchema,
   branchCreateSchema,
   businessCreateSchema,
   brandCreateSchema,
@@ -21,6 +22,7 @@ import {
   requireAccessManageGrants,
   requirePermission,
 } from "../modules/organisation/application/require-permission";
+import { ApiException } from "./api-exception";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 
 type IdRow = { id: string };
@@ -240,6 +242,55 @@ export class OrganisationController {
     });
   }
 
+  @Get("permissions")
+  @ApiOkResponse({ description: "Permission catalogue (grant administration)." })
+  async listPermissionsCatalogue(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: "tenant",
+        scopeId: null,
+      });
+      return (
+        await client.query(`SELECT id, code FROM permissions ORDER BY code`)
+      ).rows;
+    });
+  }
+
+  @Get("directory/user-accounts")
+  @ApiOkResponse({ description: "Active tenant members for grant assignment." })
+  async listDirectoryUserAccounts(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: "tenant",
+        scopeId: null,
+      });
+      return (
+        await client.query(
+          `SELECT ua.id,
+                  ua.status,
+                  COALESCE(NULLIF(btrim(wm.legal_name), ''), ua.id::text) AS display_label
+             FROM user_accounts AS ua
+             JOIN tenant_memberships AS tm
+               ON tm.user_account_id = ua.id
+              AND tm.tenant_id = bomi.current_tenant_id()
+              AND tm.status = 'active'
+             LEFT JOIN LATERAL (
+               SELECT legal_name
+                 FROM workforce_members AS wm
+                WHERE wm.tenant_id = bomi.current_tenant_id()
+                  AND wm.user_account_id = ua.id
+                  AND wm.status = 'active'
+                ORDER BY wm.created_at
+                LIMIT 1
+             ) AS wm ON true
+            ORDER BY display_label, ua.id`,
+        )
+      ).rows;
+    });
+  }
+
   @Get("access-grants")
   async listAccessGrants(@Req() request: RequestLike) {
     return this.runner.withSession(
@@ -268,6 +319,41 @@ export class OrganisationController {
         VALUES (bomi.current_tenant_id(), $1::uuid, $2::uuid, $3, $4::uuid, 'active', bomi.current_user_account_id())`,
         [body.actorUserAccountId, body.permissionId, body.scopeType, body.scopeId],
       );
+    });
+  }
+
+  @Patch("access-grants/:id")
+  @HttpCode(200)
+  async revokeAccessGrant(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(accessGrantStatusSchema))
+    body: z.infer<typeof accessGrantStatusSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const existing = await client.query<{
+        scope_type: string;
+        scope_id: string | null;
+      }>(
+        `SELECT scope_type, scope_id FROM access_permission_grants WHERE id = $1::uuid`,
+        [id],
+      );
+      const row = existing.rows[0];
+      if (!row) {
+        throw new ApiException(404, "not_found", "Grant not found.");
+      }
+      await requireAccessManageGrants(
+        client,
+        row.scope_type as "tenant" | "legal_entity" | "business" | "brand" | "branch" | "location",
+        row.scope_id,
+      );
+      await client.query(
+        `UPDATE access_permission_grants
+            SET status = $2, updated_at = now()
+          WHERE id = $1::uuid AND status = 'active'`,
+        [id, body.status],
+      );
+      return { ok: true, id, status: body.status };
     });
   }
 

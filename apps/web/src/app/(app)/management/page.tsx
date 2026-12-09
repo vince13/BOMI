@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
+import { hasManageGrantsAtTenant } from "../../../lib/onboarding-permissions";
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
@@ -45,6 +47,14 @@ export default async function ManagementWorkspace() {
         title="Management"
         description="Departments, staff, employment, assignments, tasks and outstanding actions. No operational score is invented; current counts are only shown for available records."
       />
+      {hasManageGrantsAtTenant(permissions) ? (
+        <p className="mt-2 text-sm">
+          <Link href="/management/access" className="underline">
+            Access &amp; permissions
+          </Link>
+          {" — grant and revoke permission access for users in this organisation."}
+        </p>
+      ) : null}
       <section className="grid gap-4 sm:grid-cols-3">
         <Stat
           label="Active staff"

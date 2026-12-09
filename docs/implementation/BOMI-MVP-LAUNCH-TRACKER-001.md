@@ -72,9 +72,9 @@
 | **1.03** | Bootstrap admin grants | Templates + applied on activate | ✅ **COMPLETE** (in activation service) |
 | **1.04** | Onboarding UI: Activate | Review page + `access.manage_grants` | ✅ **COMPLETE** |
 | **1.05** | Lifecycle labels in UI | Workspace + review show state | ✅ **COMPLETE** |
-| **1.06** | Access admin page | `/management/access` | ❌ **NOT STARTED** |
-| **1.07** | List users, scopes, grants | Human-readable lists | ❌ **NOT STARTED** |
-| **1.08** | Create / revoke grants | Existing POST APIs | ❌ **NOT STARTED** |
+| **1.06** | Access admin page | `/management/access` | ✅ **COMPLETE** |
+| **1.07** | List users, scopes, grants | Human-readable lists | ✅ **COMPLETE** |
+| **1.08** | Create / revoke grants | Existing POST/PATCH APIs via PWA | ✅ **COMPLETE** |
 | **1.09** | Module access grants UI | At business scope | ❌ **NOT STARTED** |
 | **1.10** | Effective permissions preview | Per user at business | ❌ **NOT STARTED** |
 | **1.11** | Grant audit visibility | Audit / list | ❌ **NOT STARTED** |
@@ -89,7 +89,7 @@
 
 **Milestone 1 complete when:** **1.01–1.18** ✅ and **M0** ✅.
 
-**Next engineering step:** **1.06** Access admin page.
+**Next engineering step:** **1.09** Module access grants UI.
 
 ---
 
@@ -161,7 +161,7 @@
 ```text
 B ✅ — locked
 
-M1: 1.01–1.05 ✅/🟡 done → NEXT: 1.06–1.11 → 1.12–1.13 → 1.14–1.16 → 1.17–1.18 → 1.19 → M0
+M1: 1.01–1.05 ✅/🟡 → 1.06–1.08 ✅ → NEXT: 1.09–1.11 → 1.12–1.13 → 1.14–1.16 → 1.17–1.18 → 1.19 → M0
 
 M2: 2.01 📋 parallel → 2.02…2.09 → M1
 
@@ -180,3 +180,4 @@ M5: after 3.08
 |------|--------|
 | 2026-12-09 | Tracker created; baseline ✅. |
 | 2026-12-09 | **1.01–1.05** implemented (activation design, API, bootstrap, PWA activate, labels). **1.02** 🟡 until hosted `0019` + tests. |
+| 2026-12-09 | **1.06–1.08** grants admin: `/management/access`, catalogue + directory APIs, create/revoke via proxy PATCH. |

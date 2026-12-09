@@ -56,6 +56,7 @@ export interface Field {
 }
 interface Props {
   title: string;
+  description?: string;
   endpoint: string;
   permission?: string;
   nodes?: readonly NodeChoice[];
@@ -72,6 +73,7 @@ interface Props {
 }
 export function ApiForm({
   title,
+  description,
   endpoint,
   nodes = [],
   scope = true,
@@ -144,10 +146,12 @@ export function ApiForm({
         encodeURIComponent(String(data.get(endpointField)).trim()),
       );
     try {
+      const payload: Record<string, unknown> = { ...body };
+      if (payload.scopeType === "tenant") payload.scopeId = null;
       const response = await fetch(target, {
         method,
         headers: { "content-type": "application/json", "x-bomi-request": "1" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
         credentials: "same-origin",
       });
       const result = (await response.json()) as { message?: string };
@@ -171,6 +175,9 @@ export function ApiForm({
       data-testid={testId ?? `form-${title}`}
     >
       <h2 className="text-lg font-semibold">{title}</h2>
+      {description ? (
+        <p className="mt-1 text-sm text-[var(--bomi-muted)]">{description}</p>
+      ) : null}
       <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
         {scope && (
           <fieldset className="rounded border border-[var(--bomi-line)] p-3">

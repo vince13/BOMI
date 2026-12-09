@@ -52,6 +52,12 @@ export const accessGrantCreateSchema = z
   })
   .strict();
 
+export const accessGrantStatusSchema = z
+  .object({
+    status: z.enum(["revoked"]),
+  })
+  .strict();
+
 export const moduleAccessGrantCreateSchema = z
   .object({
     actorUserAccountId: uuidSchema,
