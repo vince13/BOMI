@@ -1,0 +1,3 @@
+-- OWNER-EXECUTED PROPOSAL — P10-C4 (BOQ / estimates / project budgets)
+-- **Do not apply** until owner confirms `docs/implementation/BOMI-P10-C4-SCOPE.md` without amendment.
+-- Implementation package (migration + RLS + API) follows scope confirmation only.

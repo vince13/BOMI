@@ -31,6 +31,8 @@ test.beforeAll(async () => {
           { code: "construction.manage_scope", scope_type: "business", scope_id: business, source: "g" },
           { code: "construction.record_progress", scope_type: "business", scope_id: business, source: "g" },
           { code: "construction.record_delay", scope_type: "business", scope_id: business, source: "g" },
+          { code: "construction.manage_boq", scope_type: "business", scope_id: business, source: "g" },
+          { code: "construction.manage_budget", scope_type: "business", scope_id: business, source: "g" },
         ]),
       );
       return;
@@ -49,6 +51,10 @@ test.beforeAll(async () => {
       "/api/v1/operational/cons/progress-reports": [],
       "/api/v1/operational/cons/progress-verifications": [],
       "/api/v1/operational/cons/delays": [],
+      "/api/v1/operational/cons/boq-versions": [],
+      "/api/v1/operational/cons/boq-lines": [],
+      "/api/v1/operational/cons/project-budgets": [],
+      "/api/v1/operational/cons/project-budget-lines": [],
       "/api/v1/organisation/legal-entities": [],
       "/api/v1/organisation/brands": [],
       "/api/v1/organisation/branches": [],

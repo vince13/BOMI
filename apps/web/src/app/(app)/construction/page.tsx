@@ -13,13 +13,16 @@ export default async function ConstructionOverviewPage() {
     ws.recordProgress || ws.verifyProgress
       ? { href: "/construction/field", label: "Field progress & delays" }
       : null,
+    ws.manageBoq || ws.manageBudget
+      ? { href: "/construction/commercial", label: "Commercial (BOQ & budgets)" }
+      : null,
   ].filter(Boolean) as { href: string; label: string }[];
 
   return (
     <main>
       <ConsPageIntro
         title="Operational overview"
-        description="IMPL-013 Release 1 shell: proposed projects, sites, WBS-linked activities, reported and verified progress, and delay events. BOQ, budgets, schedule baselines, and procurement bridges remain deferred (P10-C4+)."
+        description="IMPL-013 Release 1 shell plus P10-C4 commercial tranche: projects, sites, scope, field progress, delays, and BOQ/project budgets. Schedule baselines UI and procurement bridges (C5+) remain deferred."
       />
       <FbStatGrid
         items={[

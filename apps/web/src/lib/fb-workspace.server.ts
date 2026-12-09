@@ -18,6 +18,8 @@ export type FbWorkspace = {
   consumptions: ApiResult<JsonRecord[]>;
   waste: ApiResult<JsonRecord[]>;
   settlements: ApiResult<JsonRecord[]>;
+  dispatches: ApiResult<JsonRecord[]>;
+  returns: ApiResult<JsonRecord[]>;
   items: ApiResult<JsonRecord[]>;
   locations: ApiResult<JsonRecord[]>;
   accounts: ApiResult<JsonRecord[]>;
@@ -27,6 +29,8 @@ export type FbWorkspace = {
   productionAllowed: boolean;
   wasteAllowed: boolean;
   settlementAllowed: boolean;
+  dispatchAllowed: boolean;
+  returnAllowed: boolean;
   display: {
     products: ApiResult<JsonRecord[]>;
     recipes: ApiResult<JsonRecord[]>;
@@ -36,6 +40,8 @@ export type FbWorkspace = {
     consumptions: ApiResult<JsonRecord[]>;
     waste: ApiResult<JsonRecord[]>;
     settlements: ApiResult<JsonRecord[]>;
+    dispatches: ApiResult<JsonRecord[]>;
+    returns: ApiResult<JsonRecord[]>;
   };
   stats: {
     productCount: number;
@@ -61,6 +67,8 @@ export async function loadFbWorkspace(): Promise<FbWorkspace> {
     consumptions,
     waste,
     settlements,
+    dispatches,
+    returns,
     items,
     locations,
     accounts,
@@ -78,6 +86,8 @@ export async function loadFbWorkspace(): Promise<FbWorkspace> {
     apiGet<JsonRecord[]>("/api/v1/operational/fb/production-consumptions"),
     apiGet<JsonRecord[]>("/api/v1/operational/fb/waste"),
     apiGet<JsonRecord[]>("/api/v1/operational/fb/settlements"),
+    apiGet<JsonRecord[]>("/api/v1/operational/fb/dispatches"),
+    apiGet<JsonRecord[]>("/api/v1/operational/fb/returns"),
     apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
     apiGet<JsonRecord[]>("/api/v1/operational/inventory/locations"),
     apiGet<JsonRecord[]>("/api/v1/operational/finance/ledger-accounts"),
@@ -111,6 +121,8 @@ export async function loadFbWorkspace(): Promise<FbWorkspace> {
   const wasteAllowed =
     canAny(p, "food_and_beverage.record_waste", nodes) && canAny(p, "inventory.adjust", nodes);
   const settlementAllowed = service && canAny(p, "finance.post", nodes);
+  const dispatchAllowed = canAny(p, "food_and_beverage.record_dispatch", nodes);
+  const returnAllowed = canAny(p, "food_and_beverage.record_return", nodes);
 
   return {
     nodes,
@@ -126,6 +138,8 @@ export async function loadFbWorkspace(): Promise<FbWorkspace> {
     consumptions,
     waste,
     settlements,
+    dispatches,
+    returns,
     items,
     locations,
     accounts,
@@ -135,6 +149,8 @@ export async function loadFbWorkspace(): Promise<FbWorkspace> {
     productionAllowed,
     wasteAllowed,
     settlementAllowed,
+    dispatchAllowed,
+    returnAllowed,
     display: {
       products: products.ok ? { ok: true as const, data: products.data } : products,
       recipes: recipes.ok
@@ -198,6 +214,22 @@ export async function loadFbWorkspace(): Promise<FbWorkspace> {
             ]),
           }
         : settlements,
+      dispatches: dispatches.ok
+        ? {
+            ok: true as const,
+            data: enrich(dispatches.data, [
+              { sourceKey: "order_id", targetKey: "order_label", lookup: orderMap },
+            ]),
+          }
+        : dispatches,
+      returns: returns.ok
+        ? {
+            ok: true as const,
+            data: enrich(returns.data, [
+              { sourceKey: "order_id", targetKey: "order_label", lookup: orderMap },
+            ]),
+          }
+        : returns,
     },
     stats: {
       productCount: products.ok ? products.data.length : 0,

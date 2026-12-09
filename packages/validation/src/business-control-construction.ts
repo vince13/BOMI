@@ -91,6 +91,52 @@ export const consWorkPackageSchema = z
   })
   .strict();
 
+export const consBoqVersionSchema = z
+  .object({
+    projectId: uuid,
+    versionNumber: z.coerce.number().int().positive(),
+    title: name,
+    supersedesId: uuid.optional(),
+    ...scope,
+  })
+  .strict();
+
+export const consBoqLineSchema = z
+  .object({
+    boqVersionId: uuid,
+    lineNumber: z.coerce.number().int().positive(),
+    description: name,
+    unit: z.string().trim().min(1).max(50),
+    quantity: z.coerce.number().positive(),
+    unitRate: z.coerce.number().min(0),
+    wbsNodeId: uuid.optional(),
+    activityId: uuid.optional(),
+    ...scope,
+  })
+  .strict();
+
+export const consProjectBudgetSchema = z
+  .object({
+    projectId: uuid,
+    versionNumber: z.coerce.number().int().positive(),
+    currencyCode: z.string().trim().length(3),
+    financeBudgetId: uuid.optional(),
+    supersedesId: uuid.optional(),
+    ...scope,
+  })
+  .strict();
+
+export const consProjectBudgetLineSchema = z
+  .object({
+    projectBudgetId: uuid,
+    lineNumber: z.coerce.number().int().positive(),
+    description: name,
+    amount: z.coerce.number().min(0),
+    boqLineId: uuid.optional(),
+    ...scope,
+  })
+  .strict();
+
 export const consActivitySchema = z
   .object({
     workPackageId: uuid,

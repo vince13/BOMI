@@ -27,7 +27,8 @@
 | ------- | ------ |
 | `pnpm typecheck` | Run in CI / locally before deploy |
 | `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:cons-ops` | Mock PWA navigation |
-| `workstream-c-production.spec.ts` | Construction journeys added — pass after next production deploy |
+| `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:workstream-c-production` | **25 passed** (incl. `/construction`, `/construction/projects`, `/construction/field`), 1 skipped — 9 Dec 2026 |
+| `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:cons-ops` | **1/1** |
 
 ---
 

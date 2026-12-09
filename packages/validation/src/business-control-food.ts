@@ -89,6 +89,22 @@ export const fbServiceLineSchema = z
     ...scope,
   })
   .strict();
+export const fbDispatchSchema = z
+  .object({
+    orderId: uuid,
+    description: name,
+    ...scope,
+  })
+  .strict();
+
+export const fbReturnSchema = z
+  .object({
+    orderId: uuid,
+    reason: name,
+    ...scope,
+  })
+  .strict();
+
 export const fbServiceOrderSchema = z
   .object({
     description: name,

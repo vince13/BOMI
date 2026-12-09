@@ -55,6 +55,8 @@ test.beforeAll(async () => {
             source: "g",
           },
           { code: "food_and_beverage.record_waste", scope_type: "business", scope_id: business, source: "g" },
+          { code: "food_and_beverage.record_dispatch", scope_type: "business", scope_id: business, source: "g" },
+          { code: "food_and_beverage.record_return", scope_type: "business", scope_id: business, source: "g" },
           { code: "inventory.move", scope_type: "business", scope_id: business, source: "g" },
           { code: "inventory.adjust", scope_type: "business", scope_id: business, source: "g" },
           { code: "inventory.read", scope_type: "business", scope_id: business, source: "g" },
@@ -90,6 +92,8 @@ test.beforeAll(async () => {
       "/api/v1/operational/fb/production-consumptions": [],
       "/api/v1/operational/fb/waste": [],
       "/api/v1/operational/fb/settlements": [],
+      "/api/v1/operational/fb/dispatches": [],
+      "/api/v1/operational/fb/returns": [],
       "/api/v1/operational/inventory/items": [
         { id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", name: "Strong flour", sku: "FLR-01" },
       ],
@@ -122,6 +126,11 @@ test.beforeAll(async () => {
       captured.order = body;
       res.statusCode = 201;
       res.end(JSON.stringify({ id: orderId, ok: true }));
+      return;
+    }
+    if (url.pathname === "/api/v1/food-and-beverage/dispatches" && req.method === "POST") {
+      res.statusCode = 201;
+      res.end(JSON.stringify({ id: "99999999-9999-4999-8999-999999999999", ok: true }));
       return;
     }
 

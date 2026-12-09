@@ -27,7 +27,7 @@
 | `pnpm typecheck` | Pass |
 | `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:hosp-ops` | **2/2** |
 | `apps/server/test/hospitality-http-database.spec.ts` | Runs when `DATABASE_URL_APP` + `DATABASE_ADMIN_URL` set |
-| `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:workstream-c-production` (with `.env.local` sourced) | **22 passed**, 1 skipped (unprovisioned account) — December 2026 |
+| `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:workstream-c-production` (with `.env.local` sourced) | **25 passed**, 1 skipped (unprovisioned account) — 9 December 2026 |
 | `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:hosp-ops` | **2/2** |
 
 ---

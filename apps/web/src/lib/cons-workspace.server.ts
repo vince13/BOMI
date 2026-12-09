@@ -15,6 +15,10 @@ export async function loadConsWorkspace() {
     progressReports,
     progressVerifications,
     delays,
+    boqVersions,
+    boqLines,
+    projectBudgets,
+    projectBudgetLines,
   ] = await Promise.all([
     listNodes(),
     listPermissions(),
@@ -26,6 +30,10 @@ export async function loadConsWorkspace() {
     apiGet<JsonRecord[]>("/api/v1/operational/cons/progress-reports"),
     apiGet<JsonRecord[]>("/api/v1/operational/cons/progress-verifications"),
     apiGet<JsonRecord[]>("/api/v1/operational/cons/delays"),
+    apiGet<JsonRecord[]>("/api/v1/operational/cons/boq-versions"),
+    apiGet<JsonRecord[]>("/api/v1/operational/cons/boq-lines"),
+    apiGet<JsonRecord[]>("/api/v1/operational/cons/project-budgets"),
+    apiGet<JsonRecord[]>("/api/v1/operational/cons/project-budget-lines"),
   ]);
 
   const p = permissionsResult.ok ? permissionsResult.data : [];
@@ -41,6 +49,15 @@ export async function loadConsWorkspace() {
   const recordProgress = canAny(p, "construction.record_progress", nodes);
   const verifyProgress = canAny(p, "construction.verify_progress", nodes);
   const recordDelay = canAny(p, "construction.record_delay", nodes);
+  const manageBoq = canAny(p, "construction.manage_boq", nodes);
+  const manageBudget = canAny(p, "construction.manage_budget", nodes);
+
+  const boqVersionMap = boqVersions.ok
+    ? labelMap(boqVersions.data, "id", ["title", "version_number"])
+    : new Map();
+  const budgetMap = projectBudgets.ok
+    ? labelMap(projectBudgets.data, "id", ["version_number", "currency_code"])
+    : new Map();
 
   const verifiedReportIds = new Set(
     progressVerifications.ok
@@ -65,6 +82,12 @@ export async function loadConsWorkspace() {
     recordProgress,
     verifyProgress,
     recordDelay,
+    manageBoq,
+    manageBudget,
+    boqVersions,
+    boqLines,
+    projectBudgets,
+    projectBudgetLines,
     activityOpts: activities.ok
       ? activities.data.map((a) => ({
           id: String(a.id),
@@ -114,6 +137,26 @@ export async function loadConsWorkspace() {
             ]),
           }
         : delays,
+      boqLines: boqLines.ok
+        ? {
+            ok: true as const,
+            data: enrichRowLabels(boqLines.data, [
+              { sourceKey: "boq_version_id", targetKey: "boq_version_label", lookup: boqVersionMap },
+            ]),
+          }
+        : boqLines,
+      projectBudgetLines: projectBudgetLines.ok
+        ? {
+            ok: true as const,
+            data: enrichRowLabels(projectBudgetLines.data, [
+              {
+                sourceKey: "project_budget_id",
+                targetKey: "budget_label",
+                lookup: budgetMap,
+              },
+            ]),
+          }
+        : projectBudgetLines,
     },
     stats: {
       projectCount: projects.ok ? projects.data.length : 0,
@@ -122,6 +165,8 @@ export async function loadConsWorkspace() {
       openReportCount: progressReports.ok
         ? progressReports.data.filter((r) => !verifiedReportIds.has(String(r.id))).length
         : 0,
+      boqVersionCount: boqVersions.ok ? boqVersions.data.length : 0,
+      projectBudgetCount: projectBudgets.ok ? projectBudgets.data.length : 0,
     },
   };
 }

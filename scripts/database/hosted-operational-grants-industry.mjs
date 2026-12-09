@@ -5,6 +5,12 @@
  */
 import pg from "pg";
 import { G_C4_BUSINESS, G_C4_TENANT } from "./g-c4-postflight.mjs";
+import {
+  G_INDUSTRY_EXPECTED_PERMISSION_CODES,
+  runIndustrySqlGrantCodesPostflight,
+} from "./g-industry-postflight.mjs";
+
+export { G_INDUSTRY_EXPECTED_PERMISSION_CODES as INDUSTRY_EXPECTED_PERMISSION_CODES };
 
 const { Client } = pg;
 
@@ -15,46 +21,17 @@ const SUBMITTER =
 const BUSINESS = process.env.HOSTED_ASSURANCE_BUSINESS ?? G_C4_BUSINESS;
 const MANAGE_GRANTS = "11111111-1111-4111-8111-111111111121";
 
-const CONS = [
-  "construction.read",
-  "construction.manage_projects",
-  "construction.manage_sites",
-  "construction.manage_scope",
-  "construction.record_progress",
-  "construction.verify_progress",
-  "construction.record_delay",
-];
-
-export const INDUSTRY_EXPECTED_PERMISSION_CODES = [
-  "food_and_beverage.read",
-  "food_and_beverage.manage_catalogue",
-  "food_and_beverage.record_service",
-  "food_and_beverage.manage_production",
-  "food_and_beverage.record_waste",
-  "hospitality.read",
-  "hospitality.manage_rooms",
-  "hospitality.record_reservation",
-  "hospitality.record_stay",
-  "hospitality.record_guest",
-  "hospitality.record_housekeeping",
-  ...CONS,
-];
-
 const FB = [
   "food_and_beverage.read",
   "food_and_beverage.manage_catalogue",
   "food_and_beverage.record_service",
   "food_and_beverage.manage_production",
   "food_and_beverage.record_waste",
+  "food_and_beverage.record_dispatch",
+  "food_and_beverage.record_return",
 ];
-const HOSP = [
-  "hospitality.read",
-  "hospitality.manage_rooms",
-  "hospitality.record_reservation",
-  "hospitality.record_stay",
-  "hospitality.record_guest",
-  "hospitality.record_housekeeping",
-];
+const HOSP = G_INDUSTRY_EXPECTED_PERMISSION_CODES.filter((c) => c.startsWith("hospitality."));
+const CONS = G_INDUSTRY_EXPECTED_PERMISSION_CODES.filter((c) => c.startsWith("construction."));
 
 const poolerHost = process.env.SUPABASE_POOLER_HOST ?? "aws-0-eu-west-1.pooler.supabase.com";
 const poolerTenant = process.env.SUPABASE_POOLER_TENANT ?? "wadhuazwjgyvdcfceunu";
@@ -150,27 +127,10 @@ try {
 
   const verify = new Client({ connectionString: adminUrl });
   await verify.connect();
-  const { rows } = await verify.query(
-    `SELECT p.code FROM fb_permission_grants g
-       JOIN permissions p ON p.id = g.permission_id
-       WHERE g.tenant_id = $1::uuid AND g.actor_user_account_id = $2::uuid
-         AND g.scope_type = 'business' AND g.scope_id = $3::uuid AND g.status = 'active'
-     UNION
-     SELECT p.code FROM hospitality_permission_grants g
-       JOIN permissions p ON p.id = g.permission_id
-       WHERE g.tenant_id = $1::uuid AND g.actor_user_account_id = $2::uuid
-         AND g.scope_type = 'business' AND g.scope_id = $3::uuid AND g.status = 'active'
-     UNION
-     SELECT p.code FROM construction_permission_grants g
-       JOIN permissions p ON p.id = g.permission_id
-       WHERE g.tenant_id = $1::uuid AND g.actor_user_account_id = $2::uuid
-         AND g.scope_type = 'business' AND g.scope_id = $3::uuid AND g.status = 'active'
-     ORDER BY 1`,
-    [TENANT, ADMIN, BUSINESS],
-  );
+  const { verification } = await runIndustrySqlGrantCodesPostflight(verify, TENANT, ADMIN, BUSINESS);
   await verify.end();
-  const found = rows.map((r) => r.code);
-  const missing = INDUSTRY_EXPECTED_PERMISSION_CODES.filter((c) => !found.includes(c));
+  const missing = verification.missing;
+  const found = verification.found;
 
   const payload = {
     event: missing.length === 0 ? "hosted_industry_grants_ok" : "hosted_industry_grants_incomplete",
@@ -179,7 +139,7 @@ try {
     constructionRowsInserted: cons.rowCount,
     foundCount: found.length,
     missing,
-    expectedCount: INDUSTRY_EXPECTED_PERMISSION_CODES.length,
+    expectedCount: G_INDUSTRY_EXPECTED_PERMISSION_CODES.length,
     business: BUSINESS,
     granteeAdmin: ADMIN,
   };

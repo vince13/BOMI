@@ -10,6 +10,7 @@ const roots = [
   "food-and-beverage",
   "hospitality",
   "construction",
+  "ai",
   "operational",
   "onboarding",
 ];

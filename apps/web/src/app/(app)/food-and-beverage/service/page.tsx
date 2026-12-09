@@ -72,6 +72,28 @@ export default async function FbServicePage() {
         ]}
         empty="No settlements recorded yet."
       />
+      <DataTable
+        title="Dispatches"
+        result={ws.display.dispatches}
+        columns={[
+          { key: "order_label", label: "Order" },
+          { key: "description", label: "Description" },
+          { key: "created_at", label: "Recorded" },
+        ]}
+        empty="No dispatches recorded yet."
+        testId="fb-dispatches-table"
+      />
+      <DataTable
+        title="Returns"
+        result={ws.display.returns}
+        columns={[
+          { key: "order_label", label: "Order" },
+          { key: "reason", label: "Reason" },
+          { key: "created_at", label: "Recorded" },
+        ]}
+        empty="No returns recorded yet."
+        testId="fb-returns-table"
+      />
       {ws.service && (
         <>
           <ApiForm
@@ -130,6 +152,44 @@ export default async function FbServicePage() {
             submitLabel="Add line"
           />
         </>
+      )}
+      {ws.dispatchAllowed && (
+        <ApiForm
+          title="Record dispatch (fulfilment note)"
+          endpoint="/api/bomi/food-and-beverage/dispatches"
+          nodes={ws.nodes}
+          fields={[
+            {
+              name: "orderId",
+              label: "Service order",
+              required: true,
+              type: "remoteEntity",
+              remoteListKind: "fb-service-orders",
+            },
+            { name: "description", label: "Dispatch description", required: true },
+          ]}
+          submitLabel="Record dispatch"
+          testId="form-fb-record-dispatch"
+        />
+      )}
+      {ws.returnAllowed && (
+        <ApiForm
+          title="Record return"
+          endpoint="/api/bomi/food-and-beverage/returns"
+          nodes={ws.nodes}
+          fields={[
+            {
+              name: "orderId",
+              label: "Service order",
+              required: true,
+              type: "remoteEntity",
+              remoteListKind: "fb-service-orders",
+            },
+            { name: "reason", label: "Return reason", required: true },
+          ]}
+          submitLabel="Record return"
+          testId="form-fb-record-return"
+        />
       )}
       {ws.settlementAllowed && (
         <JournalForm

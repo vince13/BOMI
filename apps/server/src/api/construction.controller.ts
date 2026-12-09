@@ -3,7 +3,11 @@ import { Body, Controller, HttpCode, Post, Req, UseGuards } from "@nestjs/common
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   consActivitySchema,
+  consBoqLineSchema,
+  consBoqVersionSchema,
   consDelaySchema,
+  consProjectBudgetLineSchema,
+  consProjectBudgetSchema,
   consProgressReportSchema,
   consProgressVerificationSchema,
   consProjectSchema,
@@ -273,6 +277,144 @@ export class ConstructionController {
           body.scheduleImpactDays,
           body.mitigation ?? null,
           body.evidenceObjectId ?? null,
+          body.scopeType,
+          body.scopeId,
+        ],
+      );
+    });
+  }
+
+  @Post("boq-versions")
+  @HttpCode(201)
+  async createBoqVersion(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(consBoqVersionSchema)) body: z.infer<typeof consBoqVersionSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "construction_permission_grants",
+        permissionCode: "construction.manage_boq",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO construction_boq_versions (
+           tenant_id, project_id, version_number, title, supersedes_id, scope_type, scope_id, owner_user_account_id
+         ) VALUES (
+           bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, $5, $6::uuid, bomi.current_user_account_id()
+         )`,
+        [
+          body.projectId,
+          body.versionNumber,
+          body.title,
+          body.supersedesId ?? null,
+          body.scopeType,
+          body.scopeId,
+        ],
+      );
+    });
+  }
+
+  @Post("boq-lines")
+  @HttpCode(201)
+  async createBoqLine(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(consBoqLineSchema)) body: z.infer<typeof consBoqLineSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "construction_permission_grants",
+        permissionCode: "construction.manage_boq",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO construction_boq_lines (
+           tenant_id, boq_version_id, line_number, description, unit, quantity, unit_rate,
+           wbs_node_id, activity_id, scope_type, scope_id, owner_user_account_id
+         ) VALUES (
+           bomi.current_tenant_id(), $1::uuid, $2, $3, $4, $5, $6, $7::uuid, $8::uuid, $9, $10::uuid, bomi.current_user_account_id()
+         )`,
+        [
+          body.boqVersionId,
+          body.lineNumber,
+          body.description,
+          body.unit,
+          body.quantity,
+          body.unitRate,
+          body.wbsNodeId ?? null,
+          body.activityId ?? null,
+          body.scopeType,
+          body.scopeId,
+        ],
+      );
+    });
+  }
+
+  @Post("project-budgets")
+  @HttpCode(201)
+  async createProjectBudget(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(consProjectBudgetSchema)) body: z.infer<typeof consProjectBudgetSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "construction_permission_grants",
+        permissionCode: "construction.manage_budget",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO construction_project_budgets (
+           tenant_id, project_id, version_number, currency_code, finance_budget_id, supersedes_id,
+           scope_type, scope_id, owner_user_account_id
+         ) VALUES (
+           bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, $5::uuid, $6, $7::uuid, bomi.current_user_account_id()
+         )`,
+        [
+          body.projectId,
+          body.versionNumber,
+          body.currencyCode.toUpperCase(),
+          body.financeBudgetId ?? null,
+          body.supersedesId ?? null,
+          body.scopeType,
+          body.scopeId,
+        ],
+      );
+    });
+  }
+
+  @Post("project-budget-lines")
+  @HttpCode(201)
+  async createProjectBudgetLine(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(consProjectBudgetLineSchema))
+    body: z.infer<typeof consProjectBudgetLineSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "construction_permission_grants",
+        permissionCode: "construction.manage_budget",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO construction_project_budget_lines (
+           tenant_id, project_budget_id, line_number, description, amount, boq_line_id,
+           scope_type, scope_id, owner_user_account_id
+         ) VALUES (
+           bomi.current_tenant_id(), $1::uuid, $2, $3, $4, $5::uuid, $6, $7::uuid, bomi.current_user_account_id()
+         )`,
+        [
+          body.projectBudgetId,
+          body.lineNumber,
+          body.description,
+          body.amount,
+          body.boqLineId ?? null,
           body.scopeType,
           body.scopeId,
         ],

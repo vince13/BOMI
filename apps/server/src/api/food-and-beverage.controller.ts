@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import { Body, Controller, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
+  fbDispatchSchema,
   fbMenuProductSchema,
   fbMenuSchema,
   fbProductSchema,
   fbProductionSchema,
   fbRecipeLineSchema,
+  fbReturnSchema,
   fbServiceLineSchema,
   fbServiceOrderSchema,
   fbSettlementSchema,
@@ -198,6 +200,48 @@ export class FoodAndBeverageController {
         [body.scopeType, body.scopeId, body.itemId, body.locationId, body.quantity, body.reason],
       );
       return { ok: true, id: result.rows[0]?.id ?? "" };
+    });
+  }
+
+  @Post("dispatches")
+  @HttpCode(201)
+  async createDispatch(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(fbDispatchSchema)) body: z.infer<typeof fbDispatchSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "fb_permission_grants",
+        permissionCode: "food_and_beverage.record_dispatch",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO fb_dispatches (tenant_id, order_id, description, scope_type, scope_id, owner_user_account_id) VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, bomi.current_user_account_id())`,
+        [body.orderId, body.description, body.scopeType, body.scopeId],
+      );
+    });
+  }
+
+  @Post("returns")
+  @HttpCode(201)
+  async createReturn(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(fbReturnSchema)) body: z.infer<typeof fbReturnSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "fb_permission_grants",
+        permissionCode: "food_and_beverage.record_return",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO fb_returns (tenant_id, order_id, reason, scope_type, scope_id, owner_user_account_id) VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, bomi.current_user_account_id())`,
+        [body.orderId, body.reason, body.scopeType, body.scopeId],
+      );
     });
   }
 

@@ -47,6 +47,8 @@ const journeys: { path: string; heading: string | RegExp }[] = [
   { path: "/construction", heading: "Operational overview" },
   { path: "/construction/projects", heading: "Projects & sites" },
   { path: "/construction/field", heading: "Field progress" },
+  { path: "/construction/commercial", heading: /Commercial/i },
+  { path: "/intelligence", heading: "Recorded analyses" },
 ];
 
 for (const { path, heading } of journeys) {

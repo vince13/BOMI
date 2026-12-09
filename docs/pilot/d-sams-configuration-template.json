@@ -1,0 +1,27 @@
+{
+  "_comment": "Copy to d-sams-configuration.local.json (gitignored). Replace placeholders with owner-verified values. No secrets in this file.",
+  "scope": {
+    "scopeType": "business",
+    "scopeId": "00000000-0000-4000-8000-000000000001"
+  },
+  "tenantId": "00000000-0000-4000-8000-000000000000",
+  "inventoryLocations": [
+    { "code": "BAKERY-STORE", "name": "Bakery dry store" },
+    { "code": "REST-KITCHEN", "name": "Restaurant kitchen" }
+  ],
+  "inventoryItems": [
+    { "sku": "FLR-001", "name": "Bakery flour (unit owner-defined)", "unit": "kg" }
+  ],
+  "fbProducts": [
+    { "code": "BRD-LOAF", "name": "House bread loaf" },
+    { "code": "MNU-PLATE", "name": "Restaurant plated meal (manual price at order)" }
+  ],
+  "fbMenus": [{ "code": "REST-DINNER", "name": "Restaurant service menu" }],
+  "menuProductLinks": [{ "menuCode": "REST-DINNER", "productCode": "MNU-PLATE" }],
+  "recipes": [
+    {
+      "productCode": "BRD-LOAF",
+      "lines": [{ "itemSku": "FLR-001", "quantity": "1" }]
+    }
+  ]
+}

@@ -30,7 +30,9 @@ type ListKind =
   | "cons-projects"
   | "cons-wbs-nodes"
   | "cons-work-packages"
-  | "cons-activities";
+  | "cons-activities"
+  | "cons-boq-versions"
+  | "cons-project-budgets";
 
 const pathByKind: Record<ListKind, string> = {
   "procurement-suppliers": "/api/bomi/operational/procurement/suppliers",
@@ -49,6 +51,8 @@ const pathByKind: Record<ListKind, string> = {
   "cons-wbs-nodes": "/api/bomi/operational/cons/wbs-nodes",
   "cons-work-packages": "/api/bomi/operational/cons/work-packages",
   "cons-activities": "/api/bomi/operational/cons/activities",
+  "cons-boq-versions": "/api/bomi/operational/cons/boq-versions",
+  "cons-project-budgets": "/api/bomi/operational/cons/project-budgets",
 };
 
 function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
@@ -84,6 +88,16 @@ function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
       id: String(row.id),
       label: `${String(row.code ?? "")} — ${String(row.name ?? row.id)}`,
       detail: String(row.progress_method ?? ""),
+    }));
+  if (kind === "cons-boq-versions")
+    return rows.map((row) => ({
+      id: String(row.id),
+      label: `v${String(row.version_number ?? "")} — ${String(row.title ?? row.id)}`,
+    }));
+  if (kind === "cons-project-budgets")
+    return rows.map((row) => ({
+      id: String(row.id),
+      label: `Budget v${String(row.version_number ?? "")} (${String(row.currency_code ?? "")})`,
     }));
   return ledgerAccountsToOptions(rows);
 }
