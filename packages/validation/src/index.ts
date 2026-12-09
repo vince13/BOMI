@@ -11,3 +11,4 @@ export * from "./core-api";
 export * from "./onboarding";
 
 export * from "./business-control-food";
+export * from "./business-control-hospitality";

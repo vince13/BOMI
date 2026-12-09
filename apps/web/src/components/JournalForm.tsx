@@ -11,6 +11,8 @@ interface Props {
   nodes: readonly NodeChoice[];
   ordered?: boolean;
   orderedOrderOptions?: readonly EntityOption[];
+  orderedIdField?: string;
+  orderedEntityLabel?: string;
   ledgerAccountOptions?: readonly EntityOption[];
 }
 export function JournalForm({
@@ -19,6 +21,8 @@ export function JournalForm({
   nodes,
   ordered = false,
   orderedOrderOptions,
+  orderedIdField = "orderId",
+  orderedEntityLabel = "Service order",
   ledgerAccountOptions,
 }: Props) {
   const router = useRouter();
@@ -43,7 +47,7 @@ export function JournalForm({
         { accountId: data.get("creditAccountId"), debit: "0", credit: amount },
       ],
     };
-    if (ordered) body.orderId = data.get("orderId");
+    if (ordered) body[orderedIdField] = data.get(orderedIdField);
     else {
       body.scopeType = scopeType;
       body.scopeId = scopeId;
@@ -79,16 +83,16 @@ export function JournalForm({
         {ordered ? (
           orderedOrderOptions?.length ? (
             <EntityPicker
-              id="journal-service-order"
-              name="orderId"
-              label="Service order"
+              id="journal-ordered-entity"
+              name={orderedIdField}
+              label={orderedEntityLabel}
               required
               options={orderedOrderOptions}
             />
           ) : (
             <p role="status" className="text-sm text-[var(--bomi-text-muted)]">
-              No service orders are listed yet. Create a service order in Food &amp; Beverage, or
-              check that food service permissions apply on this scope.
+              No records are listed for settlement yet. Complete the prior operational steps or
+              check permissions on this scope.
             </p>
           )
         ) : (

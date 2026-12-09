@@ -39,7 +39,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "industry",
     label: "Industries",
-    items: [{ href: "/food-and-beverage", label: "Food & beverage" }],
+    items: [
+      { href: "/food-and-beverage", label: "Food & beverage" },
+      { href: "/hospitality", label: "Hospitality" },
+    ],
   },
   {
     id: "setup",

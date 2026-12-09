@@ -9,7 +9,7 @@
 
 - **Workstream C** remains **closed** per owner mandate (9 December 2026). Governance baseline: `BOMI-WORKSTREAM-C-CLOSURE-REPORT-001.md`. R9, RES-1–8, `authority_limits.enforcement = not_enforced`, Prettier/lint drift, and optional mock evidence flake are **not** resolved or conflated with this delivery.
 - **Vercel production SHA:** HTTP headers do not expose git SHA; last verified production regression was **12/12** on https://bomi-murex.vercel.app at C closure (`dba221d` API). Owner dashboard check remains the release-record source; **not blocking** this workstream.
-- **This delivery** is **local / uncommitted** on `main` atop `ca7f0a0` until owner requests commit and deploy.
+- **Deploy:** Owner deployed Workstream D (`a6d181e` and later). Post-deploy production F&B journeys **pass** (see `workstream-c-production.spec.ts`).
 
 ---
 

@@ -1,2 +1,5 @@
 .vercel
 .env*
+playwright-report/
+playwright-report-production/
+test-results/

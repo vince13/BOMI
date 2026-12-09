@@ -8,6 +8,7 @@ const roots = [
   "audit",
   "business-control",
   "food-and-beverage",
+  "hospitality",
   "operational",
   "onboarding",
 ];

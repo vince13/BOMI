@@ -27,7 +27,12 @@ export type RemoteEntityListKind =
   | "finance-ledger-accounts"
   | "fb-products"
   | "fb-menus"
-  | "fb-service-orders";
+  | "fb-service-orders"
+  | "hosp-room-categories"
+  | "hosp-rooms"
+  | "hosp-guests"
+  | "hosp-reservations"
+  | "hosp-stays";
 export interface Field {
   name: string;
   label: string;

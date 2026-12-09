@@ -35,6 +35,15 @@ const journeys: { path: string; heading: string | RegExp }[] = [
   { path: "/evidence", heading: "Evidence and audit" },
   { path: "/reporting", heading: "Reporting" },
   { path: "/finance/reconciliation", heading: "Finance reconciliation" },
+  { path: "/food-and-beverage", heading: "Operational overview" },
+  { path: "/food-and-beverage/catalogue", heading: "Catalogue" },
+  { path: "/food-and-beverage/service", heading: /Service & orders/i },
+  { path: "/food-and-beverage/kitchen", heading: /Kitchen/i },
+  { path: "/hospitality", heading: "Operational overview" },
+  { path: "/hospitality/accommodation", heading: "Rooms" },
+  { path: "/hospitality/reservations", heading: "Reservations" },
+  { path: "/hospitality/front-desk", heading: "Front desk" },
+  { path: "/hospitality/housekeeping", heading: "Housekeeping" },
 ];
 
 for (const { path, heading } of journeys) {
@@ -49,6 +58,13 @@ for (const { path, heading } of journeys) {
     expect(body).not.toMatch(/Internal Server Error|Application error/i);
   });
 }
+
+test("production F&B sub-navigation", async ({ page }) => {
+  await customerLogin(page);
+  await page.goto("/food-and-beverage", { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await expect(page.getByTestId("fb-subnav")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("fb-overview-orders")).toBeVisible();
+});
 
 test("production supplier search picker loads on procurement", async ({ page }) => {
   await customerLogin(page);

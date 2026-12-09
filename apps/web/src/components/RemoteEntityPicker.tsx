@@ -10,6 +10,7 @@ import {
   menusToOptions,
   serviceOrdersToOptions,
   locationsToOptions,
+  genericNameOptions,
 } from "../lib/entity-options";
 import type { JsonRecord } from "../lib/records";
 
@@ -20,7 +21,12 @@ type ListKind =
   | "finance-ledger-accounts"
   | "fb-products"
   | "fb-menus"
-  | "fb-service-orders";
+  | "fb-service-orders"
+  | "hosp-room-categories"
+  | "hosp-rooms"
+  | "hosp-guests"
+  | "hosp-reservations"
+  | "hosp-stays";
 
 const pathByKind: Record<ListKind, string> = {
   "procurement-suppliers": "/api/bomi/operational/procurement/suppliers",
@@ -30,6 +36,11 @@ const pathByKind: Record<ListKind, string> = {
   "fb-products": "/api/bomi/operational/fb/products",
   "fb-menus": "/api/bomi/operational/fb/menus",
   "fb-service-orders": "/api/bomi/operational/fb/service-orders",
+  "hosp-room-categories": "/api/bomi/operational/hosp/room-categories",
+  "hosp-rooms": "/api/bomi/operational/hosp/rooms",
+  "hosp-guests": "/api/bomi/operational/hosp/guests",
+  "hosp-reservations": "/api/bomi/operational/hosp/reservations",
+  "hosp-stays": "/api/bomi/operational/hosp/stays",
 };
 
 function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
@@ -39,6 +50,20 @@ function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
   if (kind === "fb-products") return productsToOptions(rows);
   if (kind === "fb-menus") return menusToOptions(rows);
   if (kind === "fb-service-orders") return serviceOrdersToOptions(rows);
+  if (kind === "hosp-room-categories") return genericNameOptions(rows, "name");
+  if (kind === "hosp-rooms")
+    return rows.map((row) => ({
+      id: String(row.id),
+      label: `Room ${String(row.room_number ?? row.id)}`,
+      detail: row.occupancy != null ? `Sleeps ${row.occupancy}` : undefined,
+    }));
+  if (kind === "hosp-guests") return genericNameOptions(rows, "display_name");
+  if (kind === "hosp-reservations") return genericNameOptions(rows, "source_label");
+  if (kind === "hosp-stays")
+    return rows.map((row) => ({
+      id: String(row.id),
+      label: `Check-in ${String(row.reservation_id ?? row.id).slice(0, 8)}…`,
+    }));
   return ledgerAccountsToOptions(rows);
 }
 

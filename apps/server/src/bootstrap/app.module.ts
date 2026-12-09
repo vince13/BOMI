@@ -6,6 +6,7 @@ import { BusinessControlController } from "../api/business-control.controller";
 import { AuthController } from "../api/auth.controller";
 import { EvidenceController } from "../api/evidence.controller";
 import { FoodAndBeverageController } from "../api/food-and-beverage.controller";
+import { HospitalityController } from "../api/hospitality.controller";
 import { HealthController } from "../api/health.controller";
 import { OnboardingController } from "../api/onboarding.controller";
 import { OperationalReadController } from "../api/operational-read.controller";
@@ -30,6 +31,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     AuditController,
     BusinessControlController,
     FoodAndBeverageController,
+    HospitalityController,
     OnboardingController,
   ],
   providers: [
