@@ -57,10 +57,11 @@ async function proxy(
   if (
     method === "PATCH" &&
     !(root === "workforce" && path[1] === "departments" && path.length === 3) &&
+    !(root === "workforce" && path[1] === "members" && path.length === 3) &&
     !(root === "onboarding" && path.length >= 2) &&
     !(
       root === "organisation" &&
-      path[1] === "access-grants" &&
+      (path[1] === "access-grants" || path[1] === "module-access-grants") &&
       path.length === 3
     )
   )

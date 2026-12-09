@@ -16,11 +16,14 @@ export interface EmploymentRecordRequest {
 export async function recordEmployment(
   client: SessionQueryClient,
   request: EmploymentRecordRequest,
-): Promise<{ ok: true } | { ok: false; reason: "workforce_access_not_granted" }> {
+): Promise<
+  { ok: true; id: string } | { ok: false; reason: "workforce_access_not_granted" }
+> {
   try {
-    await client.query(
+    const inserted = await client.query<{ id: string }>(
       `INSERT INTO employments (tenant_id, workforce_member_id, status, scope_type, scope_id, evidence_object_id)
-       SELECT bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, $5::uuid`,
+       SELECT bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, $5::uuid
+       RETURNING id`,
       [
         request.workforceMemberId,
         request.status,
@@ -29,7 +32,7 @@ export async function recordEmployment(
         request.evidenceObjectId ?? null,
       ],
     );
-    return { ok: true };
+    return { ok: true, id: inserted.rows[0]?.id ?? "" };
   } catch (error) {
     const code = typeof error === "object" && error && "code" in error ? error.code : undefined;
     if (code === "42501" || code === "23514") {

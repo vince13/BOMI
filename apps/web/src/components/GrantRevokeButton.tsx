@@ -7,9 +7,11 @@ import { useToast } from "./ToastProvider";
 export function GrantRevokeButton({
   grantId,
   disabled,
+  resource = "access",
 }: {
   grantId: string;
   disabled?: boolean;
+  resource?: "access" | "module";
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -19,7 +21,11 @@ export function GrantRevokeButton({
     if (disabled || loading) return;
     setLoading(true);
     try {
-      const response = await fetch(`/api/bomi/organisation/access-grants/${grantId}`, {
+      const base =
+        resource === "module"
+          ? "/api/bomi/organisation/module-access-grants"
+          : "/api/bomi/organisation/access-grants";
+      const response = await fetch(`${base}/${grantId}`, {
         method: "PATCH",
         headers: { "content-type": "application/json", "x-bomi-request": "1" },
         body: JSON.stringify({ status: "revoked" }),

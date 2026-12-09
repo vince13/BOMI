@@ -69,6 +69,44 @@ export const moduleAccessGrantCreateSchema = z
   })
   .strict();
 
+export const directoryEffectivePermissionsQuerySchema = z
+  .object({
+    actorUserAccountId: uuidSchema,
+    scopeType: z.literal("business"),
+    scopeId: uuidSchema,
+  })
+  .strict();
+
+export const roleTemplateApplySchema = z
+  .object({
+    actorUserAccountId: uuidSchema,
+    scopeType: scopeTypeSchema,
+    scopeId: uuidSchema.nullable(),
+  })
+  .strict();
+
+export const tenantMemberInviteSchema = z
+  .object({
+    email: z.string().trim().email(),
+  })
+  .strict();
+
+export const workforceMemberLinkSchema = z
+  .object({
+    userAccountId: uuidSchema,
+  })
+  .strict();
+
+export const staffOnboardingSchema = z
+  .object({
+    email: z.string().trim().email(),
+    legalName: nameSchema,
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+    roleTemplateId: z.string().trim().min(1).optional(),
+  })
+  .strict();
+
 export const departmentCreateSchema = z
   .object({
     name: nameSchema,

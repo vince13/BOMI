@@ -7,7 +7,7 @@ describe("recordEmployment", () => {
     const client: SessionQueryClient = {
       query: async (text: string) => {
         sql = text;
-        return { rows: [] };
+        return { rows: [{ id: "e5555555-5555-4555-8555-555555555555" }] };
       },
     };
     await expect(
@@ -18,7 +18,7 @@ describe("recordEmployment", () => {
         scopeId: "c2222222-2222-4222-8222-222222222222",
         evidenceObjectId: null,
       }),
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toEqual({ ok: true, id: "e5555555-5555-4555-8555-555555555555" });
     expect(sql).toContain("INSERT INTO employments");
     expect(sql).toContain("bomi.current_tenant_id()");
     expect(sql).not.toContain("actor");

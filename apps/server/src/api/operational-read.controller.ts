@@ -17,6 +17,7 @@ import {
   type PermissionGrantTable,
   type PermissionScopeType,
 } from "../modules/organisation/application/require-permission";
+import { effectivePermissionsForSessionActor } from "../modules/organisation/application/list-effective-permission-grants";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 
 const querySchema = operationalListQuerySchema;
@@ -467,7 +468,9 @@ export class OperationalReadController {
     description: "The current actor's active exact-node grants; never another actor's grants.",
   })
   async effectivePermissions(@Req() request: RequestLike) {
-    return this.runner.withSession(request, async ({ client }) => effectivePermissions(client));
+    return this.runner.withSession(request, async ({ client }) =>
+      effectivePermissionsForSessionActor(client),
+    );
   }
 
   @Get("inventory/stock-levels")
@@ -571,33 +574,3 @@ async function checkScope(
   }
 }
 
-async function effectivePermissions(client: SessionQueryClient): Promise<unknown[]> {
-  const tables = [
-    "access_permission_grants",
-    "workforce_permission_grants",
-    "workflow_permission_grants",
-    "evidence_permission_grants",
-    "finance_permission_grants",
-    "procurement_permission_grants",
-    "inventory_permission_grants",
-    "asset_permission_grants",
-    "fb_permission_grants",
-    "reporting_permission_grants",
-    "ai_permission_grants",
-    "hospitality_permission_grants",
-    "construction_permission_grants",
-  ];
-  const union = tables
-    .map(
-      (table) =>
-        `SELECT permission.code, access_grant.scope_type, access_grant.scope_id, '${table}' AS source FROM ${table} access_grant JOIN permissions permission ON permission.id = access_grant.permission_id WHERE access_grant.tenant_id = bomi.current_tenant_id() AND access_grant.actor_user_account_id = bomi.current_user_account_id() AND access_grant.status = 'active'`,
-    )
-    .join(" UNION ALL ");
-  const result = await client.query<{
-    code: string;
-    scope_type: string;
-    scope_id: string | null;
-    source: string;
-  }>(`${union} ORDER BY code, scope_type, scope_id`);
-  return result.rows;
-}

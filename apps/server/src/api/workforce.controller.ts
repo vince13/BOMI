@@ -17,7 +17,9 @@ import {
   employmentCreateSchema,
   positionCreateSchema,
   teamCreateSchema,
+  staffOnboardingSchema,
   workforceMemberCreateSchema,
+  workforceMemberLinkSchema,
 } from "@bomi/validation";
 import type { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
@@ -26,6 +28,8 @@ import {
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
+import { linkWorkforceMemberLogin } from "../modules/workforce/application/link-workforce-member";
+import { onboardStaffMember } from "../modules/workforce/application/staff-onboarding";
 import { recordEmployment } from "../modules/workforce/application/record-employment";
 import {
   requireAllPermissions,
@@ -192,6 +196,28 @@ export class WorkforceController {
       async ({ client }) =>
         (await client.query("SELECT * FROM workforce_members ORDER BY created_at, id")).rows,
     );
+  }
+
+  @Patch("members/:id")
+  async linkMemberLogin(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(workforceMemberLinkSchema))
+    body: z.infer<typeof workforceMemberLinkSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      linkWorkforceMemberLogin(client, id, body.userAccountId),
+    );
+  }
+
+  @Post("staff-onboarding")
+  @HttpCode(201)
+  async staffOnboarding(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(staffOnboardingSchema))
+    body: z.infer<typeof staffOnboardingSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => onboardStaffMember(client, body));
   }
 
   @Post("members")

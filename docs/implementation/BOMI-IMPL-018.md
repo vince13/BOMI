@@ -39,4 +39,40 @@ Approval **does not** activate. Activate **does not** run on approve automatical
 
 ### Hosted apply
 
-Migration `0019` + policy `019` required before activate on production (not applied in this commit batch until owner runs apply helper).
+Before activate on production, apply (in order):
+
+- `database/migrations/0019_onboarding_activation.sql` + `database/policies/019_onboarding_activation_rls.sql`
+- `database/migrations/0020_tenant_member_provision.sql` (invites)
+- `database/migrations/0021_onboarding_activation_grants.sql` (activation bootstrap grants at new business scope)
+
+Disposable M0: `node scripts/database/mvp-m0-fresh-tenant-bootstrap.mjs --run-test`.
+
+## Role templates (steps 1.12–1.13)
+
+Catalogue: `apps/server/src/modules/organisation/application/role-templates.ts`
+
+| Template id | Scope | Use |
+| ----------- | ----- | --- |
+| `tenant_bootstrap_admin` | Tenant | First administrator: grant admin, workflow, workforce, audit read |
+| `business_fb_operations_admin` | Business | Full F&B + inventory + procurement + finance at one business |
+| `business_fb_kitchen_operator` | Business | Kitchen production and stock movement |
+| `business_fb_service_staff` | Business | Service orders, dispatch, returns |
+
+**API**
+
+- `GET /api/v1/organisation/role-templates` — list bundles (tenant `access.manage_grants`)
+- `POST /api/v1/organisation/role-templates/:templateId/apply` — body `{ actorUserAccountId, scopeType, scopeId }`; idempotent inserts; refuses self-grant
+
+**PWA:** `/management/access` → **Apply role template**
+
+Each permission code is inserted into the correct `*_permission_grants` table. `audit.read` is always tenant-scoped even inside business-oriented bundles.
+
+## People, invites, and workforce linkage (steps 1.14–1.16)
+
+| Step | API / UI |
+| ---- | -------- |
+| **1.14** | `PATCH /api/v1/workforce/members/:id` body `{ userAccountId }` — link login once; PWA link form on `/management/people` |
+| **1.15** | `POST /api/v1/organisation/directory/tenant-invites` body `{ email }` — Supabase invite + `bomi.provision_tenant_login_membership` |
+| **1.16** | `POST /api/v1/workforce/staff-onboarding` — invite + member + employment + optional role template; **Add staff** on `/management` may pass `userAccountId` |
+
+**Hosted:** apply `database/migrations/0020_tenant_member_provision.sql` via `node scripts/database/apply-tenant-member-provision-migration.mjs`. API needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for email invites.

@@ -6,6 +6,27 @@ export function hasManageGrantsAtTenant(permissions: readonly EffectivePermissio
   );
 }
 
+export function hasAuditReadAtTenant(permissions: readonly EffectivePermission[]): boolean {
+  return permissions.some(
+    (p) => p.code === "audit.read" && p.scope_type === "tenant" && p.scope_id == null,
+  );
+}
+
+export function hasWorkforceManageEmploymentAtTenant(
+  permissions: readonly EffectivePermission[],
+): boolean {
+  return permissions.some(
+    (p) =>
+      p.code === "workforce.manage_employment" &&
+      p.scope_type === "tenant" &&
+      p.scope_id == null,
+  );
+}
+
+export function mayProvisionTenantLogins(permissions: readonly EffectivePermission[]): boolean {
+  return hasManageGrantsAtTenant(permissions) || hasWorkforceManageEmploymentAtTenant(permissions);
+}
+
 export function hasWorkflowOnScope(
   permissions: readonly EffectivePermission[],
   code: "workflow.submit" | "workflow.approve",

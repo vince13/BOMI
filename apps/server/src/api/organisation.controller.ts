@@ -1,8 +1,20 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import {
   accessGrantCreateSchema,
   accessGrantStatusSchema,
+  directoryEffectivePermissionsQuerySchema,
   branchCreateSchema,
   businessCreateSchema,
   brandCreateSchema,
@@ -10,6 +22,8 @@ import {
   locationCreateSchema,
   moduleActivationCreateSchema,
   moduleAccessGrantCreateSchema,
+  roleTemplateApplySchema,
+  tenantMemberInviteSchema,
 } from "@bomi/validation";
 import type { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
@@ -18,6 +32,13 @@ import {
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
+import { applyRoleTemplate } from "../modules/organisation/application/apply-role-template";
+import {
+  inviteTenantMemberByEmail,
+  requireMayProvisionTenantMembership,
+} from "../modules/organisation/application/provision-tenant-member";
+import { listEffectivePermissionGrants } from "../modules/organisation/application/list-effective-permission-grants";
+import { listRoleTemplateSummaries } from "../modules/organisation/application/role-templates";
 import {
   requireAccessManageGrants,
   requirePermission,
@@ -257,15 +278,26 @@ export class OrganisationController {
     });
   }
 
+  @Post("directory/tenant-invites")
+  @HttpCode(201)
+  @ApiCreatedResponse({
+    description: "Invite email via Supabase and attach active tenant membership.",
+  })
+  async inviteTenantMember(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(tenantMemberInviteSchema))
+    body: z.infer<typeof tenantMemberInviteSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      inviteTenantMemberByEmail(client, body.email),
+    );
+  }
+
   @Get("directory/user-accounts")
   @ApiOkResponse({ description: "Active tenant members for grant assignment." })
   async listDirectoryUserAccounts(@Req() request: RequestLike) {
     return this.runner.withSession(request, async ({ client }) => {
-      await requirePermission(client, {
-        permissionCode: "access.manage_grants",
-        scopeType: "tenant",
-        scopeId: null,
-      });
+      await requireMayProvisionTenantMembership(client);
       return (
         await client.query(
           `SELECT ua.id,
@@ -288,6 +320,44 @@ export class OrganisationController {
             ORDER BY display_label, ua.id`,
         )
       ).rows;
+    });
+  }
+
+  @Get("directory/effective-permissions")
+  @ApiOkResponse({
+    description:
+      "Active permission grants for a tenant member at an exact business scope (grant administrators only).",
+  })
+  async directoryEffectivePermissions(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(directoryEffectivePermissionsQuerySchema))
+    query: z.infer<typeof directoryEffectivePermissionsQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: "tenant",
+        scopeId: null,
+      });
+      const member = await client.query<{ ok: boolean }>(
+        `SELECT bomi.account_is_active_member(bomi.current_tenant_id(), $1::uuid) AS ok`,
+        [query.actorUserAccountId],
+      );
+      if (member.rows[0]?.ok !== true) {
+        throw new ApiException(400, "directory_user_not_found", "User is not an active member of this tenant.");
+      }
+      const scopeOk = await client.query(
+        `SELECT bomi.organisation_scope_exists(bomi.current_tenant_id(), $1, $2::uuid) AS ok`,
+        [query.scopeType, query.scopeId],
+      );
+      if (!scopeOk.rows[0]?.ok) {
+        throw new ApiException(400, "scope_not_found", "Organisational scope was not found.");
+      }
+      return listEffectivePermissionGrants(client, {
+        actorUserAccountId: query.actorUserAccountId,
+        scopeType: query.scopeType,
+        scopeId: query.scopeId,
+      });
     });
   }
 
@@ -340,7 +410,7 @@ export class OrganisationController {
       );
       const row = existing.rows[0];
       if (!row) {
-        throw new ApiException(404, "not_found", "Grant not found.");
+        throw new ApiException(400, "grant_not_found", "Grant not found.");
       }
       await requireAccessManageGrants(
         client,
@@ -396,6 +466,80 @@ export class OrganisationController {
           body.scopeId,
         ],
       );
+    });
+  }
+
+  @Patch("module-access-grants/:id")
+  @HttpCode(200)
+  async revokeModuleAccessGrant(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(accessGrantStatusSchema))
+    body: z.infer<typeof accessGrantStatusSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const existing = await client.query<{
+        scope_type: string;
+        scope_id: string | null;
+      }>(`SELECT scope_type, scope_id FROM module_access_grants WHERE id = $1::uuid`, [id]);
+      const row = existing.rows[0];
+      if (!row) {
+        throw new ApiException(400, "grant_not_found", "Grant not found.");
+      }
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: row.scope_type as
+          | "tenant"
+          | "legal_entity"
+          | "business"
+          | "brand"
+          | "branch"
+          | "location",
+        scopeId: row.scope_id,
+      });
+      await client.query(
+        `UPDATE module_access_grants
+            SET status = $2, updated_at = now()
+          WHERE id = $1::uuid AND status = 'active'`,
+        [id, body.status],
+      );
+      return { ok: true, id, status: body.status };
+    });
+  }
+
+  @Get("role-templates")
+  @ApiOkResponse({ description: "Named permission bundles for idempotent grant application." })
+  async listRoleTemplates(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: "tenant",
+        scopeId: null,
+      });
+      return listRoleTemplateSummaries();
+    });
+  }
+
+  @Post("role-templates/:templateId/apply")
+  @HttpCode(200)
+  async applyRoleTemplateRoute(
+    @Req() request: RequestLike,
+    @Param("templateId") templateId: string,
+    @Body(new ZodValidationPipe(roleTemplateApplySchema))
+    body: z.infer<typeof roleTemplateApplySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: "tenant",
+        scopeId: null,
+      });
+      return applyRoleTemplate(client, {
+        templateId,
+        actorUserAccountId: body.actorUserAccountId,
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
     });
   }
 }

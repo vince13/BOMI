@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
-import { hasManageGrantsAtTenant } from "../../../lib/onboarding-permissions";
+import {
+  hasManageGrantsAtTenant,
+  mayProvisionTenantLogins,
+} from "../../../lib/onboarding-permissions";
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
@@ -12,6 +15,7 @@ export default async function ManagementWorkspace() {
   const [
     nodes,
     permissionResult,
+    directory,
     departments,
     teams,
     positions,
@@ -22,6 +26,7 @@ export default async function ManagementWorkspace() {
   ] = await Promise.all([
     listNodes(),
     listPermissions(),
+    apiGet<JsonRecord[]>("/api/v1/organisation/directory/user-accounts"),
     apiGet<JsonRecord[]>("/api/v1/workforce/departments"),
     apiGet<JsonRecord[]>("/api/v1/workforce/teams"),
     apiGet<JsonRecord[]>("/api/v1/workforce/positions"),
@@ -41,20 +46,34 @@ export default async function ManagementWorkspace() {
       }))
     : [];
   const departmentOptions = departments.ok ? departmentsToOptions(departments.data) : [];
+  const directoryUserOptions =
+    directory.ok && mayProvisionTenantLogins(permissions)
+      ? directory.data.map((row) => ({
+          id: String(row.id),
+          label: String(row.display_label ?? row.id),
+        }))
+      : [];
   return (
     <main>
       <PageHeader
         title="Management"
         description="Departments, staff, employment, assignments, tasks and outstanding actions. No operational score is invented; current counts are only shown for available records."
       />
-      {hasManageGrantsAtTenant(permissions) ? (
-        <p className="mt-2 text-sm">
-          <Link href="/management/access" className="underline">
-            Access &amp; permissions
-          </Link>
-          {" — grant and revoke permission access for users in this organisation."}
-        </p>
-      ) : null}
+      <p className="mt-2 text-sm">
+        <Link href="/management/people" className="underline">
+          People &amp; logins
+        </Link>
+        {" — invite tenant logins, link staff, onboard with role templates."}
+        {hasManageGrantsAtTenant(permissions) ? (
+          <>
+            {" "}
+            <Link href="/management/access" className="underline">
+              Access &amp; permissions
+            </Link>
+            {" — grant and revoke permission access."}
+          </>
+        ) : null}
+      </p>
       <section className="grid gap-4 sm:grid-cols-3">
         <Stat
           label="Active staff"
@@ -144,6 +163,16 @@ export default async function ManagementWorkspace() {
           nodes={nodes}
           fields={[
             { name: "legalName", label: "Legal name", required: true },
+            ...(directoryUserOptions.length > 0
+              ? [
+                  {
+                    name: "userAccountId",
+                    label: "Linked login (optional)",
+                    type: "entity" as const,
+                    entityOptions: directoryUserOptions,
+                  },
+                ]
+              : []),
             {
               name: "status",
               label: "Status",

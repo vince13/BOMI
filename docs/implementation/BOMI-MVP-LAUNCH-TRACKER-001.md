@@ -21,7 +21,7 @@
 
 | Test | Question | Status |
 |------|----------|--------|
-| **M0** | New tenant → activate → admin → staff + grants in PWA → core ops without SQL/grant scripts? | ❌ **NOT STARTED** |
+| **M0** | New tenant → activate → admin → staff + grants in PWA → core ops without SQL/grant scripts? | ✅ **COMPLETE** (`mvp-m0-fresh-tenant-bootstrap.mjs --run-test`) |
 | **M1** | D Sams on **dedicated tenant row** — daily bakery/restaurant workflows with correct permissions? | ❌ **NOT STARTED** |
 
 ---
@@ -68,28 +68,28 @@
 | Step | Task | Done when | Status |
 |------|------|-----------|--------|
 | **1.01** | Activation design | `BOMI-IMPL-018.md` | ✅ **COMPLETE** |
-| **1.02** | Activation API + migration `0019` | `POST …/activate`; idempotent; apply `0019`+`019` on hosted | 🟡 **PARTIAL** (code in repo; hosted migration + disposable test pending) |
+| **1.02** | Activation API + migrations `0019` / `0021` | `POST …/activate`; idempotent; apply `0019`+`019`+`0021` on hosted | 🟡 **PARTIAL** (disposable M0 pass; hosted `0019`/`0020`/`0021` apply pending) |
 | **1.03** | Bootstrap admin grants | Templates + applied on activate | ✅ **COMPLETE** (in activation service) |
 | **1.04** | Onboarding UI: Activate | Review page + `access.manage_grants` | ✅ **COMPLETE** |
 | **1.05** | Lifecycle labels in UI | Workspace + review show state | ✅ **COMPLETE** |
 | **1.06** | Access admin page | `/management/access` | ✅ **COMPLETE** |
 | **1.07** | List users, scopes, grants | Human-readable lists | ✅ **COMPLETE** |
 | **1.08** | Create / revoke grants | Existing POST/PATCH APIs via PWA | ✅ **COMPLETE** |
-| **1.09** | Module access grants UI | At business scope | ❌ **NOT STARTED** |
-| **1.10** | Effective permissions preview | Per user at business | ❌ **NOT STARTED** |
-| **1.11** | Grant audit visibility | Audit / list | ❌ **NOT STARTED** |
-| **1.12** | Role templates (data) | Named bundles documented | ❌ **NOT STARTED** |
-| **1.13** | Apply template UI | Idempotent batch grants | ❌ **NOT STARTED** |
-| **1.14** | Link login ↔ workforce | `user_account_id` on member | ❌ **NOT STARTED** |
-| **1.15** | Invite initial administrator | Operator invite flow | ❌ **NOT STARTED** |
-| **1.16** | Customer admin adds staff | Workforce + templates | ❌ **NOT STARTED** |
-| **1.17** | Fresh-tenant bootstrap script | One-command test tenant | ❌ **NOT STARTED** |
-| **1.18** | M0 automated test | New tenant E2E | ❌ **NOT STARTED** |
+| **1.09** | Module access grants UI | At business scope | ✅ **COMPLETE** |
+| **1.10** | Effective permissions preview | Per user at business | ✅ **COMPLETE** |
+| **1.11** | Grant audit visibility | Audit / list | ✅ **COMPLETE** |
+| **1.12** | Role templates (data) | Named bundles documented | ✅ **COMPLETE** |
+| **1.13** | Apply template UI | Idempotent batch grants | ✅ **COMPLETE** |
+| **1.14** | Link login ↔ workforce | `user_account_id` on member | ✅ **COMPLETE** |
+| **1.15** | Invite initial administrator | Operator invite flow | ✅ **COMPLETE** |
+| **1.16** | Customer admin adds staff | Workforce + templates | ✅ **COMPLETE** |
+| **1.17** | Fresh-tenant bootstrap script | One-command test tenant | ✅ **COMPLETE** (`scripts/database/mvp-m0-fresh-tenant-bootstrap.mjs`) |
+| **1.18** | M0 automated test | New tenant E2E | ✅ **COMPLETE** (`apps/server/test/m0-launch-spine-http-database.spec.ts`) |
 | **1.19** | IMPL-018 handback | Tests + owner review | ❌ **NOT STARTED** |
 
 **Milestone 1 complete when:** **1.01–1.18** ✅ and **M0** ✅.
 
-**Next engineering step:** **1.09** Module access grants UI.
+**Next engineering step:** **1.19** IMPL-018 handback (hosted SQL apply note for `0019`/`0020`/`0021`).
 
 ---
 
@@ -161,7 +161,7 @@
 ```text
 B ✅ — locked
 
-M1: 1.01–1.05 ✅/🟡 → 1.06–1.08 ✅ → NEXT: 1.09–1.11 → 1.12–1.13 → 1.14–1.16 → 1.17–1.18 → 1.19 → M0
+M1: 1.01–1.18 ✅/🟡 → NEXT: 1.19 → M2 (M0 ✅)
 
 M2: 2.01 📋 parallel → 2.02…2.09 → M1
 
@@ -181,3 +181,7 @@ M5: after 3.08
 | 2026-12-09 | Tracker created; baseline ✅. |
 | 2026-12-09 | **1.01–1.05** implemented (activation design, API, bootstrap, PWA activate, labels). **1.02** 🟡 until hosted `0019` + tests. |
 | 2026-12-09 | **1.06–1.08** grants admin: `/management/access`, catalogue + directory APIs, create/revoke via proxy PATCH. |
+| 2026-12-09 | **1.09–1.11** module grants create/revoke at business, directory effective-permissions preview, grant audit slice on access page. |
+| 2026-12-09 | **1.12–1.13** role template catalogue + `POST …/role-templates/:id/apply`; PWA apply form on access page. |
+| 2026-12-09 | **1.14–1.16** people page, tenant invite API, staff-onboarding, migration `0020`, PATCH link member. |
+| 2026-12-09 | **1.17–1.18** + **M0** ✅: disposable bootstrap (`mvp-m0-*`), HTTP E2E spec, activation grants via role templates + migration `0021`. |

@@ -2,10 +2,7 @@ import type { SessionQueryClient } from "../../../infrastructure/database/author
 import { ApiException } from "../../../api/api-exception";
 import { requirePermission } from "../../organisation/application/require-permission";
 import type { OnboardingActivateInput } from "@bomi/validation";
-import {
-  BUSINESS_BOOTSTRAP_FB_ADMIN_CODES,
-  TENANT_BOOTSTRAP_ADMIN_ACCESS_CODES,
-} from "./bootstrap-grant-templates";
+import { applyRoleTemplateGrants } from "../../organisation/application/apply-role-template";
 import { rethrowOnboarding } from "./onboarding";
 
 export interface ActivationOutcome {
@@ -32,37 +29,6 @@ function readDraftStrings(draft: Record<string, unknown>) {
   const operatingName = String(business.operatingName ?? "").trim() || legalName;
   const locationName = String(proposedLocation.name ?? "").trim();
   return { legalName, operatingName, locationName, activation };
-}
-
-async function insertGrants(
-  client: SessionQueryClient,
-  table: "access_permission_grants" | "fb_permission_grants",
-  actorId: string,
-  codes: readonly string[],
-  scopeType: "tenant" | "business",
-  scopeId: string | null,
-  ownerId: string,
-) {
-  for (const code of codes) {
-    await client.query(
-      `INSERT INTO ${table} (
-         tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id
-       )
-       SELECT bomi.current_tenant_id(), $1::uuid, p.id, $2, $3::uuid, 'active', $4::uuid
-         FROM permissions AS p
-        WHERE p.code = $5
-          AND NOT EXISTS (
-            SELECT 1 FROM ${table} AS g
-             WHERE g.tenant_id = bomi.current_tenant_id()
-               AND g.actor_user_account_id = $1::uuid
-               AND g.permission_id = p.id
-               AND g.scope_type = $2
-               AND g.scope_id IS NOT DISTINCT FROM $3::uuid
-               AND g.status = 'active'
-          )`,
-      [actorId, scopeType, scopeId, ownerId, code],
-    );
-  }
 }
 
 async function insertModuleActivation(
@@ -204,6 +170,13 @@ export async function activateOnboardingSession(
 
   const bootstrapActor =
     activation.bootstrapAdminUserAccountId?.trim() || session.owner_user_account_id;
+  if (bootstrapActor === activator) {
+    throw new ApiException(
+      400,
+      "onboarding_validation",
+      "Bootstrap administrator must be a different user than the activator.",
+    );
+  }
 
   try {
     const le = await client.query<{ id: string }>(
@@ -247,33 +220,40 @@ export async function activateOnboardingSession(
     const locationId = loc.rows[0]!.id;
 
     await insertModuleActivation(client, "food_and_beverage", businessId, activator);
-    await insertGrants(
-      client,
-      "access_permission_grants",
+    await client.query("SELECT set_config('bomi.onboarding_activation', '1', true)");
+    await client.query("SELECT set_config('bomi.onboarding_activation_subject', $1, true)", [
       bootstrapActor,
-      TENANT_BOOTSTRAP_ADMIN_ACCESS_CODES,
-      "tenant",
-      null,
+    ]);
+    try {
+    await applyRoleTemplateGrants(
+      client,
+      {
+        templateId: "tenant_bootstrap_admin",
+        actorUserAccountId: bootstrapActor,
+        scopeType: "tenant",
+        scopeId: null,
+        anchorBusinessScopeId: businessId,
+      },
       activator,
     );
-    await insertGrants(
+    await applyRoleTemplateGrants(
       client,
-      "access_permission_grants",
-      bootstrapActor,
-      BUSINESS_BOOTSTRAP_FB_ADMIN_CODES,
-      "business",
-      businessId,
+      {
+        templateId: "business_fb_operations_admin",
+        actorUserAccountId: bootstrapActor,
+        scopeType: "business",
+        scopeId: businessId,
+      },
       activator,
     );
-    await insertGrants(
-      client,
-      "fb_permission_grants",
-      bootstrapActor,
-      BUSINESS_BOOTSTRAP_FB_ADMIN_CODES.filter((c) => c.startsWith("food_and_beverage.")),
-      "business",
-      businessId,
-      activator,
-    );
+    } finally {
+      try {
+        await client.query("SELECT set_config('bomi.onboarding_activation', '', true)");
+        await client.query("SELECT set_config('bomi.onboarding_activation_subject', '', true)");
+      } catch {
+        // Transaction may already be aborted; preserve the original error.
+      }
+    }
 
     for (const [type, refId] of [
       ["legal_entity", legalEntityId],
