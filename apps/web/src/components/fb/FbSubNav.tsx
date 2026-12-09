@@ -27,9 +27,9 @@ export function FbSubNav() {
           <Link
             key={link.href}
             href={link.href}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-full px-4 py-2 text-sm font-medium no-underline transition-colors ${
               active
-                ? "bg-[var(--bomi-ink)] text-white shadow-sm"
+                ? "bomi-on-ink bg-[var(--bomi-ink)] shadow-sm"
                 : "bg-[var(--bomi-surface)] text-[var(--bomi-text)] hover:bg-white"
             }`}
             aria-current={active ? "page" : undefined}

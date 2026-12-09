@@ -23,13 +23,13 @@ export default async function LoginPage({
       <nav className="mt-6 flex gap-2 text-sm" aria-label="Sign-in mode">
         <a
           href="/login"
-          className={`rounded-md border px-3 py-1.5 no-underline ${operator ? "border-[var(--bomi-border)]" : "border-[var(--bomi-ink)] bg-[var(--bomi-ink)] text-[#f4f1ea]"}`}
+          className={`rounded-md border px-3 py-1.5 no-underline ${operator ? "border-[var(--bomi-border)]" : "bomi-on-ink border-[var(--bomi-ink)] bg-[var(--bomi-ink)]"}`}
         >
           Customer
         </a>
         <a
           href="/login?mode=operator"
-          className={`rounded-md border px-3 py-1.5 no-underline ${operator ? "border-[var(--bomi-ink)] bg-[var(--bomi-ink)] text-[#f4f1ea]" : "border-[var(--bomi-border)]"}`}
+          className={`rounded-md border px-3 py-1.5 no-underline ${operator ? "bomi-on-ink border-[var(--bomi-ink)] bg-[var(--bomi-ink)]" : "border-[var(--bomi-border)]"}`}
         >
           Operator assurance
         </a>
