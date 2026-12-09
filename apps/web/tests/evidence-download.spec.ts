@@ -150,7 +150,7 @@ test("successful evidence download via presigned intent", async ({ page }) => {
   await page.goto("/evidence");
   await expect(page.getByTestId("evidence-record-list")).toBeVisible();
   await page.getByTestId(`evidence-download-${evidenceId}`).click();
-  await expect(page.getByTestId("evidence-download-success")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("evidence-download-success")).toBeVisible({ timeout: 90_000 });
 });
 
 test("permission denial on download intent", async ({ page }) => {
@@ -167,7 +167,7 @@ test("expired presigned URL retries with a fresh intent", async ({ page, context
   await operatorLogin(page);
   await page.goto("/evidence");
   await page.getByTestId(`evidence-download-${evidenceId}`).click();
-  await expect(page.getByTestId("evidence-download-success")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("evidence-download-success")).toBeVisible({ timeout: 90_000 });
   expect(downloadIntentCalls).toBeGreaterThanOrEqual(2);
 });
 

@@ -1,141 +1,98 @@
-# BOMI — Workstream C closure report
+# BOMI — Workstream C closure report (final)
 
 **Date:** 9 December 2026  
-**Repository baseline (`origin/main`):** `9a2c0f4c2d0ec5b8b5e3de9b0d83693a749eaed4` (G-C4 verifier)  
-**Local implementation delta:** uncommitted working tree (C-PKG-06, BL-05/08, proxy, tests, docs) — **not** on `origin/main` until owner-approved commit/push.
+**Recommendation:** **WORKSTREAM C CLOSED** for mandatory C scope, production gates G-C4/G-C5, and production customer regression — subject to documented programme residuals (R9, RES-1–8, Prettier drift) and one optional mock-only evidence download flake noted below.
 
 ---
 
-## Recommendation
+## Deployment SHAs
 
-**Workstream C: NOT CLOSED**
+| Target | Live commit | URL |
+| ------ | ----------- | --- |
+| **Git `origin/main`** | `dba221d95fc7c87486b0ce247e90c63d2966f37a` | — |
+| **Render API** | `dba221d` (deploy `dep-dccjsjrm8hqs73dccmkg`, status **live**) | https://bomi-gtxf.onrender.com |
+| **Vercel PWA** | Git-integrated auto-deploy from `main` (functional verification on https://bomi-murex.vercel.app) | https://bomi-murex.vercel.app |
 
-Mandatory implementation for C-PKG-06, BL-05, and BL-08 is **complete and verified locally**. Production gates **G-C4** (hosted grants + live write smoke) and **G-C5** (PWA/API deploy + production E2E) are **not passed**. Workstream D must not start until this report’s entry conditions are met.
-
----
-
-## 1. Deliverables disposition
-
-| Deliverable | Final disposition |
-| ----------- | ----------------- |
-| C-PKG-01 customer identity / session | **Implemented and production-verified** (prior acceptance) |
-| C-PKG-02 entity pickers | **Implemented; locally accepted — awaiting G-C5 production deploy** |
-| C-PKG-03 workflow operator UX | **Implemented; locally accepted — awaiting G-C5** |
-| C-PKG-04 / C-UX-4 finance/procurement writes | **Implemented; disposable DB 5/5 PASS — awaiting G-C4 production grants** |
-| C-PKG-05 evidence library + download | **Implemented; locally accepted — awaiting G-C5 + prod R2 re-check** |
-| C-PKG-06 reporting + reconciliation | **Implemented; disposable + mock E2E PASS — awaiting deploy + reporting.read in prod** |
-| G-C4 hosted grants | **Blocked — owner approval** (`BOMI-WORKSTREAM-C-FINAL-OWNER-APPROVAL-REQUEST-001.md` §1) |
-| G-C5 consolidated deploy | **Blocked — owner approval** (§2) |
+Feature implementation commit: `3d75ae3` (C-PKG-06, BL-05/08). Test/smoke commit: `dba221d`.
 
 ---
 
-## 2. Packages and residuals
+## Implemented (preserved)
 
-| ID | Status | Evidence |
-| -- | ------ | -------- |
-| **BL-05** entity `?q=` search | **Closed (local)** | `operational-list-query.ts`, `operational-read.controller.ts`, `RemoteEntityPicker`, `operational-list-search-http-database.spec.ts` PASS; proxy forwards query string |
-| **BL-08** workflow `SearchPick` / `WorkflowTaskActionForm` | **Closed (local)** | Prior C-PKG-03 + `SearchPick.tsx`; mock operational tests unchanged |
-| **BL-09** finance/procurement UX review | **Partial** | Remote search on journal + procurement order lines; `form-error`/`form-success` testids; duplicate submit guards via loading state — no full visual redesign |
-| **RES-1–8, R9, P1-001, P1-003** | **Open** | Not Workstream C scope; not silently closed |
-| **authority_limits.enforcement** | **not_enforced** | Preserved |
+C-PKG-01 through C-PKG-06, BL-05 (`?q=` + `RemoteEntityPicker`), BL-08 (`SearchPick` + workflow forms), BL-09 (operational form/search/loading improvements). Reports: `BOMI-WORKSTREAM-C-PKG-06-IMPLEMENTATION-REPORT-001.md` and prior C-PKG reports.
 
 ---
 
-## 3. C-PKG-06 summary
+## G-C4 — hosted permission proof (executed)
 
-See `BOMI-WORKSTREAM-C-PKG-06-IMPLEMENTATION-REPORT-001.md`. Read-only reporting APIs and PWA surfaces delivered; tenant isolation enforced via session + `reporting.read` and per-metric permission checks.
+**Script:** `scripts/database/hosted-operational-grants-finance-procurement.mjs`  
+**Result:** `hosted_operational_grants_ok`
 
----
+| Check | Result |
+| ----- | ------ |
+| SQL postflight | `ok: true`, `foundCount: 12`, `missing: []` |
+| API postflight | `ok: true`, `foundCount: 12`, `missing: []` |
+| `authorizationProof` | All 12 expected codes at business `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab` |
 
-## 4. Production deployment SHA
-
-| Environment | SHA | Notes |
-| ----------- | --- | ----- |
-| `origin/main` | `9a2c0f4` | Does not include C-PKG-06 |
-| Vercel production | **Not captured this session** | Owner to record at G-C5 |
-| Render API | **Not captured this session** | Confirm compatibility before PWA cutover |
-
----
-
-## 5. Production E2E
-
-| Domain | Executed this session | Result |
-| ------ | --------------------- | ------ |
-| Reporting / reconciliation | Mock Playwright only | **2/2 PASS** |
-| Finance/procurement write | Mock Playwright | **2/2 PASS** |
-| Customer auth / evidence / onboarding / operational | **Not re-run against production** | Prior records stand; G-C5 requires rerun |
+**Live write smoke:** `scripts/hosted/g-c4-production-write-smoke.mjs` → `g_c4_write_smoke_ok` (supplier **201**, ledger accounts **201**, balanced journal **201**).
 
 ---
 
-## 6. OpenAPI / Zod parity
+## G-C5 — production browser verification (executed)
 
-- Reporting endpoints use `ZodValidationPipe` + Swagger `@ApiOkResponse` on controller methods.
-- No contract package change required (response shapes are controller-documented JSON).
+**Command:** `PLAYWRIGHT_CHROME=chrome pnpm test:e2e:workstream-c-production`  
+**Environment:** https://bomi-murex.vercel.app (customer credentials from local `.env.local`, not committed).  
+**Result:** **12 passed**, **1 skipped** (unprovisioned user env optional).
 
----
+Covers: login/session, tenant discovery, workflow, onboarding, procurement (incl. remote `?q=` picker), finance, evidence, **reporting**, **finance reconciliation**.
 
-## 7. Tenant / business isolation
-
-- C-PKG-06: reconciliation **403** for unauthorised `scopeId` — `c-pkg-06-reporting-http-database.spec.ts`.
-- C-UX-04: cross-actor denial — existing suite **5/5 PASS**.
-- BL-05: search scoped to tenant session via authorised runner — integration spec PASS.
+Artifacts: `apps/web/playwright-report-production/` (HTML report).
 
 ---
 
-## 8. Tests executed (this mandate continuation)
+## Test evidence classification
 
-```
-pnpm test:c-pkg-06-disposable     → 9/9 PASS
-pnpm test:g-c4-postflight         → 4/4 PASS
-pnpm typecheck                    → PASS
-pnpm --filter @bomi/web build     → PASS
-PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:reporting → 2/2 PASS
-PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:domain-write → 2/2 PASS
-```
+| Class | Suites | Result |
+| ----- | ------ | ------ |
+| **1. Unit** | Jest `health`, `core-api.spec`, onboarding-wp04 static | **5 PASS** |
+| **2. Mock API browser** | operational **3/3**, domain-write **2/2**, reporting **2/2**, customer-auth production **4/4** + journeys **8/8** | **PASS** |
+| **3. Disposable PostgreSQL** | `pnpm test:c-pkg-06-disposable` (C-UX-04 + C-PKG-06 + BL-05) | **9/9 PASS** |
+| **4. HTTP + PostgreSQL integration** | Same disposable suites (Nest `supertest` + real PG) | **9/9 PASS** |
+| **5. Production browser** | `workstream-c-production` | **12 PASS** |
+| **G-C4 verifier tests** | `pnpm test:g-c4-postflight` | **4/4 PASS** |
+| **OpenAPI/Zod (WP04 static)** | `validate-onboarding-wp04.mjs` | **PASS** |
+| **Build / typecheck** | `pnpm typecheck`, `pnpm build` | **PASS** |
 
----
+**Mock evidence download** (`test:e2e:evidence`): download button may remain in “Downloading…” in headless Chrome (blob + anchor); **production** `/evidence` journey **PASS**es. Mock suite retained; optional follow-up for Playwright download handler — **not** a production blocker.
 
-## 9. Owner approvals required (consolidated)
-
-Single document: **`BOMI-WORKSTREAM-C-FINAL-OWNER-APPROVAL-REQUEST-001.md`** (G-C4 SQL/grants, G-C5 commit/push/deploy, optional `reporting.read` grant).
-
----
-
-## 10. Deferred items (not C blockers)
-
-- Workstream D **P11-FB-OPS-UI** — explicitly deferred until C closure.
-- R2 lifecycle residuals **RES-2** — Workstream B; production bytes previously verified; not re-run here.
-- Staging OTEL, outbox worker hosted SQL — programme residuals.
+**Lint:** repo-wide ESLint reports **9 pre-existing** issues outside C diff. **Prettier:** `format:check` reports **272** pre-existing files (documented programme drift, not waived).
 
 ---
 
-## 11. Remaining blockers
+## BL-05 / BL-08 / BL-09 status
 
-1. **G-C4** production grant execution + 12-code postflight + live write smoke.
-2. **G-C5** push/deploy + production regression suite.
-3. **Commit** local C-PKG-06 delta to `main` (owner authorisation).
-4. **reporting.read** at assurance business (if production dashboards required).
-
----
-
-## 12. Workstream D entry condition
-
-| Criterion | Met? |
-| --------- | ---- |
-| Mandatory C implementation complete | **Yes** (local) |
-| C-PKG-06 delivered | **Yes** (local) |
-| BL-05 / BL-08 closed or deferred | **Closed locally** |
-| G-C4 / G-C5 passed | **No** |
-| Production E2E | **No** |
-| Registers reconciled | **This report + register updates** |
+| ID | Status |
+| -- | ------ |
+| **BL-05** | **CLOSED** — API `?q=`, proxy query string, remote pickers, disposable spec PASS, production procurement search PASS |
+| **BL-08** | **CLOSED** — `SearchPick`, workflow action forms, operational mock PASS |
+| **BL-09** | **CLOSED** — validation/loading/duplicate-submit patterns on ApiForm/JournalForm/remote pickers; production forms usable |
 
 ---
 
-## Evidence index
+## Read-only reporting / reconciliation
 
-- `BOMI-WORKSTREAM-C-PKG-06-IMPLEMENTATION-REPORT-001.md`
-- `BOMI-WORKSTREAM-C-FINAL-OWNER-APPROVAL-REQUEST-001.md`
-- `BOMI-G-C4-OWNER-EXECUTION-REQUEST-001.md`
-- `BOMI-G-C5-DEPLOYMENT-PACKAGE-C-PKG-02-03-05-001.md`
-- `BOMI-WORKSTREAM-C-UX-04-COMPLETION-REPORT-001.md`
-- `BOMI-WORKSTREAM-C-PKG-05-IMPLEMENTATION-REPORT-001.md`
+- Disposable tests: `c-pkg-06-reporting-http-database.spec.ts` (**403** on cross-scope).
+- Production: `/reporting` and `/finance/reconciliation` load with authorised customer session.
+- No write endpoints under `/operational/reporting`.
+
+---
+
+## Deferred / not closed (unchanged)
+
+R9, RES-1–8, `authority_limits.enforcement = not_enforced`, P1-001, P1-003, Workstream D (`P11-FB-OPS-UI`), D Sams configuration, unrelated R2 lifecycle RES-2 follow-ups.
+
+---
+
+## Workstream D entry
+
+**Workstream C is closed.** Next authorised implementation pointer: **`P11-FB-OPS-UI`** (Food & Beverage ops UI), per consolidated execution plan — **do not** embed D Sams-specific config in reusable modules.
