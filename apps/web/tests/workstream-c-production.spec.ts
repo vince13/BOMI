@@ -51,9 +51,14 @@ for (const { path, heading } of journeys) {
     await customerLogin(page);
     const response = await page.goto(path, { waitUntil: "domcontentloaded", timeout: 90_000 });
     expect(response?.status(), `HTTP status for ${path}`).toBeLessThan(500);
-    await expect(page.getByRole("heading", { name: heading, exact: typeof heading === "string" })).toBeVisible({
-      timeout: 60_000,
-    });
+    // Page title is h1; section/table titles often reuse the same wording as h2.
+    await expect(
+      page.getByRole("heading", {
+        name: heading,
+        level: 1,
+        ...(typeof heading === "string" ? { exact: true } : {}),
+      }),
+    ).toBeVisible({ timeout: 60_000 });
     const body = await page.locator("body").innerText();
     expect(body).not.toMatch(/Internal Server Error|Application error/i);
   });
