@@ -1,7 +1,7 @@
 # BOMI — Workstream C kickoff and C-PKG-01 authorisation gate 001
 
 **Date:** 8 December 2026 (updated after local C-PKG-01 delivery + owner confirmation package)  
-**Status:** **G-C1** and **G-C3** approved; **G-C2 approved in principle only** — **G-C2 execution not approved**. Local C-PKG-01 implementation complete; production customer Auth **not** ready until execution checklist + hosted SQL **0018** + smoke.
+**Status:** **G-C1**, **G-C3**, and **G-C2 (Vercel production)** satisfied. C-PKG-01 production customer path **complete** per `BOMI-WORKSTREAM-C-PKG-01-COMPLETION-REPORT-001.md` (9 December 2026). Owner sign-off recommended; programme residuals unchanged.
 
 **Owner confirmation package (rev 002 — anon/JWT/SQL evidence):** `BOMI-WORKSTREAM-C-PKG-01-OWNER-CONFIRMATION-PACKAGE-001.md`
 
@@ -9,9 +9,9 @@
 
 ## 0. Executive summary
 
-C-PKG-01 is **implemented locally** (`BOMI-WORKSTREAM-C-PKG-01-ACCEPTANCE-REPORT-001.md`): tenant labels, provision-only identity, customer journey tests, registration UX. Production remains on the **pre-customer-auth** path until the owner explicitly authorises **G-C2 execution** (environment mutation) and **hosted SQL 0018**.
+C-PKG-01 is **closed** for production customer authentication: local acceptance (`BOMI-WORKSTREAM-C-PKG-01-ACCEPTANCE-REPORT-001.md`) plus production completion (`BOMI-WORKSTREAM-C-PKG-01-COMPLETION-REPORT-001.md`, 9 December 2026). **G-C2** applied on Vercel; hosted SQL **0018** applied; operator regression **PASS**.
 
-**This document does not record G-C2 execution approval.**
+**Follow-up only:** Supabase dashboard Site URL / redirect URL hygiene (non-blocking).
 
 ---
 
@@ -65,7 +65,7 @@ C-PKG-01 is **implemented locally** (`BOMI-WORKSTREAM-C-PKG-01-ACCEPTANCE-REPORT
 | **G-C2 (in principle)** | Intended Vercel + Supabase + Render JWT configuration | **APPROVED IN PRINCIPLE** | §2.2 summary; full prod checklist in **OWNER-CONFIRMATION-PACKAGE-001** §A |
 | **G-C2 (execution)** | Apply production env + dashboard changes | **NOT APPROVED** | Awaits explicit owner “G-C2 execution authorised”; **no** env mutation until then |
 | **Hosted SQL 0018** | `authorised_tenant_labels` on Supabase | **AWAITING** | SQL review **OWNER-CONFIRMATION-PACKAGE-001** §B |
-| **C-PKG-01 hosted sign-off** | Prod smoke §A.5 | **AWAITING** | After G-C2 execution + 0018 + deploy |
+| **C-PKG-01 hosted sign-off** | Prod smoke §A.5 | **COMPLETE** | `BOMI-WORKSTREAM-C-PKG-01-COMPLETION-REPORT-001.md` |
 
 **Note:** `BOMI-WORKSTREAM-C-EXECUTION-PLAN-001.md` §9 also lists **G-C4** (per-domain hosted grants SQL) and **G-C5** (production verification per package). Those are **out of scope** for starting C-PKG-01 but remain for later C slices.
 
