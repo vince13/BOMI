@@ -76,7 +76,7 @@ export default async function OnboardingSessionPage({
     <main>
       <PageHeader
         title="Onboarding workspace"
-        description={`Status: ${status}. Revision ${revision}. Owner ${String(row.owner_user_account_id)}.`}
+        description={`Lifecycle: ${status} · Revision ${revision} · Owner ${String(row.owner_user_account_id)}`}
       />
       <nav aria-label="Onboarding sections" className="mt-4 flex flex-wrap gap-3 text-sm">
         <Link href="/onboarding" className="underline">
@@ -96,6 +96,13 @@ export default async function OnboardingSessionPage({
         <p>
           <strong>Scope:</strong> {scopeType}
           {scopeId ? ` · ${scopeId}` : " (tenant root)"}
+        </p>
+        <p className="mt-2 font-medium">
+          {status === "activated"
+            ? "✅ Activated — canonical business exists. Provision staff and grants under Management."
+            : status === "approved"
+              ? "Approved — run Activate on the Review screen (separate from approval)."
+              : null}
         </p>
         <p className="mt-2">
           Last updated {String(row.updated_at)}. Incomplete information is allowed while the draft

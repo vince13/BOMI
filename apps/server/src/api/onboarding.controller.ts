@@ -9,8 +9,10 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import type { z } from "zod";
 import {
+  onboardingActivateSchema,
   onboardingDraftUpdateSchema,
   onboardingReferenceCreateSchema,
   onboardingReviewCreateSchema,
@@ -38,6 +40,7 @@ import {
 } from "../infrastructure/database/authorised-request-runner";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import * as onboarding from "../modules/onboarding/application/onboarding";
+import { activateOnboardingSession } from "../modules/onboarding/application/onboarding-activation";
 
 // BOMI-IMPL-017 WP02 onboarding APIs. AuthGuard; @openAuthorisedSession @RLS @bomi_app; strict @Zod; @nestjs/swagger; @ApiExceptionFilter safe.
 // Server-derived tenant+actor; NO client injection; NO canonical create/overwrite; NO activation; append-only submitted+review+source+reference+audit;
@@ -286,6 +289,20 @@ export class OnboardingController {
   async audit(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) =>
       onboarding.listOnboardingAudit(client, id),
+    );
+  }
+
+  @Post(":id/activate")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Approved onboarding session activated; canonical org created." })
+  async activate(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(onboardingActivateSchema))
+    body: z.infer<typeof onboardingActivateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      activateOnboardingSession(client, id, body),
     );
   }
 }

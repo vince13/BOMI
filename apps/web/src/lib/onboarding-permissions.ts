@@ -1,5 +1,11 @@
 import type { EffectivePermission } from "./organisation.server";
 
+export function hasManageGrantsAtTenant(permissions: readonly EffectivePermission[]): boolean {
+  return permissions.some(
+    (p) => p.code === "access.manage_grants" && p.scope_type === "tenant" && p.scope_id == null,
+  );
+}
+
 export function hasWorkflowOnScope(
   permissions: readonly EffectivePermission[],
   code: "workflow.submit" | "workflow.approve",

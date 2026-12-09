@@ -141,6 +141,14 @@ export const onboardingTransitionSchema = z
 
 export type OnboardingTransitionInput = z.infer<typeof onboardingTransitionSchema>;
 
+export const onboardingActivateSchema = z
+  .object({
+    expectedRevision: z.coerce.number().int().min(1),
+  })
+  .strict();
+
+export type OnboardingActivateInput = z.infer<typeof onboardingActivateSchema>;
+
 export type OnboardingSessionCreateInput = z.infer<typeof onboardingSessionCreateSchema>;
 export type OnboardingDraftUpdateInput = z.infer<typeof onboardingDraftUpdateSchema>;
 export type OnboardingSubmitInput = z.infer<typeof onboardingSubmitSchema>;

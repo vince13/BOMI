@@ -1,0 +1,182 @@
+# BOMI — MVP launch tracker (single source of progress)
+
+**Updated:** 9 December 2026  
+**Goal:** Usable commercial app — onboard a business, provision people, assign permissions in the PWA, operate daily (first customer: **D Sams Oven & Table**), without ad hoc SQL or grant scripts.
+
+**How to read status (visible markers):**
+
+| Marker | Meaning |
+|--------|---------|
+| ✅ **COMPLETE** | Done and verified. |
+| 🟡 **PARTIAL** | Started; finish criteria not fully met. |
+| ❌ **NOT STARTED** | Not begun. |
+| 📋 **OWNER** | Owner / business action. |
+| ⏸ **DEFERRED** | Out of MVP scope. |
+
+**Implementation package:** Milestone 1 = **BOMI-IMPL-018** (`BOMI-IMPL-018.md`).
+
+---
+
+## A. Decisive MVP tests
+
+| Test | Question | Status |
+|------|----------|--------|
+| **M0** | New tenant → activate → admin → staff + grants in PWA → core ops without SQL/grant scripts? | ❌ **NOT STARTED** |
+| **M1** | D Sams on **dedicated tenant row** — daily bakery/restaurant workflows with correct permissions? | ❌ **NOT STARTED** |
+
+---
+
+## B. Baseline — complete (do not repeat)
+
+| # | What | Status |
+|---|------|--------|
+| B1 | Database IMPL-001–017 accepted | ✅ **COMPLETE** |
+| B2 | Production live (Vercel + Render + Postgres) | ✅ **COMPLETE** |
+| B3 | Programme C→D→B→A (`9ffbb01`) | ✅ **COMPLETE** |
+| B4 | Hosted C4 DDL + RLS | ✅ **COMPLETE** |
+| B5 | G-INDUSTRY 22/22 assurance | ✅ **COMPLETE** |
+| B6 | Production PWA 27/28 journeys | ✅ **COMPLETE** |
+| B7 | Customer auth; no public register | ✅ **COMPLETE** |
+| B8 | Onboarding Stage 1 (draft → submit → approve) | ✅ **COMPLETE** |
+| B9 | Grant HTTP APIs | ✅ **COMPLETE** |
+| B10 | Management workforce UI | ✅ **COMPLETE** |
+| B11 | Core ops PWA shells | ✅ **COMPLETE** |
+| B12 | D Sams verify on assurance business | ✅ **COMPLETE** |
+
+---
+
+## C. Open risks (visible; MVP can proceed if owner accepts)
+
+| # | Item | Status |
+|---|------|--------|
+| C1 | R9 hosted verification | ❌ **NOT STARTED** |
+| C2 | RES-1–8 | ❌ **NOT STARTED** |
+| C3 | `authority_limits` enforcement | ⏸ **DEFERRED** |
+| C4 | GATE-STAGING | ⏸ **DEFERRED** |
+| C5 | GATE-PROD | ⏸ **DEFERRED** |
+| C6 | P10 C5–C12, P09/P11 depth, full AI | ⏸ **DEFERRED** |
+
+---
+
+# MILESTONE 1 — Launch spine (IMPL-018)
+
+**Milestone status:** 🟡 **PARTIAL**  
+**Outcome:** New business reaches **Operational**. **M0** passes.
+
+**Lifecycle:** Draft → Submitted → Approved → **Activated** → Operational
+
+| Step | Task | Done when | Status |
+|------|------|-----------|--------|
+| **1.01** | Activation design | `BOMI-IMPL-018.md` | ✅ **COMPLETE** |
+| **1.02** | Activation API + migration `0019` | `POST …/activate`; idempotent; apply `0019`+`019` on hosted | 🟡 **PARTIAL** (code in repo; hosted migration + disposable test pending) |
+| **1.03** | Bootstrap admin grants | Templates + applied on activate | ✅ **COMPLETE** (in activation service) |
+| **1.04** | Onboarding UI: Activate | Review page + `access.manage_grants` | ✅ **COMPLETE** |
+| **1.05** | Lifecycle labels in UI | Workspace + review show state | ✅ **COMPLETE** |
+| **1.06** | Access admin page | `/management/access` | ❌ **NOT STARTED** |
+| **1.07** | List users, scopes, grants | Human-readable lists | ❌ **NOT STARTED** |
+| **1.08** | Create / revoke grants | Existing POST APIs | ❌ **NOT STARTED** |
+| **1.09** | Module access grants UI | At business scope | ❌ **NOT STARTED** |
+| **1.10** | Effective permissions preview | Per user at business | ❌ **NOT STARTED** |
+| **1.11** | Grant audit visibility | Audit / list | ❌ **NOT STARTED** |
+| **1.12** | Role templates (data) | Named bundles documented | ❌ **NOT STARTED** |
+| **1.13** | Apply template UI | Idempotent batch grants | ❌ **NOT STARTED** |
+| **1.14** | Link login ↔ workforce | `user_account_id` on member | ❌ **NOT STARTED** |
+| **1.15** | Invite initial administrator | Operator invite flow | ❌ **NOT STARTED** |
+| **1.16** | Customer admin adds staff | Workforce + templates | ❌ **NOT STARTED** |
+| **1.17** | Fresh-tenant bootstrap script | One-command test tenant | ❌ **NOT STARTED** |
+| **1.18** | M0 automated test | New tenant E2E | ❌ **NOT STARTED** |
+| **1.19** | IMPL-018 handback | Tests + owner review | ❌ **NOT STARTED** |
+
+**Milestone 1 complete when:** **1.01–1.18** ✅ and **M0** ✅.
+
+**Next engineering step:** **1.06** Access admin page.
+
+---
+
+# MILESTONE 2 — D Sams production tenant
+
+**Milestone status:** ❌ **NOT STARTED**
+
+| Step | Task | Done when | Status |
+|------|------|-----------|--------|
+| **2.01** | Gate B workbook | Owner data complete | 📋 **OWNER** |
+| **2.02** | Create D Sams tenant | New `tenants` row | ❌ **NOT STARTED** |
+| **2.03** | Onboard → approve → activate | Not assurance UUIDs | ❌ **NOT STARTED** |
+| **2.04** | Apply D Sams master data | Verify script green on D Sams scope | 🟡 **PARTIAL** (assurance only) |
+| **2.05** | Bakery + restaurant structure | Gate B match | ❌ **NOT STARTED** |
+| **2.06** | Real staff logins + grants | PWA templates | ❌ **NOT STARTED** |
+| **2.07** | Opening stock + balances | Owner + finance sign-off | 📋 **OWNER** |
+| **2.08** | Tenant isolation check | Cannot read assurance data | ❌ **NOT STARTED** |
+| **2.09** | Daily ops walkthrough | Checklist pass | ❌ **NOT STARTED** |
+| **2.10** | Gate A dispatch/return | Governance updated if used | 📋 **OWNER** |
+
+**Milestone 2 complete when:** **2.02–2.09** ✅, owner steps done, **M1** ✅.
+
+---
+
+# MILESTONE 3 — Pilot hardening
+
+**Milestone status:** ❌ **NOT STARTED**
+
+| Step | Task | Done when | Status |
+|------|------|-----------|--------|
+| **3.01** | Evidence on D Sams tenant | Smoke pass | 🟡 **PARTIAL** (platform only) |
+| **3.02** | Backup / PITR note | Ops doc | ❌ **NOT STARTED** |
+| **3.03** | Stock count path or SOP | Governance aligned | ❌ **NOT STARTED** |
+| **3.04** | End-to-end workflow test | D Sams tenant | ❌ **NOT STARTED** |
+| **3.05** | External cash/bank SOP | Owner doc | 📋 **OWNER** |
+| **3.06** | Training + parallel run | Gate F | 📋 **OWNER** |
+| **3.07** | Gate A + B + F sign-offs | Register | 📋 **OWNER** |
+| **3.08** | Declare MVP launch v1 | M0 + M1 ✅ | ❌ **NOT STARTED** |
+
+---
+
+# MILESTONE 4 — Register hygiene (parallel)
+
+**Milestone status:** ❌ **NOT STARTED**
+
+| Step | Task | Status |
+|------|------|--------|
+| **4.01** | Deferred register P10-C4 tranche 1 truth | ❌ **NOT STARTED** |
+| **4.02** | R9 run or accepted residual | ❌ **NOT STARTED** |
+
+---
+
+# MILESTONE 5 — After MVP
+
+**Milestone status:** ⏸ **DEFERRED**
+
+| Step | Task | Status |
+|------|------|--------|
+| **5.01** | Second business | ⏸ **DEFERRED** |
+| **5.02** | Hospitality / construction depth | ⏸ **DEFERRED** |
+| **5.03** | Public self-registration | ⏸ **DEFERRED** |
+| **5.04** | Picker `?q=` search | ⏸ **DEFERRED** |
+| **5.05** | OTEL, workers, authority_limits | ⏸ **DEFERRED** |
+
+---
+
+## Execution order
+
+```text
+B ✅ — locked
+
+M1: 1.01–1.05 ✅/🟡 done → NEXT: 1.06–1.11 → 1.12–1.13 → 1.14–1.16 → 1.17–1.18 → 1.19 → M0
+
+M2: 2.01 📋 parallel → 2.02…2.09 → M1
+
+M3: after M2
+
+M4: parallel anytime
+
+M5: after 3.08
+```
+
+---
+
+## Changelog
+
+| Date | Update |
+|------|--------|
+| 2026-12-09 | Tracker created; baseline ✅. |
+| 2026-12-09 | **1.01–1.05** implemented (activation design, API, bootstrap, PWA activate, labels). **1.02** 🟡 until hosted `0019` + tests. |

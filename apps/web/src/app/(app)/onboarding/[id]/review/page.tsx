@@ -4,7 +4,10 @@ import { ApiForm } from "../../../../../components/ApiForm";
 import { DataPanel } from "../../../../../components/DataPanel";
 import { PageHeader } from "../../../../../components/PageHeader";
 import { apiGet } from "../../../../../lib/api.server";
-import { hasWorkflowOnScope } from "../../../../../lib/onboarding-permissions";
+import {
+  hasManageGrantsAtTenant,
+  hasWorkflowOnScope,
+} from "../../../../../lib/onboarding-permissions";
 import { listPermissions } from "../../../../../lib/organisation.server";
 import { revisionsToOptions } from "../../../../../lib/entity-options";
 import type { JsonRecord } from "../../../../../lib/records";
@@ -32,6 +35,8 @@ export default async function OnboardingReviewPage({
   const scopeId = row.scope_id == null ? null : String(row.scope_id);
   const perms = permissions.ok ? permissions.data : [];
   const canReview = hasWorkflowOnScope(perms, "workflow.approve", scopeType, scopeId);
+  const canActivate = hasManageGrantsAtTenant(perms);
+  const status = String(row.status ?? "");
   const own = auth.ok ? auth.data.userAccountId : "";
   const owner = String(row.owner_user_account_id ?? "");
   const revisionOpts = submitted.ok ? revisionsToOptions(submitted.data) : [];
@@ -40,7 +45,7 @@ export default async function OnboardingReviewPage({
     <main>
       <PageHeader
         title="Owner review"
-        description="Explicit workflow.approve at exact scope is required. Self-review of your own session or submission is forbidden. Approval does not activate the business."
+        description={`Lifecycle: ${status}. Approve ≠ activate. Activation requires access.manage_grants at tenant root.`}
       />
       <p className="text-sm">
         <Link href={`/onboarding/${id}`} className="underline">
@@ -63,6 +68,22 @@ export default async function OnboardingReviewPage({
         result={audit}
         columns={["action", "object_type", "occurred_at"]}
       />
+      {status === "approved" && canActivate ? (
+        <ApiForm
+          title="Activate business (canonical records)"
+          description="Creates legal entity, business, location chain, F&B module, and bootstrap administrator grants from the approved draft."
+          endpoint={`/api/bomi/onboarding/${id}/activate`}
+          scope={false}
+          fields={[]}
+          hidden={{ expectedRevision: String(row.revision ?? 1) }}
+          submitLabel="Activate"
+          testId="onboarding-activate"
+        />
+      ) : status === "approved" ? (
+        <p className="mt-4 text-sm text-[var(--bomi-muted)]" role="status">
+          Session is approved but you do not hold `access.manage_grants` at tenant scope to activate.
+        </p>
+      ) : null}
       {!canReview ? (
         <p className="mt-4 text-sm text-[var(--bomi-muted)]" role="status">
           You do not hold `workflow.approve` at this onboarding scope. `access.manage_grants` is not

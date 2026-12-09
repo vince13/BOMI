@@ -42,7 +42,7 @@ const dbErrorCode = (e: unknown): string | undefined =>
   typeof e === "object" && e && "code" in e ? String((e as { code?: unknown }).code) : undefined;
 
 /** Map DB integrity/RLS/serialization to safe ApiException. Never leak raw DB. */
-function rethrowOnboarding(error: unknown): never {
+export function rethrowOnboarding(error: unknown): never {
   const code = dbErrorCode(error);
   if (code === "42501")
     throw new ApiException(403, "permission_denied", "Permission is not granted.");
@@ -445,6 +445,15 @@ export async function submitOnboardingReview(
        RETURNING *`,
       [sessionId, input.revisionId, input.decision, input.reason ?? null],
     );
+    if (input.decision === "approve") {
+      await client.query(
+        `UPDATE onboarding_sessions
+            SET status = 'approved', revision = revision + 1, updated_at = now()
+          WHERE id = $1::uuid
+            AND status IN ('submitted', 'under_validation', 'verified', 'reviewed')`,
+        [sessionId],
+      );
+    }
     return r.rows[0];
   } catch (error) {
     rethrowOnboarding(error);
