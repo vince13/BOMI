@@ -1,4 +1,4 @@
-import { apiGet, type ApiResult } from "./api.server";
+import { apiGet } from "./api.server";
 import { canAny, listNodes, listPermissions } from "./organisation.server";
 import { enrichRowLabels, labelMap } from "./display-rows";
 import type { JsonRecord } from "./records";
