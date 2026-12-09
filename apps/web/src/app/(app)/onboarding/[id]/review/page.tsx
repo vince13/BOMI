@@ -50,7 +50,7 @@ export default async function OnboardingReviewPage({
       <DataPanel
         title="Submitted revisions awaiting review"
         result={submitted}
-        columns={["id", "revision_number", "submitted_by", "submitted_at"]}
+        columns={["revision_number", "submitted_by", "submitted_at"]}
         empty="No submitted revision is visible yet."
       />
       <DataPanel

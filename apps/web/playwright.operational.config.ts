@@ -11,7 +11,7 @@ export default defineConfig({
   },
   webServer: {
     command:
-      "BOMI_API_URL=http://127.0.0.1:4499 node node_modules/next/dist/bin/next dev --port 3101",
+      "BOMI_API_URL=http://127.0.0.1:4499 BOMI_CUSTOMER_AUTH_ENABLED=false node node_modules/next/dist/bin/next dev --port 3101",
     url: "http://127.0.0.1:3101",
     reuseExistingServer: false,
     timeout: 120_000,

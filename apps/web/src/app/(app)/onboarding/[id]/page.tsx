@@ -160,7 +160,7 @@ export default async function OnboardingSessionPage({
       <DataPanel
         title="Submitted revisions"
         result={submitted}
-        columns={["id", "revision_number", "submitted_by", "submitted_at"]}
+        columns={["revision_number", "submitted_by", "submitted_at"]}
       />
       <DataPanel
         title="Review history"

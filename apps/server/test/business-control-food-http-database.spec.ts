@@ -298,6 +298,21 @@ dbDescribe("IMPL-015 Business-Control and F&B HTTP APIs over disposable PostgreS
     ).toBe(true);
     expect(JSON.stringify(permissions.body)).not.toContain(subjectB);
 
+    const workflowPermCatalogue = await request(app.getHttpServer())
+      .get("/api/v1/operational/permissions/workflow-catalogue")
+      .set("authorization", authorizationA())
+      .set("x-tenant-id", tenant)
+      .expect(200);
+    expect(Array.isArray(workflowPermCatalogue.body)).toBe(true);
+    expect(
+      workflowPermCatalogue.body.every(
+        (row: { code?: string }) => row.code?.startsWith("workflow."),
+      ),
+    ).toBe(true);
+    expect(
+      workflowPermCatalogue.body.some((row: { code?: string }) => row.code === "workflow.approve"),
+    ).toBe(true);
+
     const journalRead = await request(app.getHttpServer())
       .get("/api/v1/operational/finance/journals")
       .set("authorization", authorizationA())

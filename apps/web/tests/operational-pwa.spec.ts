@@ -31,6 +31,18 @@ test.beforeAll(async () => {
             scope_id: business,
             source: "workflow_permission_grants",
           },
+          {
+            code: "workflow.delegate",
+            scope_type: "business",
+            scope_id: business,
+            source: "workflow_permission_grants",
+          },
+          {
+            code: "workflow.read",
+            scope_type: "business",
+            scope_id: business,
+            source: "workflow_permission_grants",
+          },
         ]),
       );
       return;
@@ -50,6 +62,25 @@ test.beforeAll(async () => {
         tenant:
           typeof req.headers["x-tenant-id"] === "string" ? req.headers["x-tenant-id"] : undefined,
       };
+      res.statusCode = 201;
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+    if (url.pathname === "/api/v1/workforce/members") {
+      res.end(
+        JSON.stringify([
+          { id: "22222222-2222-4222-8222-222222222222", legal_name: "Reviewer User" },
+        ]),
+      );
+      return;
+    }
+    if (url.pathname === "/api/v1/operational/permissions/workflow-catalogue") {
+      res.end(
+        JSON.stringify([{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", code: "workflow.approve" }]),
+      );
+      return;
+    }
+    if (url.pathname === "/api/bomi/workflow/delegations" && req.method === "POST") {
       res.statusCode = 201;
       res.end(JSON.stringify({ ok: true }));
       return;
@@ -77,7 +108,8 @@ test("authorised PWA session + proxy + existing strict workflow contract; no cli
   page,
   context,
 }) => {
-  await page.goto("/login");
+  await page.goto("/login?mode=operator");
+  await expect(page.getByRole("heading", { name: "Operator assurance" })).toBeVisible();
   await page.getByLabel("Authorised tenant UUID").fill(tenant);
   await page.getByLabel("Bearer access token").fill("disposable-test-token");
   const sessionPromise = page.waitForResponse(
@@ -109,10 +141,24 @@ test("authorised PWA session + proxy + existing strict workflow contract; no cli
   expect(captured?.authorization).toBe("Bearer disposable-test-token");
   expect(captured?.tenant).toBe(tenant);
 });
-test("responsive unavailable state is not empty and no action is invented", async ({ page }) => {
+test("workflow delegation form visible when workflow.delegate is granted", async ({ page }) => {
+  await page.goto("/login?mode=operator");
+  await expect(page.getByRole("heading", { name: "Operator assurance" })).toBeVisible();
+  await page.getByLabel("Authorised tenant UUID").fill(tenant);
+  await page.getByLabel("Bearer access token").fill("disposable-test-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+  await page.goto("/workflow");
+  await expect(page.getByRole("heading", { name: "Delegate workflow permission" })).toBeVisible();
+  await expect(page.getByPlaceholder("Search by name…").nth(1)).toBeVisible();
+});
+
+test("unauthenticated workflow route redirects to sign-in without inventing forms", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workflow");
-  await expect(page.getByRole("heading", { name: "Workforce and workflow" })).toBeVisible();
-  await expect(page.getByText(/Unavailable/i).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByRole("heading", { name: "Sign in to BOMI" })).toBeVisible();
   await expect(page.getByTestId("form-Submit task")).toHaveCount(0);
 });

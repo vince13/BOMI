@@ -3,30 +3,37 @@ import { canAny, listNodes, listPermissions } from "../../../lib/organisation.se
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { WorkflowTaskActionForm } from "../../../components/WorkflowTaskActionForm";
-import { membersToOptions } from "../../../lib/entity-options";
+import { membersToOptions, permissionsToOptions } from "../../../lib/entity-options";
+import { WorkflowDelegationForm } from "../../../components/WorkflowDelegationForm";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 export default async function WorkflowWorkspace() {
-  const [nodes, ps, tasks, decisions, delegations, session, members] = await Promise.all([
-    listNodes(),
-    listPermissions(),
-    apiGet<JsonRecord[]>("/api/v1/workflow/tasks"),
-    apiGet<JsonRecord[]>("/api/v1/operational/workflow/decisions"),
-    apiGet<JsonRecord[]>("/api/v1/workflow/delegations"),
-    apiGet<{ userAccountId: string; tenantId: string }>("/api/v1/auth/session"),
-    apiGet<JsonRecord[]>("/api/v1/workforce/members"),
-  ]);
+  const [nodes, ps, tasks, decisions, delegations, session, members, permCatalogue] =
+    await Promise.all([
+      listNodes(),
+      listPermissions(),
+      apiGet<JsonRecord[]>("/api/v1/workflow/tasks"),
+      apiGet<JsonRecord[]>("/api/v1/operational/workflow/decisions"),
+      apiGet<JsonRecord[]>("/api/v1/workflow/delegations"),
+      apiGet<{ userAccountId: string; tenantId: string }>("/api/v1/auth/session"),
+      apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+      apiGet<JsonRecord[]>("/api/v1/operational/permissions/workflow-catalogue"),
+    ]);
   const memberOptions = members.ok ? membersToOptions(members.data) : [];
+  const permissionOptions = permCatalogue.ok ? permissionsToOptions(permCatalogue.data) : [];
   const p = ps.ok ? ps.data : [];
   const submit = canAny(p, "workflow.submit", nodes);
   const approve = canAny(p, "workflow.approve", nodes);
   const escalate = canAny(p, "workflow.escalate", nodes);
+  const delegate = canAny(p, "workflow.delegate", nodes);
   const submitted = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
   const own = session.ok ? session.data.userAccountId : "";
   const decidable = submitted.filter((task) => task.submitted_by !== own);
   const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
+  const taskLabels = tasks.ok ? labelMap(tasks.data, "id", ["title"]) : new Map();
+  const permLabels = permCatalogue.ok ? labelMap(permCatalogue.data, "id", ["code"]) : new Map();
   const withActors = (rows: JsonRecord[]) =>
     enrichRowLabels(rows, [
       { sourceKey: "submitted_by", targetKey: "submitted_by_label", lookup: actorLabels },
@@ -36,6 +43,19 @@ export default async function WorkflowWorkspace() {
         lookup: actorLabels,
       },
     ]);
+  const decisionsDisplay = decisions.ok
+    ? enrichRowLabels(withActors(decisions.data), [
+        { sourceKey: "task_id", targetKey: "task_label", lookup: taskLabels },
+        { sourceKey: "owner_user_account_id", targetKey: "decider_label", lookup: actorLabels },
+      ])
+    : [];
+  const delegationsDisplay = delegations.ok
+    ? enrichRowLabels(delegations.data, [
+        { sourceKey: "delegate_user_account_id", targetKey: "delegate_label", lookup: actorLabels },
+        { sourceKey: "principal_user_account_id", targetKey: "principal_label", lookup: actorLabels },
+        { sourceKey: "permission_id", targetKey: "permission_label", lookup: permLabels },
+      ])
+    : [];
   return (
     <main>
       <PageHeader
@@ -64,27 +84,13 @@ export default async function WorkflowWorkspace() {
       />
       <DataPanel
         title="Decision history"
-        result={decisions}
-        columns={[
-          "task_id",
-          "decision",
-          "owner_user_account_id",
-          "scope_type",
-          "scope_id",
-          "created_at",
-        ]}
+        result={decisions.ok ? { ok: true as const, data: decisionsDisplay } : decisions}
+        columns={["task_label", "decision", "decider_label", "scope_type", "created_at"]}
       />
       <DataPanel
         title="Delegations"
-        result={delegations}
-        columns={[
-          "delegate_user_account_id",
-          "principal_user_account_id",
-          "permission_id",
-          "status",
-          "scope_type",
-          "scope_id",
-        ]}
+        result={delegations.ok ? { ok: true as const, data: delegationsDisplay } : delegations}
+        columns={["delegate_label", "principal_label", "permission_label", "status", "scope_type"]}
       />
       {submit && (
         <ApiForm
@@ -111,6 +117,14 @@ export default async function WorkflowWorkspace() {
           tasks={submitted}
           memberOptions={memberOptions}
           mode="escalate"
+        />
+      )}
+      {delegate && (
+        <WorkflowDelegationForm
+          endpoint="/api/bomi/workflow/delegations"
+          nodes={nodes}
+          memberOptions={memberOptions}
+          permissionOptions={permissionOptions}
         />
       )}
       <section className="mt-6 rounded-xl border p-4">

@@ -289,6 +289,20 @@ export class OperationalReadController {
       return result.rows;
     });
   }
+
+  @Get("permissions/workflow-catalogue")
+  @ApiOkResponse({
+    description:
+      "Global workflow permission codes for delegation UI (authenticated session; reference data only).",
+  })
+  async workflowPermissionCatalogue(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const result = await client.query<{ id: string; code: string }>(
+        `SELECT id, code FROM permissions WHERE code LIKE 'workflow.%' ORDER BY code`,
+      );
+      return result.rows;
+    });
+  }
 }
 
 // Register bounded read-only routes over accepted tables. RLS remains authoritative;

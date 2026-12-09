@@ -125,6 +125,13 @@ export function evidenceToOptions(rows: JsonRecord[]): EntityOption[] {
   });
 }
 
+export function permissionsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.code ?? row.id),
+  }));
+}
+
 export function journalsToOptions(rows: JsonRecord[]): EntityOption[] {
   return rows.map((row) => ({
     id: String(row.id),

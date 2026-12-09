@@ -110,7 +110,9 @@
 
 ## 9. Acceptance recommendation
 
-**Recommend OWNER ACCEPTANCE** of C-PKG-02 for **local / disposable** verification. **Not** production-complete (no deployed PWA evidence in this cycle).
+**Status (9 December 2026):** **Provisionally accepted** — locally implemented per evidence in §5–§6. **Production deployment pending** (no push/deploy in closure cycle).
+
+**Recommend OWNER ACCEPTANCE** of C-PKG-02 for **local / disposable** verification. **Not** production-complete until owner authorises push + Vercel deploy.
 
 **Owner actions (optional, consolidated):** Authorise git **push** + Vercel deploy when ready to expose picker UX in production; G-C4 grants SQL when finance write E2E is prioritised.
 
