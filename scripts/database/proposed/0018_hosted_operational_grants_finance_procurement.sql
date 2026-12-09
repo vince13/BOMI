@@ -19,9 +19,9 @@
 -- SELECT id, name FROM businesses WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'::uuid;
 -- SELECT code FROM permissions WHERE code IN (
 --   'finance.read','finance.manage_accounts','finance.post','finance.record_invoice',
---   'procurement.manage_suppliers','procurement.request','procurement.order','procurement.receive',
+--   'procurement.read','procurement.manage_suppliers','procurement.request','procurement.order','procurement.receive',
 --   'inventory.read','inventory.manage','inventory.move'
--- ) ORDER BY code;
+-- ) ORDER BY code;  -- 12 codes
 
 -- === 2. Bootstrap (repeat-safe — skip if 0017 step 2 already ran) ===
 -- See 0017_hosted_evidence_grants_assurance.sql §2.
@@ -54,9 +54,13 @@
 --   AND g.scope_type = 'business' AND g.scope_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab'::uuid
 -- ORDER BY 1;
 
--- === 5. API post-flight (JWT admin + X-Tenant-Id) ===
--- GET /api/v1/operational/effective-permissions
--- Expect codes listed in § least privilege above at business …aaab.
+-- === 5. Post-flight sign-off (§4 SQL is NOT sufficient alone) ===
+-- Run: node scripts/database/verify-g-c4-effective-permissions.mjs
+-- (or hosted-operational-grants-finance-procurement.mjs with BOMI_API_URL + HOSTED_ASSURANCE_ADMIN_JWT)
+--
+-- GET /api/v1/operational/effective-permissions — filter scope_type=business, scope_id=…aaab;
+--   sorted codes MUST equal all 12 in the header comment (foundCount 12, missing []).
+-- Optional smoke after API post-flight passes:
 -- POST /api/v1/business-control/finance/ledger-accounts → 201
 -- POST /api/v1/business-control/procurement/suppliers → 201
 

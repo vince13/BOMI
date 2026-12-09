@@ -95,7 +95,7 @@ Domain-write Playwright summary:
 
 | Gate | Owner action | Blocks |
 | ---- | ------------ | ------ |
-| **G-C4** | Run `hosted-operational-grants-finance-procurement.mjs` per `BOMI-G-C4-OWNER-EXECUTION-REQUEST-001.md` | Hosted/production finance+procurement **write** |
+| **G-C4** | Run `hosted-operational-grants-finance-procurement.mjs` with `BOMI_API_URL` + `HOSTED_ASSURANCE_ADMIN_JWT`; exit **0** only when `postflight.api` reports all **12** codes at business `…aaab` (see `g-c4-postflight.mjs`, `verify-g-c4-effective-permissions.mjs`) | Hosted/production finance+procurement **write** |
 | **G-C5** | Authorise git push + Vercel deploy per `BOMI-G-C5-DEPLOYMENT-PACKAGE-C-PKG-02-03-05-001.md` | Production UI for C-PKG-02/03/05 |
 | **Production C-UX-4 sign-off** | Live verification after G-C4 + G-C5 | Claiming hosted write E2E complete |
 

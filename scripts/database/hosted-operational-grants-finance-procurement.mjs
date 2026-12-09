@@ -4,6 +4,11 @@
  * No self-grant: submitter appoints grants to admin (same pattern as evidence script).
  */
 import pg from "pg";
+import {
+  G_C4_EXPECTED_PERMISSION_CODES,
+  runApiEffectivePermissionsPostflight,
+  runSqlGrantCodesPostflight,
+} from "./g-c4-postflight.mjs";
 
 const { Client } = pg;
 
@@ -122,17 +127,73 @@ try {
   const inventory = await insertGrants(pool, "inventory_permission_grants", INVENTORY);
   await pool.query("COMMIT");
 
-  console.log(
-    JSON.stringify({
-      event: "hosted_operational_grants_ok",
-      businessGrantAdminAppointed: appointed.rowCount > 0,
-      financeRowsInserted: finance.rowCount,
-      procurementRowsInserted: procurement.rowCount,
-      inventoryRowsInserted: inventory.rowCount,
-      granteeAdmin: ADMIN,
-      business: BUSINESS,
-    }),
-  );
+  const adminPostflightUrl = process.env.DATABASE_POSTFLIGHT_URL?.trim() || adminUrl;
+  const adminPostflight = new Client({ connectionString: adminPostflightUrl });
+  await adminPostflight.connect();
+  let sqlPostflight;
+  try {
+    sqlPostflight = await runSqlGrantCodesPostflight(adminPostflight, TENANT, ADMIN, BUSINESS);
+  } finally {
+    await adminPostflight.end();
+  }
+
+  /** @type {Record<string, unknown>} */
+  const payload = {
+    event: "hosted_operational_grants_ok",
+    businessGrantAdminAppointed: appointed.rowCount > 0,
+    financeRowsInserted: finance.rowCount,
+    procurementRowsInserted: procurement.rowCount,
+    inventoryRowsInserted: inventory.rowCount,
+    granteeAdmin: ADMIN,
+    business: BUSINESS,
+    expectedPermissionCount: G_C4_EXPECTED_PERMISSION_CODES.length,
+    postflight: {
+      sql: {
+        ok: sqlPostflight.verification.ok,
+        foundCount: sqlPostflight.verification.foundCount,
+        missing: sqlPostflight.verification.missing,
+        extra: sqlPostflight.verification.extra,
+        found: sqlPostflight.verification.found,
+      },
+    },
+  };
+
+  const apiUrl = process.env.BOMI_API_URL?.trim();
+  const adminJwt = process.env.HOSTED_ASSURANCE_ADMIN_JWT?.trim();
+  if (!apiUrl || !adminJwt) {
+    payload.event = "hosted_operational_grants_incomplete";
+    payload.reason =
+      "api_postflight_required: set BOMI_API_URL and HOSTED_ASSURANCE_ADMIN_JWT, or run node scripts/database/verify-g-c4-effective-permissions.mjs";
+    console.error(JSON.stringify(payload));
+    process.exit(1);
+  }
+
+  const apiPostflight = await runApiEffectivePermissionsPostflight({
+    apiBaseUrl: apiUrl,
+    bearerToken: adminJwt,
+    tenantId: TENANT,
+    businessId: BUSINESS,
+  });
+  payload.postflight.api = {
+    ok: apiPostflight.verification.ok,
+    foundCount: apiPostflight.verification.foundCount,
+    missing: apiPostflight.verification.missing,
+    found: apiPostflight.verification.found,
+    endpoint: "GET /api/v1/operational/effective-permissions",
+  };
+
+  if (!sqlPostflight.verification.ok || !apiPostflight.verification.ok) {
+    payload.event = "hosted_operational_grants_incomplete";
+    payload.reason = !sqlPostflight.verification.ok
+      ? "sql_grant_codes_incomplete"
+      : "effective_permissions_incomplete";
+    console.error(JSON.stringify(payload));
+    process.exit(1);
+  }
+
+  payload.authorizationProof =
+    "All 12 expected permission codes present at business scope in effective-permissions API response.";
+  console.log(JSON.stringify(payload));
 } catch (error) {
   await pool.query("ROLLBACK").catch(() => undefined);
   console.error(error);

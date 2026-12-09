@@ -148,8 +148,12 @@ dbDescribe("C-UX-04 finance and procurement domain write (disposable PostgreSQL)
 
   it("exposes exact-node grants on effective-permissions for assurance actor", async () => {
     const res = await get("/api/v1/operational/effective-permissions").expect(200);
-    const codes = res.body.map((row: { code: string }) => row.code);
-    expect(codes).toEqual(expect.arrayContaining([...financePerms, "procurement.receive", "inventory.move"]));
+    const atBusiness = (res.body as { code: string; scope_type: string; scope_id: string }[]).filter(
+      (row) => row.scope_type === "business" && row.scope_id === business,
+    );
+    const codes = atBusiness.map((row) => row.code).sort();
+    const expected = [...financePerms, ...procurementPerms, ...inventoryPerms].sort();
+    expect(codes).toEqual(expected);
     expect(codes).not.toContain("inventory.adjust");
   });
 
