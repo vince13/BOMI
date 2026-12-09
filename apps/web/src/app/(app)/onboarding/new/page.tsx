@@ -1,12 +1,19 @@
 import Link from "next/link";
 import { ApiForm } from "../../../../components/ApiForm";
 import { PageHeader } from "../../../../components/PageHeader";
+import { apiGet } from "../../../../lib/api.server";
+import { legalEntitiesToOptions } from "../../../../lib/entity-options";
 import { listNodes } from "../../../../lib/organisation.server";
+import type { JsonRecord } from "../../../../lib/records";
 
 export const dynamic = "force-dynamic";
 
 export default async function OnboardingNewPage() {
-  const nodes = await listNodes();
+  const [nodes, legalEntities] = await Promise.all([
+    listNodes(),
+    apiGet<JsonRecord[]>("/api/v1/organisation/legal-entities"),
+  ]);
+  const legalEntityOpts = legalEntities.ok ? legalEntitiesToOptions(legalEntities.data) : [];
   return (
     <main>
       <PageHeader
@@ -27,9 +34,13 @@ export default async function OnboardingNewPage() {
         fields={[
           {
             name: "organisationId",
-            label: "Organisation UUID (optional reference)",
-            type: "uuid",
-            help: "Leave empty when scope is tenant-wide.",
+            label: "Legal entity reference (optional)",
+            type: "entity",
+            entityOptions: legalEntityOpts,
+            help:
+              legalEntityOpts.length > 0
+                ? "Link an existing legal entity when scope is not tenant-wide."
+                : "No legal entities visible; leave empty for tenant-wide draft.",
           },
         ]}
         submitLabel="Create draft"

@@ -82,15 +82,10 @@ export function JournalForm({
               options={orderedOrderOptions}
             />
           ) : (
-            <label className="block">
-              Service order UUID
-              <input
-                name="orderId"
-                required
-                pattern="[0-9a-fA-F-]{36}"
-                className="mt-1 w-full rounded border px-2 py-2"
-              />
-            </label>
+            <p role="status" className="text-sm text-[var(--bomi-text-muted)]">
+              No service orders are listed yet. Create a service order in Food &amp; Beverage, or
+              check that food service permissions apply on this scope.
+            </p>
           )
         ) : (
           <fieldset className="grid gap-3 rounded border p-3 sm:grid-cols-2">
@@ -166,26 +161,10 @@ export function JournalForm({
               />
             </>
           ) : (
-            <>
-              <label>
-                Debit account UUID
-                <input
-                  name="debitAccountId"
-                  required
-                  pattern="[0-9a-fA-F-]{36}"
-                  className="mt-1 w-full rounded border px-2 py-2"
-                />
-              </label>
-              <label>
-                Credit account UUID
-                <input
-                  name="creditAccountId"
-                  required
-                  pattern="[0-9a-fA-F-]{36}"
-                  className="mt-1 w-full rounded border px-2 py-2"
-                />
-              </label>
-            </>
+            <p role="status" className="col-span-2 text-sm text-[var(--bomi-text-muted)]">
+              No ledger accounts are visible. Open an account using the form above, or ask an
+              administrator for finance visibility on this scope.
+            </p>
           )}
         </div>
         {error && (
@@ -199,7 +178,12 @@ export function JournalForm({
           </p>
         )}
         <button
-          disabled={loading || (!ordered && !scopeId)}
+          disabled={
+            loading ||
+            (!ordered && !scopeId) ||
+            (ordered && !orderedOrderOptions?.length) ||
+            !ledgerAccountOptions?.length
+          }
           className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-white disabled:opacity-50"
         >
           {loading ? "Submitting…" : "Submit balanced entry"}

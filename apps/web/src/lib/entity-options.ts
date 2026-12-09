@@ -6,6 +6,14 @@ export interface EntityOption {
   detail?: string;
 }
 
+export function legalEntitiesToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.legal_name ?? row.name ?? row.id),
+    detail: row.status ? `Status: ${row.status}` : undefined,
+  }));
+}
+
 export function membersToOptions(rows: JsonRecord[]): EntityOption[] {
   return rows.map((row) => ({
     id: String(row.id),

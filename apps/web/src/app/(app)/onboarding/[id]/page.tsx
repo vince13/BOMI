@@ -2,8 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApiForm } from "../../../../components/ApiForm";
 import { DataPanel } from "../../../../components/DataPanel";
+import { OnboardingReferenceForm } from "../../../../components/OnboardingReferenceForm";
 import { PageHeader } from "../../../../components/PageHeader";
 import { apiGet } from "../../../../lib/api.server";
+import {
+  genericNameOptions,
+  legalEntitiesToOptions,
+} from "../../../../lib/entity-options";
 import { hasWorkflowOnScope } from "../../../../lib/onboarding-permissions";
 import { listPermissions } from "../../../../lib/organisation.server";
 import type { JsonRecord } from "../../../../lib/records";
@@ -18,14 +23,43 @@ export default async function OnboardingSessionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [session, sources, references, reviews, submitted, permissions] = await Promise.all([
+  const [
+    session,
+    sources,
+    references,
+    reviews,
+    submitted,
+    permissions,
+    legalEntities,
+    businesses,
+    brands,
+    branches,
+    locations,
+    authSession,
+  ] = await Promise.all([
     apiGet<JsonRecord>(`/api/v1/onboarding/${id}`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/sources`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/references`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/reviews`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/submitted-revisions`),
     listPermissions(),
+    apiGet<JsonRecord[]>("/api/v1/organisation/legal-entities"),
+    apiGet<JsonRecord[]>("/api/v1/organisation/businesses"),
+    apiGet<JsonRecord[]>("/api/v1/organisation/brands"),
+    apiGet<JsonRecord[]>("/api/v1/organisation/branches"),
+    apiGet<JsonRecord[]>("/api/v1/organisation/locations"),
+    apiGet<{ tenantId: string }>("/api/v1/auth/session"),
   ]);
+  const legalOpts = legalEntities.ok ? legalEntitiesToOptions(legalEntities.data) : [];
+  const referenceOptions = {
+    organisation: legalOpts,
+    legal_entity: legalOpts,
+    business: businesses.ok ? genericNameOptions(businesses.data) : [],
+    brand: brands.ok ? genericNameOptions(brands.data) : [],
+    branch: branches.ok ? genericNameOptions(branches.data) : [],
+    location: locations.ok ? genericNameOptions(locations.data) : [],
+  };
+  const tenantId = authSession.ok ? authSession.data.tenantId : undefined;
   if (!session.ok) notFound();
 
   const row = session.data;
@@ -108,38 +142,10 @@ export default async function OnboardingSessionPage({
         submitLabel="Append source"
         testId="onboarding-source"
       />
-      <ApiForm
-        title="Link canonical reference (read-only catalogue)"
+      <OnboardingReferenceForm
         endpoint={`/api/bomi/onboarding/${id}/references`}
-        scope={false}
-        fields={[
-          {
-            name: "referenceType",
-            label: "Reference type",
-            type: "select",
-            options: [
-              "organisation",
-              "tenant",
-              "legal_entity",
-              "business",
-              "brand",
-              "branch",
-              "location",
-            ],
-            required: true,
-          },
-          { name: "referenceId", label: "Canonical UUID when resolved", type: "uuid" },
-          {
-            name: "referenceState",
-            label: "State",
-            type: "select",
-            options: ["resolved", "unresolved", "unknown"],
-            defaultValue: "resolved",
-          },
-          { name: "unresolvedDetail", label: "Unresolved detail", type: "textarea" },
-        ]}
-        submitLabel="Append reference"
-        testId="onboarding-reference"
+        optionsByType={referenceOptions}
+        tenantId={tenantId}
       />
       <DataPanel
         title="Sources"

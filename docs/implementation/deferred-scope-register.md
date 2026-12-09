@@ -10,7 +10,8 @@ Authority baseline: `P00`–`P21`, `docs/implementation/implementation-register.
 | `PLAT-R2-LIFECYCLE` | **Partially completed in production** for assurance tenant: private bucket `bomi-evidence-staging`, Render `R2_*`, presigned PUT/GET, CORS, browser `/evidence` E2E, metadata registration (`BOMI-POST-R2-OPERATIONAL-STATUS-REPORT-001.md` §J–§K). **Remaining:** retention lifecycle proof, paired DB+R2 restore drill, multi-tenant operational closure, in-app download UI. **RES-2** not waived. |
 | `PLAT-QUEUE-WORKERS` | Unchanged — outbox code local; `0015` / `BOMI_WORKER_MODE` **not** hosted-verified. |
 | `PLAT-OBSERVABILITY` | Unchanged — `otel_exporter: not_configured`. |
-| Customer Auth (P1-001 / BL-03) | Still **blocked** on Vercel env — deferred to Workstream **C-PKG-01** (`BOMI-WORKSTREAM-C-EXECUTION-PLAN-001.md`). |
+| Customer Auth (P1-001 / BL-03) | **C-PKG-01 CLOSED** on Vercel + Render (9 December 2026). `BOMI-WORKSTREAM-C-PKG-01-COMPLETION-REPORT-001.md`. |
+| Entity pickers — server search (BL-05) | **Open** — C-PKG-02 completed operator UUID removal + catalogue pickers locally; `?q=` list APIs not added. |
 
 **R9**, **RES-1–8**, **P1-003**, and **`authority_limits.enforcement = not_enforced`** remain **OPEN** unchanged.
 
