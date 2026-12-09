@@ -12,3 +12,4 @@ export * from "./onboarding";
 
 export * from "./business-control-food";
 export * from "./business-control-hospitality";
+export * from "./business-control-construction";

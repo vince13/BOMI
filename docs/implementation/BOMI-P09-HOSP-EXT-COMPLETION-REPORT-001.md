@@ -27,13 +27,14 @@
 | `pnpm typecheck` | Pass |
 | `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:hosp-ops` | **2/2** |
 | `apps/server/test/hospitality-http-database.spec.ts` | Runs when `DATABASE_URL_APP` + `DATABASE_ADMIN_URL` set |
-| `workstream-c-production.spec.ts` | Hospitality journeys added — pass after next production deploy |
+| `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:workstream-c-production` (with `.env.local` sourced) | **22 passed**, 1 skipped (unprovisioned account) — December 2026 |
+| `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:hosp-ops` | **2/2** |
 
 ---
 
 ## Deploy
 
-Requires **Render** (API) and **Vercel** (PWA) deploy of this commit. Grant `hospitality.read` plus operational codes on target business scopes.
+Production verified on **Vercel** PWA + **Render** API after hospitality tranche deploy and UI contrast fix (`b40a9c1`). Grant `hospitality.read` plus operational codes via `scripts/database/hosted-operational-grants-industry.mjs` (owner-executed on hosted DB).
 
 ---
 

@@ -18,7 +18,8 @@
     "test:e2e:operational": "playwright test -c playwright.operational.config.ts",
     "test:e2e:workstream-c-production": "playwright test -c playwright.workstream-c-production.config.ts",
     "test:e2e:fb-ops": "playwright test -c playwright.fb-ops.config.ts",
-    "test:e2e:hosp-ops": "playwright test -c playwright.hosp-ops.config.ts"
+    "test:e2e:hosp-ops": "playwright test -c playwright.hosp-ops.config.ts",
+    "test:e2e:cons-ops": "playwright test -c playwright.cons-ops.config.ts"
   },
   "dependencies": {
     "@bomi/design-system": "workspace:*",

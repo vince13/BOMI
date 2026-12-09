@@ -1,0 +1,5 @@
+-- OWNER-EXECUTED PROPOSAL (G-INDUSTRY) — F&B + hospitality pilot grants
+-- Tenant:   aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+-- Business: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab
+-- Run: node scripts/database/hosted-operational-grants-industry.mjs
+-- Prerequisites: 0017 bootstrap + access.manage_grants for submitter (same as G-C4).

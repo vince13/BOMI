@@ -32,7 +32,11 @@ export type RemoteEntityListKind =
   | "hosp-rooms"
   | "hosp-guests"
   | "hosp-reservations"
-  | "hosp-stays";
+  | "hosp-stays"
+  | "cons-projects"
+  | "cons-wbs-nodes"
+  | "cons-work-packages"
+  | "cons-activities";
 export interface Field {
   name: string;
   label: string;

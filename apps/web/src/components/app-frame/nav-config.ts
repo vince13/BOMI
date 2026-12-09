@@ -42,6 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/food-and-beverage", label: "Food & beverage" },
       { href: "/hospitality", label: "Hospitality" },
+      { href: "/construction", label: "Construction" },
     ],
   },
   {

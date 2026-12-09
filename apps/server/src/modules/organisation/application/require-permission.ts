@@ -14,6 +14,7 @@ export type PermissionGrantTable =
   | "asset_permission_grants"
   | "fb_permission_grants"
   | "hospitality_permission_grants"
+  | "construction_permission_grants"
   | "reporting_permission_grants";
 
 const allowedTables = new Set<PermissionGrantTable>([
@@ -27,6 +28,7 @@ const allowedTables = new Set<PermissionGrantTable>([
   "asset_permission_grants",
   "fb_permission_grants",
   "hospitality_permission_grants",
+  "construction_permission_grants",
   "reporting_permission_grants",
 ]);
 

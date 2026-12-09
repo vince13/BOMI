@@ -26,7 +26,11 @@ type ListKind =
   | "hosp-rooms"
   | "hosp-guests"
   | "hosp-reservations"
-  | "hosp-stays";
+  | "hosp-stays"
+  | "cons-projects"
+  | "cons-wbs-nodes"
+  | "cons-work-packages"
+  | "cons-activities";
 
 const pathByKind: Record<ListKind, string> = {
   "procurement-suppliers": "/api/bomi/operational/procurement/suppliers",
@@ -41,6 +45,10 @@ const pathByKind: Record<ListKind, string> = {
   "hosp-guests": "/api/bomi/operational/hosp/guests",
   "hosp-reservations": "/api/bomi/operational/hosp/reservations",
   "hosp-stays": "/api/bomi/operational/hosp/stays",
+  "cons-projects": "/api/bomi/operational/cons/projects",
+  "cons-wbs-nodes": "/api/bomi/operational/cons/wbs-nodes",
+  "cons-work-packages": "/api/bomi/operational/cons/work-packages",
+  "cons-activities": "/api/bomi/operational/cons/activities",
 };
 
 function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
@@ -63,6 +71,19 @@ function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
     return rows.map((row) => ({
       id: String(row.id),
       label: `Check-in ${String(row.reservation_id ?? row.id).slice(0, 8)}…`,
+    }));
+  if (kind === "cons-projects")
+    return rows.map((row) => ({
+      id: String(row.id),
+      label: `${String(row.project_code ?? "")} — ${String(row.name ?? row.id)}`,
+    }));
+  if (kind === "cons-wbs-nodes" || kind === "cons-work-packages")
+    return genericNameOptions(rows, "code");
+  if (kind === "cons-activities")
+    return rows.map((row) => ({
+      id: String(row.id),
+      label: `${String(row.code ?? "")} — ${String(row.name ?? row.id)}`,
+      detail: String(row.progress_method ?? ""),
     }));
   return ledgerAccountsToOptions(rows);
 }
