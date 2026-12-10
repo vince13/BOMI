@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 10 December 2026 — M6 WP6-B (templates, grant delta, smoke scripts)
+
+- Role templates + pilot segregation templates; `pnpm m6:grant-delta`, `m6:user-ready-smoke`, `m6:engineering-closeout`.
+
+### 10 December 2026 — MVP user-ready write paths (payments, counts, match, exceptions)
+
+- HTTP + PWA: finance payments, inventory counts, procurement invoice match, operational exception record/review.
+- Gap register: `BOMI-MVP-USER-READY-GAP-REGISTER-001.md`.
+
 ### 10 December 2026 — Premium PWA UX phase 4 (onboarding, evidence, reporting)
 
 - Onboarding layout + session subnav; sectioned workspace, `FormCard` references, list/new polish.

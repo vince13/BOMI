@@ -3,6 +3,8 @@
 **Updated:** 10 December 2026  
 **Goal:** Usable commercial app — onboard a business, provision people, assign permissions in the PWA, operate daily (first customer: **D Sams Oven & Table**), without ad hoc SQL or grant scripts.
 
+**Active programme:** **Milestone 6 — MVP user-ready release** (execution starts after plan lock). Detail mirror: [BOMI-MVP-USER-READY-GAP-REGISTER-001.md](./BOMI-MVP-USER-READY-GAP-REGISTER-001.md).
+
 **How to read status (visible markers):**
 
 | Marker | Meaning |
@@ -23,6 +25,7 @@
 |------|----------|--------|
 | **M0** | New tenant → activate → admin → staff + grants in PWA → core ops without SQL/grant scripts? | ✅ **COMPLETE** (`mvp-m0-fresh-tenant-bootstrap.mjs --run-test`) |
 | **M1** | D Sams on **dedicated tenant row** — daily bakery/restaurant workflows with correct permissions? | ✅ **COMPLETE** — tenant `b98b020f-…`; customer admin login + management/F&B PWA ([M2 acceptance](./BOMI-MVP-MILESTONE-2-OWNER-ACCEPTANCE-001.md)) |
+| **MR** | D Sams **production PWA** — full controlled-pilot daily spine (incl. payment, count, match, exception) without SQL? | 🟡 **PARTIAL** — engineering paths ✅; deploy + grants + Gate F 📋 |
 
 ---
 
@@ -166,9 +169,73 @@
 
 ---
 
+# MILESTONE 6 — MVP user-ready release (active)
+
+**Objective:** Ship and verify a **controlled-pilot-ready** product on production hosts for **D Sams Oven & Table** (`b98b020f-3696-4309-bf8d-30870d0890fa`): premium UX live, remaining write paths in PWA, ops env complete, hosted smoke green, owner Gate F path executable.
+
+**Milestone status:** 🟡 **PARTIAL** — **6.01–6.04** ✅, **6.05** / **6.10** engineering ✅ (D Sams grant backfill + hosted smoke after deploy); **6.06–6.08** 📋 ops next.
+
+**Outcome (done when):** **MR** ✅; steps **6.01–6.23** ✅; owner steps **6.11–6.18** at least **documented + scheduled** (Gate F may follow); **not** GATE-PROD.
+
+**Wording (external):** *“MVP user-ready for D Sams controlled operational pilot”* — not live-trading or production-assurance sign-off.
+
+| Step | Task | Done when | Status |
+|------|------|-----------|--------|
+| **6.01** | Premium PWA UX phases 1–4 | Shell, F&B, management, onboarding, evidence/reporting | ✅ **COMPLETE** |
+| **6.02** | Pilot write paths: payment, stock count, invoice match, exception + review | HTTP + PWA on `business-control` / `operational/reporting` | ✅ **COMPLETE** |
+| **6.03** | Invoice create returns `id` | Payment/match forms can link invoice | ✅ **COMPLETE** |
+| **6.04** | Local verification | `pnpm --filter @bomi/web typecheck`; server OpenAPI + IMPL-015 HTTP PG tests updated | ✅ **COMPLETE** |
+| **6.05** | Role templates + D Sams grants for new permissions | Templates + pilot roles in code; backfill `pnpm m6:grant-delta` with `M6_*` / `HOSTED_DSAMS_*` on hosted DB | 🟡 **PARTIAL** — catalogue ✅; run backfill after **6.06** |
+| **6.06** | Deploy API (Render) | Latest `apps/server` live; health OK | ❌ **NOT STARTED** |
+| **6.07** | Deploy web (Vercel) | Latest `apps/web` live; customer sees premium UI + new forms | ❌ **NOT STARTED** |
+| **6.08** | Render env: invites | `SUPABASE_SERVICE_ROLE_KEY` (+ `SUPABASE_URL`) set; staff-onboarding works hosted | ❌ **NOT STARTED** |
+| **6.09** | Evidence R2 (pilot policy) | R2 env on API; upload-intent smoke OR owner accepts metadata-only + external files | 🟡 **PARTIAL** — UI exists; production bytes owner/env |
+| **6.10** | `pnpm mvp:user-ready-smoke` | Script shipped; **strict PASS** after **6.06–6.07** deploy + `HOSTED_DSAMS_ADMIN_JWT` or assurance tenant; `HOSTED_M6_WRITE_SMOKE=1` for POSTs | 🟡 **PARTIAL** — script ✅; green after deploy |
+| **6.11** | Gate B workbook **VALIDATED** | Full workbook; not provisional only | 📋 **OWNER** — [M2 O-01](./BOMI-MILESTONE-2-OWNER-DEPENDENCIES-REGISTER-001.md) |
+| **6.12** | Opening physical stock count | Count signed; adjustments in PWA if needed | 📋 **OWNER** — [M3-O-03](./BOMI-MILESTONE-3-OWNER-DEPENDENCIES-REGISTER-001.md) |
+| **6.13** | Opening finance balances | Reconciled; recorded in BOMI | 📋 **OWNER** — [M3-O-03](./BOMI-MILESTONE-3-OWNER-DEPENDENCIES-REGISTER-001.md) |
+| **6.14** | External cash/bank SOP | Template filled for D Sams | 📋 **OWNER** — [cash/bank template](./BOMI-MILESTONE-3-EXTERNAL-CASH-BANK-SOP-TEMPLATE-001.md) |
+| **6.15** | Staff logins accepted | Ndidi + roster invites accepted | 📋 **OWNER** — 🟡 partial ([M2 O-07](./BOMI-MILESTONE-2-OWNER-DEPENDENCIES-REGISTER-001.md)) |
+| **6.16** | Training (WP5 T1–T7) | Checklists ticked per role | 📋 **OWNER** — [WP5 pack](./BOMI-MILESTONE-2-WP5-PILOT-READINESS-PACK-001.md) |
+| **6.17** | Parallel run (WP5 weeks 1–3) | Owner sign-off meeting held | 📋 **OWNER** |
+| **6.18** | Gate F authorisation | [Gate register](./BOMI-MILESTONE-3-GATE-SIGNOFF-REGISTER-001.md) signed | 📋 **OWNER** — O-14 |
+| **6.19** | Hosted daily-spine walkthrough | Admin: login, People/Access, onboarding status, F&B service/kitchen, procurement receive, inventory move, finance invoice+payment, reporting KPI + exception | ❌ **NOT STARTED** — evidence after **6.06–6.07** |
+| **6.20** | Finance reconciliation spot-check | `/finance/reconciliation` for D Sams scope/period; invoice settlement labels sane | ❌ **NOT STARTED** |
+| **6.21** | Two-actor exception review | Recorder ≠ reviewer; review POST succeeds | ❌ **NOT STARTED** |
+| **6.22** | Tenant isolation re-check | D Sams cannot read assurance/pilot rows post-deploy | ❌ **NOT STARTED** |
+| **6.23** | **MR** decisive test | Owner witnesses production PWA spine without SQL | 🟡 **PARTIAL** — awaiting **6.06–6.19** |
+| **6.24** | R9 posture (optional pilot) | `pnpm m4:r9-hosted-posture` logged; residual accepted or closed | 🟡 **PARTIAL** — M4 accepted residual |
+| **6.25** | MVP user-ready declaration | [Declaration template](./BOMI-MILESTONE-3-MVP-LAUNCH-DECLARATION-TEMPLATE-001.md) filled + dated | ❌ **NOT STARTED** |
+| **6.26** | Tracker + gap register closeout | M6 ✅; gap register rows E-05–E-06 + O/I items updated | ❌ **NOT STARTED** |
+
+**Milestone 6 complete when:** **6.01–6.10** ✅, **6.19–6.23** ✅, **MR** ✅, **6.25–6.26** ✅; **6.11–6.18** tracked (Gate F may complete after “user-ready” engineering if owner chooses).
+
+### Milestone 6 work packages
+
+| WP | Scope | Steps | Status |
+|----|--------|-------|--------|
+| **WP6-A** | Product engineering (already landed) | 6.01–6.04 | ✅ **COMPLETE** |
+| **WP6-B** | Grants + deploy + smoke automation | 6.05–6.10 | 🟡 **PARTIAL** — scripts ✅; deploy **6.06–6.08** pending |
+| **WP6-C** | Hosted verification + MR | 6.19–6.23 | ❌ **NOT STARTED** |
+| **WP6-D** | Owner / Gate F programme | 6.11–6.18 | 📋 **OWNER** |
+| **WP6-E** | Declaration + assurance optional | 6.24–6.26 | 🟡 **PARTIAL** (6.24 only) |
+
+### Execution sequence (recommended)
+
+```text
+1. WP6-B: 6.05 → 6.08 → 6.06 + 6.07 (deploy) → 6.10
+2. WP6-C: 6.19 → 6.20 → 6.21 → 6.22 → 6.23 (MR)
+3. WP6-D: owner parallel — 6.11–6.18
+4. WP6-E: 6.25 → 6.26 (+ 6.09 / 6.24 per owner policy)
+```
+
+**Out of scope for M6:** GATE-PROD, `authority_limits`, POS, safe return/cancel, partial receipt entity, attendance, RES closure, M5 features.
+
+---
+
 # MILESTONE 5 — After MVP
 
-**Milestone status:** ⏸ **DEFERRED**
+**Milestone status:** ⏸ **DEFERRED** (unchanged; follows M6 user-ready pilot)
 
 | Step | Task | Status |
 |------|------|--------|
@@ -193,7 +260,9 @@ M3: ✅ OWNER-ACCEPTED (10 Dec 2026)
 
 M4: ✅ COMPLETE (10 Dec 2026)
 
-M5: after 3.08
+M6: 🟡 ACTIVE — MVP user-ready release (WP6-B next)
+
+M5: ⏸ DEFERRED — after M6 pilot
 ```
 
 ---
@@ -221,3 +290,6 @@ M5: after 3.08
 | 2026-12-10 | **Milestones 2 & 3 OWNER-ACCEPTED** — D Sams production tenant, customer admin UI (People/Access nav), M1 ✅; acceptance `BOMI-MVP-MILESTONE-{2,3}-OWNER-ACCEPTANCE-001.md`. |
 | 2026-12-10 | **Milestone 4 COMPLETE** — P10-C4 tranche 1 register truth; R9 hosted posture + accepted residual (`BOMI-MILESTONE-4-REGISTER-HYGIENE-REPORT-001.md`, `pnpm m4:*`). |
 | 2026-12-10 | **Premium PWA UX phases 1–4** — shell, F&B, management/mobile/core ops, onboarding/evidence/reporting/intros; `pnpm --filter @bomi/web typecheck` green. |
+| 2026-12-10 | **MVP user-ready engineering tranche** — payments, stock counts, invoice match, exception record/review HTTP+PWA (`BOMI-MVP-USER-READY-GAP-REGISTER-001.md`). |
+| 2026-12-10 | **Milestone 6** added — full user-ready plan (6.01–6.26), **MR** decisive test, WP6-A–E; **6.01–6.04** ✅; execution starts **WP6-B**. |
+| 2026-12-10 | **WP6-B engineering** — M6 role templates + `pnpm m6:{grant-delta,user-ready-smoke,engineering-closeout}`; **6.05** 🟡 **6.10** ✅. |

@@ -3,7 +3,7 @@
 **Step:** 3.03  
 **Status:** Procedure documented — **execution deferred** to owner (M3-O-03)
 
-BOMI does **not** currently offer stock-count submission via PWA (`inventory.count` has no POST/PWA). Per Gate A / D Sams governance:
+BOMI offers stock-count submission via PWA at **Inventory → Record stock count** (`inventory.count`; count does **not** auto-adjust stock). Per Gate A / D Sams governance:
 
 1. Owner performs **physical count** on agreed date (Gate B workbook).
 2. **Independent checker** reviews count sheet (no self-review).

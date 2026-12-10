@@ -25,19 +25,23 @@ const grants = {
     "finance.manage_accounts",
     "finance.post",
     "finance.record_invoice",
+    "finance.record_payment",
   ],
   procurement_permission_grants: [
     "procurement.manage_suppliers",
     "procurement.request",
     "procurement.order",
     "procurement.receive",
+    "procurement.match_invoice",
   ],
   inventory_permission_grants: [
     "inventory.read",
     "inventory.manage",
     "inventory.move",
     "inventory.adjust",
+    "inventory.count",
   ],
+  reporting_permission_grants: ["reporting.record_exception", "reporting.review_exception"],
   asset_permission_grants: ["asset.register"],
   fb_permission_grants: [
     "food_and_beverage.manage_catalogue",
@@ -138,7 +142,7 @@ dbDescribe("IMPL-015 Business-Control and F&B HTTP APIs over disposable PostgreS
       quantity: "1",
       ...scope,
     }).expect(201);
-    await post("/api/v1/business-control/procurement/goods-receipts", {
+    const receipt = await post("/api/v1/business-control/procurement/goods-receipts", {
       orderId: order.body.id,
       locationId: location.body.id,
     }).expect(201);
@@ -152,12 +156,43 @@ dbDescribe("IMPL-015 Business-Control and F&B HTTP APIs over disposable PostgreS
       reason: "stocktake",
     }).expect(201);
     await post("/api/v1/business-control/assets", { name: "Oven", ...scope }).expect(201);
-    await post("/api/v1/business-control/finance/invoices", {
+    const invoice = await post("/api/v1/business-control/finance/invoices", {
       amount: "1.00",
       currencyCode: "USD",
       description: "Supplier invoice",
       ...scope,
     }).expect(201);
+
+    await post("/api/v1/business-control/finance/payments", {
+      amount: "1.00",
+      currencyCode: "USD",
+      description: "Supplier payment",
+      invoiceId: invoice.body.id,
+      ...scope,
+    }).expect(201);
+
+    await post("/api/v1/business-control/procurement/invoice-matches", {
+      receiptId: receipt.body.id,
+      invoiceId: invoice.body.id,
+      ...scope,
+    }).expect(201);
+
+    await post("/api/v1/business-control/inventory/counts", {
+      itemId: item.body.id,
+      locationId: location.body.id,
+      countedQuantity: "1",
+      reason: "Cycle count",
+      ...scope,
+    }).expect(201);
+
+    const exception = await post("/api/v1/operational/reporting/exceptions", {
+      sourceModule: "procurement",
+      sourceKind: "procurement_order",
+      sourceId: order.body.id,
+      description: "Test exception",
+      ...scope,
+    }).expect(201);
+    expect(exception.body.id).toEqual(expect.any(String));
 
     const unbalanced = await post("/api/v1/business-control/finance/journals", {
       ...scope,

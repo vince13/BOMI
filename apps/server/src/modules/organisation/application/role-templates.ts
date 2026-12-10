@@ -44,6 +44,41 @@ export const BUSINESS_BOOTSTRAP_FB_ADMIN_CODES = [
   "finance.manage_accounts",
   "finance.post",
   "finance.record_invoice",
+  "finance.record_payment",
+  "inventory.count",
+  "procurement.match_invoice",
+  "reporting.read",
+  "reporting.record_exception",
+  "reporting.review_exception",
+  "evidence.read",
+  "evidence.capture",
+] as const;
+
+/** M6 pilot: finance/procurement clerk (payment + match; no journal post). */
+export const BUSINESS_PILOT_FINANCE_CLERK_CODES = [
+  "finance.read",
+  "finance.record_invoice",
+  "finance.record_payment",
+  "procurement.read",
+  "procurement.match_invoice",
+] as const;
+
+/** M6 pilot: physical stock counter (count only; adjustments separate). */
+export const BUSINESS_PILOT_INVENTORY_COUNTER_CODES = [
+  "inventory.read",
+  "inventory.count",
+] as const;
+
+/** M6 pilot: exception recorder (not reviewer). */
+export const BUSINESS_PILOT_EXCEPTION_RECORDER_CODES = [
+  "reporting.read",
+  "reporting.record_exception",
+] as const;
+
+/** M6 pilot: independent exception reviewer. */
+export const BUSINESS_PILOT_EXCEPTION_REVIEWER_CODES = [
+  "reporting.read",
+  "reporting.review_exception",
 ] as const;
 
 const BUSINESS_FB_KITCHEN_OPERATOR_CODES = [
@@ -93,6 +128,47 @@ export const ROLE_TEMPLATES: readonly RoleTemplateDefinition[] = [
     scopeKind: "business",
     permissionCodes: BUSINESS_FB_SERVICE_CODES,
   },
+  {
+    id: "business_pilot_finance_clerk",
+    label: "Pilot finance clerk",
+    description:
+      "Record invoices and payments and link receipts to invoices. Does not post journals or approve workflow.",
+    scopeKind: "business",
+    permissionCodes: BUSINESS_PILOT_FINANCE_CLERK_CODES,
+  },
+  {
+    id: "business_pilot_inventory_counter",
+    label: "Pilot inventory counter",
+    description: "Record stock counts at one business. Counts do not change on-hand stock.",
+    scopeKind: "business",
+    permissionCodes: BUSINESS_PILOT_INVENTORY_COUNTER_CODES,
+  },
+  {
+    id: "business_pilot_exception_recorder",
+    label: "Pilot exception recorder",
+    description: "Record operational exceptions against existing records.",
+    scopeKind: "business",
+    permissionCodes: BUSINESS_PILOT_EXCEPTION_RECORDER_CODES,
+  },
+  {
+    id: "business_pilot_exception_reviewer",
+    label: "Pilot exception reviewer",
+    description: "Review exceptions recorded by a different actor.",
+    scopeKind: "business",
+    permissionCodes: BUSINESS_PILOT_EXCEPTION_REVIEWER_CODES,
+  },
+] as const;
+
+/** Permission codes added in M6 for idempotent grant backfill on existing pilot admins. */
+export const M6_PILOT_ADMIN_GRANT_DELTA_CODES = [
+  "finance.record_payment",
+  "inventory.count",
+  "procurement.match_invoice",
+  "reporting.read",
+  "reporting.record_exception",
+  "reporting.review_exception",
+  "evidence.read",
+  "evidence.capture",
 ] as const;
 
 export function getRoleTemplate(templateId: string): RoleTemplateDefinition | undefined {

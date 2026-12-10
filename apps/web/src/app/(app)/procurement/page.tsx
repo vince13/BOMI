@@ -4,6 +4,8 @@ import {
   inventoryItemsToOptions,
   ordersToOptions,
   locationsToOptions,
+  invoicesToOptions,
+  receiptsToOptions,
   requisitionsToOptions,
 } from "../../../lib/entity-options";
 import { DataPanel } from "../../../components/DataPanel";
@@ -17,7 +19,8 @@ import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 
 export default async function ProcurementWorkspace() {
-  const [nodes, ps, suppliers, requisitions, orders, receipts, matches, items] = await Promise.all([
+  const [nodes, ps, suppliers, requisitions, orders, receipts, matches, items, invoices] =
+    await Promise.all([
     listNodes(),
     listPermissions(),
     apiGet<JsonRecord[]>("/api/v1/operational/procurement/suppliers"),
@@ -26,11 +29,14 @@ export default async function ProcurementWorkspace() {
     apiGet<JsonRecord[]>("/api/v1/operational/procurement/receipts"),
     apiGet<JsonRecord[]>("/api/v1/operational/procurement/invoice-matches"),
     apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
+    apiGet<JsonRecord[]>("/api/v1/operational/finance/invoices"),
   ]);
   const p = ps.ok ? ps.data : [];
   const itemOpts = items.ok ? inventoryItemsToOptions(items.data) : [];
   const reqOpts = requisitions.ok ? requisitionsToOptions(requisitions.data) : [];
   const orderOpts = orders.ok ? ordersToOptions(orders.data) : [];
+  const receiptOpts = receipts.ok ? receiptsToOptions(receipts.data) : [];
+  const invoiceOpts = invoices.ok ? invoicesToOptions(invoices.data) : [];
   const [locations] = await Promise.all([
     apiGet<JsonRecord[]>("/api/v1/operational/inventory/locations"),
   ]);
@@ -80,7 +86,8 @@ export default async function ProcurementWorkspace() {
       {(canAny(p, "procurement.manage_suppliers", nodes) ||
         canAny(p, "procurement.request", nodes) ||
         canAny(p, "procurement.order", nodes) ||
-        canAny(p, "procurement.receive", nodes)) && (
+        canAny(p, "procurement.receive", nodes) ||
+        canAny(p, "procurement.match_invoice", nodes)) && (
         <RecordPanel title="Procurement actions" className="mt-10">
       {canAny(p, "procurement.manage_suppliers", nodes) && (
         <ApiForm
@@ -178,6 +185,32 @@ export default async function ProcurementWorkspace() {
             },
           ]}
           submitLabel="Receive goods"
+        />
+      )}
+      {canAny(p, "procurement.match_invoice", nodes) && (
+        <ApiForm
+          title="Match receipt to invoice"
+          description="Creates a link only. It does not approve the invoice, record payment, or post a journal."
+          endpoint="/api/bomi/business-control/procurement/invoice-matches"
+          nodes={nodes}
+          fields={[
+            {
+              name: "receiptId",
+              label: "Goods receipt",
+              required: true,
+              type: "entity",
+              entityOptions: receiptOpts,
+            },
+            {
+              name: "invoiceId",
+              label: "Invoice",
+              required: true,
+              type: "entity",
+              entityOptions: invoiceOpts,
+            },
+          ]}
+          submitLabel="Record match"
+          testId="form-procurement-invoice-match"
         />
       )}
         </RecordPanel>

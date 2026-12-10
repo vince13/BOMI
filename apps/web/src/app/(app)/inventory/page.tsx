@@ -25,6 +25,7 @@ export default async function InventoryWorkspace() {
   const locOpts = locations.ok ? locationsToOptions(locations.data) : [];
   const move = canAny(p, "inventory.move", nodes);
   const adjust = canAny(p, "inventory.adjust", nodes);
+  const count = canAny(p, "inventory.count", nodes);
 
   return (
     <main>
@@ -57,7 +58,7 @@ export default async function InventoryWorkspace() {
           columns={["counted_quantity", "on_hand_quantity", "reason", "created_at"]}
         />
       </ContentSection>
-      {(canAny(p, "inventory.manage", nodes) || move || adjust) && (
+      {(canAny(p, "inventory.manage", nodes) || move || adjust || count) && (
         <RecordPanel title="Stock actions" className="mt-10">
       {canAny(p, "inventory.manage", nodes) && (
         <ApiForm
@@ -153,6 +154,41 @@ export default async function InventoryWorkspace() {
             { name: "reason", label: "Adjustment reason", required: true, type: "textarea" },
           ]}
           submitLabel="Record adjustment"
+        />
+      )}
+      {count && (
+        <ApiForm
+          title="Record stock count"
+          description="Stores counted quantity beside on-hand at count time. Use a separate adjustment if stock must change."
+          endpoint="/api/bomi/business-control/inventory/counts"
+          nodes={nodes}
+          fields={[
+            {
+              name: "itemId",
+              label: "Item",
+              required: true,
+              type: "entity",
+              entityOptions: itemOpts,
+            },
+            {
+              name: "locationId",
+              label: "Location",
+              required: true,
+              type: "entity",
+              entityOptions: locOpts,
+            },
+            {
+              name: "countedQuantity",
+              label: "Counted quantity",
+              required: true,
+              type: "number",
+              min: "0",
+              step: "0.0001",
+            },
+            { name: "reason", label: "Count reason / source", required: true, type: "textarea" },
+          ]}
+          submitLabel="Record count"
+          testId="form-inventory-count"
         />
       )}
         </RecordPanel>

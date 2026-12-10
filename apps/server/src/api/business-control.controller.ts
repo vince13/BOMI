@@ -5,10 +5,13 @@ import {
   assetSchema,
   financeInvoiceSchema,
   financeLedgerAccountSchema,
+  financePaymentSchema,
   goodsReceiptSchema,
+  inventoryCountSchema,
   inventoryItemSchema,
   inventoryLocationSchema,
   postFinanceJournalSchema,
+  procurementInvoiceMatchSchema,
   procurementOrderSchema,
   procurementRequisitionSchema,
   procurementSupplierSchema,
@@ -85,6 +88,36 @@ export class BusinessControlController {
       const result = await postFinanceJournal(client, body);
       if (!result.ok) throw financeRefusal(result.reason);
       return result;
+    });
+  }
+
+  @Post("finance/payments")
+  @HttpCode(201)
+  @ApiCreatedResponse({ description: "A payment was recorded. It does not post a journal." })
+  async createPayment(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(financePaymentSchema)) body: z.infer<typeof financePaymentSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "finance_permission_grants",
+        permissionCode: "finance.record_payment",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO finance_payments (tenant_id, amount, currency_code, description, invoice_id, scope_type, scope_id, evidence_object_id) VALUES (bomi.current_tenant_id(), $1::numeric, $2, $3, $4::uuid, $5, $6::uuid, $7::uuid)`,
+        [
+          body.amount,
+          body.currencyCode,
+          body.description,
+          body.invoiceId ?? null,
+          body.scopeType,
+          body.scopeId,
+          body.evidenceObjectId ?? null,
+        ],
+      );
     });
   }
 
@@ -183,6 +216,31 @@ export class BusinessControlController {
     });
   }
 
+  @Post("procurement/invoice-matches")
+  @HttpCode(201)
+  @ApiCreatedResponse({
+    description: "Links one goods receipt to one invoice. Does not create payment or journal.",
+  })
+  async createInvoiceMatch(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(procurementInvoiceMatchSchema))
+    body: z.infer<typeof procurementInvoiceMatchSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "procurement_permission_grants",
+        permissionCode: "procurement.match_invoice",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO procurement_invoice_matches (tenant_id, receipt_id, invoice_id, scope_type, scope_id) VALUES (bomi.current_tenant_id(), $1::uuid, $2::uuid, $3, $4::uuid)`,
+        [body.receiptId, body.invoiceId, body.scopeType, body.scopeId],
+      );
+    });
+  }
+
   @Post("procurement/goods-receipts")
   @HttpCode(201)
   async goodsReceipt(
@@ -249,6 +307,38 @@ export class BusinessControlController {
         client,
         `INSERT INTO inventory_locations (tenant_id, name, scope_type, scope_id, owner_user_account_id) VALUES (bomi.current_tenant_id(), $1, $2, $3::uuid, bomi.current_user_account_id())`,
         [body.name, body.scopeType, body.scopeId],
+      );
+    });
+  }
+
+  @Post("inventory/counts")
+  @HttpCode(201)
+  @ApiCreatedResponse({
+    description:
+      "Records a counted quantity beside on-hand at count time. Does not insert a movement.",
+  })
+  async createInventoryCount(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(inventoryCountSchema)) body: z.infer<typeof inventoryCountSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "inventory_permission_grants",
+        permissionCode: "inventory.count",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return insert(
+        client,
+        `INSERT INTO inventory_counts (tenant_id, item_id, location_id, counted_quantity, on_hand_quantity, reason, scope_type, scope_id) VALUES (bomi.current_tenant_id(), $1::uuid, $2::uuid, $3::numeric, 0, $4, $5, $6::uuid)`,
+        [
+          body.itemId,
+          body.locationId,
+          body.countedQuantity,
+          body.reason,
+          body.scopeType,
+          body.scopeId,
+        ],
       );
     });
   }

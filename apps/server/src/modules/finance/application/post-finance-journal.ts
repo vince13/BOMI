@@ -24,7 +24,7 @@ export interface FinanceInvoiceRequest {
 }
 
 type FinanceFailure = "finance_access_not_granted" | "finance_journal_unbalanced";
-type FinanceResult = { ok: true } | { ok: false; reason: FinanceFailure };
+type FinanceResult = { ok: true; id?: string; journalId?: string } | { ok: false; reason: FinanceFailure };
 
 function financeReason(error: unknown): FinanceFailure | null {
   if (!(error instanceof Error) || !("code" in error)) {
@@ -87,10 +87,11 @@ export async function recordFinanceInvoice(
   request: FinanceInvoiceRequest,
 ): Promise<FinanceResult> {
   try {
-    await client.query(
+    const inserted = await client.query<{ id: string }>(
       `INSERT INTO finance_invoices
          (tenant_id, amount, currency_code, description, scope_type, scope_id, evidence_object_id)
-       SELECT bomi.current_tenant_id(), $1::numeric, $2, $3, $4, $5::uuid, $6::uuid`,
+       SELECT bomi.current_tenant_id(), $1::numeric, $2, $3, $4, $5::uuid, $6::uuid
+       RETURNING id`,
       [
         request.amount,
         request.currencyCode,
@@ -100,7 +101,7 @@ export async function recordFinanceInvoice(
         request.evidenceObjectId ?? null,
       ],
     );
-    return { ok: true };
+    return { ok: true, id: inserted.rows[0]?.id ?? "" };
   } catch (error) {
     const reason = financeReason(error);
     if (reason === "finance_access_not_granted") {

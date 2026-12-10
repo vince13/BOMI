@@ -77,6 +77,25 @@ export function ordersToOptions(rows: JsonRecord[]): EntityOption[] {
   }));
 }
 
+export function receiptsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: `Receipt ${String(row.id).slice(0, 8)}…`,
+    detail: row.created_at ? String(row.created_at).slice(0, 10) : undefined,
+  }));
+}
+
+export function exceptionsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.description ?? `Exception ${String(row.id).slice(0, 8)}`),
+    detail:
+      row.source_module && row.source_kind
+        ? `${row.source_module}/${row.source_kind}`
+        : undefined,
+  }));
+}
+
 export function locationsToOptions(rows: JsonRecord[]): EntityOption[] {
   return genericNameOptions(rows, "name");
 }

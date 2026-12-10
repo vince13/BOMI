@@ -33,7 +33,7 @@ describe("finance journals", () => {
     const client: SessionQueryClient = {
       query: async (text: string) => {
         sql = text;
-        return { rows: [] };
+        return { rows: [{ id: "f4444444-4444-4444-8444-444444444444" }] };
       },
     };
     await expect(
@@ -44,7 +44,7 @@ describe("finance journals", () => {
         scopeType: "business",
         scopeId,
       }),
-    ).resolves.toEqual({ ok: true });
+    ).resolves.toEqual({ ok: true, id: "f4444444-4444-4444-8444-444444444444" });
     expect(sql).toContain("INSERT INTO finance_invoices");
     expect(sql).toContain("bomi.current_tenant_id()");
     expect(sql).not.toContain("finance_payments");

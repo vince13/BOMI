@@ -2,6 +2,7 @@ import { apiGet } from "../../../lib/api.server";
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
 import {
   evidenceToOptions,
+  invoicesToOptions,
   ledgerAccountsToOptions,
 } from "../../../lib/entity-options";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
@@ -31,6 +32,7 @@ export default async function FinanceWorkspace() {
   const permissions = ps.ok ? ps.data : [];
   const accountOpts = accounts.ok ? ledgerAccountsToOptions(accounts.data) : [];
   const evidenceOpts = evidence.ok ? evidenceToOptions(evidence.data) : [];
+  const invoiceOpts = invoices.ok ? invoicesToOptions(invoices.data) : [];
   const accountLabels = accounts.ok ? labelMap(accounts.data, "id", ["code", "name"]) : new Map();
   const journalLabels = journals.ok ? labelMap(journals.data, "id", ["currency_code"]) : new Map();
   const invoiceLabels = invoices.ok ? labelMap(invoices.data, "id", ["description"]) : new Map();
@@ -121,7 +123,7 @@ export default async function FinanceWorkspace() {
           ]}
         />
         <DataPanel
-          title="Payments (read-only)"
+          title="Payments"
           className="mt-0"
           result={payments.ok ? { ok: true as const, data: paymentsDisplay } : payments}
           columns={["created_at", "amount", "currency_code", "invoice_label", "scope_type"]}
@@ -143,7 +145,8 @@ export default async function FinanceWorkspace() {
       </ContentSection>
       {(canAny(permissions, "finance.manage_accounts", nodes) ||
         canAny(permissions, "finance.post", nodes) ||
-        canAny(permissions, "finance.record_invoice", nodes)) && (
+        canAny(permissions, "finance.record_invoice", nodes) ||
+        canAny(permissions, "finance.record_payment", nodes)) && (
         <RecordPanel title="Finance actions" className="mt-10">
       {canAny(permissions, "finance.manage_accounts", nodes) && (
         <ApiForm
@@ -199,6 +202,40 @@ export default async function FinanceWorkspace() {
             },
           ]}
           submitLabel="Record invoice"
+        />
+      )}
+      {canAny(permissions, "finance.record_payment", nodes) && (
+        <ApiForm
+          title="Record payment"
+          description="A payment is separate from an invoice and does not post a journal."
+          endpoint="/api/bomi/business-control/finance/payments"
+          nodes={nodes}
+          fields={[
+            {
+              name: "amount",
+              label: "Amount",
+              required: true,
+              type: "number",
+              min: "0.0001",
+              step: "0.0001",
+            },
+            { name: "currencyCode", label: "Currency", required: true, placeholder: "NGN" },
+            { name: "description", label: "Description", required: true },
+            {
+              name: "invoiceId",
+              label: "Linked invoice (optional)",
+              type: "entity",
+              entityOptions: invoiceOpts,
+            },
+            {
+              name: "evidenceObjectId",
+              label: "Supporting evidence (optional)",
+              type: "entity",
+              entityOptions: evidenceOpts,
+            },
+          ]}
+          submitLabel="Record payment"
+          testId="form-record-payment"
         />
       )}
         </RecordPanel>

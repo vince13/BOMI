@@ -1,6 +1,11 @@
-import { Controller, Get, Query, Req, UseGuards } from "@nestjs/common";
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
+import {
+  operationalExceptionRecordSchema,
+  operationalExceptionReviewSchema,
+} from "@bomi/validation";
 import { z } from "zod";
+import { ApiException } from "./api-exception";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
 import {
   AuthorisedRequestRunner,
@@ -34,6 +39,81 @@ type MetricResult =
 @UseGuards(AuthGuard)
 export class ReportingOperationalController {
   constructor(private readonly runner: AuthorisedRequestRunner) {}
+
+  @Post("exceptions")
+  @HttpCode(201)
+  @ApiCreatedResponse({
+    description: "Records an exception against an existing record. Does not change that record.",
+  })
+  async recordException(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(operationalExceptionRecordSchema))
+    body: z.infer<typeof operationalExceptionRecordSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "reporting_permission_grants",
+        permissionCode: "reporting.record_exception",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      try {
+        const result = await client.query<{ id: string }>(
+          `SELECT bomi.record_operational_exception($1, $2, $3::uuid, $4, $5::uuid, $6) AS id`,
+          [
+            body.sourceModule,
+            body.sourceKind,
+            body.sourceId,
+            body.scopeType,
+            body.scopeId,
+            body.description,
+          ],
+        );
+        return { ok: true, id: result.rows[0]?.id ?? "" };
+      } catch (error) {
+        throw reportingRefusal(error);
+      }
+    });
+  }
+
+  @Post("exceptions/:id/reviews")
+  @HttpCode(201)
+  @ApiCreatedResponse({
+    description: "Records a review by a different actor. Does not change the exception.",
+  })
+  async reviewException(
+    @Req() request: RequestLike,
+    @Param("id") exceptionId: string,
+    @Body(new ZodValidationPipe(operationalExceptionReviewSchema))
+    body: z.infer<typeof operationalExceptionReviewSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const exception = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id FROM operational_exceptions
+         WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [exceptionId],
+      );
+      const row = exception.rows[0];
+      if (!row) {
+        throw new ApiException(403, "exception_not_found", "Exception is not visible at this scope.");
+      }
+      await requirePermission(client, {
+        table: "reporting_permission_grants",
+        permissionCode: "reporting.review_exception",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      try {
+        const result = await client.query<{ id: string }>(
+          `SELECT bomi.review_operational_exception($1::uuid, $2) AS id`,
+          [exceptionId, body.finding],
+        );
+        return { ok: true, id: result.rows[0]?.id ?? "" };
+      } catch (error) {
+        throw reportingRefusal(error);
+      }
+    });
+  }
 
   @Get("operational-summary")
   @ApiOkResponse({ description: "Read-only operational KPIs for a scope and period." })
@@ -261,6 +341,20 @@ export class ReportingOperationalController {
       };
     });
   }
+}
+
+function reportingRefusal(error: unknown): ApiException {
+  const message = error instanceof Error ? error.message : "";
+  if (message.includes("reporting access is not granted") || message.includes("42501")) {
+    return new ApiException(403, "reporting_access_not_granted", "Reporting operation refused.");
+  }
+  if (message.includes("different actor")) {
+    return new ApiException(403, "exception_self_review", "You cannot review your own exception.");
+  }
+  if (message.includes("report source")) {
+    return new ApiException(400, "exception_source_invalid", "Cited record is not valid at this scope.");
+  }
+  return new ApiException(400, "reporting_request_invalid", "Request is not valid for reporting.");
 }
 
 async function requireReportingScope(client: SessionQueryClient, query: PeriodScope): Promise<void> {

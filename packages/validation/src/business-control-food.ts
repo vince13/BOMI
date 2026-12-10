@@ -38,6 +38,35 @@ export const financeInvoiceSchema = z
     ...scope,
   })
   .strict();
+
+export const financePaymentSchema = z
+  .object({
+    amount: positiveAmount,
+    currencyCode: currency,
+    description: name,
+    invoiceId: uuid.nullable().optional(),
+    evidenceObjectId: uuid.nullable().optional(),
+    ...scope,
+  })
+  .strict();
+
+export const inventoryCountSchema = z
+  .object({
+    itemId: uuid,
+    locationId: uuid,
+    countedQuantity: amount.refine((v) => Number(v) >= 0),
+    reason: name,
+    ...scope,
+  })
+  .strict();
+
+export const procurementInvoiceMatchSchema = z
+  .object({
+    receiptId: uuid,
+    invoiceId: uuid,
+    ...scope,
+  })
+  .strict();
 export const procurementSupplierSchema = z.object({ name, ...scope }).strict();
 export const procurementRequisitionSchema = z
   .object({ itemId: uuid, quantity: positiveAmount, description: name, ...scope })
