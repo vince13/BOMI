@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { EntityOption } from "../lib/entity-options";
 import { useToast } from "./ToastProvider";
+import { FormCard } from "./FormCard";
 
 export interface RoleTemplateSummary {
   id: string;
@@ -81,20 +82,18 @@ export function RoleTemplateApplyForm({
   }
 
   return (
-    <section className="mt-8 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
-      <h2 className="text-lg font-semibold">Apply role template</h2>
-      <p className="mt-1 text-sm text-[var(--bomi-muted)]">
-        Idempotent batch grants using named bundles. Skips permissions that are already active for
-        the user at the same scope. You cannot apply a template to your own account.
-      </p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+    <FormCard
+      title="Apply role template"
+      description="Idempotent batch grants. Skips permissions already active. You cannot apply to your own account."
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="role-template" className="block text-sm font-medium">
             Template
           </label>
           <select
             id="role-template"
-            className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+            className="bomi-input bomi-focus-ring"
             value={templateId}
             onChange={(event) => setTemplateId(event.target.value)}
             disabled={templates.length === 0}
@@ -115,7 +114,7 @@ export function RoleTemplateApplyForm({
           </label>
           <select
             id="role-template-user"
-            className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+            className="bomi-input bomi-focus-ring"
             value={userId}
             onChange={(event) => setUserId(event.target.value)}
           >
@@ -133,7 +132,7 @@ export function RoleTemplateApplyForm({
             </label>
             <select
               id="role-template-business"
-              className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+              className="bomi-input bomi-focus-ring"
               value={businessId}
               onChange={(event) => setBusinessId(event.target.value)}
             >
@@ -160,7 +159,7 @@ export function RoleTemplateApplyForm({
       ) : null}
       <button
         type="button"
-        className="mt-4 rounded bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
+        className="bomi-btn-primary bomi-focus-ring mt-4"
         disabled={loading || templates.length === 0 || userOptions.length === 0}
         onClick={() => void apply()}
       >
@@ -171,6 +170,6 @@ export function RoleTemplateApplyForm({
           {message}
         </p>
       ) : null}
-    </section>
+    </FormCard>
   );
 }

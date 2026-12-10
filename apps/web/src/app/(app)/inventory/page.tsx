@@ -4,6 +4,8 @@ import { inventoryItemsToOptions, locationsToOptions } from "../../../lib/entity
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
+import { ContentSection } from "../../../components/ContentSection";
+import { RecordPanel } from "../../../components/RecordPanel";
 import type { JsonRecord } from "../../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -30,24 +32,33 @@ export default async function InventoryWorkspace() {
         title="Inventory"
         description="Stock items, locations, calculated on-hand stock, immutable movements and counts."
       />
-      <DataPanel title="Stock items" result={items} columns={["name", "scope_type", "created_at"]} />
-      <DataPanel title="Locations" result={locations} columns={["name", "scope_type", "created_at"]} />
-      <DataPanel
-        title="Stock levels"
-        result={levels}
-        columns={["item_name", "location_name", "on_hand_quantity", "scope_type"]}
-        empty="No stock-level row is visible."
-      />
-      <DataPanel
-        title="Stock movements"
-        result={movements}
-        columns={["created_at", "movement_kind", "quantity", "reason"]}
-      />
-      <DataPanel
-        title="Inventory counts"
-        result={counts}
-        columns={["counted_quantity", "on_hand_quantity", "reason", "created_at"]}
-      />
+      <ContentSection title="Registers">
+        <DataPanel title="Stock items" className="mt-0" result={items} columns={["name", "scope_type", "created_at"]} />
+        <DataPanel title="Locations" className="mt-0" result={locations} columns={["name", "scope_type", "created_at"]} />
+      </ContentSection>
+      <ContentSection title="Balances & activity">
+        <DataPanel
+          title="Stock levels"
+          className="mt-0"
+          result={levels}
+          columns={["item_name", "location_name", "on_hand_quantity", "scope_type"]}
+          empty="No stock-level row is visible."
+        />
+        <DataPanel
+          title="Stock movements"
+          className="mt-0"
+          result={movements}
+          columns={["created_at", "movement_kind", "quantity", "reason"]}
+        />
+        <DataPanel
+          title="Inventory counts"
+          className="mt-0"
+          result={counts}
+          columns={["counted_quantity", "on_hand_quantity", "reason", "created_at"]}
+        />
+      </ContentSection>
+      {(canAny(p, "inventory.manage", nodes) || move || adjust) && (
+        <RecordPanel title="Stock actions" className="mt-10">
       {canAny(p, "inventory.manage", nodes) && (
         <ApiForm
           title="Add stock item"
@@ -143,6 +154,8 @@ export default async function InventoryWorkspace() {
           ]}
           submitLabel="Record adjustment"
         />
+      )}
+        </RecordPanel>
       )}
     </main>
   );

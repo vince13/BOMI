@@ -7,6 +7,9 @@ import { membersToOptions, permissionsToOptions } from "../../../lib/entity-opti
 import { WorkflowDelegationForm } from "../../../components/WorkflowDelegationForm";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { PageHeader } from "../../../components/PageHeader";
+import { ContentSection } from "../../../components/ContentSection";
+import { RecordPanel } from "../../../components/RecordPanel";
+import { SurfaceCard } from "../../../components/SurfaceCard";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 export default async function WorkflowWorkspace() {
@@ -62,36 +65,46 @@ export default async function WorkflowWorkspace() {
         title="Workforce and workflow"
         description="Tasks, explicit decisions, escalations and delegations. Submitted is not approved; self-decision remains forbidden. No authority limit is activated."
       />
-      <DataPanel
-        title="Tasks"
-        result={tasks.ok ? { ok: true as const, data: withActors(tasks.data) } : tasks}
-        columns={[
-          "title",
-          "status",
-          "submitted_by_label",
-          "assignee_label",
-          "scope_type",
-          "updated_at",
-        ]}
-      />
-      <DataPanel
-        title="Submitted / outstanding actions"
-        result={
-          tasks.ok ? { ok: true as const, data: withActors(submitted) } : tasks
-        }
-        columns={["title", "submitted_by_label", "assignee_label", "scope_type", "created_at"]}
-        empty="No submitted tasks are visible."
-      />
-      <DataPanel
-        title="Decision history"
-        result={decisions.ok ? { ok: true as const, data: decisionsDisplay } : decisions}
-        columns={["task_label", "decision", "decider_label", "scope_type", "created_at"]}
-      />
-      <DataPanel
-        title="Delegations"
-        result={delegations.ok ? { ok: true as const, data: delegationsDisplay } : delegations}
-        columns={["delegate_label", "principal_label", "permission_label", "status", "scope_type"]}
-      />
+      <ContentSection title="Tasks & approvals">
+        <DataPanel
+          title="All tasks"
+          className="mt-0"
+          result={tasks.ok ? { ok: true as const, data: withActors(tasks.data) } : tasks}
+          columns={[
+            "title",
+            "status",
+            "submitted_by_label",
+            "assignee_label",
+            "scope_type",
+            "updated_at",
+          ]}
+        />
+        <DataPanel
+          title="Submitted / needs action"
+          className="mt-0"
+          result={
+            tasks.ok ? { ok: true as const, data: withActors(submitted) } : tasks
+          }
+          columns={["title", "submitted_by_label", "assignee_label", "scope_type", "created_at"]}
+          empty="No submitted tasks are visible."
+        />
+      </ContentSection>
+      <ContentSection title="History">
+        <DataPanel
+          title="Decisions"
+          className="mt-0"
+          result={decisions.ok ? { ok: true as const, data: decisionsDisplay } : decisions}
+          columns={["task_label", "decision", "decider_label", "scope_type", "created_at"]}
+        />
+        <DataPanel
+          title="Delegations"
+          className="mt-0"
+          result={delegations.ok ? { ok: true as const, data: delegationsDisplay } : delegations}
+          columns={["delegate_label", "principal_label", "permission_label", "status", "scope_type"]}
+        />
+      </ContentSection>
+      {(submit || approve || escalate || delegate) && (
+        <RecordPanel title="Workflow actions" className="mt-10">
       {submit && (
         <ApiForm
           title="Submit task"
@@ -127,14 +140,16 @@ export default async function WorkflowWorkspace() {
           permissionOptions={permissionOptions}
         />
       )}
-      <section className="mt-6 rounded-xl border p-4">
-        <h2 className="font-semibold">Permission notes</h2>
-        <p className="mt-2 text-sm">
-          Decision requires `workflow.approve`; escalation requires `workflow.escalate`; submitted
-          tasks you submitted are not shown as self-decidable. {decidable.length} non-self
-          submitted task(s) are listed above. `workflow.read` is still required for history.
+        </RecordPanel>
+      )}
+      <SurfaceCard as="section" className="mt-8">
+        <h2 className="text-base font-semibold">Permission notes</h2>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+          Decisions need <code>workflow.approve</code>; escalation needs <code>workflow.escalate</code>.
+          You cannot decide your own submissions. {decidable.length} other submitted task(s) can be
+          decided. History still needs <code>workflow.read</code>.
         </p>
-      </section>
+      </SurfaceCard>
     </main>
   );
 }

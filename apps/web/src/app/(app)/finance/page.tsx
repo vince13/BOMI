@@ -8,8 +8,10 @@ import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { JournalForm } from "../../../components/JournalForm";
-import Link from "next/link";
 import { PageHeader } from "../../../components/PageHeader";
+import { ContentSection } from "../../../components/ContentSection";
+import { RecordPanel } from "../../../components/RecordPanel";
+import { PageBreadcrumbs } from "../../../components/PageBreadcrumbs";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 export default async function FinanceWorkspace() {
@@ -72,61 +74,77 @@ export default async function FinanceWorkspace() {
         title="Finance"
         description="One authoritative ledger. Posted journal actuals, invoices, available payment/budget/commitment records and history are separate. No payment is invented from an invoice."
       />
-      <p className="mb-4 text-sm">
-        <Link href="/finance/reconciliation" className="underline">
-          Finance reconciliation (read-only)
-        </Link>
-      </p>
-      <DataPanel
-        title="Ledger accounts"
-        result={accounts}
-        columns={["code", "name", "account_type", "status", "currency_code", "scope_type"]}
-      />
-      <DataPanel
-        title="Posted journals"
-        result={journals}
-        columns={["created_at", "currency_code", "status", "scope_type"]}
-      />
-      <DataPanel
-        title="Journal lines / transaction history"
-        result={lines.ok ? { ok: true as const, data: linesDisplay } : lines}
-        columns={[
-          "journal_label",
-          "account_label",
-          "debit_amount",
-          "credit_amount",
-          "scope_type",
+      <PageBreadcrumbs
+        items={[
+          { href: "/finance", label: "Finance" },
+          { href: "/finance/reconciliation", label: "Reconciliation" },
         ]}
       />
-      <DataPanel
-        title="Invoices"
-        result={invoices.ok ? { ok: true as const, data: invoicesDisplay } : invoices}
-        columns={[
-          "created_at",
-          "amount",
-          "currency_code",
-          "description",
-          "evidence_label",
-          "scope_type",
-        ]}
-      />
-      <DataPanel
-        title="Payments (read-only)"
-        result={payments.ok ? { ok: true as const, data: paymentsDisplay } : payments}
-        columns={["created_at", "amount", "currency_code", "invoice_label", "scope_type"]}
-      />
-      <DataPanel
-        title="Budgets (read-only)"
-        result={budgets.ok ? { ok: true as const, data: budgetsDisplay } : budgets}
-        columns={["account_label", "amount", "currency_code", "scope_type"]}
-      />
-      <DataPanel
-        title="Commitments (read-only)"
-        result={
-          commitments.ok ? { ok: true as const, data: commitmentsDisplay } : commitments
-        }
-        columns={["account_label", "amount", "currency_code", "scope_type"]}
-      />
+      <ContentSection title="Ledger">
+        <DataPanel
+          title="Ledger accounts"
+          className="mt-0"
+          result={accounts}
+          columns={["code", "name", "account_type", "status", "currency_code", "scope_type"]}
+        />
+        <DataPanel
+          title="Posted journals"
+          className="mt-0"
+          result={journals}
+          columns={["created_at", "currency_code", "status", "scope_type"]}
+        />
+        <DataPanel
+          title="Journal lines"
+          className="mt-0"
+          result={lines.ok ? { ok: true as const, data: linesDisplay } : lines}
+          columns={[
+            "journal_label",
+            "account_label",
+            "debit_amount",
+            "credit_amount",
+            "scope_type",
+          ]}
+        />
+      </ContentSection>
+      <ContentSection title="Payables & planning (read where noted)">
+        <DataPanel
+          title="Invoices"
+          className="mt-0"
+          result={invoices.ok ? { ok: true as const, data: invoicesDisplay } : invoices}
+          columns={[
+            "created_at",
+            "amount",
+            "currency_code",
+            "description",
+            "evidence_label",
+            "scope_type",
+          ]}
+        />
+        <DataPanel
+          title="Payments (read-only)"
+          className="mt-0"
+          result={payments.ok ? { ok: true as const, data: paymentsDisplay } : payments}
+          columns={["created_at", "amount", "currency_code", "invoice_label", "scope_type"]}
+        />
+        <DataPanel
+          title="Budgets (read-only)"
+          className="mt-0"
+          result={budgets.ok ? { ok: true as const, data: budgetsDisplay } : budgets}
+          columns={["account_label", "amount", "currency_code", "scope_type"]}
+        />
+        <DataPanel
+          title="Commitments (read-only)"
+          className="mt-0"
+          result={
+            commitments.ok ? { ok: true as const, data: commitmentsDisplay } : commitments
+          }
+          columns={["account_label", "amount", "currency_code", "scope_type"]}
+        />
+      </ContentSection>
+      {(canAny(permissions, "finance.manage_accounts", nodes) ||
+        canAny(permissions, "finance.post", nodes) ||
+        canAny(permissions, "finance.record_invoice", nodes)) && (
+        <RecordPanel title="Finance actions" className="mt-10">
       {canAny(permissions, "finance.manage_accounts", nodes) && (
         <ApiForm
           title="Open ledger account"
@@ -182,6 +200,8 @@ export default async function FinanceWorkspace() {
           ]}
           submitLabel="Record invoice"
         />
+      )}
+        </RecordPanel>
       )}
     </main>
   );

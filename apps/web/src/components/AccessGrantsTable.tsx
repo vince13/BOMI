@@ -2,6 +2,7 @@ import type { ApiResult } from "../lib/api.server";
 import type { JsonRecord } from "../lib/records";
 import { GrantRevokeButton } from "./GrantRevokeButton";
 import { Unavailable } from "./DataPanel";
+import { GrantsTableHead, GrantsTableShell } from "./GrantsTable";
 
 export function AccessGrantsTable({
   result,
@@ -13,47 +14,38 @@ export function AccessGrantsTable({
   if (!result.ok) return <Unavailable result={result} />;
   if (result.data.length === 0) {
     return (
-      <p className="mt-3 text-sm text-[var(--bomi-muted)]" role="status">
-        No access permission grants are visible.
-      </p>
+      <GrantsTableShell empty="No access permission grants are visible yet. Grant one below." />
     );
   }
   return (
-    <div className="mt-3 overflow-x-auto rounded-xl border border-[var(--bomi-line)]">
-      <table className="min-w-full text-left text-sm">
-        <thead className="border-b bg-white/80">
-          <tr>
-            <th className="px-3 py-2 font-medium">User</th>
-            <th className="px-3 py-2 font-medium">Permission</th>
-            <th className="px-3 py-2 font-medium">Scope</th>
-            <th className="px-3 py-2 font-medium">Status</th>
-            <th className="px-3 py-2 font-medium">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {result.data.map((row) => {
-            const id = String(row.id);
-            const active = row.status === "active";
-            return (
-              <tr key={id} className="border-b border-[var(--bomi-line)] last:border-0">
-                <td className="px-3 py-2">{String(row.actor_label ?? row.actor_user_account_id)}</td>
-                <td className="px-3 py-2 font-mono text-xs">
-                  {String(row.permission_code ?? row.permission_id)}
-                </td>
-                <td className="px-3 py-2">{String(row.scope_label ?? row.scope_type)}</td>
-                <td className="px-3 py-2">{String(row.status)}</td>
-                <td className="px-3 py-2">
+    <GrantsTableShell>
+      <GrantsTableHead columns={["User", "Permission", "Scope", "Status", "Action"]} />
+      <tbody>
+        {result.data.map((row) => {
+          const id = String(row.id);
+          const active = row.status === "active";
+          return (
+            <tr
+              key={id}
+              className="border-b border-[var(--bomi-border)] last:border-0 even:bg-[color-mix(in_srgb,var(--bomi-paper)_35%,transparent)]"
+            >
+              <td className="px-3 py-2.5">{String(row.actor_label ?? row.actor_user_account_id)}</td>
+              <td className="px-3 py-2.5 font-mono text-xs">
+                {String(row.permission_code ?? row.permission_id)}
+              </td>
+              <td className="px-3 py-2.5">{String(row.scope_label ?? row.scope_type)}</td>
+              <td className="px-3 py-2.5">{String(row.status)}</td>
+              <td className="px-3 py-2.5">
                   {active && canRevoke ? (
                     <GrantRevokeButton grantId={id} />
                   ) : (
-                    <span className="text-[var(--bomi-muted)]">—</span>
+                    <span className="text-[var(--bomi-text-muted)]">—</span>
                   )}
                 </td>
               </tr>
             );
           })}
-        </tbody>
-      </table>
-    </div>
+      </tbody>
+    </GrantsTableShell>
   );
 }

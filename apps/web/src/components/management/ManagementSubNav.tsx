@@ -1,0 +1,19 @@
+"use client";
+
+import { WorkspaceSubNav } from "../WorkspaceSubNav";
+
+const LINKS = [
+  { href: "/management", label: "Hub", exact: true },
+  { href: "/management/people", label: "People" },
+  { href: "/management/access", label: "Access" },
+] as const;
+
+export function ManagementSubNav() {
+  return (
+    <WorkspaceSubNav
+      links={LINKS}
+      ariaLabel="Management sections"
+      testId="management-subnav"
+    />
+  );
+}

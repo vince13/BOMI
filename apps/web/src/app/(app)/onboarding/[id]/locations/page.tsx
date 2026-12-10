@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ContentSection } from "../../../../../components/ContentSection";
+import { DataPanel } from "../../../../../components/DataPanel";
 import { OnboardingDraftSectionForm } from "../../../../../components/OnboardingDraftSectionForm";
 import { PageHeader } from "../../../../../components/PageHeader";
 import { apiGet } from "../../../../../lib/api.server";
-import { DataPanel } from "../../../../../components/DataPanel";
 import type { JsonRecord } from "../../../../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -33,17 +33,15 @@ export default async function OnboardingLocationsPage({
         title="Locations (draft)"
         description="Capture proposed location information. Canonical locations are referenced, not silently created."
       />
-      <p className="text-sm">
-        <Link href={`/onboarding/${id}`} className="underline">
-          Back to workspace
-        </Link>
-      </p>
-      <DataPanel
-        title="Existing canonical locations (read-only)"
-        result={canonical}
-        columns={["id", "name", "status"]}
-        empty="No canonical locations are visible at this scope."
-      />
+      <ContentSection title="Canonical reference">
+        <DataPanel
+          title="Existing canonical locations (read-only)"
+          className="mt-0"
+          result={canonical}
+          columns={["id", "name", "status"]}
+          empty="No canonical locations are visible at this scope."
+        />
+      </ContentSection>
       <OnboardingDraftSectionForm
         title="Proposed primary location"
         description="This remains draft data until a future canonical route is separately approved."

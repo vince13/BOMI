@@ -124,3 +124,23 @@
     opacity: 0.4;
   }
 }
+
+@media (max-width: 1023px) {
+  .bomi-input {
+    min-height: 2.75rem;
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
+  .bomi-btn-primary {
+    min-height: 2.75rem;
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+  }
+
+  .bomi-btn-secondary {
+    min-height: 2.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}

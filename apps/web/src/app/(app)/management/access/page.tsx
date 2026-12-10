@@ -1,15 +1,19 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiForm } from "../../../../components/ApiForm";
 import { AccessGrantsTable } from "../../../../components/AccessGrantsTable";
-import { DataPanel } from "../../../../components/DataPanel";
+import { ContentSection } from "../../../../components/ContentSection";
+import { DataTable } from "../../../../components/DataTable";
 import { EffectivePermissionsPreview } from "../../../../components/EffectivePermissionsPreview";
 import { ModuleGrantsTable } from "../../../../components/ModuleGrantsTable";
 import { PageHeader } from "../../../../components/PageHeader";
+import { PageBreadcrumbs } from "../../../../components/PageBreadcrumbs";
+import { RecordPanel } from "../../../../components/RecordPanel";
+import { SurfaceCard } from "../../../../components/SurfaceCard";
 import {
   RoleTemplateApplyForm,
   type RoleTemplateSummary,
 } from "../../../../components/RoleTemplateApplyForm";
+import { Callout } from "../../../../components/Callout";
 import { apiGet } from "../../../../lib/api.server";
 import {
   buildNodeLabelMap,
@@ -108,157 +112,162 @@ export default async function ManagementAccessPage() {
 
   return (
     <main>
+      <PageBreadcrumbs
+        items={[
+          { href: "/management", label: "Management" },
+          { href: "/management/access", label: "Access" },
+        ]}
+      />
       <PageHeader
         title="Access & permissions"
-        description="Assign access and cross-module grants at exact organisational scopes. Delegation rules and row-level security are enforced by the API."
+        description="Grant permissions and cross-module access at exact scopes. The API enforces delegation rules — nothing is implied from the UI."
       />
-      <p className="text-sm">
-        <Link href="/management" className="underline">
-          Back to management
-        </Link>
-      </p>
 
-      <section className="mt-6">
-        <h2 className="text-lg font-semibold">Organisation nodes</h2>
-        <p className="mt-1 text-sm text-[var(--bomi-muted)]">
-          Scopes available for grant assignment in this tenant.
-        </p>
-        <ul className="mt-3 list-inside list-disc text-sm">
-          <li>Tenant-wide (whole organisation)</li>
-          {nodes.map((node) => (
-            <li key={node.id}>
-              {node.name} — {node.scopeType}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ContentSection title="Scopes" description="Nodes where grants can be assigned in this tenant.">
+        <SurfaceCard as="div">
+          <ul className="space-y-2 text-sm leading-relaxed text-[var(--bomi-text)]">
+            <li className="font-medium">Tenant-wide (whole organisation)</li>
+            {nodes.map((node) => (
+              <li key={node.id}>
+                <span className="font-medium">{node.name}</span>
+                <span className="text-[var(--bomi-text-muted)]"> — {node.scopeType}</span>
+              </li>
+            ))}
+          </ul>
+        </SurfaceCard>
+      </ContentSection>
 
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold">Access permission grants</h2>
+      <ContentSection
+        title="Access permission grants"
+        description="Operational and administration permissions per user."
+      >
         <AccessGrantsTable
           result={accessGrants.ok ? { ok: true, data: enrichedAccess } : accessGrants}
           canRevoke={canRevoke}
         />
-      </section>
+      </ContentSection>
 
-      <ApiForm
-        title="Grant access permission"
-        description="Creates an active row in access_permission_grants. The API enforces delegation rules."
-        endpoint="/api/bomi/organisation/access-grants"
-        nodes={nodes}
-        scope
-        allowTenantScope
-        fields={[
-          {
-            name: "actorUserAccountId",
-            label: "User account",
-            required: true,
-            type: "entity",
-            entityOptions: userOptions,
-            help: userOptions.length === 0 ? "No directory users visible." : undefined,
-          },
-          {
-            name: "permissionId",
-            label: "Permission",
-            required: true,
-            type: "entity",
-            entityOptions: permissionOptions,
-          },
-        ]}
-        submitLabel="Grant permission"
-        testId="access-grant-create"
-      />
-
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold">Module access grants</h2>
-        <p className="mt-1 text-sm text-[var(--bomi-muted)]">
-          Cross-module read/write between activated industry modules at a business node. Does not
-          grant finance, inventory, or other operational permissions.
-        </p>
+      <ContentSection
+        title="Module access grants"
+        description="Cross-module read/write between activated industry modules at a business node. Does not replace finance or inventory permissions."
+      >
         <ModuleGrantsTable
           result={moduleGrants.ok ? { ok: true, data: enrichedModule } : moduleGrants}
           canRevoke={canRevoke}
         />
-      </section>
+        {businessNodes.length > 0 && moduleActivations.ok ? (
+          <p className="text-sm text-[var(--bomi-text-muted)]">
+            {moduleActivations.data.filter((r) => r.status === "active").length} active module
+            activation row(s); {activeModulesAtBusiness.size} business/module pairing(s) recorded.
+          </p>
+        ) : null}
+      </ContentSection>
 
-      <ApiForm
-        title="Grant module access"
-        description="Both modules should be active at the chosen business. The server rejects unknown scopes and self-grants."
-        endpoint="/api/bomi/organisation/module-access-grants"
-        nodes={businessNodes}
-        scope
-        fields={[
-          {
-            name: "actorUserAccountId",
-            label: "User account",
-            required: true,
-            type: "entity",
-            entityOptions: userOptions,
-          },
-          {
-            name: "sourceModule",
-            label: "Source module",
-            required: true,
-            type: "select",
-            options: INDUSTRY_MODULE_OPTIONS.map((m) => m.id),
-          },
-          {
-            name: "targetModule",
-            label: "Target module",
-            required: true,
-            type: "select",
-            options: INDUSTRY_MODULE_OPTIONS.map((m) => m.id),
-          },
-          {
-            name: "action",
-            label: "Action",
-            required: true,
-            type: "select",
-            options: ["read", "write"],
-            defaultValue: "read",
-          },
-        ]}
-        submitLabel="Grant module access"
-        testId="module-access-grant-create"
-      />
-      {businessNodes.length > 0 && moduleActivations.ok ? (
-        <p className="mt-2 text-sm text-[var(--bomi-muted)]">
-          Active module activations are recorded for{" "}
-          {moduleActivations.data.filter((r) => r.status === "active").length} row(s). Pick a
-          business scope where both source and target modules are active (
-          {activeModulesAtBusiness.size} business/module pairings).
-        </p>
-      ) : null}
-
-      <RoleTemplateApplyForm
-        templates={roleTemplates.ok ? roleTemplates.data : []}
-        userOptions={userOptions}
-        businessOptions={businessOptions}
-      />
-
-      <EffectivePermissionsPreview userOptions={userOptions} businessOptions={businessOptions} />
-
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold">Grant change audit</h2>
+      <ContentSection title="Effective permissions & audit">
+        <EffectivePermissionsPreview userOptions={userOptions} businessOptions={businessOptions} />
         {showGrantAudit ? (
-          <DataPanel
+          <DataTable
             title="Recent grant-related audit events"
+            className="mt-0"
             result={{ ok: true, data: grantAuditRows.slice(0, 50) }}
-            columns={["occurred_at", "action", "object_type", "object_id", "actor_label"]}
+            columns={[
+              { key: "occurred_at", label: "When" },
+              { key: "action", label: "Action" },
+              { key: "object_type", label: "Object" },
+              { key: "actor_label", label: "Actor" },
+            ]}
             empty="No grant audit events are visible."
+            searchable={false}
           />
         ) : (
-          <p className="mt-2 text-sm text-[var(--bomi-muted)]">
-            Grant audit listing requires tenant <span className="font-mono">audit.read</span> in
-            addition to grant administration.
-          </p>
+          <Callout tone="info" title="Grant audit hidden">
+            Listing grant audit events also requires tenant <code>audit.read</code>.
+          </Callout>
         )}
-      </section>
+      </ContentSection>
 
-      <p className="mt-4 text-sm text-[var(--bomi-muted)]">
-        Role templates write to the correct per-module grant tables (finance, F&B, workflow, etc.).
-        Business templates require <span className="font-mono">access.manage_grants</span> at that
-        business node to succeed, not only tenant-wide administration.
+      <RecordPanel
+        title="Grant actions"
+        description="Each create is validated on the server. You cannot grant permissions you do not hold."
+        className="mt-10"
+      >
+        <ApiForm
+          title="Grant access permission"
+          description="Creates an active row in access_permission_grants."
+          endpoint="/api/bomi/organisation/access-grants"
+          nodes={nodes}
+          scope
+          allowTenantScope
+          fields={[
+            {
+              name: "actorUserAccountId",
+              label: "User account",
+              required: true,
+              type: "entity",
+              entityOptions: userOptions,
+              help: userOptions.length === 0 ? "No directory users visible." : undefined,
+            },
+            {
+              name: "permissionId",
+              label: "Permission",
+              required: true,
+              type: "entity",
+              entityOptions: permissionOptions,
+            },
+          ]}
+          submitLabel="Grant permission"
+          testId="access-grant-create"
+        />
+        <ApiForm
+          title="Grant module access"
+          description="Both modules should be active at the chosen business."
+          endpoint="/api/bomi/organisation/module-access-grants"
+          nodes={businessNodes}
+          scope
+          fields={[
+            {
+              name: "actorUserAccountId",
+              label: "User account",
+              required: true,
+              type: "entity",
+              entityOptions: userOptions,
+            },
+            {
+              name: "sourceModule",
+              label: "Source module",
+              required: true,
+              type: "select",
+              options: INDUSTRY_MODULE_OPTIONS.map((m) => m.id),
+            },
+            {
+              name: "targetModule",
+              label: "Target module",
+              required: true,
+              type: "select",
+              options: INDUSTRY_MODULE_OPTIONS.map((m) => m.id),
+            },
+            {
+              name: "action",
+              label: "Action",
+              required: true,
+              type: "select",
+              options: ["read", "write"],
+              defaultValue: "read",
+            },
+          ]}
+          submitLabel="Grant module access"
+          testId="module-access-grant-create"
+        />
+        <RoleTemplateApplyForm
+          templates={roleTemplates.ok ? roleTemplates.data : []}
+          userOptions={userOptions}
+          businessOptions={businessOptions}
+        />
+      </RecordPanel>
+
+      <p className="mt-6 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+        Role templates write to the correct per-module grant tables. Business templates need{" "}
+        <code>access.manage_grants</code> at that business node, not only tenant-wide administration.
       </p>
     </main>
   );

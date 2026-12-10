@@ -6,6 +6,7 @@ import { FbRecordPanel } from "../../../../components/fb/FbRecordPanel";
 import { DataTable } from "../../../../components/DataTable";
 import { ApiForm } from "../../../../components/ApiForm";
 import { Callout } from "../../../../components/Callout";
+import { StickyRecordJump } from "../../../../components/StickyRecordJump";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +15,10 @@ export default async function FbKitchenPage() {
   const productOpts = ws.products.ok ? productsToOptions(ws.products.data) : [];
   const locOpts = ws.locations.ok ? locationsToOptions(ws.locations.data) : [];
 
+  const canRecord = ws.productionAllowed || ws.wasteAllowed;
+
   return (
-    <main>
+    <main className={canRecord ? "pb-24 lg:pb-0" : undefined}>
       <FbPageIntro
         title="Kitchen"
         description="Log production and waste against shared inventory. Stock movements are created on the server when you save."
@@ -138,6 +141,7 @@ export default async function FbKitchenPage() {
           )}
         </FbRecordPanel>
       )}
+      {canRecord ? <StickyRecordJump label="Record production or waste" /> : null}
     </main>
   );
 }

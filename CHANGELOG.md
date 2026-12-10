@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### 10 December 2026 — Premium PWA UX phase 4 (onboarding, evidence, reporting)
+
+- Onboarding layout + session subnav; sectioned workspace, `FormCard` references, list/new polish.
+- Evidence, assets, intelligence, reporting KPI cards; unified `WorkspacePageIntro` (F&B/hosp/cons).
+- Hospitality & construction overviews aligned with F&B quick actions.
+
+### 10 December 2026 — Premium PWA UX phase 3 (management, mobile, core ops)
+
+- Management layout + subnav; People/Access with `ContentSection`, `RecordPanel`, `FormCard`, grant tables.
+- Shared `WorkspaceSubNav`, `StickyRecordJump` on F&B service/kitchen; mobile tap targets in tokens.
+- Workflow, inventory, procurement, finance sectioned + record panels; hospitality/construction subnav aligned.
+
 ### 10 December 2026 — Premium PWA UX phase 2 (F&B)
 
 - Food & beverage workspace: tab subnav, sectioned overview/service/kitchen/catalogue, `FbRecordPanel` for writes, `Callout` permission hints.

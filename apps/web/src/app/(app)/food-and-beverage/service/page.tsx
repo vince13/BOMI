@@ -11,6 +11,7 @@ import { DataTable } from "../../../../components/DataTable";
 import { ApiForm } from "../../../../components/ApiForm";
 import { JournalForm } from "../../../../components/JournalForm";
 import { Callout } from "../../../../components/Callout";
+import { StickyRecordJump } from "../../../../components/StickyRecordJump";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export default async function FbServicePage() {
     ws.service || ws.dispatchAllowed || ws.returnAllowed || ws.settlementAllowed;
 
   return (
-    <main>
+    <main className={canRecord ? "pb-24 lg:pb-0" : undefined}>
       <FbPageIntro
         title="Service & orders"
         description="Record customer orders, add products to each order, then settle revenue through the shared ledger. Amounts are entered here — there is no POS link in this release."
@@ -225,6 +226,7 @@ export default async function FbServicePage() {
           )}
         </FbRecordPanel>
       ) : null}
+      {canRecord ? <StickyRecordJump label="Record order or settlement" /> : null}
     </main>
   );
 }

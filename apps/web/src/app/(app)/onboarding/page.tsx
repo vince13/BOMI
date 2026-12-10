@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
-import { DataPanel } from "../../../components/DataPanel";
+import { ContentSection } from "../../../components/ContentSection";
+import { QuickActionLink } from "../../../components/QuickActionLink";
+import { DataTable } from "../../../components/DataTable";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 
@@ -26,47 +28,53 @@ export default async function OnboardingListPage() {
       ]).map((row) => ({
         ...row,
         session_summary: sessionLinkLabel(row),
+        open_href: `/onboarding/${row.id}`,
       }))
-  : [];
+    : [];
 
   return (
     <main>
       <PageHeader
         title="Business onboarding"
-        description="Resumable drafts, canonical references only, explicit submit and owner review. Saved is not approved; approved is not activated."
+        description="Resumable drafts with explicit submit and review. Saved is not approved; approved is not activated."
       />
-      <p className="mt-2 text-sm">
-        <Link href="/onboarding/new" className="underline">
-          Start a new onboarding draft
-        </Link>
-      </p>
-      <DataPanel
-        title="Onboarding sessions"
-        result={sessions.ok ? { ok: true as const, data: display } : sessions}
-        columns={[
-          "session_summary",
-          "status",
-          "scope_type",
-          "revision",
-          "updated_at",
-          "owner_label",
-        ]}
-        empty="No onboarding sessions are visible to this actor."
-        testId="onboarding-sessions"
-      />
+      <div className="mb-8 grid gap-3 sm:grid-cols-2">
+        <QuickActionLink
+          href="/onboarding/new"
+          label="Start new draft"
+          description="Create a session at tenant or business scope."
+        />
+      </div>
+      <ContentSection title="Your sessions">
+        <DataTable
+          title="Onboarding sessions"
+          className="mt-0"
+          result={sessions.ok ? { ok: true as const, data: display } : sessions}
+          columns={[
+            { key: "session_summary", label: "Session" },
+            { key: "status", label: "Status" },
+            { key: "owner_label", label: "Owner" },
+            { key: "updated_at", label: "Updated" },
+          ]}
+          empty="No onboarding sessions visible. Start a new draft when authorised."
+          testId="onboarding-sessions"
+        />
+      </ContentSection>
       {sessions.ok && sessions.data.length > 0 ? (
-        <section className="mt-4 text-sm">
-          <h2 className="font-semibold">Open a session</h2>
-          <ul className="mt-2 list-disc pl-5">
+        <ContentSection title="Open a session" className="mt-8">
+          <ul className="grid gap-2 text-sm sm:grid-cols-2">
             {sessions.data.map((row) => (
               <li key={String(row.id)}>
-                <Link href={`/onboarding/${row.id}`} className="underline">
+                <Link
+                  href={`/onboarding/${row.id}`}
+                  className="bomi-focus-ring block rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-4 py-3 font-medium no-underline hover:border-[var(--bomi-copper)]"
+                >
                   {sessionLinkLabel(row)}
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
+        </ContentSection>
       ) : null}
     </main>
   );

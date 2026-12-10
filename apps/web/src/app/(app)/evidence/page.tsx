@@ -2,10 +2,13 @@ import { apiGet } from "../../../lib/api.server";
 import { listNodes } from "../../../lib/organisation.server";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { enrichEvidenceRows, scopeLabelMap } from "../../../lib/evidence-display";
-import { DataPanel } from "../../../components/DataPanel";
+import { ContentSection } from "../../../components/ContentSection";
+import { DataTable } from "../../../components/DataTable";
 import { EvidenceUploadSection } from "../../../components/EvidenceUploadSection";
 import { EvidenceRecordList } from "../../../components/EvidenceRecordList";
 import { PageHeader } from "../../../components/PageHeader";
+import { RecordPanel } from "../../../components/RecordPanel";
+import { SurfaceCard } from "../../../components/SurfaceCard";
 import { Unavailable } from "../../../components/DataPanel";
 import type { JsonRecord } from "../../../lib/records";
 
@@ -39,48 +42,56 @@ export default async function EvidenceWorkspace() {
     <main>
       <PageHeader
         title="Evidence and audit"
-        description="Browse registered originals in your authorised business scopes. Downloads use private presigned URLs — never public object ACLs or client-side storage credentials."
+        description="Registered originals in your authorised scopes. Downloads use short-lived private URLs — never public ACLs."
       />
-      <section className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
-        <h2 className="text-lg font-semibold">Evidence library</h2>
-        <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
-          {downloadReady
-            ? "Select Download original for a short-lived GET to private object storage. If a link expires, use Try again to mint a fresh intent."
-            : "Metadata is listed below. Byte download requires R2 configuration on the API service (server-only credentials)."}
-        </p>
-        {!evidence.ok ? (
-          <div className="mt-4">
-            <Unavailable result={evidence} />
-          </div>
-        ) : (
-          <EvidenceRecordList
-            rows={evidenceRows}
-            downloadEnabled={downloadReady}
-            storageMessage={
-              downloadReady
-                ? undefined
-                : "R2 is not configured on BOMI_API_URL. Upload and download bytes are disabled; metadata may still be visible."
-            }
-          />
-        )}
-      </section>
-      <section className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
-        <h2 className="text-lg font-semibold">Upload evidence</h2>
-        <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
+      <ContentSection title="Evidence library">
+        <SurfaceCard as="div">
+          <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            {downloadReady
+              ? "Use Download original for a presigned GET. If a link expires, try again for a fresh URL."
+              : "Byte download needs R2 on the API service. Metadata below may still be visible."}
+          </p>
+          {!evidence.ok ? (
+            <div className="mt-4">
+              <Unavailable result={evidence} />
+            </div>
+          ) : (
+            <div className="mt-4">
+              <EvidenceRecordList
+                rows={evidenceRows}
+                downloadEnabled={downloadReady}
+                storageMessage={
+                  downloadReady
+                    ? undefined
+                    : "R2 is not configured on BOMI_API_URL. Upload and download bytes are disabled."
+                }
+              />
+            </div>
+          )}
+        </SurfaceCard>
+      </ContentSection>
+      <RecordPanel title="Upload evidence" className="mt-10">
+        <p className="-mt-2 mb-4 text-sm text-[var(--bomi-text-muted)]">
           {uploadReady
-            ? "Files upload directly to private object storage; this app registers metadata after a successful PUT."
-            : "Byte upload is unavailable until R2 credentials are configured on the API service."}
+            ? "Files go to private storage; metadata is registered after a successful PUT."
+            : "Upload is unavailable until R2 credentials are configured on the API."}
         </p>
-        <div className="mt-4">
-          <EvidenceUploadSection nodes={nodes} />
-        </div>
-      </section>
-      <DataPanel
-        title="Audit history"
-        result={audit.ok ? { ok: true as const, data: auditDisplay } : audit}
-        columns={["occurred_at", "actor_label", "action", "object_type"]}
-        empty="No audit event is visible; audit.read may be required."
-      />
+        <EvidenceUploadSection nodes={nodes} />
+      </RecordPanel>
+      <ContentSection title="Audit trail" className="mt-10">
+        <DataTable
+          title="Audit history"
+          className="mt-0"
+          result={audit.ok ? { ok: true as const, data: auditDisplay } : audit}
+          columns={[
+            { key: "occurred_at", label: "When" },
+            { key: "actor_label", label: "Actor" },
+            { key: "action", label: "Action" },
+            { key: "object_type", label: "Object" },
+          ]}
+          empty="No audit events visible; audit.read may be required."
+        />
+      </ContentSection>
     </main>
   );
 }

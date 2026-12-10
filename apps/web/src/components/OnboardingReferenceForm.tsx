@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { EntityOption } from "../lib/entity-options";
 import { EntityPicker } from "./EntityPicker";
+import { FormCard } from "./FormCard";
 
 const REFERENCE_TYPES = [
   "organisation",
@@ -78,9 +79,11 @@ export function OnboardingReferenceForm({
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
-      <h2 className="text-lg font-semibold">Link canonical reference (read-only catalogue)</h2>
-      <form onSubmit={submit} noValidate className="mt-4 space-y-4">
+    <FormCard
+      title="Link canonical reference"
+      description="Read-only catalogue pickers — IDs are not typed by operators."
+    >
+      <form onSubmit={submit} noValidate className="space-y-4">
         <label className="block text-sm font-medium">
           Reference type
           <select
@@ -88,7 +91,7 @@ export function OnboardingReferenceForm({
             required
             value={referenceType}
             onChange={(e) => setReferenceType(e.target.value as ReferenceType)}
-            className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+            className="bomi-input bomi-focus-ring"
           >
             {REFERENCE_TYPES.map((type) => (
               <option key={type} value={type}>
@@ -103,7 +106,7 @@ export function OnboardingReferenceForm({
             name="referenceState"
             value={referenceState}
             onChange={(e) => setReferenceState(e.target.value)}
-            className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+            className="bomi-input bomi-focus-ring"
           >
             <option value="resolved">resolved</option>
             <option value="unresolved">unresolved</option>
@@ -122,8 +125,8 @@ export function OnboardingReferenceForm({
             />
           ) : (
             <p role="status" className="text-sm text-[var(--bomi-text-muted)]">
-              No {referenceType.replace("_", " ")} records are visible for this tenant. Choose
-              unresolved state or create catalogue records under Management / Organisation first.
+              No {referenceType.replace("_", " ")} records are visible. Choose unresolved state or
+              create catalogue records first.
             </p>
           )
         ) : null}
@@ -132,7 +135,7 @@ export function OnboardingReferenceForm({
             Unresolved detail
             <textarea
               name="unresolvedDetail"
-              className="mt-1 min-h-20 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+              className="bomi-input bomi-focus-ring min-h-20"
             />
           </label>
         ) : null}
@@ -144,11 +147,11 @@ export function OnboardingReferenceForm({
         <button
           type="submit"
           disabled={loading || (needsEntity && entityOptions.length === 0)}
-          className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="bomi-btn-primary bomi-focus-ring"
         >
           {loading ? "Saving…" : "Append reference"}
         </button>
       </form>
-    </section>
+    </FormCard>
   );
 }

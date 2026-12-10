@@ -1,18 +1,17 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { DataPanel } from "../../../../components/DataPanel";
+import { DataTable } from "../../../../components/DataTable";
 import { PageHeader } from "../../../../components/PageHeader";
+import { PageBreadcrumbs } from "../../../../components/PageBreadcrumbs";
+import { ContentSection } from "../../../../components/ContentSection";
+import { RecordPanel } from "../../../../components/RecordPanel";
 import { StaffOnboardingForm } from "../../../../components/StaffOnboardingForm";
 import { TenantInviteForm } from "../../../../components/TenantInviteForm";
 import { WorkforceMemberLinkForm } from "../../../../components/WorkforceMemberLinkForm";
+import { FormCard } from "../../../../components/FormCard";
 import type { RoleTemplateSummary } from "../../../../components/RoleTemplateApplyForm";
 import { apiGet } from "../../../../lib/api.server";
 import { membersToOptions } from "../../../../lib/entity-options";
-import {
-  canAny,
-  listNodes,
-  listPermissions,
-} from "../../../../lib/organisation.server";
+import { canAny, listNodes, listPermissions } from "../../../../lib/organisation.server";
 import {
   mayProvisionTenantLogins,
   hasManageGrantsAtTenant,
@@ -59,61 +58,65 @@ export default async function ManagementPeoplePage() {
     };
   });
 
+  const showRecordPanel = canProvision || canManageEmployment;
+
   return (
-    <main>
+    <main className={showRecordPanel ? "pb-24 lg:pb-0" : undefined}>
+      <PageBreadcrumbs items={[{ href: "/management", label: "Management" }, { href: "/management/people", label: "People" }]} />
       <PageHeader
         title="People & logins"
-        description="Connect Supabase logins to workforce records, invite administrators, and onboard staff with optional role templates."
+        description="Invite administrators, onboard staff, and link Supabase logins to workforce records. Role templates can apply permissions in one step."
       />
-      <p className="text-sm">
-        <Link href="/management" className="underline">
-          Back to management
-        </Link>
-        {canAccessGrants ? (
-          <>
-            {" · "}
-            <Link href="/management/access" className="underline">
-              Access &amp; permissions
-            </Link>
-          </>
-        ) : null}
-      </p>
-
-      <div className="mt-6">
-        <DataPanel
-          title="Staff and login linkage"
-          result={members.ok ? { ok: true, data: enrichedMembers } : members}
-          columns={["legal_name", "status", "login_label", "scope_type", "scope_id"]}
-          empty="No staff records visible."
-        />
-      </div>
-
-      {canProvision ? (
-        <section className="mt-8">
-          <TenantInviteForm />
-        </section>
+      {canAccessGrants ? (
+        <p className="-mt-4 mb-6 text-sm text-[var(--bomi-text-muted)]">
+          Need to change permissions? Open{" "}
+          <a href="/management/access" className="font-medium text-[var(--bomi-copper)]">
+            Access & permissions
+          </a>
+          .
+        </p>
       ) : null}
 
-      {canManageEmployment ? (
-        <>
-          <section className="mt-8 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
-            <h2 className="text-lg font-semibold">Link login to existing staff</h2>
-            <p className="mt-1 text-sm text-[var(--bomi-muted)]">
-              One-time link. A login cannot be replaced once set on a workforce member.
-            </p>
-            <div className="mt-4">
-              <WorkforceMemberLinkForm
-                memberOptions={unlinkedMemberOptions}
-                userOptions={userOptions}
-              />
-            </div>
-          </section>
+      <ContentSection title="Team directory" description="Staff records and linked login labels.">
+        <DataTable
+          title="Staff and login linkage"
+          className="mt-0"
+          result={members.ok ? { ok: true, data: enrichedMembers } : members}
+          columns={[
+            { key: "legal_name", label: "Name" },
+            { key: "status", label: "Status" },
+            { key: "login_label", label: "Login" },
+            { key: "scope_type", label: "Scope" },
+          ]}
+          empty="No staff records visible. Add staff below when authorised."
+        />
+      </ContentSection>
 
-          <StaffOnboardingForm
-            nodes={nodes}
-            roleTemplates={roleTemplates.ok ? roleTemplates.data : []}
-          />
-        </>
+      {showRecordPanel ? (
+        <RecordPanel
+          title="People actions"
+          description="Invites and onboarding are checked on the server at your selected scope."
+          className="mt-10"
+        >
+          {canProvision ? <TenantInviteForm /> : null}
+          {canManageEmployment ? (
+            <>
+              <FormCard
+                title="Link login to existing staff"
+                description="One-time link. A login cannot be replaced once set on a workforce member."
+              >
+                <WorkforceMemberLinkForm
+                  memberOptions={unlinkedMemberOptions}
+                  userOptions={userOptions}
+                />
+              </FormCard>
+              <StaffOnboardingForm
+                nodes={nodes}
+                roleTemplates={roleTemplates.ok ? roleTemplates.data : []}
+              />
+            </>
+          ) : null}
+        </RecordPanel>
       ) : null}
     </main>
   );

@@ -10,6 +10,7 @@ import {
 } from "../lib/api-form-scope";
 import type { RoleTemplateSummary } from "./RoleTemplateApplyForm";
 import { useToast } from "./ToastProvider";
+import { FormCard } from "./FormCard";
 
 export function StaffOnboardingForm({
   nodes,
@@ -86,13 +87,11 @@ export function StaffOnboardingForm({
   });
 
   return (
-    <section className="mt-8 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
-      <h2 className="text-lg font-semibold">Add staff with login</h2>
-      <p className="mt-1 text-sm text-[var(--bomi-muted)]">
-        Invite email, create workforce member + active employment, optionally apply a business role
-        template. Role templates need grant administration at the business node.
-      </p>
-      <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+    <FormCard
+      title="Add staff with login"
+      description="Creates workforce + employment; optionally applies a business role template."
+    >
+      <form onSubmit={submit} className="space-y-4" noValidate>
         <div>
           <label htmlFor="staff-email" className="block text-sm font-medium">
             Email *
@@ -101,7 +100,7 @@ export function StaffOnboardingForm({
             id="staff-email"
             type="email"
             required
-            className="mt-1 w-full max-w-md rounded border border-[var(--bomi-line)] px-2 py-2 text-sm"
+            className="bomi-input bomi-focus-ring max-w-md"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
@@ -113,13 +112,15 @@ export function StaffOnboardingForm({
           <input
             id="staff-legal-name"
             required
-            className="mt-1 w-full max-w-md rounded border border-[var(--bomi-line)] px-2 py-2 text-sm"
+            className="bomi-input bomi-focus-ring max-w-md"
             value={legalName}
             onChange={(event) => setLegalName(event.target.value)}
           />
         </div>
-        <fieldset className="rounded border border-[var(--bomi-line)] p-3">
-          <legend className="text-sm font-medium">Organisational scope</legend>
+        <fieldset className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4">
+          <legend className="px-1 text-sm font-semibold text-[var(--bomi-ink)]">
+            Organisational scope
+          </legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="staff-scope-type" className="block text-sm">
@@ -127,7 +128,7 @@ export function StaffOnboardingForm({
               </label>
               <select
                 id="staff-scope-type"
-                className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+                className="bomi-input bomi-focus-ring"
                 value={scopeType}
                 onChange={(event) => {
                   const next = event.target.value as FormScopeType;
@@ -149,7 +150,7 @@ export function StaffOnboardingForm({
               </label>
               <select
                 id="staff-scope-id"
-                className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+                className="bomi-input bomi-focus-ring"
                 value={scopeId}
                 onChange={(event) => setScopeId(event.target.value)}
               >
@@ -168,7 +169,7 @@ export function StaffOnboardingForm({
           </label>
           <select
             id="staff-role-template"
-            className="mt-1 w-full max-w-md rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+            className="bomi-input bomi-focus-ring max-w-md"
             value={roleTemplateId}
             onChange={(event) => setRoleTemplateId(event.target.value)}
           >
@@ -182,7 +183,7 @@ export function StaffOnboardingForm({
         </div>
         <button
           type="submit"
-          className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
+          className="bomi-btn-primary bomi-focus-ring"
           disabled={disabled || !email.trim() || !legalName.trim()}
         >
           {loading ? "Saving…" : "Onboard staff"}
@@ -193,6 +194,6 @@ export function StaffOnboardingForm({
           </p>
         ) : null}
       </form>
-    </section>
+    </FormCard>
   );
 }

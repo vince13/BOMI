@@ -6,6 +6,8 @@ import {
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
+import { ContentSection } from "../../../components/ContentSection";
+import { RecordPanel } from "../../../components/RecordPanel";
 import { PageHeader } from "../../../components/PageHeader";
 import { QuickActionLink } from "../../../components/QuickActionLink";
 import { SurfaceCard } from "../../../components/SurfaceCard";
@@ -58,7 +60,7 @@ export default async function ManagementWorkspace() {
     <main>
       <PageHeader
         title="Management"
-        description="Departments, staff, employment, assignments, tasks and outstanding actions. No operational score is invented; current counts are only shown for available records."
+        description="Organisation structure, staff, and outstanding workflow tasks. Counts reflect records you can access."
       />
       <section aria-label="Management shortcuts" className="mb-6 grid gap-3 sm:grid-cols-2">
         <QuickActionLink
@@ -81,7 +83,7 @@ export default async function ManagementWorkspace() {
           </SurfaceCard>
         )}
       </section>
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="mb-8 grid gap-4 sm:grid-cols-3">
         <Stat
           label="Active staff"
           value={
@@ -103,57 +105,73 @@ export default async function ManagementWorkspace() {
           value={tasks.ok ? String(outstanding.length) : "Unavailable"}
         />
       </section>
-      <DataPanel
-        title="Departments"
-        result={departments}
-        columns={["name", "status", "parent_department_id", "scope_type", "scope_id"]}
-      />
-      <DataPanel
-        title="Teams"
-        result={teams}
-        columns={["name", "status", "department_id", "scope_type", "scope_id"]}
-      />
-      <DataPanel
-        title="Positions"
-        result={positions}
-        columns={["name", "responsibility", "status", "department_id"]}
-      />
-      <DataPanel
-        title="Staff"
-        result={members}
-        columns={["legal_name", "status", "user_account_id", "scope_type", "scope_id"]}
-      />
-      <DataPanel
-        title="Employments"
-        result={employments}
-        columns={["workforce_member_id", "status", "evidence_object_id", "scope_type", "scope_id"]}
-      />
-      <DataPanel
-        title="Work assignments"
-        result={assignments}
-        columns={[
-          "employment_id",
-          "department_id",
-          "team_id",
-          "position_id",
-          "status",
-          "scope_type",
-          "scope_id",
-        ]}
-      />
-      <DataPanel
-        title="Outstanding actions"
-        result={tasks.ok ? { ok: true, data: outstanding } : tasks}
-        columns={[
-          "title",
-          "submitted_by",
-          "assignee_user_account_id",
-          "scope_type",
-          "scope_id",
-          "updated_at",
-        ]}
-        empty="No submitted tasks are visible."
-      />
+      <ContentSection title="Organisation structure">
+        <DataPanel
+          title="Departments"
+          className="mt-0"
+          result={departments}
+          columns={["name", "status", "parent_department_id", "scope_type", "scope_id"]}
+        />
+        <DataPanel
+          title="Teams"
+          className="mt-0"
+          result={teams}
+          columns={["name", "status", "department_id", "scope_type", "scope_id"]}
+        />
+        <DataPanel
+          title="Positions"
+          className="mt-0"
+          result={positions}
+          columns={["name", "responsibility", "status", "department_id"]}
+        />
+      </ContentSection>
+      <ContentSection title="People & assignments">
+        <DataPanel
+          title="Staff"
+          className="mt-0"
+          result={members}
+          columns={["legal_name", "status", "user_account_id", "scope_type", "scope_id"]}
+        />
+        <DataPanel
+          title="Employments"
+          className="mt-0"
+          result={employments}
+          columns={["workforce_member_id", "status", "evidence_object_id", "scope_type", "scope_id"]}
+        />
+        <DataPanel
+          title="Work assignments"
+          className="mt-0"
+          result={assignments}
+          columns={[
+            "employment_id",
+            "department_id",
+            "team_id",
+            "position_id",
+            "status",
+            "scope_type",
+            "scope_id",
+          ]}
+        />
+      </ContentSection>
+      <ContentSection title="Outstanding workflow">
+        <DataPanel
+          title="Submitted tasks"
+          className="mt-0"
+          result={tasks.ok ? { ok: true, data: outstanding } : tasks}
+          columns={[
+            "title",
+            "submitted_by",
+            "assignee_user_account_id",
+            "scope_type",
+            "scope_id",
+            "updated_at",
+          ]}
+          empty="No submitted tasks are visible."
+        />
+      </ContentSection>
+      {(canAny(permissions, "workforce.manage_structure", nodes) ||
+        canAny(permissions, "workforce.manage_employment", nodes)) && (
+        <RecordPanel title="Structure & staffing" description="Quick forms; use People for invites and login linking." className="mt-10">
       {canAny(permissions, "workforce.manage_structure", nodes) && (
         <ApiForm
           title="Create department"
@@ -242,6 +260,8 @@ export default async function ManagementWorkspace() {
           hidden={{ status: "active" }}
           submitLabel="Assign"
         />
+      )}
+        </RecordPanel>
       )}
     </main>
   );

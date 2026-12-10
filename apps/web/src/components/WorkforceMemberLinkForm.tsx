@@ -60,7 +60,7 @@ export function WorkforceMemberLinkForm({
         </label>
         <select
           id="link-member"
-          className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+          className="bomi-input bomi-focus-ring"
           value={memberId}
           onChange={(event) => setMemberId(event.target.value)}
         >
@@ -77,7 +77,7 @@ export function WorkforceMemberLinkForm({
         </label>
         <select
           id="link-user"
-          className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+          className="bomi-input bomi-focus-ring"
           value={userId}
           onChange={(event) => setUserId(event.target.value)}
         >
@@ -90,7 +90,7 @@ export function WorkforceMemberLinkForm({
       </div>
       <button
         type="button"
-        className="w-fit rounded bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50 sm:col-span-2"
+        className="bomi-btn-primary bomi-focus-ring w-fit sm:col-span-2"
         disabled={loading || userOptions.length === 0}
         onClick={() => void link()}
       >

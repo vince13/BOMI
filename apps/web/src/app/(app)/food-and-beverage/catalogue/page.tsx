@@ -70,7 +70,10 @@ export default async function FbCataloguePage() {
         />
       </FbContentSection>
       {ws.catalogue && (
-        <FbRecordPanel description="Names and quantities are saved at the scope you select.">
+        <FbRecordPanel
+          description="Names and quantities are saved at the scope you select."
+          className="mt-10"
+        >
           <ApiForm
             title="Add product"
             endpoint="/api/bomi/food-and-beverage/products"

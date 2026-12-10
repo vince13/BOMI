@@ -34,14 +34,14 @@ export function ReportingScopePanel({
   return (
     <form
       onSubmit={onSubmit}
-      className="mb-6 grid gap-3 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4 sm:grid-cols-2 lg:grid-cols-4"
+      className="mb-6 grid gap-3 rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-5 shadow-[var(--bomi-shadow-sm)] sm:grid-cols-2 lg:grid-cols-4"
     >
       <label className="text-sm font-medium">
         Scope type
         <select
           name="scopeType"
           defaultValue={defaultScopeType}
-          className="mt-1 w-full rounded border px-2 py-2"
+          className="bomi-input bomi-focus-ring"
         >
           {["business", "legal_entity", "brand", "branch", "location"].map((t) => (
             <option key={t} value={t}>
@@ -52,7 +52,7 @@ export function ReportingScopePanel({
       </label>
       <label className="text-sm font-medium">
         Scope node
-        <select name="scopeId" defaultValue={defaultScopeId} className="mt-1 w-full rounded border px-2 py-2">
+        <select name="scopeId" defaultValue={defaultScopeId} className="bomi-input bomi-focus-ring">
           {nodes.map((n) => (
             <option key={`${n.scopeType}-${n.id}`} value={n.id}>
               {n.name} ({n.scopeType})
@@ -67,7 +67,7 @@ export function ReportingScopePanel({
           name="periodStart"
           defaultValue={defaultPeriodStart}
           required
-          className="mt-1 w-full rounded border px-2 py-2"
+          className="bomi-input bomi-focus-ring"
         />
       </label>
       <label className="text-sm font-medium">
@@ -77,12 +77,12 @@ export function ReportingScopePanel({
           name="periodEnd"
           defaultValue={defaultPeriodEnd}
           required
-          className="mt-1 w-full rounded border px-2 py-2"
+          className="bomi-input bomi-focus-ring"
         />
       </label>
       <button
         type="submit"
-        className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white sm:col-span-2 lg:col-span-4 lg:max-w-xs"
+        className="bomi-btn-primary bomi-focus-ring sm:col-span-2 lg:col-span-4 lg:max-w-xs"
       >
         Apply period and scope
       </button>

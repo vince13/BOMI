@@ -1,8 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApiForm } from "../../../../../components/ApiForm";
+import { Callout } from "../../../../../components/Callout";
+import { ContentSection } from "../../../../../components/ContentSection";
 import { DataPanel } from "../../../../../components/DataPanel";
 import { PageHeader } from "../../../../../components/PageHeader";
+import { RecordPanel } from "../../../../../components/RecordPanel";
 import { apiGet } from "../../../../../lib/api.server";
 import {
   hasManageGrantsAtTenant,
@@ -47,106 +49,115 @@ export default async function OnboardingReviewPage({
         title="Owner review"
         description={`Lifecycle: ${status}. Approve ≠ activate. Activation requires access.manage_grants at tenant root.`}
       />
-      <p className="text-sm">
-        <Link href={`/onboarding/${id}`} className="underline">
-          Back to workspace
-        </Link>
-      </p>
-      <DataPanel
-        title="Submitted revisions awaiting review"
-        result={submitted}
-        columns={["revision_number", "submitted_by", "submitted_at"]}
-        empty="No submitted revision is visible yet."
-      />
-      <DataPanel
-        title="Review decisions"
-        result={reviews}
-        columns={["decision", "reviewer_user_account_id", "reason", "reviewed_at"]}
-      />
-      <DataPanel
-        title="Audit trail (session)"
-        result={audit}
-        columns={["action", "object_type", "occurred_at"]}
-      />
-      {status === "approved" && canActivate ? (
-        <ApiForm
-          title="Activate business (canonical records)"
-          description="Creates legal entity, business, location chain, F&B module, and bootstrap administrator grants from the approved draft."
-          endpoint={`/api/bomi/onboarding/${id}/activate`}
-          scope={false}
-          fields={[]}
-          hidden={{ expectedRevision: String(row.revision ?? 1) }}
-          submitLabel="Activate"
-          testId="onboarding-activate"
+
+      <ContentSection title="Submission history">
+        <DataPanel
+          title="Submitted revisions awaiting review"
+          className="mt-0"
+          result={submitted}
+          columns={["revision_number", "submitted_by", "submitted_at"]}
+          empty="No submitted revision is visible yet."
         />
-      ) : status === "approved" ? (
-        <p className="mt-4 text-sm text-[var(--bomi-muted)]" role="status">
-          Session is approved but you do not hold `access.manage_grants` at tenant scope to activate.
-        </p>
-      ) : null}
-      {!canReview ? (
-        <p className="mt-4 text-sm text-[var(--bomi-muted)]" role="status">
-          You do not hold `workflow.approve` at this onboarding scope. `access.manage_grants` is not
-          required for review.
-        </p>
-      ) : (
-        <>
-          <p className="mt-4 text-sm">
-            Session owner: {owner}. Your actor: {own}. You must not review your own submission.
-          </p>
+        <DataPanel
+          title="Review decisions"
+          className="mt-0"
+          result={reviews}
+          columns={["decision", "reviewer_user_account_id", "reason", "reviewed_at"]}
+        />
+        <DataPanel
+          title="Audit trail (session)"
+          className="mt-0"
+          result={audit}
+          columns={["action", "object_type", "occurred_at"]}
+        />
+      </ContentSection>
+
+      <RecordPanel
+        title="Decisions & activation"
+        description="Review actions are separate from canonical activation."
+        className="mt-10"
+      >
+        {status === "approved" && canActivate ? (
           <ApiForm
-            title="Approve submitted revision"
-            endpoint={`/api/bomi/onboarding/${id}/approve`}
+            title="Activate business (canonical records)"
+            description="Creates legal entity, business, location chain, F&B module, and bootstrap administrator grants from the approved draft."
+            endpoint={`/api/bomi/onboarding/${id}/activate`}
             scope={false}
-            fields={[
-              {
-                name: "revisionId",
-                label: "Submitted revision",
-                required: true,
-                type: "entity",
-                entityOptions: revisionOpts,
-              },
-              { name: "reason", label: "Reason (optional for approve)", type: "textarea" },
-            ]}
-            submitLabel="Record approval"
-            testId="onboarding-approve"
+            fields={[]}
+            hidden={{ expectedRevision: String(row.revision ?? 1) }}
+            submitLabel="Activate"
+            testId="onboarding-activate"
           />
-          <ApiForm
-            title="Reject submitted revision"
-            endpoint={`/api/bomi/onboarding/${id}/reject`}
-            scope={false}
-            fields={[
-              {
-                name: "revisionId",
-                label: "Submitted revision",
-                required: true,
-                type: "entity",
-                entityOptions: revisionOpts,
-              },
-              { name: "reason", label: "Rejection reason", required: true, type: "textarea" },
-            ]}
-            submitLabel="Record rejection"
-            testId="onboarding-reject"
-          />
-          <ApiForm
-            title="Request clarification"
-            endpoint={`/api/bomi/onboarding/${id}/request-clarification`}
-            scope={false}
-            fields={[
-              {
-                name: "revisionId",
-                label: "Submitted revision",
-                required: true,
-                type: "entity",
-                entityOptions: revisionOpts,
-              },
-              { name: "reason", label: "Clarification request", required: true, type: "textarea" },
-            ]}
-            submitLabel="Request clarification"
-            testId="onboarding-clarify"
-          />
-        </>
-      )}
+        ) : status === "approved" ? (
+          <Callout tone="warn" title="Cannot activate">
+            Session is approved but you do not hold <code className="text-xs">access.manage_grants</code> at
+            tenant scope.
+          </Callout>
+        ) : null}
+        {!canReview ? (
+          <Callout tone="info" title="Read-only reviewer">
+            You do not hold <code className="text-xs">workflow.approve</code> at this onboarding scope.{" "}
+            <code className="text-xs">access.manage_grants</code> is not required for review.
+          </Callout>
+        ) : (
+          <>
+            <p className="text-sm text-[var(--bomi-text-muted)]">
+              Session owner: {owner}. Your actor: {own}. You must not review your own submission.
+            </p>
+            <ApiForm
+              title="Approve submitted revision"
+              endpoint={`/api/bomi/onboarding/${id}/approve`}
+              scope={false}
+              fields={[
+                {
+                  name: "revisionId",
+                  label: "Submitted revision",
+                  required: true,
+                  type: "entity",
+                  entityOptions: revisionOpts,
+                },
+                { name: "reason", label: "Reason (optional for approve)", type: "textarea" },
+              ]}
+              submitLabel="Record approval"
+              testId="onboarding-approve"
+            />
+            <ApiForm
+              title="Reject submitted revision"
+              endpoint={`/api/bomi/onboarding/${id}/reject`}
+              scope={false}
+              fields={[
+                {
+                  name: "revisionId",
+                  label: "Submitted revision",
+                  required: true,
+                  type: "entity",
+                  entityOptions: revisionOpts,
+                },
+                { name: "reason", label: "Rejection reason", required: true, type: "textarea" },
+              ]}
+              submitLabel="Record rejection"
+              testId="onboarding-reject"
+            />
+            <ApiForm
+              title="Request clarification"
+              endpoint={`/api/bomi/onboarding/${id}/request-clarification`}
+              scope={false}
+              fields={[
+                {
+                  name: "revisionId",
+                  label: "Submitted revision",
+                  required: true,
+                  type: "entity",
+                  entityOptions: revisionOpts,
+                },
+                { name: "reason", label: "Clarification request", required: true, type: "textarea" },
+              ]}
+              submitLabel="Request clarification"
+              testId="onboarding-clarify"
+            />
+          </>
+        )}
+      </RecordPanel>
     </main>
   );
 }

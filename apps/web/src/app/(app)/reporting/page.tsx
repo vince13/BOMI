@@ -1,8 +1,10 @@
-import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
 import { listNodes, listPermissions, canAny } from "../../../lib/organisation.server";
+import { Callout } from "../../../components/Callout";
+import { PageBreadcrumbs } from "../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../components/PageHeader";
 import { ReportingScopePanel } from "../../../components/ReportingScopePanel";
+import { SurfaceCard } from "../../../components/SurfaceCard";
 import { Unavailable } from "../../../components/DataPanel";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +48,9 @@ export default async function ReportingPage({
   const scopeId = typeof sp.scopeId === "string" ? sp.scopeId : business?.id ?? "";
   const today = new Date().toISOString().slice(0, 10);
   const periodStart =
-    typeof sp.periodStart === "string" ? sp.periodStart : new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    typeof sp.periodStart === "string"
+      ? sp.periodStart
+      : new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
   const periodEnd = typeof sp.periodEnd === "string" ? sp.periodEnd : today;
 
   let summary: Summary | null = null;
@@ -58,19 +62,20 @@ export default async function ReportingPage({
 
   return (
     <main>
+      <PageBreadcrumbs
+        items={[
+          { href: "/reporting", label: "Reporting" },
+          { href: "/finance/reconciliation", label: "Finance reconciliation" },
+        ]}
+      />
       <PageHeader
         title="Reporting"
-        description="Read-only operational dashboards. Unavailable metrics are labelled explicitly — never shown as zero."
+        description="Read-only operational dashboards. Unavailable metrics are labelled — never shown as zero."
       />
-      <p className="mb-4 text-sm">
-        <Link href="/finance/reconciliation" className="underline">
-          Finance reconciliation
-        </Link>
-      </p>
       {!canReport ? (
-        <p role="status" className="rounded border p-4 text-sm">
-          reporting.read is required at an organisational node to view dashboards.
-        </p>
+        <Callout tone="warn" title="Permission required">
+          <code className="text-xs">reporting.read</code> at an organisational node is required.
+        </Callout>
       ) : (
         <>
           <ReportingScopePanel
@@ -93,16 +98,20 @@ export default async function ReportingPage({
           ) : (
             <section aria-label="KPI summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {Object.entries(summary.metrics).map(([key, metric]) => (
-                <article key={key} className="rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
-                  <h2 className="text-sm font-medium">{metricLabel(key)}</h2>
+                <SurfaceCard key={key} as="article">
+                  <h2 className="text-sm font-medium text-[var(--bomi-text-muted)]">
+                    {metricLabel(key)}
+                  </h2>
                   {metric.status === "ok" ? (
-                    <p className="mt-2 text-2xl tabular-nums">{String(metric.value)}</p>
+                    <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-[var(--bomi-ink)]">
+                      {String(metric.value)}
+                    </p>
                   ) : (
-                    <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
                       Unavailable ({metric.reason})
                     </p>
                   )}
-                </article>
+                </SurfaceCard>
               ))}
             </section>
           )}

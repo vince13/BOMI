@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OnboardingDraftSectionForm } from "../../../../../components/OnboardingDraftSectionForm";
 import { PageHeader } from "../../../../../components/PageHeader";
@@ -29,11 +28,6 @@ export default async function OnboardingBusinessPage({
         title="Business identity (draft)"
         description="Proposed values stay in the onboarding draft until separately routed through canonical services. Unknown and not-applicable are allowed."
       />
-      <p className="text-sm">
-        <Link href={`/onboarding/${id}`} className="underline">
-          Back to workspace
-        </Link>
-      </p>
       <OnboardingDraftSectionForm
         title="Business profile"
         description="No legal entity or business record is created or updated here."

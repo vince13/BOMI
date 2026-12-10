@@ -48,7 +48,7 @@ export function GrantRevokeButton({
   return (
     <button
       type="button"
-      className="text-sm underline disabled:opacity-50"
+      className="bomi-btn-secondary bomi-focus-ring min-h-10 px-3 text-sm disabled:opacity-50"
       disabled={disabled || loading}
       onClick={() => void revoke()}
     >

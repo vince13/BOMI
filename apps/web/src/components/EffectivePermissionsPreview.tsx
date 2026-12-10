@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { EntityOption } from "../lib/entity-options";
+import { FormCard } from "./FormCard";
 
 type PreviewRow = {
   code: string;
@@ -58,20 +59,19 @@ export function EffectivePermissionsPreview({
   const disabled = userOptions.length === 0 || businessOptions.length === 0;
 
   return (
-    <section className="mt-8 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
-      <h2 className="text-lg font-semibold">Effective permissions preview</h2>
-      <p className="mt-1 text-sm text-[var(--bomi-muted)]">
-        Active permission grants for the selected user at an exact business node (not tenant-wide
-        or child nodes).
-      </p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+    <FormCard
+      title="Effective permissions preview"
+      description="Active grants for the selected user at one business node (not tenant-wide)."
+      className="mt-0"
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="preview-user" className="block text-sm font-medium">
             User
           </label>
           <select
             id="preview-user"
-            className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+            className="bomi-input bomi-focus-ring"
             value={userId}
             onChange={(event) => setUserId(event.target.value)}
             disabled={disabled}
@@ -93,7 +93,7 @@ export function EffectivePermissionsPreview({
           </label>
           <select
             id="preview-business"
-            className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2 text-sm"
+            className="bomi-input bomi-focus-ring"
             value={businessId}
             onChange={(event) => setBusinessId(event.target.value)}
             disabled={disabled}
@@ -112,7 +112,7 @@ export function EffectivePermissionsPreview({
       </div>
       <button
         type="button"
-        className="mt-4 rounded bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
+        className="bomi-btn-primary bomi-focus-ring mt-4"
         disabled={disabled || loading}
         onClick={() => void loadPreview()}
       >
@@ -151,6 +151,6 @@ export function EffectivePermissionsPreview({
           </table>
         </div>
       ) : null}
-    </section>
+    </FormCard>
   );
 }

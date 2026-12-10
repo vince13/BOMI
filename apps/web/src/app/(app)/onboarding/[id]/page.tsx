@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApiForm } from "../../../../components/ApiForm";
-import { DataPanel } from "../../../../components/DataPanel";
+import { Callout } from "../../../../components/Callout";
+import { ContentSection } from "../../../../components/ContentSection";
+import { DataTable } from "../../../../components/DataTable";
 import { OnboardingReferenceForm } from "../../../../components/OnboardingReferenceForm";
 import { PageHeader } from "../../../../components/PageHeader";
+import { RecordPanel } from "../../../../components/RecordPanel";
+import { SurfaceCard } from "../../../../components/SurfaceCard";
 import { apiGet } from "../../../../lib/api.server";
-import {
-  genericNameOptions,
-  legalEntitiesToOptions,
-} from "../../../../lib/entity-options";
+import { genericNameOptions, legalEntitiesToOptions } from "../../../../lib/entity-options";
 import { hasWorkflowOnScope } from "../../../../lib/onboarding-permissions";
 import { listPermissions } from "../../../../lib/organisation.server";
 import type { JsonRecord } from "../../../../lib/records";
@@ -76,111 +77,118 @@ export default async function OnboardingSessionPage({
     <main>
       <PageHeader
         title="Onboarding workspace"
-        description={`Lifecycle: ${status} · Revision ${revision} · Owner ${String(row.owner_user_account_id)}`}
+        description={`Status: ${status} · Revision ${revision}`}
       />
-      <nav aria-label="Onboarding sections" className="mt-4 flex flex-wrap gap-3 text-sm">
-        <Link href="/onboarding" className="underline">
-          All sessions
-        </Link>
-        <Link href={`/onboarding/${id}/business`} className="underline">
-          Business identity
-        </Link>
-        <Link href={`/onboarding/${id}/locations`} className="underline">
-          Locations
-        </Link>
-        <Link href={`/onboarding/${id}/review`} className="underline">
-          Review
-        </Link>
-      </nav>
-      <section className="mt-6 rounded-xl border p-4 text-sm" aria-live="polite">
-        <p>
-          <strong>Scope:</strong> {scopeType}
+      <SurfaceCard as="section" className="mb-8" aria-live="polite">
+        <p className="text-sm">
+          <span className="font-medium text-[var(--bomi-text-muted)]">Scope</span>{" "}
+          {scopeType}
           {scopeId ? ` · ${scopeId}` : " (tenant root)"}
         </p>
-        <p className="mt-2 font-medium">
-          {status === "activated"
-            ? "✅ Activated — canonical business exists. Provision staff and grants under Management."
-            : status === "approved"
-              ? "Approved — run Activate on the Review screen (separate from approval)."
-              : null}
+        {status === "activated" ? (
+          <Callout tone="success" title="Activated">
+            Canonical business exists. Provision staff and grants under{" "}
+            <Link href="/management" className="font-medium text-[var(--bomi-copper)]">
+              Management
+            </Link>
+            .
+          </Callout>
+        ) : status === "approved" ? (
+          <Callout tone="info" title="Approved">
+            Run <strong>Activate</strong> on the Review tab (separate from approval).
+          </Callout>
+        ) : null}
+        <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
+          Last updated {String(row.updated_at)}. Drafts may stay incomplete until you submit.
         </p>
-        <p className="mt-2">
-          Last updated {String(row.updated_at)}. Incomplete information is allowed while the draft
-          remains editable.
-        </p>
-      </section>
-      {editable && canSubmit && (
-        <ApiForm
-          title="Save draft marker"
-          endpoint={`/api/bomi/onboarding/${id}/save`}
-          scope={false}
-          hidden={{ expectedRevision: String(revision) }}
-          fields={[]}
-          submitLabel="Mark saved (same content)"
-          testId="onboarding-save"
+      </SurfaceCard>
+
+      <ContentSection title="History">
+        <DataTable
+          title="Sources"
+          className="mt-0"
+          result={sources}
+          columns={["source_type", "source_reference", "created_at"]}
         />
-      )}
-      {editable && canSubmit && (
-        <ApiForm
-          title="Submit for review"
-          endpoint={`/api/bomi/onboarding/${id}/submit`}
-          scope={false}
-          hidden={{ expectedRevision: String(revision) }}
-          fields={[]}
-          submitLabel="Submit revision"
-          testId="onboarding-submit"
+        <DataTable
+          title="Canonical references"
+          className="mt-0"
+          result={references}
+          columns={["reference_type", "reference_state", "reference_id", "created_at"]}
         />
-      )}
-      {!canSubmit && (
-        <p className="mt-4 text-sm text-[var(--bomi-muted)]" role="status">
-          `workflow.submit` at this scope is required to save or submit. Membership alone is not
-          sufficient.
-        </p>
-      )}
-      <ApiForm
-        title="Record information source"
-        endpoint={`/api/bomi/onboarding/${id}/sources`}
-        scope={false}
-        fields={[
-          { name: "sourceType", label: "Source type", required: true },
-          { name: "sourceReference", label: "Source reference", type: "textarea" },
-          { name: "sourceSupplier", label: "Supplier / contact", type: "textarea" },
-        ]}
-        submitLabel="Append source"
-        testId="onboarding-source"
-      />
-      <OnboardingReferenceForm
-        endpoint={`/api/bomi/onboarding/${id}/references`}
-        optionsByType={referenceOptions}
-        tenantId={tenantId}
-      />
-      <DataPanel
-        title="Sources"
-        result={sources}
-        columns={["source_type", "source_reference", "created_at"]}
-      />
-      <DataPanel
-        title="Canonical references"
-        result={references}
-        columns={["reference_type", "reference_state", "reference_id", "created_at"]}
-      />
-      <DataPanel
-        title="Submitted revisions"
-        result={submitted}
-        columns={["revision_number", "submitted_by", "submitted_at"]}
-      />
-      <DataPanel
-        title="Review history"
-        result={reviews}
-        columns={["decision", "reviewer_user_account_id", "revision_id", "reviewed_at"]}
-      />
+        <DataTable
+          title="Submitted revisions"
+          className="mt-0"
+          result={submitted}
+          columns={["revision_number", "submitted_by", "submitted_at"]}
+        />
+        <DataTable
+          title="Review history"
+          className="mt-0"
+          result={reviews}
+          columns={["decision", "reviewer_user_account_id", "revision_id", "reviewed_at"]}
+        />
+      </ContentSection>
+
+      <RecordPanel
+        title="Capture & submit"
+        description="Append sources and references, then submit when ready."
+        className="mt-10"
+      >
+          {editable && canSubmit && (
+            <>
+              <ApiForm
+                title="Save draft marker"
+                endpoint={`/api/bomi/onboarding/${id}/save`}
+                scope={false}
+                hidden={{ expectedRevision: String(revision) }}
+                fields={[]}
+                submitLabel="Mark saved (same content)"
+                testId="onboarding-save"
+              />
+              <ApiForm
+                title="Submit for review"
+                endpoint={`/api/bomi/onboarding/${id}/submit`}
+                scope={false}
+                hidden={{ expectedRevision: String(revision) }}
+                fields={[]}
+                submitLabel="Submit revision"
+                testId="onboarding-submit"
+              />
+            </>
+          )}
+          {!canSubmit ? (
+            <Callout tone="warn" title="Cannot submit">
+              <code className="text-xs">workflow.submit</code> at this scope is required to save or
+              submit.
+            </Callout>
+          ) : null}
+          <ApiForm
+            title="Record information source"
+            endpoint={`/api/bomi/onboarding/${id}/sources`}
+            scope={false}
+            fields={[
+              { name: "sourceType", label: "Source type", required: true },
+              { name: "sourceReference", label: "Source reference", type: "textarea" },
+              { name: "sourceSupplier", label: "Supplier / contact", type: "textarea" },
+            ]}
+            submitLabel="Append source"
+            testId="onboarding-source"
+          />
+          <OnboardingReferenceForm
+            endpoint={`/api/bomi/onboarding/${id}/references`}
+            optionsByType={referenceOptions}
+            tenantId={tenantId}
+          />
+      </RecordPanel>
+
       {canReview ? (
-        <p className="mt-4 text-sm">
-          Use the{" "}
-          <Link href={`/onboarding/${id}/review`} className="underline">
-            review workspace
+        <p className="mt-6 text-sm text-[var(--bomi-text-muted)]">
+          Owner review actions live on the{" "}
+          <Link href={`/onboarding/${id}/review`} className="font-medium text-[var(--bomi-copper)]">
+            Review
           </Link>{" "}
-          for approve / reject / clarification actions.
+          tab.
         </p>
       ) : null}
     </main>

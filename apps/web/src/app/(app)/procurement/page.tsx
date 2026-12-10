@@ -9,6 +9,8 @@ import {
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
+import { ContentSection } from "../../../components/ContentSection";
+import { RecordPanel } from "../../../components/RecordPanel";
 import { ProcurementPrerequisites } from "../../../components/ProcurementPrerequisites";
 import type { JsonRecord } from "../../../lib/records";
 
@@ -47,28 +49,39 @@ export default async function ProcurementWorkspace() {
         locationOptions={locOpts}
         canManageInventory={manageInventory}
       />
-      <DataPanel
-        title="Suppliers"
-        result={suppliers}
-        columns={["name", "scope_type", "created_at"]}
-      />
-      <DataPanel
-        title="Requisitions"
-        result={requisitions}
-        columns={["description", "quantity", "scope_type", "created_at"]}
-      />
-      <DataPanel
-        title="Purchase orders"
-        result={orders}
-        columns={["quantity", "scope_type", "created_at"]}
-      />
-      <DataPanel title="Goods receiving" result={receipts} columns={["scope_type", "created_at"]} />
-      <DataPanel
-        title="Invoice matching"
-        result={matches}
-        columns={["scope_type", "created_at"]}
-        empty="No invoice match is visible."
-      />
+      <ContentSection title="Procurement pipeline">
+        <DataPanel
+          title="Suppliers"
+          className="mt-0"
+          result={suppliers}
+          columns={["name", "scope_type", "created_at"]}
+        />
+        <DataPanel
+          title="Requisitions"
+          className="mt-0"
+          result={requisitions}
+          columns={["description", "quantity", "scope_type", "created_at"]}
+        />
+        <DataPanel
+          title="Purchase orders"
+          className="mt-0"
+          result={orders}
+          columns={["quantity", "scope_type", "created_at"]}
+        />
+        <DataPanel title="Goods receiving" className="mt-0" result={receipts} columns={["scope_type", "created_at"]} />
+        <DataPanel
+          title="Invoice matching"
+          className="mt-0"
+          result={matches}
+          columns={["scope_type", "created_at"]}
+          empty="No invoice match is visible."
+        />
+      </ContentSection>
+      {(canAny(p, "procurement.manage_suppliers", nodes) ||
+        canAny(p, "procurement.request", nodes) ||
+        canAny(p, "procurement.order", nodes) ||
+        canAny(p, "procurement.receive", nodes)) && (
+        <RecordPanel title="Procurement actions" className="mt-10">
       {canAny(p, "procurement.manage_suppliers", nodes) && (
         <ApiForm
           title="Add supplier"
@@ -166,6 +179,8 @@ export default async function ProcurementWorkspace() {
           ]}
           submitLabel="Receive goods"
         />
+      )}
+        </RecordPanel>
       )}
     </main>
   );

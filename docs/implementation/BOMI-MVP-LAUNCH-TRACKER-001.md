@@ -220,3 +220,4 @@ M5: after 3.08
 | 2026-12-10 | M3 engineering completion: evidence/workflow smokes, backup posture, SOPs, gate/MVP templates, `pnpm m3:engineering-closeout`; M3-O-01–M3-O-10 deferred. |
 | 2026-12-10 | **Milestones 2 & 3 OWNER-ACCEPTED** — D Sams production tenant, customer admin UI (People/Access nav), M1 ✅; acceptance `BOMI-MVP-MILESTONE-{2,3}-OWNER-ACCEPTANCE-001.md`. |
 | 2026-12-10 | **Milestone 4 COMPLETE** — P10-C4 tranche 1 register truth; R9 hosted posture + accepted residual (`BOMI-MILESTONE-4-REGISTER-HYGIENE-REPORT-001.md`, `pnpm m4:*`). |
+| 2026-12-10 | **Premium PWA UX phases 1–4** — shell, F&B, management/mobile/core ops, onboarding/evidence/reporting/intros; `pnpm --filter @bomi/web typecheck` green. |

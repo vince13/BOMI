@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useToast } from "./ToastProvider";
+import { FormCard } from "./FormCard";
 
 export function TenantInviteForm() {
   const router = useRouter();
@@ -46,27 +47,24 @@ export function TenantInviteForm() {
   }
 
   return (
-    <section className="rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
-      <h2 className="text-lg font-semibold">Invite tenant login</h2>
-      <p className="mt-1 text-sm text-[var(--bomi-muted)]">
-        Sends a Supabase invitation email when configured, or attaches an existing Auth user.
-        Creates <span className="font-mono">user_accounts</span> + active{" "}
-        <span className="font-mono">tenant_memberships</span> (migration 0020 required).
-      </p>
-      <label htmlFor="tenant-invite-email" className="mt-4 block text-sm font-medium">
+    <FormCard
+      title="Invite tenant login"
+      description="Sends a Supabase invitation when configured, or links an existing Auth user to this tenant."
+    >
+      <label htmlFor="tenant-invite-email" className="block text-sm font-medium">
         Email address
       </label>
       <input
         id="tenant-invite-email"
         type="email"
-        className="mt-1 w-full max-w-md rounded border border-[var(--bomi-line)] px-2 py-2 text-sm"
+        className="bomi-input bomi-focus-ring max-w-md"
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         disabled={loading}
       />
       <button
         type="button"
-        className="mt-4 rounded bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
+        className="bomi-btn-primary bomi-focus-ring mt-4"
         disabled={loading || !email.trim()}
         onClick={() => void invite()}
       >
@@ -77,6 +75,6 @@ export function TenantInviteForm() {
           {message}
         </p>
       ) : null}
-    </section>
+    </FormCard>
   );
 }
