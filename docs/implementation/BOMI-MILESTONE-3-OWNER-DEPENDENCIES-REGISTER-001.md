@@ -1,7 +1,7 @@
 # Milestone 3 — Owner dependencies register (deferred)
 
-**Updated:** 10 December 2026  
-**Prerequisite:** Milestone 2 programme complete (D Sams tenant operational) for tenant-scoped items.
+**Updated:** 10 December 2026 (Milestone 3 **owner-accepted** — items below are **go-live residuals**, not blockers for M3 tracker)  
+**Prerequisite:** Milestone 2 ✅ for tenant-scoped items.
 
 | ID | Owner must supply / decide | Blocks step | Status |
 |----|---------------------------|-------------|--------|

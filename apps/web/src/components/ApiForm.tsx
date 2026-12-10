@@ -171,17 +171,19 @@ export function ApiForm({
   }
   return (
     <section
-      className="mt-6 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4"
+      className="mt-6 rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5"
       data-testid={testId ?? `form-${title}`}
     >
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-base font-semibold text-[var(--bomi-ink)]">{title}</h2>
       {description ? (
         <p className="mt-1 text-sm text-[var(--bomi-muted)]">{description}</p>
       ) : null}
       <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
         {scope && (
-          <fieldset className="rounded border border-[var(--bomi-line)] p-3">
-            <legend>Organisational scope</legend>
+          <fieldset className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4">
+            <legend className="px-1 text-sm font-semibold text-[var(--bomi-ink)]">
+              Organisational scope
+            </legend>
             {nodes.length === 0 && !allowTenantScope ? (
               <p className="text-sm text-[var(--bomi-muted)]">
                 No organisational node is available. Ask an administrator; no tenant-wide substitute
@@ -202,7 +204,7 @@ export function ApiForm({
                       if (next === "tenant") setScopeId("");
                       else setScopeId(nodes.find((node) => node.scopeType === next)?.id ?? "");
                     }}
-                    className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+                    className="bomi-input bomi-focus-ring"
                   >
                     {scopeTypeOptions.map((type) => (
                       <option key={type} value={type}>
@@ -220,7 +222,7 @@ export function ApiForm({
                       id={`${title}-scope-id`}
                       value={scopeId}
                       onChange={(event) => setScopeId(event.target.value)}
-                      className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+                      className="bomi-input bomi-focus-ring"
                     >
                       <option value="">Choose node</option>
                       {scopedNodes.map((node) => (
@@ -283,7 +285,7 @@ export function ApiForm({
                 name={field.name}
                 required={field.required}
                 defaultValue={field.defaultValue ?? field.options?.[0]}
-                className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+                className="bomi-input bomi-focus-ring"
               >
                 {field.options?.map((option) => (
                   <option key={option} value={option}>
@@ -298,7 +300,7 @@ export function ApiForm({
                 required={field.required}
                 placeholder={field.placeholder}
                 defaultValue={field.defaultValue}
-                className="mt-1 min-h-20 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+                className="bomi-input bomi-focus-ring min-h-20"
               />
             ) : field.type === "entity" ? null : (
               <input
@@ -319,7 +321,7 @@ export function ApiForm({
                 min={field.min}
                 max={field.max}
                 step={field.step ?? (field.type === "number" ? "any" : undefined)}
-                className="mt-1 w-full rounded border border-[var(--bomi-line)] bg-white px-2 py-2"
+                className="bomi-input bomi-focus-ring"
               />
             )}
             {field.help && field.type !== "entity" && field.type !== "remoteEntity" ? (
@@ -355,7 +357,7 @@ export function ApiForm({
             nodeCount: nodes.length,
             allowTenantScope,
           })}
-          className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-white disabled:opacity-50"
+          className="bomi-btn-primary bomi-focus-ring"
         >
           {loading ? "Saving…" : submitLabel}
         </button>

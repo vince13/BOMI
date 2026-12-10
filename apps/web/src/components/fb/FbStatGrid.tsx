@@ -1,3 +1,5 @@
+import { SurfaceCard } from "../SurfaceCard";
+
 export function FbStatGrid({
   items,
 }: {
@@ -10,19 +12,17 @@ export function FbStatGrid({
       role="list"
     >
       {items.map((item) => (
-        <article
-          key={item.label}
-          role="listitem"
-          className="rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-5 shadow-sm"
-        >
+        <div key={item.label} role="listitem">
+        <SurfaceCard as="article" padding="lg">
           <p className="text-sm font-medium text-[var(--bomi-text-muted)]">{item.label}</p>
-          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[var(--bomi-ink)]">
+          <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-[var(--bomi-ink)]">
             {item.value}
           </p>
           {item.hint ? (
-            <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">{item.hint}</p>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">{item.hint}</p>
           ) : null}
-        </article>
+        </SurfaceCard>
+        </div>
       ))}
     </div>
   );

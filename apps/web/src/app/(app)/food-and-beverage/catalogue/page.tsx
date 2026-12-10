@@ -1,7 +1,10 @@
 import { loadFbWorkspace } from "../../../../lib/fb-workspace.server";
 import { FbPageIntro } from "../../../../components/fb/FbPageIntro";
+import { FbContentSection } from "../../../../components/fb/FbContentSection";
+import { FbRecordPanel } from "../../../../components/fb/FbRecordPanel";
 import { DataTable } from "../../../../components/DataTable";
 import { ApiForm } from "../../../../components/ApiForm";
+import { Callout } from "../../../../components/Callout";
 
 export const dynamic = "force-dynamic";
 
@@ -11,51 +14,63 @@ export default async function FbCataloguePage() {
     <main>
       <FbPageIntro
         title="Catalogue"
-        description="Configure sellable products, ingredient recipes, and menus. Stock links use the shared inventory register — human-readable names appear in tables and pickers."
+        description="Set up what you sell: products, recipe ingredients, and menus. Stock links use the shared inventory register."
       />
       {!ws.catalogue ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm" role="status">
-          food_and_beverage.manage_catalogue is required at an organisational node to edit catalogue
-          records.
-        </p>
+        <Callout tone="warn" title="Catalogue is read-only">
+          <code className="text-xs">food_and_beverage.manage_catalogue</code> is required at an
+          organisational node to add or change records.
+        </Callout>
       ) : null}
-      <DataTable
-        title="Products"
-        result={ws.display.products}
-        columns={[
-          { key: "name", label: "Product" },
-          { key: "inventory_item_id", label: "Stock item ref" },
-          { key: "scope_type", label: "Scope" },
-        ]}
-        testId="fb-products-table"
-      />
-      <DataTable
-        title="Recipe lines"
-        result={ws.display.recipes}
-        columns={[
-          { key: "product_label", label: "Product" },
-          { key: "ingredient_label", label: "Ingredient" },
-          { key: "quantity", label: "Qty" },
-        ]}
-        testId="fb-recipes-table"
-      />
-      <DataTable
-        title="Menus"
-        result={ws.menus}
-        columns={[{ key: "name", label: "Menu" }, { key: "scope_type", label: "Scope" }]}
-        testId="fb-menus-table"
-      />
-      <DataTable
-        title="Menu products"
-        result={ws.display.menuProducts}
-        columns={[
-          { key: "menu_label", label: "Menu" },
-          { key: "product_label", label: "Product" },
-        ]}
-        testId="fb-menu-products-table"
-      />
+      <FbContentSection title="Products & recipes">
+        <DataTable
+          title="Products"
+          className="mt-0"
+          result={ws.display.products}
+          columns={[
+            { key: "name", label: "Product" },
+            { key: "inventory_item_id", label: "Stock item ref" },
+            { key: "scope_type", label: "Scope" },
+          ]}
+          empty="No products yet. Add your first sellable item below."
+          testId="fb-products-table"
+        />
+        <DataTable
+          title="Recipe lines"
+          className="mt-0"
+          result={ws.display.recipes}
+          columns={[
+            { key: "product_label", label: "Product" },
+            { key: "ingredient_label", label: "Ingredient" },
+            { key: "quantity", label: "Qty" },
+          ]}
+          empty="No recipe lines yet. Link products to ingredients below."
+          testId="fb-recipes-table"
+        />
+      </FbContentSection>
+      <FbContentSection title="Menus">
+        <DataTable
+          title="Menus"
+          className="mt-0"
+          result={ws.menus}
+          columns={[{ key: "name", label: "Menu" }, { key: "scope_type", label: "Scope" }]}
+          empty="No menus configured yet."
+          testId="fb-menus-table"
+        />
+        <DataTable
+          title="Menu products"
+          className="mt-0"
+          result={ws.display.menuProducts}
+          columns={[
+            { key: "menu_label", label: "Menu" },
+            { key: "product_label", label: "Product" },
+          ]}
+          empty="Add products to a menu using the form below."
+          testId="fb-menu-products-table"
+        />
+      </FbContentSection>
       {ws.catalogue && (
-        <>
+        <FbRecordPanel description="Names and quantities are saved at the scope you select.">
           <ApiForm
             title="Add product"
             endpoint="/api/bomi/food-and-beverage/products"
@@ -131,7 +146,7 @@ export default async function FbCataloguePage() {
             ]}
             submitLabel="Add to menu"
           />
-        </>
+        </FbRecordPanel>
       )}
     </main>
   );

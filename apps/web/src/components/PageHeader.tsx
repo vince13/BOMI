@@ -1,11 +1,28 @@
-export function PageHeader({ title, description }: { title: string; description: string }) {
+import type { ReactNode } from "react";
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description: string;
+  actions?: ReactNode;
+}) {
   return (
-    <header className="mb-6">
-      <p className="text-sm font-semibold uppercase tracking-wider text-[var(--bomi-copper)]">
-        BOMI operational workspace
-      </p>
-      <h1 className="mt-2 text-3xl font-semibold">{title}</h1>
-      <p className="mt-2 max-w-3xl text-[var(--bomi-muted)]">{description}</p>
+    <header className="mb-8 border-b border-[var(--bomi-border)] pb-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--bomi-copper)]">
+            Operational workspace
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-[2rem]">{title}</h1>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[var(--bomi-text-muted)]">
+            {description}
+          </p>
+        </div>
+        {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
+      </div>
     </header>
   );
 }

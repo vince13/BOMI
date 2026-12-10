@@ -32,6 +32,8 @@
     "m3:workflow-smoke": "node scripts/hosted/hosted-m3-workflow-platform-smoke.mjs",
     "m3:backup-posture": "node scripts/hosted/hosted-m3-backup-posture.mjs",
     "m3:engineering-closeout": "node scripts/hosted/hosted-m3-engineering-closeout.mjs",
+    "m4:r9-hosted-posture": "node scripts/hosted/hosted-r9-production-posture.mjs",
+    "m4:register-hygiene-closeout": "node scripts/hosted/hosted-m4-register-hygiene-closeout.mjs",
     "test:m0": "node scripts/database/mvp-m0-fresh-tenant-bootstrap.mjs --run-test",
     "test:impl-018": "node scripts/database/run-impl-018-milestone-verification.mjs",
     "test:impl-018:pwa": "pnpm --filter @bomi/web test:e2e:impl-018",

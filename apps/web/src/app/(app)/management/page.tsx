@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
 import {
   hasManageGrantsAtTenant,
@@ -8,6 +7,8 @@ import { canAny, listNodes, listPermissions } from "../../../lib/organisation.se
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
+import { QuickActionLink } from "../../../components/QuickActionLink";
+import { SurfaceCard } from "../../../components/SurfaceCard";
 import type { JsonRecord } from "../../../lib/records";
 import { departmentsToOptions, membersToOptions } from "../../../lib/entity-options";
 export const dynamic = "force-dynamic";
@@ -59,34 +60,25 @@ export default async function ManagementWorkspace() {
         title="Management"
         description="Departments, staff, employment, assignments, tasks and outstanding actions. No operational score is invented; current counts are only shown for available records."
       />
-      <section
-        aria-label="Management shortcuts"
-        className="mt-4 grid gap-3 sm:grid-cols-2"
-      >
-        <Link
+      <section aria-label="Management shortcuts" className="mb-6 grid gap-3 sm:grid-cols-2">
+        <QuickActionLink
           href="/management/people"
-          className="rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 no-underline hover:border-[var(--bomi-ink)]"
-        >
-          <h2 className="text-base font-semibold">People &amp; team</h2>
-          <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
-            Invite logins, add staff (e.g. Ndidi), link accounts, apply role templates.
-          </p>
-        </Link>
+          label="People & team"
+          description="Invite logins, add staff, link accounts, and apply role templates."
+        />
         {hasManageGrantsAtTenant(permissions) ? (
-          <Link
+          <QuickActionLink
             href="/management/access"
-            className="rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 no-underline hover:border-[var(--bomi-ink)]"
-          >
-            <h2 className="text-base font-semibold">Access &amp; permissions</h2>
-            <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
-              Grants, role templates, and effective permissions preview.
-            </p>
-          </Link>
+            label="Access & permissions"
+            description="Grants, role templates, and effective permissions preview."
+          />
         ) : (
-          <article className="rounded-xl border border-dashed border-[var(--bomi-border)] p-4 text-sm text-[var(--bomi-text-muted)]">
-            Access administration requires tenant-wide <code>access.manage_grants</code>. Ask an
-            administrator if this card is missing after sign-in.
-          </article>
+          <SurfaceCard className="border-dashed">
+            <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+              Access administration needs tenant-wide <code>access.manage_grants</code>. Contact your
+              administrator if you expected this shortcut.
+            </p>
+          </SurfaceCard>
         )}
       </section>
       <section className="grid gap-4 sm:grid-cols-3">
@@ -256,9 +248,9 @@ export default async function ManagementWorkspace() {
 }
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4">
-      <h2 className="text-sm">{label}</h2>
-      <p className="mt-2 text-2xl">{value}</p>
-    </article>
+    <SurfaceCard>
+      <h2 className="text-sm font-medium text-[var(--bomi-text-muted)]">{label}</h2>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--bomi-ink)]">{value}</p>
+    </SurfaceCard>
   );
 }

@@ -38,8 +38,6 @@ Config (gitignored): `docs/pilot/d-sams-production.local.json`
 
 ## Programme status
 
-M2 steps **2.02–2.05**, **2.08**, WP4 on production IDs: ✅  
-**2.06** partial (admin linked; Ndidi workforce only)  
-**2.07** deferred (provisional zero)  
-**2.09 / M1** — run customer login walkthrough when admin accepts Supabase invite  
-**Milestone 2 complete:** pending **O-12** walkthrough sign-off + **M1** on this tenant
+**Milestone 2:** ✅ **OWNER-ACCEPTED** — [BOMI-MVP-MILESTONE-2-OWNER-ACCEPTANCE-001.md](./BOMI-MVP-MILESTONE-2-OWNER-ACCEPTANCE-001.md) (10 Dec 2026). Customer admin login + management UI verified.
+
+**Carry-forward (not GATE-PROD):** full Gate B workbook, opening balance reconciliation, Gate F parallel run, Render `SUPABASE_SERVICE_ROLE_KEY` for server-side invites.

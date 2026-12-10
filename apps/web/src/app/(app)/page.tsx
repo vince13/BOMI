@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { apiGet } from "../../lib/api.server";
 import { listNodesDetailed, listPermissions } from "../../lib/organisation.server";
 import { DataTable } from "../../components/DataTable";
 import { Unavailable } from "../../components/DataPanel";
 import { PageHeader } from "../../components/PageHeader";
+import { QuickActionLink } from "../../components/QuickActionLink";
+import { SurfaceCard } from "../../components/SurfaceCard";
 import type { JsonRecord } from "../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -26,32 +27,31 @@ export default async function DashboardPage() {
     <main>
       <PageHeader
         title="Dashboard"
-        description="Business status from authorised records only. Unavailable data is shown explicitly — never as zero."
+        description="A clear read of your business. Numbers come from records you can access — if something is missing, we say so instead of showing zero."
       />
       {!session.ok && <Unavailable result={session} />}
-      <nav
-        aria-label="Quick links"
-        className="mb-6 flex flex-wrap gap-2 text-sm"
-      >
-        {[
-          { href: "/management", label: "Management hub" },
-          { href: "/management/people", label: "People & team" },
-          { href: "/management/access", label: "Access & permissions" },
-          { href: "/workflow", label: "Workflow" },
-          { href: "/procurement", label: "Procurement" },
-          { href: "/inventory", label: "Inventory" },
-          { href: "/food-and-beverage", label: "Food & beverage" },
-          { href: "/onboarding", label: "Onboarding" },
-        ].map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-md border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-3 py-1.5 hover:bg-[var(--bomi-surface)]"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <section aria-label="Quick links" className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <QuickActionLink
+          href="/management"
+          label="Management"
+          description="People, access, and organisation structure."
+        />
+        <QuickActionLink
+          href="/food-and-beverage"
+          label="Food & beverage"
+          description="Daily kitchen and service operations."
+        />
+        <QuickActionLink
+          href="/workflow"
+          label="Workflow"
+          description="Approvals and tasks that need action."
+        />
+        <QuickActionLink
+          href="/inventory"
+          label="Inventory"
+          description="Stock, movements, and balances."
+        />
+      </section>
       <section
         aria-label="Business overview"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -116,17 +116,17 @@ export default async function DashboardPage() {
         columns={["created_at", "object_key", "scope_type"]}
         empty="No evidence metadata visible."
       />
-      <section className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
+      <SurfaceCard as="section" className="mt-8">
         <h2 className="text-lg font-semibold">Your access</h2>
         {permissions.ok ? (
-          <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
-            {permissions.data.length} effective permission grants are visible. The server rechecks
-            every action.
+          <p className="mt-2 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            {permissions.data.length} effective permission grants are visible. Every action is checked
+            again on the server.
           </p>
         ) : (
           <Unavailable result={permissions} />
         )}
-      </section>
+      </SurfaceCard>
     </main>
   );
 }
@@ -143,12 +143,14 @@ function Metric({
   available: boolean;
 }) {
   return (
-    <article className="rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 shadow-sm">
-      <h2 className="text-sm font-semibold">{label}</h2>
-      <p className={`mt-2 text-2xl font-semibold ${available ? "" : "text-[var(--bomi-warn)]"}`}>
+    <SurfaceCard>
+      <h2 className="text-sm font-medium text-[var(--bomi-text-muted)]">{label}</h2>
+      <p
+        className={`mt-2 text-3xl font-semibold tracking-tight ${available ? "text-[var(--bomi-ink)]" : "text-[var(--bomi-warn)]"}`}
+      >
         {value}
       </p>
-      <p className="mt-1 text-xs text-[var(--bomi-text-muted)]">{note}</p>
-    </article>
+      <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">{note}</p>
+    </SurfaceCard>
   );
 }

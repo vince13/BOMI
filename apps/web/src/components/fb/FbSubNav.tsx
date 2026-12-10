@@ -15,7 +15,7 @@ export function FbSubNav() {
   return (
     <nav
       aria-label="Food and beverage sections"
-      className="mb-8 flex flex-wrap gap-2 border-b border-[var(--bomi-border)] pb-4"
+      className="-mx-1 mb-8 flex flex-wrap gap-x-1 gap-y-2 border-b border-[var(--bomi-border)]"
       data-testid="fb-subnav"
     >
       {LINKS.map((link) => {
@@ -27,10 +27,10 @@ export function FbSubNav() {
           <Link
             key={link.href}
             href={link.href}
-            className={`rounded-full px-4 py-2 text-sm font-medium no-underline transition-colors ${
+            className={`bomi-focus-ring -mb-px border-b-[3px] px-3 py-2.5 text-sm font-medium no-underline transition-colors sm:px-4 ${
               active
-                ? "bomi-on-ink bg-[var(--bomi-ink)] shadow-sm"
-                : "bg-[var(--bomi-surface)] text-[var(--bomi-text)] hover:bg-white"
+                ? "border-[var(--bomi-copper)] text-[var(--bomi-ink)]"
+                : "border-transparent text-[var(--bomi-text-muted)] hover:border-[var(--bomi-line)] hover:text-[var(--bomi-text)]"
             }`}
             aria-current={active ? "page" : undefined}
           >

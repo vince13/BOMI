@@ -1,7 +1,7 @@
 # Milestone 2 — Owner dependencies register (deferred)
 
-**Updated:** 10 December 2026  
-**Rule:** Engineering does **not** invent values below. Each item blocks specific tracker steps until supplied.
+**Updated:** 10 December 2026 (Milestone 2 **owner-accepted** — residuals below remain for Gate F / go-live)  
+**Rule:** Engineering does **not** invent values below. Programme steps closed per `BOMI-MVP-MILESTONE-2-OWNER-ACCEPTANCE-001.md`.
 
 | ID | Owner must supply | Blocks step | Status |
 |----|-------------------|-------------|--------|

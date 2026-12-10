@@ -1,8 +1,10 @@
-import Link from "next/link";
 import { loadFbWorkspace } from "../../../lib/fb-workspace.server";
 import { FbPageIntro } from "../../../components/fb/FbPageIntro";
 import { FbStatGrid } from "../../../components/fb/FbStatGrid";
+import { FbContentSection } from "../../../components/fb/FbContentSection";
 import { DataTable } from "../../../components/DataTable";
+import { QuickActionLink } from "../../../components/QuickActionLink";
+import { Callout } from "../../../components/Callout";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +13,25 @@ export default async function FoodBeverageOverviewPage() {
 
   const quickActions = [
     ws.catalogue
-      ? { href: "/food-and-beverage/catalogue", label: "Manage catalogue", desc: "Products, recipes and menus" }
+      ? {
+          href: "/food-and-beverage/catalogue",
+          label: "Catalogue",
+          desc: "Products, recipes, and menus for what you sell.",
+        }
       : null,
     ws.service
-      ? { href: "/food-and-beverage/service", label: "Record service", desc: "Orders, lines and settlement" }
+      ? {
+          href: "/food-and-beverage/service",
+          label: "Service & orders",
+          desc: "Take orders, add lines, and settle to the ledger.",
+        }
       : null,
     ws.productionAllowed || ws.wasteAllowed
-      ? { href: "/food-and-beverage/kitchen", label: "Kitchen operations", desc: "Production and waste" }
+      ? {
+          href: "/food-and-beverage/kitchen",
+          label: "Kitchen",
+          desc: "Production batches and waste against stock.",
+        }
       : null,
   ].filter(Boolean) as { href: string; label: string; desc: string }[];
 
@@ -25,7 +39,7 @@ export default async function FoodBeverageOverviewPage() {
     <main>
       <FbPageIntro
         title="Operational overview"
-        description="A single view of catalogue health, open service, kitchen activity, and ledger settlement. Counts reflect records you are authorised to see at your selected business scopes — not fabricated metrics."
+        description="See catalogue health, open orders, kitchen activity, and settlements at a glance. Figures are only what you are allowed to view — never guessed zeros."
       />
       <FbStatGrid
         items={[
@@ -62,46 +76,45 @@ export default async function FoodBeverageOverviewPage() {
         ]}
       />
       {quickActions.length > 0 ? (
-        <section className="mt-10" aria-labelledby="fb-quick-actions">
-          <h2 id="fb-quick-actions" className="text-lg font-semibold">
-            Where to go next
-          </h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+        <FbContentSection title="Where to go next" description="Jump straight into daily tasks.">
+          <div className="grid gap-3 sm:grid-cols-3">
             {quickActions.map((action) => (
-              <li key={action.href}>
-                <Link
-                  href={action.href}
-                  className="block h-full rounded-xl border border-[var(--bomi-border)] bg-white/80 p-5 shadow-sm transition hover:border-[var(--bomi-copper)] hover:shadow-md"
-                >
-                  <span className="font-semibold text-[var(--bomi-ink)]">{action.label}</span>
-                  <p className="mt-2 text-sm text-[var(--bomi-muted)]">{action.desc}</p>
-                </Link>
-              </li>
+              <QuickActionLink
+                key={action.href}
+                href={action.href}
+                label={action.label}
+                description={action.desc}
+              />
             ))}
-          </ul>
-        </section>
+          </div>
+        </FbContentSection>
       ) : (
-        <p className="mt-8 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm" role="status">
-          No food &amp; beverage write permissions are granted at your visible scopes. Ask an
-          administrator for catalogue, service, or kitchen permissions.
-        </p>
+        <div className="mt-8">
+          <Callout tone="warn" title="No write access yet">
+            Ask an administrator for catalogue, service, or kitchen permissions at your business
+            scope.
+          </Callout>
+        </div>
       )}
-      <DataTable
-        title="Recent service orders"
-        result={ws.orders}
-        columns={[
-          { key: "description", label: "Order" },
-          { key: "amount", label: "Amount" },
-          { key: "currency_code", label: "Currency" },
-          { key: "scope_type", label: "Scope" },
-          { key: "created_at", label: "Created" },
-        ]}
-        empty="No service orders are visible yet. Create one from Service & orders when authorised."
-        testId="fb-overview-orders"
-      />
-      <p className="mt-6 text-xs text-[var(--bomi-text-muted)]">
-        POS, pricing engines, and menu versioning controls remain deferred per programme scope.
-        Settlement uses the shared finance ledger (IMPL-015).
+      <FbContentSection title="Recent orders" description="Latest service orders you can see.">
+        <DataTable
+          title="Service orders"
+          className="mt-0"
+          result={ws.orders}
+          columns={[
+            { key: "description", label: "Order" },
+            { key: "amount", label: "Amount" },
+            { key: "currency_code", label: "Currency" },
+            { key: "scope_type", label: "Scope" },
+            { key: "created_at", label: "Created" },
+          ]}
+          empty="No service orders yet. Create one from Service & orders when you are authorised."
+          testId="fb-overview-orders"
+        />
+      </FbContentSection>
+      <p className="mt-8 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+        POS and advanced pricing remain out of scope for this release. Settlement uses the shared
+        finance ledger.
       </p>
     </main>
   );

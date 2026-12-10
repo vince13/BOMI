@@ -2,7 +2,7 @@
 
 **Updated:** 10 December 2026
 
-**Recommendation:** **NO-GO** for Milestone 3 **programme complete**. **GO** for engineering handoff.
+**Recommendation:** ✅ **Milestone 3 programme complete** (owner-accepted 10 Dec 2026). Gate F / GATE-PROD remain separate.
 
 | Layer | Status |
 |-------|--------|

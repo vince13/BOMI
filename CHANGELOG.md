@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### 10 December 2026 — Premium PWA UX phase 2 (F&B)
+
+- Food & beverage workspace: tab subnav, sectioned overview/service/kitchen/catalogue, `FbRecordPanel` for writes, `Callout` permission hints.
+- Shared tables/forms: `DataTable` empty states and typography; `bomi-input` / `bomi-btn-*` tokens; `ApiForm` / `JournalForm` styling aligned with design system.
+
+### 10 December 2026 — MVP launch Milestone 4 (register hygiene)
+
+- Deferred register: `P10-C4` reconciled to **partially completed (tranche 1)**.
+- R9: hosted posture probe (`pnpm m4:r9-hosted-posture`); **accepted residual** — not closed per IMPL-014 §6.
+
+### 10 December 2026 — MVP launch Milestones 2 & 3 (owner-accepted)
+
+- **Milestone 2** complete: D Sams Oven & Table production tenant, customer admin login, People/Access management UI, Playwright `test:e2e:m2-hosted`.
+- **Milestone 3** complete: pilot hardening programme; acceptance docs `BOMI-MVP-MILESTONE-2-OWNER-ACCEPTANCE-001.md`, `BOMI-MVP-MILESTONE-3-OWNER-ACCEPTANCE-001.md`.
+- Tracker §M1 ✅; active programme → Milestone 4. Gate F / GATE-PROD / full Gate B remain documented residuals.
+
 ### 10 December 2026 — MVP launch Milestone 3 (engineering)
 
 - Milestone 3 pilot hardening: hosted smokes (`m3:evidence-smoke`, `m3:workflow-smoke`), backup posture probe, owner-dependencies register (M3-O-01–M3-O-10), backup/PITR ops note, stock-count and external cash/bank SOP templates, gate sign-off and MVP declaration templates.

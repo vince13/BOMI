@@ -1,8 +1,8 @@
 # Implementation register
 
-Updated 10 December 2026, after **Milestone 1 owner acceptance** and **Milestone 2** execution directive (D Sams). Prior snapshot: 8 December 2026 (IMPL-017 C-18). The execution order follows the arrangement in `BOMI-IMPL-STRUCTURE-ARRANGEMENT-001.md`, adopted on 30 November 2026. This register traces P20 and P21. It does not replace those documents. It does not create P22.
+Updated 10 December 2026, after **Milestones 2 & 3 owner acceptance** (D Sams production tenant). Prior: Milestone 1 owner acceptance. Prior snapshot: 8 December 2026 (IMPL-017 C-18). The execution order follows the arrangement in `BOMI-IMPL-STRUCTURE-ARRANGEMENT-001.md`, adopted on 30 November 2026. This register traces P20 and P21. It does not replace those documents. It does not create P22.
 
-**Current execution pointer (MVP launch):** **BOMI-IMPL-001 through BOMI-IMPL-017 are accepted.** Programme **C→D→B→A** deploy evidence is locked in `docs/implementation/BOMI-MVP-LAUNCH-TRACKER-001.md` §B (baseline COMPLETE). **Active programme:** **Milestone 2** — D Sams production tenant (**engineering complete**, owner data deferred per `BOMI-MILESTONE-2-OWNER-DEPENDENCIES-REGISTER-001.md`); **Milestone 3** pilot hardening (**engineering complete**, `BOMI-MILESTONE-3-ENGINEERING-COMPLETION-001.md`, owner items M3-O-* deferred); **BOMI-IMPL-018** owner-accepted. **Single progress file:** `docs/implementation/BOMI-MVP-LAUNCH-TRACKER-001.md`. R9 / RES / `authority_limits` remain open unless blueprint notes owner acceptance. D Sams = dedicated tenant in existing Supabase project, not a new infra project, per owner 9 December 2026.
+**Current execution pointer (MVP launch):** **BOMI-IMPL-001 through BOMI-IMPL-017 are accepted.** Programme **C→D→B→A** deploy evidence is locked in `docs/implementation/BOMI-MVP-LAUNCH-TRACKER-001.md` §B (baseline COMPLETE). **Active programme:** **Milestone 5** deferred; **premium PWA UX** (owner-led next). Milestone 4 register hygiene ✅. **Milestones 1–3** owner-accepted on MVP launch track (`BOMI-MVP-MILESTONE-{1,2,3}-OWNER-ACCEPTANCE-001.md`). D Sams tenant `b98b020f-3696-4309-bf8d-30870d0890fa`. **Single progress file:** `docs/implementation/BOMI-MVP-LAUNCH-TRACKER-001.md`. R9 / RES / `authority_limits` remain open unless blueprint notes owner acceptance. D Sams = dedicated tenant in existing Supabase project, not a new infra project, per owner 9 December 2026.
 
 P10’s approval on 29 November 2026 closes the Construction blueprint gate. It does not move Hospitality or Construction ahead of Food & Beverage, reporting, or AI.
 
@@ -47,8 +47,9 @@ Approved by the project owner on 30 November 2026. Design is concurrent. Impleme
 | Done | BOMI-IMPL-016 | Operational PWA. Accepted. |
 | Accepted | BOMI-IMPL-017 | Reusable Business Onboarding Foundation. **OWNER-ACCEPTED (C-18).** WP01→WP02→WP03→WP04 complete. See `BOMI-IMPL-017-C18-OWNER-ACCEPTANCE-001.md`. |
 | Accepted | BOMI-IMPL-018 | Tenant activation and access administration (Milestone 1). **Owner-accepted 10 Dec 2026.** |
-| Active | Milestone 2 | D Sams production tenant — tracker `BOMI-MVP-LAUNCH-TRACKER-001.md` §M2; directive `BOMI-MILESTONE-2-EXECUTION-DIRECTIVE-001.md`. |
-| Engineering complete | Milestone 3 | Pilot hardening — tracker §M3; `BOMI-MILESTONE-3-ENGINEERING-COMPLETION-001.md`; programme **NO-GO** until M2 + M3-O-*. |
+| Accepted | Milestone 2 | D Sams production tenant — `BOMI-MVP-MILESTONE-2-OWNER-ACCEPTANCE-001.md` (10 Dec 2026). |
+| Accepted | Milestone 3 | Pilot hardening programme — `BOMI-MVP-MILESTONE-3-OWNER-ACCEPTANCE-001.md` (10 Dec 2026). |
+| Accepted | Milestone 4 | Register hygiene — `BOMI-MILESTONE-4-REGISTER-HYGIENE-REPORT-001.md` (10 Dec 2026). |
 
 ## Package register
 

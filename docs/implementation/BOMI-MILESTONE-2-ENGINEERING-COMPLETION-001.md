@@ -1,8 +1,8 @@
 # Milestone 2 — Engineering completion (owner data deferred)
 
 **Date:** 10 December 2026  
-**Milestone 2 programme status:** 🟡 **PARTIAL** — engineering **complete**; owner Gate B + provisioning data **deferred**  
-**Decisive test M1:** ❌ **NOT STARTED** (requires D Sams tenant — blocked on owner data)
+**Milestone 2 programme status:** ✅ **COMPLETE** — owner-accepted 10 Dec 2026 (`BOMI-MVP-MILESTONE-2-OWNER-ACCEPTANCE-001.md`)  
+**Decisive test M1:** ✅ **COMPLETE** on D Sams tenant `b98b020f-…`
 
 ---
 

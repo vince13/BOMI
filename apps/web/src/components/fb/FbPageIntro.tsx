@@ -6,14 +6,14 @@ export function FbPageIntro({
   description: string;
 }) {
   return (
-    <header className="mb-2">
-      <p className="text-sm font-semibold uppercase tracking-wider text-[var(--bomi-copper)]">
-        Food &amp; beverage operations
+    <header className="mb-8 border-b border-[var(--bomi-border)] pb-6">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--bomi-copper)]">
+        Food &amp; beverage
       </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[var(--bomi-ink)] md:text-4xl">
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--bomi-ink)] sm:text-[2rem]">
         {title}
       </h1>
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-[var(--bomi-muted)]">
+      <p className="mt-2 max-w-2xl text-base leading-relaxed text-[var(--bomi-text-muted)]">
         {description}
       </p>
     </header>

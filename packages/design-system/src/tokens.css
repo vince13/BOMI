@@ -32,6 +32,9 @@
   --bomi-radius-lg: 0.75rem;
   --bomi-shadow-sm: 0 1px 2px rgba(14, 26, 36, 0.06);
   --bomi-shadow-md: 0 4px 12px rgba(14, 26, 36, 0.08);
+  --bomi-shadow-nav: 0 12px 40px rgba(14, 26, 36, 0.12);
+  --bomi-accent-soft: rgba(196, 98, 45, 0.12);
+  --bomi-focus-ring: 0 0 0 3px rgba(196, 98, 45, 0.35);
   color: var(--bomi-text);
   background: var(--bomi-paper);
   font-family: var(--bomi-font-ui);
@@ -68,5 +71,56 @@
 @layer components {
   .bomi-on-ink {
     color: var(--bomi-paper);
+  }
+
+  .bomi-focus-ring:focus-visible {
+    outline: none;
+    box-shadow: var(--bomi-focus-ring);
+  }
+
+  .bomi-input {
+    margin-top: 0.25rem;
+    width: 100%;
+    border-radius: var(--bomi-radius-md);
+    border: 1px solid var(--bomi-border);
+    background: var(--bomi-surface-raised);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--bomi-text);
+  }
+
+  .bomi-input:focus-visible {
+    outline: none;
+    box-shadow: var(--bomi-focus-ring);
+    border-color: var(--bomi-copper);
+  }
+
+  .bomi-btn-primary {
+    border-radius: var(--bomi-radius-md);
+    background: var(--bomi-ink);
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bomi-paper);
+    transition: opacity 150ms ease;
+  }
+
+  .bomi-btn-primary:disabled {
+    opacity: 0.5;
+  }
+
+  .bomi-btn-secondary {
+    border-radius: var(--bomi-radius-md);
+    border: 1px solid var(--bomi-border);
+    background: var(--bomi-surface-raised);
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--bomi-text);
+  }
+
+  .bomi-btn-secondary:disabled {
+    opacity: 0.4;
   }
 }

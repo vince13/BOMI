@@ -1,7 +1,7 @@
 # Milestone 3 — Engineering completion (owner data deferred)
 
 **Date:** 10 December 2026  
-**Programme status:** 🟡 **PARTIAL** — engineering **complete**; tenant-scoped hardening **deferred** on M2/M3-O-*
+**Programme status:** ✅ **COMPLETE** — owner-accepted 10 Dec 2026 ([BOMI-MVP-MILESTONE-3-OWNER-ACCEPTANCE-001.md](./BOMI-MVP-MILESTONE-3-OWNER-ACCEPTANCE-001.md))
 
 ---
 
@@ -39,4 +39,4 @@ pnpm m3:engineering-closeout
 | | |
 |-|-|
 | **Engineering GO** | M3 tooling + SOP templates complete |
-| **Milestone 3 complete** | **NO-GO** until M2 done + M3-O-01–M3-O-08 satisfied |
+| **Milestone 3 complete** | ✅ Owner-accepted; Gate F / PITR drill residuals in owner register |

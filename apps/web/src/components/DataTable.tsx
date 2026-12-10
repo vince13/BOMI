@@ -20,6 +20,7 @@ export function DataTable({
   empty = "No records are visible to this actor.",
   testId,
   searchable = true,
+  className = "",
 }: {
   title: string;
   result: ApiResult<JsonRecord[]>;
@@ -27,6 +28,7 @@ export function DataTable({
   empty?: string;
   testId?: string;
   searchable?: boolean;
+  className?: string;
 }) {
   const normalized: DataColumn[] = columns.map((c) =>
     typeof c === "string" ? { key: c, label: columnLabel(c) } : c,
@@ -49,14 +51,16 @@ export function DataTable({
 
   return (
     <section
-      className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 shadow-sm"
+      className={`rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5 ${className || "mt-6"}`}
       data-testid={testId ?? `table-${title}`}
       aria-label={title}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-base font-semibold text-[var(--bomi-ink)]">{title}</h2>
         {result.ok && (
-          <span className="text-xs text-[var(--bomi-text-muted)]">{filtered.length} records</span>
+          <span className="text-xs font-medium text-[var(--bomi-text-muted)]">
+            {filtered.length} {filtered.length === 1 ? "record" : "records"}
+          </span>
         )}
       </div>
       {searchable && result.ok && result.data.length > 0 ? (
@@ -70,28 +74,33 @@ export function DataTable({
               setPage(0);
             }}
             placeholder="Search visible rows…"
-            className="w-full max-w-md rounded-md border border-[var(--bomi-border)] px-3 py-2 text-sm"
+            className="bomi-input bomi-focus-ring max-w-md"
           />
         </label>
       ) : null}
       {!result.ok ? (
         <Unavailable result={result} />
       ) : filtered.length === 0 ? (
-        <p className="mt-3 text-sm text-[var(--bomi-text-muted)]" data-testid="empty-state">
-          {query ? "No rows match your search." : empty}
-        </p>
+        <div
+          className="mt-4 rounded-[var(--bomi-radius-md)] border border-dashed border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-4 py-8 text-center"
+          data-testid="empty-state"
+        >
+          <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            {query ? "No rows match your search." : empty}
+          </p>
+        </div>
       ) : (
         <>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <caption className="sr-only">{title}</caption>
               <thead>
-                <tr>
+                <tr className="bg-[color-mix(in_srgb,var(--bomi-paper)_50%,var(--bomi-surface-raised))]">
                   {normalized.map((col) => (
                     <th
                       key={col.key}
                       scope="col"
-                      className="border-b border-[var(--bomi-border)] px-3 py-2 font-semibold"
+                      className="border-b border-[var(--bomi-border)] px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
                     >
                       {col.label ?? columnLabel(col.key)}
                     </th>
@@ -102,10 +111,10 @@ export function DataTable({
                 {slice.map((row, index) => (
                   <tr
                     key={String(row.id ?? `${title}-${safePage}-${index}`)}
-                    className="border-b border-[var(--bomi-border)] last:border-0"
+                    className="border-b border-[var(--bomi-border)] last:border-0 even:bg-[color-mix(in_srgb,var(--bomi-paper)_35%,transparent)]"
                   >
                     {normalized.map((col) => (
-                      <td key={col.key} className="px-3 py-2 align-top">
+                      <td key={col.key} className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
                         {formatValue(row[col.key])}
                       </td>
                     ))}
@@ -120,7 +129,7 @@ export function DataTable({
                 type="button"
                 disabled={safePage === 0}
                 onClick={() => setPage((p) => p - 1)}
-                className="rounded border border-[var(--bomi-border)] px-2 py-1 disabled:opacity-40"
+                className="bomi-btn-secondary bomi-focus-ring disabled:opacity-40"
               >
                 Previous
               </button>
@@ -131,7 +140,7 @@ export function DataTable({
                 type="button"
                 disabled={safePage >= pageCount - 1}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded border border-[var(--bomi-border)] px-2 py-1 disabled:opacity-40"
+                className="bomi-btn-secondary bomi-focus-ring disabled:opacity-40"
               >
                 Next
               </button>

@@ -2,7 +2,7 @@
 
 **Updated:** 10 December 2026  
 **Customer:** D Sams Oven & Table  
-**Recommendation:** **NO-GO** for Milestone 2 **programme complete** until owner dependencies cleared. **GO** — engineering package complete; execute WP3 when register is green.
+**Recommendation:** ✅ **Milestone 2 programme complete** (owner-accepted 10 Dec 2026). Residuals: full Gate B, opening balances, Gate F.
 
 **Engineering:** [BOMI-MILESTONE-2-ENGINEERING-COMPLETION-001.md](./BOMI-MILESTONE-2-ENGINEERING-COMPLETION-001.md)  
 **Deferred owner data:** [BOMI-MILESTONE-2-OWNER-DEPENDENCIES-REGISTER-001.md](./BOMI-MILESTONE-2-OWNER-DEPENDENCIES-REGISTER-001.md)

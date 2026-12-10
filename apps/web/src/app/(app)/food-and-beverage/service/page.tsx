@@ -5,9 +5,12 @@ import {
   serviceOrdersToOptions,
 } from "../../../../lib/entity-options";
 import { FbPageIntro } from "../../../../components/fb/FbPageIntro";
+import { FbContentSection } from "../../../../components/fb/FbContentSection";
+import { FbRecordPanel } from "../../../../components/fb/FbRecordPanel";
 import { DataTable } from "../../../../components/DataTable";
 import { ApiForm } from "../../../../components/ApiForm";
 import { JournalForm } from "../../../../components/JournalForm";
+import { Callout } from "../../../../components/Callout";
 
 export const dynamic = "force-dynamic";
 
@@ -29,178 +32,199 @@ export default async function FbServicePage() {
       }
     : ws.orders;
 
+  const canRecord =
+    ws.service || ws.dispatchAllowed || ws.returnAllowed || ws.settlementAllowed;
+
   return (
     <main>
       <FbPageIntro
         title="Service & orders"
-        description="Record customer-facing service orders, attach products, and settle revenue through the shared ledger. Amounts and descriptions are operator-entered — there is no POS integration in this release."
+        description="Record customer orders, add products to each order, then settle revenue through the shared ledger. Amounts are entered here — there is no POS link in this release."
       />
       {!ws.service ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm" role="status">
-          `food_and_beverage.record_service` is required to create orders and lines.
-        </p>
+        <Callout tone="warn" title="Read-only for orders">
+          <code className="text-xs">food_and_beverage.record_service</code> is required to create
+          orders and lines.
+        </Callout>
       ) : null}
-      <DataTable
-        title="Service orders"
-        result={ordersWithStatus}
-        columns={[
-          { key: "description", label: "Order" },
-          { key: "amount", label: "Amount" },
-          { key: "currency_code", label: "Currency" },
-          { key: "settlement_status", label: "Settlement" },
-          { key: "created_at", label: "Created" },
-        ]}
-        testId="fb-service-orders-table"
-      />
-      <DataTable
-        title="Order lines"
-        result={ws.display.orderLines}
-        columns={[
-          { key: "order_label", label: "Order" },
-          { key: "product_label", label: "Product" },
-          { key: "quantity", label: "Qty" },
-        ]}
-        testId="fb-order-lines-table"
-      />
-      <DataTable
-        title="Settlements"
-        result={ws.display.settlements}
-        columns={[
-          { key: "order_label", label: "Order" },
-          { key: "amount", label: "Amount" },
-          { key: "journal_id", label: "Journal ref" },
-        ]}
-        empty="No settlements recorded yet."
-      />
-      <DataTable
-        title="Dispatches"
-        result={ws.display.dispatches}
-        columns={[
-          { key: "order_label", label: "Order" },
-          { key: "description", label: "Description" },
-          { key: "created_at", label: "Recorded" },
-        ]}
-        empty="No dispatches recorded yet."
-        testId="fb-dispatches-table"
-      />
-      <DataTable
-        title="Returns"
-        result={ws.display.returns}
-        columns={[
-          { key: "order_label", label: "Order" },
-          { key: "reason", label: "Reason" },
-          { key: "created_at", label: "Recorded" },
-        ]}
-        empty="No returns recorded yet."
-        testId="fb-returns-table"
-      />
-      {ws.service && (
-        <>
-          <ApiForm
-            title="Create service order"
-            endpoint="/api/bomi/food-and-beverage/service-orders"
-            nodes={ws.nodes}
-            fields={[
-              { name: "description", label: "Order description", required: true },
-              {
-                name: "amount",
-                label: "Amount",
-                required: true,
-                type: "number",
-                min: "0.0001",
-                step: "0.0001",
-              },
-              { name: "currencyCode", label: "Currency (ISO)", required: true },
-              {
-                name: "evidenceObjectId",
-                label: "Supporting evidence (optional)",
-                type: "entity",
-                entityOptions: evidenceOpts,
-              },
-            ]}
-            submitLabel="Create order"
-            testId="form-fb-create-order"
-          />
-          <ApiForm
-            title="Add order line"
-            endpoint="/api/bomi/food-and-beverage/service-lines"
-            nodes={ws.nodes}
-            fields={[
-              {
-                name: "orderId",
-                label: "Service order",
-                required: true,
-                type: "remoteEntity",
-                remoteListKind: "fb-service-orders",
-              },
-              {
-                name: "productId",
-                label: "Product",
-                required: true,
-                type: "remoteEntity",
-                remoteListKind: "fb-products",
-              },
-              {
-                name: "quantity",
-                label: "Quantity",
-                required: true,
-                type: "number",
-                min: "0.0001",
-                step: "0.0001",
-              },
-            ]}
-            submitLabel="Add line"
-          />
-        </>
-      )}
-      {ws.dispatchAllowed && (
-        <ApiForm
-          title="Record dispatch (fulfilment note)"
-          endpoint="/api/bomi/food-and-beverage/dispatches"
-          nodes={ws.nodes}
-          fields={[
-            {
-              name: "orderId",
-              label: "Service order",
-              required: true,
-              type: "remoteEntity",
-              remoteListKind: "fb-service-orders",
-            },
-            { name: "description", label: "Dispatch description", required: true },
+      <FbContentSection
+        title="Orders"
+        description="Open and settled service orders, with line items."
+      >
+        <DataTable
+          title="Service orders"
+          className="mt-0"
+          result={ordersWithStatus}
+          columns={[
+            { key: "description", label: "Order" },
+            { key: "amount", label: "Amount" },
+            { key: "currency_code", label: "Currency" },
+            { key: "settlement_status", label: "Settlement" },
+            { key: "created_at", label: "Created" },
           ]}
-          submitLabel="Record dispatch"
-          testId="form-fb-record-dispatch"
+          testId="fb-service-orders-table"
         />
-      )}
-      {ws.returnAllowed && (
-        <ApiForm
-          title="Record return"
-          endpoint="/api/bomi/food-and-beverage/returns"
-          nodes={ws.nodes}
-          fields={[
-            {
-              name: "orderId",
-              label: "Service order",
-              required: true,
-              type: "remoteEntity",
-              remoteListKind: "fb-service-orders",
-            },
-            { name: "reason", label: "Return reason", required: true },
+        <DataTable
+          title="Order lines"
+          className="mt-0"
+          result={ws.display.orderLines}
+          columns={[
+            { key: "order_label", label: "Order" },
+            { key: "product_label", label: "Product" },
+            { key: "quantity", label: "Qty" },
           ]}
-          submitLabel="Record return"
-          testId="form-fb-record-return"
+          testId="fb-order-lines-table"
+          empty="No lines yet. Add products to an order below."
         />
-      )}
-      {ws.settlementAllowed && (
-        <JournalForm
-          title="Settle service order (shared ledger)"
-          endpoint="/api/bomi/food-and-beverage/settlements"
-          nodes={ws.nodes}
-          ordered
-          orderedOrderOptions={orderOpts}
-          ledgerAccountOptions={accountOpts}
+      </FbContentSection>
+      <FbContentSection title="Settlement & fulfilment">
+        <DataTable
+          title="Settlements"
+          className="mt-0"
+          result={ws.display.settlements}
+          columns={[
+            { key: "order_label", label: "Order" },
+            { key: "amount", label: "Amount" },
+            { key: "journal_id", label: "Journal ref" },
+          ]}
+          empty="No settlements yet. Settle an open order when finance permissions allow."
         />
-      )}
+        <DataTable
+          title="Dispatches"
+          className="mt-0"
+          result={ws.display.dispatches}
+          columns={[
+            { key: "order_label", label: "Order" },
+            { key: "description", label: "Description" },
+            { key: "created_at", label: "Recorded" },
+          ]}
+          empty="No dispatches recorded yet."
+          testId="fb-dispatches-table"
+        />
+        <DataTable
+          title="Returns"
+          className="mt-0"
+          result={ws.display.returns}
+          columns={[
+            { key: "order_label", label: "Order" },
+            { key: "reason", label: "Reason" },
+            { key: "created_at", label: "Recorded" },
+          ]}
+          empty="No returns recorded yet."
+          testId="fb-returns-table"
+        />
+      </FbContentSection>
+      {canRecord ? (
+        <FbRecordPanel description="Each step is checked on the server. Pick the right business scope before saving.">
+          {ws.service && (
+            <>
+              <ApiForm
+                title="Create service order"
+                endpoint="/api/bomi/food-and-beverage/service-orders"
+                nodes={ws.nodes}
+                fields={[
+                  { name: "description", label: "Order description", required: true },
+                  {
+                    name: "amount",
+                    label: "Amount",
+                    required: true,
+                    type: "number",
+                    min: "0.0001",
+                    step: "0.0001",
+                  },
+                  { name: "currencyCode", label: "Currency (ISO)", required: true },
+                  {
+                    name: "evidenceObjectId",
+                    label: "Supporting evidence (optional)",
+                    type: "entity",
+                    entityOptions: evidenceOpts,
+                  },
+                ]}
+                submitLabel="Create order"
+                testId="form-fb-create-order"
+              />
+              <ApiForm
+                title="Add order line"
+                endpoint="/api/bomi/food-and-beverage/service-lines"
+                nodes={ws.nodes}
+                fields={[
+                  {
+                    name: "orderId",
+                    label: "Service order",
+                    required: true,
+                    type: "remoteEntity",
+                    remoteListKind: "fb-service-orders",
+                  },
+                  {
+                    name: "productId",
+                    label: "Product",
+                    required: true,
+                    type: "remoteEntity",
+                    remoteListKind: "fb-products",
+                  },
+                  {
+                    name: "quantity",
+                    label: "Quantity",
+                    required: true,
+                    type: "number",
+                    min: "0.0001",
+                    step: "0.0001",
+                  },
+                ]}
+                submitLabel="Add line"
+              />
+            </>
+          )}
+          {ws.dispatchAllowed && (
+            <ApiForm
+              title="Record dispatch (fulfilment note)"
+              endpoint="/api/bomi/food-and-beverage/dispatches"
+              nodes={ws.nodes}
+              fields={[
+                {
+                  name: "orderId",
+                  label: "Service order",
+                  required: true,
+                  type: "remoteEntity",
+                  remoteListKind: "fb-service-orders",
+                },
+                { name: "description", label: "Dispatch description", required: true },
+              ]}
+              submitLabel="Record dispatch"
+              testId="form-fb-record-dispatch"
+            />
+          )}
+          {ws.returnAllowed && (
+            <ApiForm
+              title="Record return"
+              endpoint="/api/bomi/food-and-beverage/returns"
+              nodes={ws.nodes}
+              fields={[
+                {
+                  name: "orderId",
+                  label: "Service order",
+                  required: true,
+                  type: "remoteEntity",
+                  remoteListKind: "fb-service-orders",
+                },
+                { name: "reason", label: "Return reason", required: true },
+              ]}
+              submitLabel="Record return"
+              testId="form-fb-record-return"
+            />
+          )}
+          {ws.settlementAllowed && (
+            <JournalForm
+              title="Settle service order (shared ledger)"
+              endpoint="/api/bomi/food-and-beverage/settlements"
+              nodes={ws.nodes}
+              ordered
+              orderedOrderOptions={orderOpts}
+              ledgerAccountOptions={accountOpts}
+            />
+          )}
+        </FbRecordPanel>
+      ) : null}
     </main>
   );
 }

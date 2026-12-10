@@ -28,10 +28,15 @@ export function AppFrameClient({
   const sidebar = (
     <nav aria-label="Main" className="flex h-full flex-col">
       <div className="border-b border-[var(--bomi-border)] px-4 py-4">
-        <Link href="/" className="bomi-display text-lg font-semibold no-underline">
+        <Link
+          href="/"
+          className="bomi-display bomi-focus-ring inline-block rounded-sm text-lg font-semibold no-underline"
+        >
           BOMI
         </Link>
-        <p className="mt-1 text-xs text-[var(--bomi-text-muted)]">Business operations</p>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          Run your business day to day
+        </p>
       </div>
       <div className="flex-1 overflow-y-auto px-2 py-3">
         {navGroups.map((group) => (
@@ -46,10 +51,10 @@ export function AppFrameClient({
                     href={item.href}
                     onClick={() => setOpen(false)}
                     aria-current={isActive(item.href) ? "page" : undefined}
-                    className={`block rounded-md px-3 py-2 text-sm no-underline ${
+                    className={`bomi-focus-ring block rounded-[var(--bomi-radius-md)] border-l-[3px] px-3 py-2.5 text-sm no-underline transition-colors duration-150 ${
                       isActive(item.href)
-                        ? "bomi-on-ink bg-[var(--bomi-ink)] font-medium shadow-sm"
-                        : "text-[var(--bomi-text)] hover:bg-[var(--bomi-surface)]"
+                        ? "border-[var(--bomi-copper)] bg-[var(--bomi-accent-soft)] font-semibold text-[var(--bomi-ink)]"
+                        : "border-transparent text-[var(--bomi-text)] hover:border-[var(--bomi-line)] hover:bg-[var(--bomi-surface)]"
                     }`}
                   >
                     {item.label}
@@ -66,7 +71,7 @@ export function AppFrameClient({
   return (
     <div className="min-h-screen bg-[var(--bomi-surface)]">
       <div className="flex min-h-screen">
-        <aside className="hidden w-60 shrink-0 border-r border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] lg:block">
+        <aside className="hidden w-64 shrink-0 border-r border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] lg:block">
           {sidebar}
         </aside>
         {open ? (
@@ -77,22 +82,26 @@ export function AppFrameClient({
               className="absolute inset-0 bg-black/40"
               onClick={() => setOpen(false)}
             />
-            <aside className="relative z-50 h-full w-64 bg-[var(--bomi-surface-raised)] shadow-lg">
+            <aside className="relative z-50 h-full w-72 bg-[var(--bomi-surface-raised)] shadow-[var(--bomi-shadow-nav)]">
               {sidebar}
             </aside>
           </div>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-4 py-3">
+          <header className="sticky top-0 z-30 border-b border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]/95 px-4 py-3 backdrop-blur-sm">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  className="rounded border border-[var(--bomi-border)] px-2 py-1 text-sm lg:hidden"
+                  className="bomi-focus-ring inline-flex items-center gap-2 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-3 py-2 text-sm font-medium lg:hidden"
                   aria-expanded={open}
                   aria-controls="mobile-nav"
                   onClick={() => setOpen(true)}
                 >
+                  <span className="sr-only">Open navigation</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill="currentColor">
+                    <path d="M4 7h16v2H4V7zm0 5h16v2H4v-2zm0 5h16v2H4v-2z" />
+                  </svg>
                   Menu
                 </button>
                 <div className="text-sm">
@@ -111,7 +120,7 @@ export function AppFrameClient({
                 <form action="/api/session/sign-out" method="post">
                   <button
                     type="submit"
-                    className="rounded-md border border-[var(--bomi-border)] px-3 py-1.5 text-sm font-medium"
+                    className="bomi-focus-ring rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--bomi-surface)]"
                     data-logout
                   >
                     Sign out
@@ -120,7 +129,9 @@ export function AppFrameClient({
               </div>
             </div>
           </header>
-          <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8 lg:px-8">
+            {children}
+          </main>
         </div>
       </div>
     </div>

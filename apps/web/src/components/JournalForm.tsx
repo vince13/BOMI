@@ -75,10 +75,10 @@ export function JournalForm({
   }
   return (
     <section
-      className="mt-6 rounded-xl border border-[var(--bomi-line)] bg-white/70 p-4"
+      className="mt-6 rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5"
       data-testid={`form-${title}`}
     >
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-base font-semibold text-[var(--bomi-ink)]">{title}</h2>
       <form onSubmit={submit} noValidate className="mt-4 space-y-4">
         {ordered ? (
           orderedOrderOptions?.length ? (
@@ -96,8 +96,8 @@ export function JournalForm({
             </p>
           )
         ) : (
-          <fieldset className="grid gap-3 rounded border p-3 sm:grid-cols-2">
-            <legend>Scope</legend>
+          <fieldset className="grid gap-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-semibold text-[var(--bomi-ink)]">Scope</legend>
             <label>
               Scope type
               <select
@@ -107,7 +107,7 @@ export function JournalForm({
                   setScopeType(next);
                   setScopeId(nodes.find((node) => node.scopeType === next)?.id ?? "");
                 }}
-                className="mt-1 w-full rounded border px-2 py-2"
+                className="bomi-input bomi-focus-ring"
               >
                 {[...new Set(nodes.map((node) => node.scopeType))].map((type) => (
                   <option key={type}>{type}</option>
@@ -119,7 +119,7 @@ export function JournalForm({
               <select
                 value={scopeId}
                 onChange={(event) => setScopeId(event.target.value)}
-                className="mt-1 w-full rounded border px-2 py-2"
+                className="bomi-input bomi-focus-ring"
               >
                 {scoped.map((node) => (
                   <option key={node.id} value={node.id}>
@@ -137,7 +137,7 @@ export function JournalForm({
               name="currencyCode"
               required
               pattern="[A-Za-z]{3}"
-              className="mt-1 w-full rounded border px-2 py-2"
+              className="bomi-input bomi-focus-ring"
             />
           </label>
           <label>
@@ -148,7 +148,7 @@ export function JournalForm({
               type="number"
               min="0.0001"
               step="0.0001"
-              className="mt-1 w-full rounded border px-2 py-2"
+              className="bomi-input bomi-focus-ring"
             />
           </label>
           {!ordered && scopeId ? (
@@ -213,7 +213,7 @@ export function JournalForm({
             (ordered && !orderedOrderOptions?.length) ||
             (ordered && !ledgerAccountOptions?.length)
           }
-          className="rounded bg-[var(--bomi-ink)] px-4 py-2 text-white disabled:opacity-50"
+          className="bomi-btn-primary bomi-focus-ring"
         >
           {loading ? "Submitting…" : "Submit balanced entry"}
         </button>
