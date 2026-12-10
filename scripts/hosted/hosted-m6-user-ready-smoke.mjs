@@ -10,19 +10,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnvLocal } from "../database/load-env-local.mjs";
 import { G_C4_TENANT } from "../database/g-c4-postflight.mjs";
+import { resolveDsamsContext } from "./hosted-m6-resolve-dsams-context.mjs";
 
 loadEnvLocal();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const api = (process.env.BOMI_API_URL ?? "https://bomi-gtxf.onrender.com").replace(/\/$/, "");
 const dsamsTenant = "b98b020f-3696-4309-bf8d-30870d0890fa";
+const dsamsCtx = resolveDsamsContext();
 const tenant =
   process.env.HOSTED_DSAMS_TENANT?.trim() ??
   process.env.M6_TENANT_ID?.trim() ??
-  process.env.HOSTED_DSAMS_ADMIN_JWT
-    ? dsamsTenant
-    : G_C4_TENANT;
+  (process.env.HOSTED_DSAMS_ADMIN_JWT ? dsamsTenant : dsamsCtx.tenantId || G_C4_TENANT);
 const subject =
-  process.env.HOSTED_DSAMS_OPERATOR_SUBJECT?.trim() ?? "66666666-6666-4666-8666-666666666666";
+  process.env.HOSTED_DSAMS_OPERATOR_SUBJECT?.trim() ??
+  dsamsCtx.operatorSubject?.trim() ??
+  "66666666-6666-4666-8666-666666666666";
 
 function mintJwt() {
   return execFileSync("node", ["scripts/hosted/mint-operator-hs256-jwt.mjs", subject], {
@@ -131,14 +133,64 @@ if (process.env.HOSTED_M6_WRITE_SMOKE === "1") {
     console.log("write_smoke=DEFERRED need M6_BUSINESS_ID");
   } else {
     const scope = { scopeType: "business", scopeId: businessId };
+    const stamp = Date.now();
+    const inv = await req("POST", "/api/v1/business-control/finance/invoices", {
+      amount: "1.00",
+      currencyCode: "NGN",
+      description: `M6 smoke invoice ${stamp}`,
+      ...scope,
+    });
+    const invoiceId = inv.data?.id ?? "";
+    const invOk = inv.status === 201 && Boolean(invoiceId);
+    checks.push({ name: "post_invoice", ok: invOk, status: inv.status });
+    console.log(`post_invoice=${invOk ? "PASS" : "FAIL"} status=${inv.status}`);
+
     const pay = await req("POST", "/api/v1/business-control/finance/payments", {
       amount: "1.00",
       currencyCode: "NGN",
-      description: "M6 smoke payment",
+      description: `M6 smoke payment ${stamp}`,
+      invoiceId: invOk ? invoiceId : undefined,
       ...scope,
     });
     checks.push({ name: "post_payment", ok: pay.status === 201, status: pay.status });
     console.log(`post_payment=${pay.status === 201 ? "PASS" : "FAIL"} status=${pay.status}`);
+
+    const item = await req("POST", "/api/v1/business-control/inventory/items", {
+      name: `M6 smoke item ${stamp}`,
+      ...scope,
+    });
+    const loc = await req("POST", "/api/v1/business-control/inventory/locations", {
+      name: `M6 smoke loc ${stamp}`,
+      ...scope,
+    });
+    const countOk =
+      item.status === 201 &&
+      loc.status === 201 &&
+      (await req("POST", "/api/v1/business-control/inventory/counts", {
+        itemId: item.data.id,
+        locationId: loc.data.id,
+        countedQuantity: "1",
+        reason: "M6 smoke count",
+        ...scope,
+      })).status === 201;
+    checks.push({
+      name: "post_inventory_count",
+      ok: countOk,
+      status: countOk ? 201 : item.status,
+    });
+    console.log(`post_inventory_count=${countOk ? "PASS" : "FAIL"}`);
+
+    if (invOk) {
+      const ex = await req("POST", "/api/v1/operational/reporting/exceptions", {
+        sourceModule: "finance",
+        sourceKind: "finance_invoice",
+        sourceId: invoiceId,
+        description: `M6 smoke exception ${stamp}`,
+        ...scope,
+      });
+      checks.push({ name: "post_exception", ok: ex.status === 201, status: ex.status });
+      console.log(`post_exception=${ex.status === 201 ? "PASS" : "FAIL"} status=${ex.status}`);
+    }
   }
 } else {
   console.log("write_smoke=SKIPPED set HOSTED_M6_WRITE_SMOKE=1 to exercise POST chain");

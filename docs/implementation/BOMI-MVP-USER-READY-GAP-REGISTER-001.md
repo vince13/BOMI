@@ -16,7 +16,7 @@
 | **E-03** | `procurement.match_invoice` HTTP + PWA | ✅ **COMPLETE** | `POST …/procurement/invoice-matches` |
 | **E-04** | `reporting.record_exception` / `review_exception` HTTP + PWA | ✅ **COMPLETE** | `POST …/operational/reporting/exceptions` (+ reviews) |
 | **E-05** | Production web deploy (latest UI) | 📋 **OWNER/OPS** | Vercel deploy — tracker **6.07** |
-| **E-06** | Render `SUPABASE_SERVICE_ROLE_KEY` for invites | 📋 **OPS** | Render dashboard — tracker **6.08** |
+| **E-06** | Render `SUPABASE_SERVICE_ROLE_KEY` for invites | 🟡 **OPS** | **Render API** only (invites proxy to Nest); Vercel service role unused — `pnpm m6:invite-posture` — tracker **6.08** |
 | **E-07** | Automated API tests for new writes | ✅ **COMPLETE** | OpenAPI + IMPL-015 HTTP PG |
 | **E-05b** | Role templates + grant backfill script | ✅ **COMPLETE** | `pnpm m6:grant-delta`; tracker **6.05** 🟡 until run on D Sams |
 | **E-05c** | Hosted smoke script | ✅ **COMPLETE** | `pnpm mvp:user-ready-smoke`; tracker **6.10** |

@@ -25,6 +25,9 @@ const m6InTemplate =
 const scripts = [
   "scripts/hosted/hosted-m6-pilot-grant-delta.mjs",
   "scripts/hosted/hosted-m6-user-ready-smoke.mjs",
+  "scripts/hosted/hosted-m6-invite-posture.mjs",
+  "scripts/hosted/hosted-m6-wp6c-spine-smoke.mjs",
+  "scripts/hosted/hosted-m6-pwa-probe.mjs",
 ];
 const scriptsOk = scripts.every((s) => {
   try {
@@ -45,7 +48,8 @@ const report = {
   step_6_10_smoke_script: scriptsOk && npmScriptsOk ? "PASS" : "FAIL",
   step_6_06_render_deploy: "OWNER_OPS_manual",
   step_6_07_vercel_deploy: "OWNER_OPS_manual",
-  step_6_08_service_role_key: process.env.SUPABASE_SERVICE_ROLE_KEY ? "SET_LOCAL" : "CHECK_RENDER",
+  step_6_08_service_role_key:
+    "Render API (not Vercel); run pnpm m6:invite-posture after setting SUPABASE_SERVICE_ROLE_KEY on Render",
   web_typecheck: typecheck.status,
 };
 

@@ -46,7 +46,16 @@ export function resolveDsamsContext() {
     process.env.HOSTED_DSAMS_ADMIN_USER_ACCOUNT_ID?.trim() ??
     state?.adminUserAccountId ??
     state?.operatorUserId ??
-  "";
+    "";
+
+  const operatorSubject =
+    process.env.HOSTED_DSAMS_OPERATOR_SUBJECT?.trim() ??
+    state?.operatorSubject ??
+    state?.submitterSubject ??
+    "";
+
+  const submitterSubject =
+    process.env.HOSTED_DSAMS_SUBMITTER_SUBJECT?.trim() ?? state?.submitterSubject ?? "";
 
   const adminUrl =
     process.env.DATABASE_ADMIN_URL?.trim() ?? process.env.DATABASE_URL_ADMIN?.trim() ?? "";
@@ -55,6 +64,8 @@ export function resolveDsamsContext() {
     tenantId,
     businessId,
     actorId,
+    operatorSubject,
+    submitterSubject,
     adminUrl,
     sources: {
       state: Boolean(state),
