@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Read-only pilot configuration inventory at assurance business scope (no writes). */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -30,11 +30,29 @@ const tenant =
   process.env.HOSTED_SEED_TENANT ??
   env.HOSTED_SEED_TENANT;
 
+const configEarly = JSON.parse(readFileSync(configPath, "utf8"));
+let mintSubject =
+  process.env.HOSTED_DSAMS_OPERATOR_SUBJECT?.trim() ?? env.HOSTED_DSAMS_OPERATOR_SUBJECT?.trim() ?? "";
+if (!mintSubject) {
+  const statePath = path.join(root, ".local/d-sams-provision-state.json");
+  if (existsSync(statePath)) {
+    try {
+      const st = JSON.parse(readFileSync(statePath, "utf8"));
+      if (st.tenantId === configEarly.tenantId) {
+        mintSubject = st.submitterSubject ?? st.operatorSubject ?? "";
+      }
+    } catch {
+      /* noop */
+    }
+  }
+}
+if (!mintSubject) mintSubject = "66666666-6666-4666-8666-666666666666";
+
 let jwt = process.env.HOSTED_ASSURANCE_ADMIN_JWT?.trim() ?? env.HOSTED_ASSURANCE_ADMIN_JWT?.trim();
 if (!jwt) {
   const mintOut = execFileSync(
     "node",
-    ["scripts/hosted/mint-operator-hs256-jwt.mjs", "66666666-6666-4666-8666-666666666666"],
+    ["scripts/hosted/mint-operator-hs256-jwt.mjs", mintSubject],
     {
       env: {
         ...process.env,

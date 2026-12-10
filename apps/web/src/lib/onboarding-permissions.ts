@@ -24,7 +24,10 @@ export function hasWorkforceManageEmploymentAtTenant(
 }
 
 export function mayProvisionTenantLogins(permissions: readonly EffectivePermission[]): boolean {
-  return hasManageGrantsAtTenant(permissions) || hasWorkforceManageEmploymentAtTenant(permissions);
+  if (hasManageGrantsAtTenant(permissions) || hasWorkforceManageEmploymentAtTenant(permissions)) {
+    return true;
+  }
+  return permissions.some((p) => p.code === "workforce.manage_employment" && p.scope_type === "business");
 }
 
 export function hasWorkflowOnScope(

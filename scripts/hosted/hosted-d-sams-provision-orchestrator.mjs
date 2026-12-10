@@ -40,6 +40,12 @@ const phases = [
   },
   { id: "tenant_isolation", script: "scripts/hosted/hosted-d-sams-tenant-isolation.mjs" },
   { id: "wp4_verify", script: "scripts/hosted/hosted-d-sams-wp4-verify.mjs" },
+  {
+    id: "owner_staff",
+    script: "scripts/hosted/hosted-d-sams-post-provision-owner-staff.mjs",
+    needsExecute: true,
+    optionalEnv: "HOSTED_DSAMS_SKIP_OWNER_STAFF",
+  },
   { id: "backup_post", script: "scripts/database/hosted-free-backup.mjs", env: { BACKUP_LABEL: "post-d-sams-config" } },
 ];
 
@@ -87,7 +93,13 @@ function applyProvisionStateEnv() {
 
 for (const phase of phases) {
   if (phase.id === "gate_b_preflight") continue;
-  if (phase.id === "tenant_isolation" || phase.id === "wp4_verify") applyProvisionStateEnv();
+  if (phase.optionalEnv && process.env[phase.optionalEnv] === "1") {
+    console.log(`\n=== ${phase.id} === (skipped ${phase.optionalEnv}=1)`);
+    continue;
+  }
+  if (phase.id === "tenant_isolation" || phase.id === "wp4_verify" || phase.id === "owner_staff") {
+    applyProvisionStateEnv();
+  }
   console.log(`\n=== ${phase.id} ===`);
   const r = spawnSync(
     process.execPath,

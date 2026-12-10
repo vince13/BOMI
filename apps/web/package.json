@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "test:e2e:onboarding": "playwright test -c playwright.onboarding.config.ts",
     "test:e2e:impl-018": "playwright test -c playwright.impl-018.config.ts",
+    "test:e2e:m2-hosted": "playwright test -c playwright.hosted-m2.config.ts",
     "test:e2e:customer-auth": "playwright test -c playwright.customer-auth.config.ts",
     "test:e2e:customer-auth-production": "playwright test -c playwright.customer-auth-production.config.ts",
     "test:e2e:evidence": "playwright test -c playwright.evidence.config.ts",

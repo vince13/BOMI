@@ -34,8 +34,10 @@ export default async function DashboardPage() {
         className="mb-6 flex flex-wrap gap-2 text-sm"
       >
         {[
+          { href: "/management", label: "Management hub" },
+          { href: "/management/people", label: "People & team" },
+          { href: "/management/access", label: "Access & permissions" },
           { href: "/workflow", label: "Workflow" },
-          { href: "/management", label: "Management" },
           { href: "/procurement", label: "Procurement" },
           { href: "/inventory", label: "Inventory" },
           { href: "/food-and-beverage", label: "Food & beverage" },

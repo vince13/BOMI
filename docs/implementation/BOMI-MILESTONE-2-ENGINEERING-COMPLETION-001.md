@@ -30,6 +30,8 @@ pnpm m2:wp4-verify              # engineering checks + DEFERRED owner tests
 pnpm m2:engineering-closeout    # summary JSON
 ```
 
+**Disposable hosted verification (no Gate B data):** [runbook](./BOMI-MILESTONE-2-DISPOSABLE-VERIFICATION-RUNBOOK-001.md) — `HOSTED_M2_DISPOSABLE_VERIFICATION_APPROVED=1 pnpm m2:disposable-verify [--playwright]`
+
 **WP3 execute (owner only, when register clear):**
 
 ```bash

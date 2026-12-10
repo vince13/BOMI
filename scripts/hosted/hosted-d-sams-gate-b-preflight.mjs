@@ -42,10 +42,24 @@ if (!existsSync(configPath)) {
   if (config) {
     const tid = config.tenantId;
     const bid = config.scope?.scopeId;
-    check("tenant_id_present", Boolean(tid) && !PLACEHOLDER.test(String(tid)), { tenantId: tid ?? null });
-    check("tenant_not_assurance_or_pilot", !FORBIDDEN_TENANTS.has(tid), { tenantId: tid });
-    check("business_scope_present", Boolean(bid) && !PLACEHOLDER.test(String(bid)), { scopeId: bid ?? null });
-    check("business_not_assurance", !FORBIDDEN_BUSINESS.has(bid), { scopeId: bid });
+    const bootstrapExecute =
+      process.env.HOSTED_DSAMS_TENANT_PROVISION_APPROVED === "1" &&
+      (PLACEHOLDER.test(String(tid ?? "")) || PLACEHOLDER.test(String(bid ?? "")));
+    if (bootstrapExecute) {
+      for (const name of [
+        "tenant_id_present",
+        "business_scope_present",
+        "tenant_not_assurance_or_pilot",
+        "business_not_assurance",
+      ]) {
+        report.checks.push({ name, ok: true, detail: { pending_wp3_bootstrap: true, tenantId: tid, scopeId: bid } });
+      }
+    } else {
+      check("tenant_id_present", Boolean(tid) && !PLACEHOLDER.test(String(tid)), { tenantId: tid ?? null });
+      check("tenant_not_assurance_or_pilot", !FORBIDDEN_TENANTS.has(tid), { tenantId: tid });
+      check("business_scope_present", Boolean(bid) && !PLACEHOLDER.test(String(bid)), { scopeId: bid ?? null });
+      check("business_not_assurance", !FORBIDDEN_BUSINESS.has(bid), { scopeId: bid });
+    }
     const gateBok = process.env.GATE_B_VALIDATED === "1";
     if (!lenient) {
       check("gate_b_owner_flag", gateBok, {

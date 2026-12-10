@@ -59,21 +59,36 @@ export default async function ManagementWorkspace() {
         title="Management"
         description="Departments, staff, employment, assignments, tasks and outstanding actions. No operational score is invented; current counts are only shown for available records."
       />
-      <p className="mt-2 text-sm">
-        <Link href="/management/people" className="underline">
-          People &amp; logins
+      <section
+        aria-label="Management shortcuts"
+        className="mt-4 grid gap-3 sm:grid-cols-2"
+      >
+        <Link
+          href="/management/people"
+          className="rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 no-underline hover:border-[var(--bomi-ink)]"
+        >
+          <h2 className="text-base font-semibold">People &amp; team</h2>
+          <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
+            Invite logins, add staff (e.g. Ndidi), link accounts, apply role templates.
+          </p>
         </Link>
-        {" — invite tenant logins, link staff, onboard with role templates."}
         {hasManageGrantsAtTenant(permissions) ? (
-          <>
-            {" "}
-            <Link href="/management/access" className="underline">
-              Access &amp; permissions
-            </Link>
-            {" — grant and revoke permission access."}
-          </>
-        ) : null}
-      </p>
+          <Link
+            href="/management/access"
+            className="rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 no-underline hover:border-[var(--bomi-ink)]"
+          >
+            <h2 className="text-base font-semibold">Access &amp; permissions</h2>
+            <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
+              Grants, role templates, and effective permissions preview.
+            </p>
+          </Link>
+        ) : (
+          <article className="rounded-xl border border-dashed border-[var(--bomi-border)] p-4 text-sm text-[var(--bomi-text-muted)]">
+            Access administration requires tenant-wide <code>access.manage_grants</code>. Ask an
+            administrator if this card is missing after sign-in.
+          </article>
+        )}
+      </section>
       <section className="grid gap-4 sm:grid-cols-3">
         <Stat
           label="Active staff"

@@ -16,10 +16,18 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [{ href: "/", label: "Dashboard" }],
   },
   {
+    id: "management",
+    label: "People & admin",
+    items: [
+      { href: "/management", label: "Management hub" },
+      { href: "/management/people", label: "People & team" },
+      { href: "/management/access", label: "Access & permissions" },
+    ],
+  },
+  {
     id: "operations",
     label: "Operations",
     items: [
-      { href: "/management", label: "Management" },
       { href: "/workflow", label: "Workflow" },
       { href: "/evidence", label: "Evidence & audit" },
       { href: "/reporting", label: "Reporting" },

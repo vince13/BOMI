@@ -22,7 +22,7 @@
 | Test | Question | Status |
 |------|----------|--------|
 | **M0** | New tenant → activate → admin → staff + grants in PWA → core ops without SQL/grant scripts? | ✅ **COMPLETE** (`mvp-m0-fresh-tenant-bootstrap.mjs --run-test`) |
-| **M1** | D Sams on **dedicated tenant row** — daily bakery/restaurant workflows with correct permissions? | 🟡 **DEFERRED** (M2 owner data O-01–O-09) |
+| **M1** | D Sams on **dedicated tenant row** — daily bakery/restaurant workflows with correct permissions? | 🟡 **IN PROGRESS** — tenant live; customer login walkthrough pending |
 
 ---
 
@@ -108,13 +108,13 @@
 | Step | Task | Done when | Status |
 |------|------|-----------|--------|
 | **2.01** | Gate B workbook | Owner data complete | 📋 **OWNER** (`pnpm m2:orchestrator-dry-run` ✅ gap tooling; strict `m2:gate-b-preflight` **1** until JSON) |
-| **2.02** | Create D Sams tenant | New `tenants` row | 🟡 **DEFERRED** 📋 O-02/O-03 — script `hosted-d-sams-tenant-bootstrap.mjs` |
-| **2.03** | Onboard → approve → activate | Not assurance UUIDs | 🟡 **DEFERRED** 📋 — `hosted-d-sams-activation.mjs` |
-| **2.04** | Apply D Sams master data | Verify script green on D Sams scope | 🟡 **PARTIAL** — assurance ✅; apply/verify wired; 📋 O-06 |
-| **2.05** | Bakery + restaurant structure | Gate B match | 🟡 **DEFERRED** 📋 Gate B org + JSON |
-| **2.06** | Real staff logins + grants | PWA templates | 🟡 **DEFERRED** 📋 O-07 (M1 UI ✅) |
-| **2.07** | Opening stock + balances | Owner + finance sign-off | 📋 **DEFERRED** O-08/O-09 |
-| **2.08** | Tenant isolation check | Cannot read assurance data | 🟡 **PARTIAL** — `hosted-d-sams-tenant-isolation.mjs`; 📋 needs D Sams IDs |
+| **2.02** | Create D Sams tenant | New `tenants` row | ✅ **COMPLETE** — `b98b020f-…` ([evidence](./BOMI-MILESTONE-2-DSAMS-PRODUCTION-PROVISION-EVIDENCE-001.md)) |
+| **2.03** | Onboard → approve → activate | Not assurance UUIDs | ✅ **COMPLETE** |
+| **2.04** | Apply D Sams master data | Verify script green on D Sams scope | ✅ **COMPLETE** (provisional catalogue) |
+| **2.05** | Bakery + restaurant structure | Gate B match | 🟡 **PARTIAL** — provisional pilot structure; refine in PWA |
+| **2.06** | Real staff logins + grants | PWA templates | 🟡 **PARTIAL** — okposidigital@gmail.com + Ndidi workforce |
+| **2.07** | Opening stock + balances | Owner + finance sign-off | 🟡 **PARTIAL** — zero/provisional documented |
+| **2.08** | Tenant isolation check | Cannot read assurance data | ✅ **COMPLETE** |
 | **2.09** | Daily ops walkthrough | Checklist pass | 🟡 **PARTIAL** — WP5 pack; 📋 O-12 execution |
 | **2.10** | Gate A dispatch/return | Governance updated if used | 📋 **DEFERRED** O-13 (default prohibited) |
 
@@ -215,4 +215,6 @@ M5: after 3.08
 | 2026-12-10 | M2 WP4/WP5 prep + Gate B intake checklist + `hosted-d-sams-*` scripts; `pnpm m2:orchestrator-dry-run` for gap report. |
 | 2026-12-10 | M2 preflight loads `.env.local`; consolidated report documents expected dry-run (0) vs strict gate-b-preflight (1) before production local JSON. |
 | 2026-12-10 | M2 engineering completion: owner deps register O-01–O-14, provision/activation scripts, WP4 verify, `pnpm m2:engineering-closeout`; milestone **partial** until owner data. |
+| 2026-12-10 | M2 disposable hosted verification: full orchestrator + WP4 + Playwright 3/3 + teardown — evidence in M2 consolidated report (not Gate B / M1). |
+| 2026-12-10 | D Sams **production** tenant provisioned (provisional Gate B intake); WP3 execute + staff + Playwright 3/3 — `BOMI-MILESTONE-2-DSAMS-PRODUCTION-PROVISION-EVIDENCE-001.md`. |
 | 2026-12-10 | M3 engineering completion: evidence/workflow smokes, backup posture, SOPs, gate/MVP templates, `pnpm m3:engineering-closeout`; M3-O-01–M3-O-10 deferred. |

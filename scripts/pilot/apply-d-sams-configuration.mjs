@@ -7,7 +7,7 @@
  *   node scripts/pilot/apply-d-sams-configuration.mjs [path-to-json]
  *   node scripts/pilot/apply-d-sams-configuration.mjs --only=recipe-lines [path]
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -60,11 +60,28 @@ const api = (process.env.BOMI_API_URL ?? env.BOMI_API_URL ?? "https://bomi-gtxf.
 );
 const tenant = config.tenantId ?? process.env.HOSTED_SEED_TENANT ?? env.HOSTED_SEED_TENANT;
 
+let mintSubject =
+  process.env.HOSTED_DSAMS_OPERATOR_SUBJECT?.trim() ?? env.HOSTED_DSAMS_OPERATOR_SUBJECT?.trim() ?? "";
+if (process.env.DSAMS_PRODUCTION_MODE === "1") {
+  const statePath = path.join(root, ".local/d-sams-provision-state.json");
+  if (existsSync(statePath)) {
+    try {
+      const st = JSON.parse(readFileSync(statePath, "utf8"));
+      if (!config.tenantId || st.tenantId === config.tenantId) {
+        mintSubject = st.submitterSubject ?? st.operatorSubject ?? mintSubject;
+      }
+    } catch {
+      /* noop */
+    }
+  }
+}
+if (!mintSubject) mintSubject = "66666666-6666-4666-8666-666666666666";
+
 let jwt = process.env.HOSTED_ASSURANCE_ADMIN_JWT?.trim() ?? env.HOSTED_ASSURANCE_ADMIN_JWT?.trim();
 if (!jwt) {
   const mintOut = execFileSync(
     "node",
-    ["scripts/hosted/mint-operator-hs256-jwt.mjs", "66666666-6666-4666-8666-666666666666"],
+    ["scripts/hosted/mint-operator-hs256-jwt.mjs", mintSubject],
     {
       env: {
         ...process.env,

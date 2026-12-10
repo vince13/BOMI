@@ -25,6 +25,22 @@ Commands and **expected** results until Gate B + `d-sams-production.local.json` 
 
 **Strict preflight passes only when:** production local JSON present, non-assurance UUIDs, populated master-data arrays, `GATE_B_VALIDATED=1`, and readiness script exit 0.
 
+### Disposable hosted verification (engineering — not programme complete)
+
+**Executed 10 Dec 2026** — `HOSTED_M2_DISPOSABLE_VERIFICATION_APPROVED=1` + `--playwright --teardown` ([runbook](./BOMI-MILESTONE-2-DISPOSABLE-VERIFICATION-RUNBOOK-001.md)):
+
+| Phase | Result |
+|-------|--------|
+| Bootstrap → activate → sync | ✅ disposable tenant `187600ef-…` |
+| Master data apply | ✅ `d_sams_apply_ok`, failed 0 |
+| Configuration verify | ✅ all `pilotMatch` true |
+| Tenant isolation | ✅ 4/4 |
+| WP4 bundle | ✅ 3 PASS, 4 owner DEFERRED |
+| Playwright `test:e2e:m2-hosted` | ✅ **3/3** (~54s) |
+| Teardown | ✅ 107 rows + tenant row deleted |
+
+Does **not** satisfy Gate B, O-04/O-07/O-08/O-12, or **M1** decisive test.
+
 ---
 
 ## Completed work
