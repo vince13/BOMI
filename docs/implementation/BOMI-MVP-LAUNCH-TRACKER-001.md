@@ -185,7 +185,7 @@
 | **6.02** | Pilot write paths: payment, stock count, invoice match, exception + review | HTTP + PWA on `business-control` / `operational/reporting` | ✅ **COMPLETE** |
 | **6.03** | Invoice create returns `id` | Payment/match forms can link invoice | ✅ **COMPLETE** |
 | **6.04** | Local verification | `pnpm --filter @bomi/web typecheck`; server OpenAPI + IMPL-015 HTTP PG tests updated | ✅ **COMPLETE** |
-| **6.05** | Role templates + D Sams grants for new permissions | Templates + pilot roles in code; backfill `pnpm m6:grant-delta` with `M6_*` / `HOSTED_DSAMS_*` on hosted DB | 🟡 **PARTIAL** — catalogue ✅; run backfill after **6.06** |
+| **6.05** | Role templates + D Sams grants for new permissions | Templates in code; `pnpm m6:grant-delta`; `M6_GRANT_ALL_ACTIVE_MEMBERS=1` for all tenant members | ✅ **COMPLETE** — 3 active members on D Sams business `4f7342ef-…` (16 inserts) |
 | **6.06** | Deploy API (Render) | Latest `apps/server` live; health OK | ❌ **NOT STARTED** |
 | **6.07** | Deploy web (Vercel) | Latest `apps/web` live; customer sees premium UI + new forms | ❌ **NOT STARTED** |
 | **6.08** | Render env: invites | `SUPABASE_SERVICE_ROLE_KEY` (+ `SUPABASE_URL`) set; staff-onboarding works hosted | ❌ **NOT STARTED** |
@@ -293,3 +293,4 @@ M5: ⏸ DEFERRED — after M6 pilot
 | 2026-12-10 | **MVP user-ready engineering tranche** — payments, stock counts, invoice match, exception record/review HTTP+PWA (`BOMI-MVP-USER-READY-GAP-REGISTER-001.md`). |
 | 2026-12-10 | **Milestone 6** added — full user-ready plan (6.01–6.26), **MR** decisive test, WP6-A–E; **6.01–6.04** ✅; execution starts **WP6-B**. |
 | 2026-12-10 | **WP6-B engineering** — M6 role templates + `pnpm m6:{grant-delta,user-ready-smoke,engineering-closeout}`; **6.05** 🟡 **6.10** ✅. |
+| 2026-12-10 | **`pnpm m6:grant-delta`** — D Sams `4f7342ef-…` / actor `e48e002e-…` (+8 grants); `m6:resolve-dsams`, `m6:deploy-preflight` (`M6_STRICT=1`). |

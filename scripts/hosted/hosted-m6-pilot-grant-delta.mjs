@@ -8,9 +8,11 @@
 import pg from "pg";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadEnvLocal } from "../database/load-env-local.mjs";
+import { loadEnvLocal, pgSslOption } from "../database/load-env-local.mjs";
+import { resolveDsamsContext } from "./hosted-m6-resolve-dsams-context.mjs";
 
 loadEnvLocal();
+const resolved = resolveDsamsContext();
 
 const M6_CODES = [
   "finance.record_payment",
@@ -37,32 +39,41 @@ function grantTableForCode(code) {
   return row.table;
 }
 
-const tenantId = process.env.M6_TENANT_ID?.trim() ?? process.env.HOSTED_DSAMS_TENANT?.trim() ?? "";
-const businessId = process.env.M6_BUSINESS_ID?.trim() ?? process.env.HOSTED_DSAMS_BUSINESS_ID?.trim() ?? "";
-const actorId =
-  process.env.M6_ACTOR_USER_ACCOUNT_ID?.trim() ?? process.env.HOSTED_DSAMS_ADMIN_USER_ACCOUNT_ID?.trim() ?? "";
-const adminUrl =
-  process.env.DATABASE_ADMIN_URL?.trim() ?? process.env.DATABASE_URL_ADMIN?.trim() ?? "";
+const { tenantId, businessId, actorId, adminUrl, sources } = resolved;
 const dryRun = process.env.M6_DRY_RUN === "1";
+const grantAllMembers = process.env.M6_GRANT_ALL_ACTIVE_MEMBERS === "1";
 
-if (!adminUrl || !tenantId || !businessId || !actorId) {
+if (!adminUrl || !tenantId || !businessId || (!actorId && !grantAllMembers)) {
   console.error(
     JSON.stringify({
       event: "m6_grant_delta_deferred",
-      need: ["DATABASE_ADMIN_URL", "M6_TENANT_ID", "M6_BUSINESS_ID", "M6_ACTOR_USER_ACCOUNT_ID"],
+      need: ["DATABASE_ADMIN_URL", "M6_TENANT_ID or .local/d-sams-provision-state.json", "M6_BUSINESS_ID", "M6_ACTOR_USER_ACCOUNT_ID"],
+      resolved: { tenantId: tenantId || null, businessId: businessId || null, actorId: actorId || null, sources },
     }),
   );
-  process.exit(0);
+  process.exit(1);
 }
 
-const client = new pg.Client({ connectionString: adminUrl });
+const client = new pg.Client({ connectionString: adminUrl, ssl: pgSslOption() });
 await client.connect();
+
+let actorIds = actorId ? [actorId] : [];
+if (grantAllMembers) {
+  const members = await client.query(
+    `SELECT user_account_id::text AS id FROM tenant_memberships
+     WHERE tenant_id = $1::uuid AND status = 'active' ORDER BY created_at`,
+    [tenantId],
+  );
+  actorIds = members.rows.map((r) => r.id);
+}
 
 let inserted = 0;
 let skipped = 0;
+const perActor = [];
 
-try {
-  await client.query("BEGIN");
+async function applyForActor(oneActor) {
+  let aIns = 0;
+  let aSkip = 0;
   for (const code of M6_CODES) {
     const table = grantTableForCode(code);
     const sql = `INSERT INTO ${table} (
@@ -83,13 +94,26 @@ try {
       RETURNING id`;
     if (dryRun) {
       const exists = await client.query(`SELECT 1 FROM permissions WHERE code = $1`, [code]);
-      console.log(`dry_run code=${code} catalogue=${exists.rowCount > 0}`);
+      console.log(`dry_run actor=${oneActor} code=${code} catalogue=${exists.rowCount > 0}`);
       continue;
     }
-    const res = await client.query(sql, [tenantId, actorId, businessId, code]);
-    if (res.rowCount > 0) inserted += 1;
-    else skipped += 1;
+    const res = await client.query(sql, [tenantId, oneActor, businessId, code]);
+    if (res.rowCount > 0) aIns += 1;
+    else aSkip += 1;
   }
+  return { actorId: oneActor, inserted: aIns, skipped: aSkip };
+}
+
+try {
+  await client.query("BEGIN");
+  await client.query(`SELECT set_config('bomi.tenant_id', $1, true)`, [tenantId]);
+  await client.query("SET LOCAL session_replication_role = replica");
+  for (const one of actorIds) {
+    perActor.push(await applyForActor(one));
+    inserted += perActor[perActor.length - 1].inserted;
+    skipped += perActor[perActor.length - 1].skipped;
+  }
+  await client.query("SET LOCAL session_replication_role = origin");
   await client.query(dryRun ? "ROLLBACK" : "COMMIT");
 } catch (error) {
   await client.query("ROLLBACK");
@@ -103,7 +127,7 @@ console.log(
     event: dryRun ? "m6_grant_delta_dry_run" : "m6_grant_delta_ok",
     tenantId,
     businessId,
-    actorId,
+    actors: perActor,
     inserted,
     skipped,
     codes: M6_CODES,

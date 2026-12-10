@@ -72,9 +72,11 @@ const m6Codes = [
 ];
 const catalogueOk =
   fbAdmin && m6Codes.every((c) => fbAdmin.permissionCodes?.includes(c));
+const strict = process.env.M6_STRICT === "1";
 const catalogueDeployPending = templates.status === 200 && tplOk && !catalogueOk;
 const catalogueDeferred =
-  (templates.status === 403 && !process.env.HOSTED_DSAMS_ADMIN_JWT) || catalogueDeployPending;
+  !strict &&
+  ((templates.status === 403 && !process.env.HOSTED_DSAMS_ADMIN_JWT) || catalogueDeployPending);
 checks.push({
   name: "role_templates_m6_codes",
   ok: catalogueOk === true || catalogueDeferred,
@@ -99,14 +101,16 @@ const postSuffixes = [
 ];
 for (const suffix of postSuffixes) {
   const ok = hasPost(suffix);
-  const deferred = !ok && docs.status === 200;
+  const deferred = !strict && !ok && docs.status === 200;
   checks.push({
     name: `openapi_post_${suffix}`,
     ok: ok || deferred,
     status: docs.status,
     note: deferred && !ok ? "deploy_pending_6_06" : undefined,
   });
-  console.log(`openapi_post_${suffix}=${ok ? "PASS" : deferred ? "DEFERRED_DEPLOY" : "FAIL"}`);
+  console.log(
+    `openapi_post_${suffix}=${ok ? "PASS" : deferred ? "DEFERRED_DEPLOY" : "FAIL"}${strict && !ok ? "_STRICT" : ""}`,
+  );
 }
 
 for (const [name, p] of [
