@@ -22,7 +22,7 @@
 | Test | Question | Status |
 |------|----------|--------|
 | **M0** | New tenant → activate → admin → staff + grants in PWA → core ops without SQL/grant scripts? | ✅ **COMPLETE** (`mvp-m0-fresh-tenant-bootstrap.mjs --run-test`) |
-| **M1** | D Sams on **dedicated tenant row** — daily bakery/restaurant workflows with correct permissions? | ❌ **NOT STARTED** |
+| **M1** | D Sams on **dedicated tenant row** — daily bakery/restaurant workflows with correct permissions? | 🟡 **DEFERRED** (M2 owner data O-01–O-09) |
 
 ---
 
@@ -60,8 +60,10 @@
 
 # MILESTONE 1 — Launch spine (IMPL-018)
 
-**Milestone status:** 🟡 **PARTIAL** (hosted DDL + smoke **done**; owner sign-off pending)  
-**Outcome:** New business reaches **Operational**. **M0** passes. **1.19** handback + automated verification **complete**.
+**Milestone status:** ✅ **COMPLETE** (owner-accepted 10 Dec 2026)  
+**Outcome:** New business reaches **Operational**. **M0** passes. Handback + hosted execution verified.
+
+**Acceptance:** [BOMI-MVP-MILESTONE-1-OWNER-ACCEPTANCE-001.md](./BOMI-MVP-MILESTONE-1-OWNER-ACCEPTANCE-001.md)
 
 **Lifecycle:** Draft → Submitted → Approved → **Activated** → Operational
 
@@ -87,47 +89,69 @@
 | **1.18** | M0 automated test | New tenant E2E | ✅ **COMPLETE** (`apps/server/test/m0-launch-spine-http-database.spec.ts`) |
 | **1.19** | IMPL-018 handback | Tests + owner review | ✅ **COMPLETE** ([handback](./BOMI-IMPL-018-HANDBACK-001.md), [test results](./BOMI-IMPL-018-TEST-RESULTS.md), [verification report](./BOMI-IMPL-018-MILESTONE-1-VERIFICATION-REPORT.md)) |
 
-**Milestone 1 complete when:** **1.01–1.18** ✅ and **M0** ✅ and owner accepts handback. **1.02** 🟡 hosted apply remains **OWNER**.
+**Milestone 1 complete when:** **1.01–1.19** ✅, **M0** ✅, owner acceptance — **met**.
 
-**Next step:** Owner sign handback → **Milestone 2** (D Sams dedicated tenant).
+**Next:** **Milestone 2** per [BOMI-MILESTONE-2-EXECUTION-DIRECTIVE-001.md](./BOMI-MILESTONE-2-EXECUTION-DIRECTIVE-001.md).
 
 ---
 
 # MILESTONE 2 — D Sams production tenant
 
-**Milestone status:** ❌ **NOT STARTED**
+**Objective:** First properly provisioned customer on the reusable platform (not assurance, not IMPL-018 pilot).
+
+**Milestone status:** 🟡 **PARTIAL** — engineering **complete** ([completion doc](./BOMI-MILESTONE-2-ENGINEERING-COMPLETION-001.md)); **M1 test** + owner data **deferred** ([register](./BOMI-MILESTONE-2-OWNER-DEPENDENCIES-REGISTER-001.md))  
+**Directive:** [BOMI-MILESTONE-2-EXECUTION-DIRECTIVE-001.md](./BOMI-MILESTONE-2-EXECUTION-DIRECTIVE-001.md)  
+**Consolidated report:** [BOMI-MILESTONE-2-CONSOLIDATED-REPORT-001.md](./BOMI-MILESTONE-2-CONSOLIDATED-REPORT-001.md)
+
+**Tenant boundaries:** Assurance `aaaaaaaa-…aaaa` · Pilot `a0190180-…0001` · D Sams = **new UUIDs at 2.02**
 
 | Step | Task | Done when | Status |
 |------|------|-----------|--------|
-| **2.01** | Gate B workbook | Owner data complete | 📋 **OWNER** |
-| **2.02** | Create D Sams tenant | New `tenants` row | ❌ **NOT STARTED** |
-| **2.03** | Onboard → approve → activate | Not assurance UUIDs | ❌ **NOT STARTED** |
-| **2.04** | Apply D Sams master data | Verify script green on D Sams scope | 🟡 **PARTIAL** (assurance only) |
-| **2.05** | Bakery + restaurant structure | Gate B match | ❌ **NOT STARTED** |
-| **2.06** | Real staff logins + grants | PWA templates | ❌ **NOT STARTED** |
-| **2.07** | Opening stock + balances | Owner + finance sign-off | 📋 **OWNER** |
-| **2.08** | Tenant isolation check | Cannot read assurance data | ❌ **NOT STARTED** |
-| **2.09** | Daily ops walkthrough | Checklist pass | ❌ **NOT STARTED** |
-| **2.10** | Gate A dispatch/return | Governance updated if used | 📋 **OWNER** |
+| **2.01** | Gate B workbook | Owner data complete | 📋 **OWNER** (`pnpm m2:orchestrator-dry-run` ✅ gap tooling; strict `m2:gate-b-preflight` **1** until JSON) |
+| **2.02** | Create D Sams tenant | New `tenants` row | 🟡 **DEFERRED** 📋 O-02/O-03 — script `hosted-d-sams-tenant-bootstrap.mjs` |
+| **2.03** | Onboard → approve → activate | Not assurance UUIDs | 🟡 **DEFERRED** 📋 — `hosted-d-sams-activation.mjs` |
+| **2.04** | Apply D Sams master data | Verify script green on D Sams scope | 🟡 **PARTIAL** — assurance ✅; apply/verify wired; 📋 O-06 |
+| **2.05** | Bakery + restaurant structure | Gate B match | 🟡 **DEFERRED** 📋 Gate B org + JSON |
+| **2.06** | Real staff logins + grants | PWA templates | 🟡 **DEFERRED** 📋 O-07 (M1 UI ✅) |
+| **2.07** | Opening stock + balances | Owner + finance sign-off | 📋 **DEFERRED** O-08/O-09 |
+| **2.08** | Tenant isolation check | Cannot read assurance data | 🟡 **PARTIAL** — `hosted-d-sams-tenant-isolation.mjs`; 📋 needs D Sams IDs |
+| **2.09** | Daily ops walkthrough | Checklist pass | 🟡 **PARTIAL** — WP5 pack; 📋 O-12 execution |
+| **2.10** | Gate A dispatch/return | Governance updated if used | 📋 **DEFERRED** O-13 (default prohibited) |
 
-**Milestone 2 complete when:** **2.02–2.09** ✅, owner steps done, **M1** ✅.
+**Milestone 2 complete when:** **2.02–2.09** ✅, owner steps done, **M1** ✅ (M1 ✅).
+
+### Work packages (coordinated)
+
+| WP | Scope | Tracker steps | Status |
+|----|--------|---------------|--------|
+| **WP1** | Gate reconciliation, config readiness, owner gap register | 2.01 | ✅ engineering — 📋 [owner deps](./BOMI-MILESTONE-2-OWNER-DEPENDENCIES-REGISTER-001.md) |
+| **WP2** | Tenant provisioning runbook (activation, admin, structure, grants) | 2.02–2.03 | ✅ scripts + orchestrator — 📋 execute |
+| **WP3** | Tenant create, master data, staff, opening balances | 2.02–2.07 | ✅ tooling — 📋 owner data |
+| **WP4** | Production verification (isolation, ops, finance pilot scope) | 2.08, M1 | ✅ `pnpm m2:wp4-verify` — 📋 D Sams tenant |
+| **WP5** | Walkthrough, training, parallel run, Gate F readiness | 2.09–2.10 | ✅ pack — 📋 owner execution |
+
+**Restrictions:** No D Sams hardcoding; no weakening RLS/auth; no invented business data; `DSAMS_PRODUCTION_MODE=1` on apply script blocks assurance/pilot IDs.
 
 ---
 
 # MILESTONE 3 — Pilot hardening
 
-**Milestone status:** ❌ **NOT STARTED**
+**Milestone status:** 🟡 **PARTIAL** — engineering **complete** ([completion doc](./BOMI-MILESTONE-3-ENGINEERING-COMPLETION-001.md)); tenant + owner steps **deferred**  
+**Report:** [BOMI-MILESTONE-3-CONSOLIDATED-REPORT-001.md](./BOMI-MILESTONE-3-CONSOLIDATED-REPORT-001.md)  
+**Owner deps:** [BOMI-MILESTONE-3-OWNER-DEPENDENCIES-REGISTER-001.md](./BOMI-MILESTONE-3-OWNER-DEPENDENCIES-REGISTER-001.md)
 
 | Step | Task | Done when | Status |
 |------|------|-----------|--------|
-| **3.01** | Evidence on D Sams tenant | Smoke pass | 🟡 **PARTIAL** (platform only) |
-| **3.02** | Backup / PITR note | Ops doc | ❌ **NOT STARTED** |
-| **3.03** | Stock count path or SOP | Governance aligned | ❌ **NOT STARTED** |
-| **3.04** | End-to-end workflow test | D Sams tenant | ❌ **NOT STARTED** |
-| **3.05** | External cash/bank SOP | Owner doc | 📋 **OWNER** |
-| **3.06** | Training + parallel run | Gate F | 📋 **OWNER** |
-| **3.07** | Gate A + B + F sign-offs | Register | 📋 **OWNER** |
-| **3.08** | Declare MVP launch v1 | M0 + M1 ✅ | ❌ **NOT STARTED** |
+| **3.01** | Evidence on D Sams tenant | Smoke pass | 🟡 **PARTIAL** — `pnpm m3:evidence-smoke` platform ✅; 📋 M3-O-01 D Sams |
+| **3.02** | Backup / PITR note | Ops doc | ✅ **COMPLETE** (eng) — [ops note](./BOMI-MILESTONE-3-BACKUP-PITR-OPS-NOTE-001.md); 📋 M3-O-02/09/10 |
+| **3.03** | Stock count path or SOP | Governance aligned | ✅ **COMPLETE** (eng SOP) — 📋 M3-O-03 execution |
+| **3.04** | End-to-end workflow test | D Sams tenant | 🟡 **PARTIAL** — `pnpm m3:workflow-smoke` platform ✅; 📋 M3-O-04 |
+| **3.05** | External cash/bank SOP | Owner doc | 🟡 **PARTIAL** — [template](./BOMI-MILESTONE-3-EXTERNAL-CASH-BANK-SOP-TEMPLATE-001.md); 📋 M3-O-05 |
+| **3.06** | Training + parallel run | Gate F | 🟡 **PARTIAL** — [M2 WP5 pack](./BOMI-MILESTONE-2-WP5-PILOT-READINESS-PACK-001.md); 📋 M3-O-06 |
+| **3.07** | Gate A + B + F sign-offs | Register | 🟡 **PARTIAL** — [register template](./BOMI-MILESTONE-3-GATE-SIGNOFF-REGISTER-001.md); 📋 M3-O-07 |
+| **3.08** | Declare MVP launch v1 | M0 + M1 ✅ | 🟡 **PARTIAL** — [declaration template](./BOMI-MILESTONE-3-MVP-LAUNCH-DECLARATION-TEMPLATE-001.md); 📋 M3-O-08 / M1 |
+
+**Milestone 3 complete when:** 3.01–3.08 ✅ including owner sign-offs and **M1** decisive test.
 
 ---
 
@@ -161,11 +185,11 @@
 ```text
 B ✅ — locked
 
-M1: 1.01–1.19 ✅ (1.02 hosted 🟡) → NEXT: owner SQL + M2 (M0 ✅)
+M1: ✅ OWNER-ACCEPTED (10 Dec 2026)
 
-M2: 2.01 📋 parallel → 2.02…2.09 → M1
+M2: engineering ✅ → owner O-* 📋 → WP3 execute → M1 decisive test
 
-M3: after M2
+M3: engineering ✅ → M2 + M3-O-* 📋 → 3.08
 
 M4: parallel anytime
 
@@ -187,3 +211,8 @@ M5: after 3.08
 | 2026-12-09 | **1.17–1.18** + **M0** ✅: disposable bootstrap (`mvp-m0-*`), HTTP E2E spec, activation grants via role templates + migration `0021`. |
 | 2026-12-10 | **1.19** ✅: handback, verification bundle (`run-impl-018-milestone-verification.mjs`), test results + milestone report; **30** automated tests green (3 Jest + 1 M0 + 10 impl-018 Playwright + 16 onboarding Playwright). |
 | 2026-12-10 | **1.02 hosted** ✅: `HOSTED_EXECUTION_APPROVED=1` apply bundle, pre/post `pg_dump`, postflight, pilot activation smoke (tenant `a0190180-…`), isolation, PWA+API parity — `BOMI-IMPL-018-HOSTED-EXECUTION-EVIDENCE-001.md`. |
+| 2026-12-10 | **Milestone 1 OWNER-ACCEPTED** — `BOMI-MVP-MILESTONE-1-OWNER-ACCEPTANCE-001.md`. **Milestone 2** directive + WP1 readiness + WP2 runbook + consolidated report; M2 🟡 blocked on Gate B. |
+| 2026-12-10 | M2 WP4/WP5 prep + Gate B intake checklist + `hosted-d-sams-*` scripts; `pnpm m2:orchestrator-dry-run` for gap report. |
+| 2026-12-10 | M2 preflight loads `.env.local`; consolidated report documents expected dry-run (0) vs strict gate-b-preflight (1) before production local JSON. |
+| 2026-12-10 | M2 engineering completion: owner deps register O-01–O-14, provision/activation scripts, WP4 verify, `pnpm m2:engineering-closeout`; milestone **partial** until owner data. |
+| 2026-12-10 | M3 engineering completion: evidence/workflow smokes, backup posture, SOPs, gate/MVP templates, `pnpm m3:engineering-closeout`; M3-O-01–M3-O-10 deferred. |

@@ -1,0 +1,19 @@
+{
+  "_comment": "Copy to d-sams-production.local.json (gitignored). Fill ONLY after dedicated D Sams tenant + activation. NEVER use assurance UUIDs aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa / ...aaab.",
+  "tenantId": "REPLACE_AFTER_2_02_NEW_TENANT_UUID",
+  "scope": {
+    "scopeType": "business",
+    "scopeId": "REPLACE_AFTER_ACTIVATE_BUSINESS_UUID"
+  },
+  "inventoryLocations": [],
+  "inventoryItems": [],
+  "fbProducts": [],
+  "fbMenus": [],
+  "menuProductLinks": [],
+  "recipes": [],
+  "onboardingDraft": {
+    "_comment": "Owner-supplied from Gate B before activation",
+    "business": { "legalName": "", "operatingName": "" },
+    "proposedLocation": { "name": "" }
+  }
+}

@@ -26,6 +26,23 @@ if (!scope?.scopeType || !scope?.scopeId) {
   process.exit(2);
 }
 
+const FORBIDDEN_PRODUCTION_TENANTS = new Set([
+  "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "a0190180-0000-4000-8000-000000000001",
+]);
+const FORBIDDEN_PRODUCTION_BUSINESSES = new Set(["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab"]);
+if (process.env.DSAMS_PRODUCTION_MODE === "1") {
+  const tid = config.tenantId;
+  if (!tid || FORBIDDEN_PRODUCTION_TENANTS.has(tid)) {
+    console.error("DSAMS_PRODUCTION_MODE=1: config.tenantId must be a new D Sams tenant (not assurance/pilot)");
+    process.exit(2);
+  }
+  if (FORBIDDEN_PRODUCTION_BUSINESSES.has(scope.scopeId)) {
+    console.error("DSAMS_PRODUCTION_MODE=1: scope.scopeId must not be the assurance business UUID");
+    process.exit(2);
+  }
+}
+
 const env = {};
 for (const line of readFileSync(path.join(root, ".env.local"), "utf8").split("\n")) {
   const t = line.trim();

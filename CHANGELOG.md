@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 10 December 2026 — MVP launch Milestone 3 (engineering)
+
+- Milestone 3 pilot hardening: hosted smokes (`m3:evidence-smoke`, `m3:workflow-smoke`), backup posture probe, owner-dependencies register (M3-O-01–M3-O-10), backup/PITR ops note, stock-count and external cash/bank SOP templates, gate sign-off and MVP declaration templates.
+- Tracker and `implementation-register.md`: M3 **PARTIAL** — engineering complete; programme blocked on Milestone 2 and owner sign-offs.
+- `pnpm m3:engineering-closeout` bundles verification (hosted Render API, assurance tenant scope).
+
 ### BOMI-IMPL-001 — Project reconstruction and engineering foundation
 
 - Recorded owner approval of P02, P05, and P10 on 29 November 2026.

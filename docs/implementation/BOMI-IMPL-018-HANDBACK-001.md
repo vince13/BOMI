@@ -6,7 +6,7 @@
 
 ## Status
 
-**IMPLEMENTED. NOT OWNER-ACCEPTED.**
+**OWNER-ACCEPTED (Milestone 1, 10 December 2026).** See `BOMI-MVP-MILESTONE-1-OWNER-ACCEPTANCE-001.md`.
 
 Engineering considers Milestone 1 **code-complete** pending:
 

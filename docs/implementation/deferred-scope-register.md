@@ -7,8 +7,10 @@ Authority baseline: `P00`–`P21`, `docs/implementation/implementation-register.
 
 | Ref | Update |
 | --- | ------ |
-| IMPL-018 hosted DDL | **Applied** on staging Supabase: `0019`+`019`, `0020`, `0021` (`BOMI-IMPL-018-HOSTED-EXECUTION-EVIDENCE-001.md`). Pilot activation smoke only. |
-| D Sams production tenant | Still **Milestone 2** — no D Sams business created by IMPL-018 hosted run. |
+| IMPL-018 / Milestone 1 | **Owner-accepted** (`BOMI-MVP-MILESTONE-1-OWNER-ACCEPTANCE-001.md`). Hosted DDL applied; pilot activation only. |
+| **GATE-DSAMS** / Milestone 2 | **Active** — WP1/WP2 prep complete; **NO-GO** tenant create until Gate B (`BOMI-MILESTONE-2-CONSOLIDATED-REPORT-001.md`). Assurance vs D Sams IDs enforced (`DSAMS_PRODUCTION_MODE=1`). |
+| D Sams production tenant | **Not created** — blocked on Gate B workbook. |
+| Milestone 3 pilot hardening | **Engineering complete** — tenant-scoped steps deferred (`BOMI-MILESTONE-3-ENGINEERING-COMPLETION-001.md`). |
 | R9 / RES-1–8 / `authority_limits` | **Unchanged OPEN** |
 
 ### Addendum — 8 December 2026 (Workstream B evidence slice; does not close R9 or RES-1–8)
