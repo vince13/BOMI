@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+if (process.env.HOSTED_EXECUTION_APPROVED !== "1") {
+  console.error("HOSTED_EXECUTION_APPROVED=1 required for hosted DDL");
+  process.exit(2);
+}
 const adminUrl = process.env.DATABASE_ADMIN_URL?.trim();
 if (!adminUrl) {
   console.error("DATABASE_ADMIN_URL required");

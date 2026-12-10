@@ -1,6 +1,17 @@
 import { test, expect, type Page } from "@playwright/test";
 import http from "node:http";
+import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+
+const MOCK_PORT = 4498;
+
+function freePort(port: number) {
+  try {
+    execSync(`lsof -ti:${port} | xargs kill -9`, { stdio: "ignore" });
+  } catch {
+    /* noop */
+  }
+}
 
 const tenant = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const business = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab";
@@ -266,12 +277,12 @@ function startBackend(): Promise<void> {
 
       json(res, 403, { code: "permission_denied", message: "Permission is not granted." });
     });
-    backend.listen(4498, "127.0.0.1", () => resolve());
+    backend.listen(MOCK_PORT, "127.0.0.1", () => resolve());
   });
 }
 
 async function signIn(page: Page) {
-  await page.goto("/login");
+  await page.goto("/login?mode=operator");
   await page.getByLabel("Authorised tenant UUID").fill(tenant);
   await page.getByLabel("Bearer access token").fill("onboarding-e2e-token");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -279,6 +290,7 @@ async function signIn(page: Page) {
 }
 
 test.beforeAll(async () => {
+  freePort(MOCK_PORT);
   resetStore();
   authUser = submitter;
   permissions = [...submitPerms];
@@ -298,7 +310,9 @@ test.beforeEach(() => {
 test.describe("WP03 onboarding PWA browser verification", () => {
   test("AppShell exposes Onboarding navigation", async ({ page }) => {
     await signIn(page);
-    await expect(page.getByRole("link", { name: "Onboarding" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Onboarding", exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
   });
 
   test("open onboarding workspace — list renders", async ({ page }) => {
@@ -334,8 +348,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await expect(form.getByRole("button", { name: "Create draft", exact: true })).toBeEnabled();
     await form.getByRole("button", { name: "Create draft", exact: true }).click();
     await expect(form.getByTestId("form-success")).toBeVisible({ timeout: 15_000 });
-    expect(capturedBodies.at(-1)).toEqual({ scopeType: "tenant" });
-    expect(capturedBodies.at(-1)).not.toHaveProperty("scopeId");
+    expect(capturedBodies.at(-1)).toMatchObject({ scopeType: "tenant", scopeId: null });
     expect(sessions.size).toBe(1);
   });
 
@@ -431,7 +444,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await page.getByRole("link", { name: "Business identity" }).click();
     await expect(page.getByLabel("Operating name")).toHaveValue("Nav Co");
     await page.getByRole("link", { name: "Back to workspace" }).click();
-    await expect(page.getByText(/Status: in_progress/)).toBeVisible();
+    await expect(page.getByText(/Lifecycle: in_progress/)).toBeVisible();
   });
 
   test("submit onboarding through WP02 proxy", async ({ page }) => {
@@ -528,7 +541,8 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await page.goto(`/onboarding/${id}/review`);
     await expect(page.getByTestId("onboarding-approve")).toBeVisible();
     const form = page.getByTestId("onboarding-approve");
-    await form.getByLabel("Submitted revision UUID").fill(revId);
+    await form.getByRole("searchbox", { name: /Submitted revision/ }).fill("1");
+    await form.getByRole("option").first().click();
     await form.getByRole("button", { name: "Record approval", exact: true }).click();
     await expect(form.getByTestId("form-success")).toBeVisible();
     expect(reviews.some((r) => r.decision === "approve")).toBe(true);

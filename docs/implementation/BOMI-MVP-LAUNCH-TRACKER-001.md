@@ -1,6 +1,6 @@
 # BOMI — MVP launch tracker (single source of progress)
 
-**Updated:** 9 December 2026  
+**Updated:** 10 December 2026  
 **Goal:** Usable commercial app — onboard a business, provision people, assign permissions in the PWA, operate daily (first customer: **D Sams Oven & Table**), without ad hoc SQL or grant scripts.
 
 **How to read status (visible markers):**
@@ -60,15 +60,15 @@
 
 # MILESTONE 1 — Launch spine (IMPL-018)
 
-**Milestone status:** 🟡 **PARTIAL**  
-**Outcome:** New business reaches **Operational**. **M0** passes.
+**Milestone status:** 🟡 **PARTIAL** (hosted DDL + smoke **done**; owner sign-off pending)  
+**Outcome:** New business reaches **Operational**. **M0** passes. **1.19** handback + automated verification **complete**.
 
 **Lifecycle:** Draft → Submitted → Approved → **Activated** → Operational
 
 | Step | Task | Done when | Status |
 |------|------|-----------|--------|
 | **1.01** | Activation design | `BOMI-IMPL-018.md` | ✅ **COMPLETE** |
-| **1.02** | Activation API + migrations `0019` / `0021` | `POST …/activate`; idempotent; apply `0019`+`019`+`0021` on hosted | 🟡 **PARTIAL** (disposable M0 pass; hosted `0019`/`0020`/`0021` apply pending) |
+| **1.02** | Activation API + migrations `0019` / `0021` | `POST …/activate`; idempotent; apply `0019`+`019`+`0021` on hosted | ✅ **COMPLETE** ([hosted evidence](./BOMI-IMPL-018-HOSTED-EXECUTION-EVIDENCE-001.md); 10 Dec 2026) |
 | **1.03** | Bootstrap admin grants | Templates + applied on activate | ✅ **COMPLETE** (in activation service) |
 | **1.04** | Onboarding UI: Activate | Review page + `access.manage_grants` | ✅ **COMPLETE** |
 | **1.05** | Lifecycle labels in UI | Workspace + review show state | ✅ **COMPLETE** |
@@ -85,11 +85,11 @@
 | **1.16** | Customer admin adds staff | Workforce + templates | ✅ **COMPLETE** |
 | **1.17** | Fresh-tenant bootstrap script | One-command test tenant | ✅ **COMPLETE** (`scripts/database/mvp-m0-fresh-tenant-bootstrap.mjs`) |
 | **1.18** | M0 automated test | New tenant E2E | ✅ **COMPLETE** (`apps/server/test/m0-launch-spine-http-database.spec.ts`) |
-| **1.19** | IMPL-018 handback | Tests + owner review | ❌ **NOT STARTED** |
+| **1.19** | IMPL-018 handback | Tests + owner review | ✅ **COMPLETE** ([handback](./BOMI-IMPL-018-HANDBACK-001.md), [test results](./BOMI-IMPL-018-TEST-RESULTS.md), [verification report](./BOMI-IMPL-018-MILESTONE-1-VERIFICATION-REPORT.md)) |
 
-**Milestone 1 complete when:** **1.01–1.18** ✅ and **M0** ✅.
+**Milestone 1 complete when:** **1.01–1.18** ✅ and **M0** ✅ and owner accepts handback. **1.02** 🟡 hosted apply remains **OWNER**.
 
-**Next engineering step:** **1.19** IMPL-018 handback (hosted SQL apply note for `0019`/`0020`/`0021`).
+**Next step:** Owner sign handback → **Milestone 2** (D Sams dedicated tenant).
 
 ---
 
@@ -161,7 +161,7 @@
 ```text
 B ✅ — locked
 
-M1: 1.01–1.18 ✅/🟡 → NEXT: 1.19 → M2 (M0 ✅)
+M1: 1.01–1.19 ✅ (1.02 hosted 🟡) → NEXT: owner SQL + M2 (M0 ✅)
 
 M2: 2.01 📋 parallel → 2.02…2.09 → M1
 
@@ -185,3 +185,5 @@ M5: after 3.08
 | 2026-12-09 | **1.12–1.13** role template catalogue + `POST …/role-templates/:id/apply`; PWA apply form on access page. |
 | 2026-12-09 | **1.14–1.16** people page, tenant invite API, staff-onboarding, migration `0020`, PATCH link member. |
 | 2026-12-09 | **1.17–1.18** + **M0** ✅: disposable bootstrap (`mvp-m0-*`), HTTP E2E spec, activation grants via role templates + migration `0021`. |
+| 2026-12-10 | **1.19** ✅: handback, verification bundle (`run-impl-018-milestone-verification.mjs`), test results + milestone report; **30** automated tests green (3 Jest + 1 M0 + 10 impl-018 Playwright + 16 onboarding Playwright). |
+| 2026-12-10 | **1.02 hosted** ✅: `HOSTED_EXECUTION_APPROVED=1` apply bundle, pre/post `pg_dump`, postflight, pilot activation smoke (tenant `a0190180-…`), isolation, PWA+API parity — `BOMI-IMPL-018-HOSTED-EXECUTION-EVIDENCE-001.md`. |

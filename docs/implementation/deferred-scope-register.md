@@ -1,7 +1,15 @@
 # Canonical Deferred Scope, Residuals, and Gates Register
 
-Updated: 8 December 2026 (Workstream B evidence reconciliation addendum).  
+Updated: 10 December 2026 (IMPL-018 hosted execution addendum). Prior: 8 December 2026 (Workstream B).  
 Authority baseline: `P00`–`P21`, `docs/implementation/implementation-register.md`, `docs/implementation/approval-register.md`, `docs/implementation/BOMI-IMPL-013-SCOPE.md`, `docs/implementation/BOMI-IMPL-013.md`, `docs/decisions/README.md`, and `docs/operations/`.
+
+### Addendum — 10 December 2026 (IMPL-018 hosted; does not close R9 or RES-1–8)
+
+| Ref | Update |
+| --- | ------ |
+| IMPL-018 hosted DDL | **Applied** on staging Supabase: `0019`+`019`, `0020`, `0021` (`BOMI-IMPL-018-HOSTED-EXECUTION-EVIDENCE-001.md`). Pilot activation smoke only. |
+| D Sams production tenant | Still **Milestone 2** — no D Sams business created by IMPL-018 hosted run. |
+| R9 / RES-1–8 / `authority_limits` | **Unchanged OPEN** |
 
 ### Addendum — 8 December 2026 (Workstream B evidence slice; does not close R9 or RES-1–8)
 
