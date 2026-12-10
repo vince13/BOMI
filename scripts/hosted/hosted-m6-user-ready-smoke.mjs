@@ -26,8 +26,8 @@ const subject =
   dsamsCtx.operatorSubject?.trim() ??
   "66666666-6666-4666-8666-666666666666";
 
-function mintJwt() {
-  return execFileSync("node", ["scripts/hosted/mint-operator-hs256-jwt.mjs", subject], {
+function mintJwt(forSubject = subject) {
+  return execFileSync("node", ["scripts/hosted/mint-operator-hs256-jwt.mjs", forSubject], {
     cwd: root,
     encoding: "utf8",
     env: process.env,
@@ -39,11 +39,11 @@ function mintJwt() {
 
 const jwt = process.env.HOSTED_ASSURANCE_ADMIN_JWT?.trim() ?? mintJwt();
 
-async function req(method, p, body) {
+async function req(method, p, body, bearerToken = jwt) {
   const res = await fetch(`${api}${p}`, {
     method,
     headers: {
-      authorization: `Bearer ${jwt}`,
+      authorization: `Bearer ${bearerToken}`,
       "x-tenant-id": tenant,
       accept: "application/json",
       ...(body ? { "content-type": "application/json" } : {}),
@@ -163,33 +163,72 @@ if (process.env.HOSTED_M6_WRITE_SMOKE === "1") {
       name: `M6 smoke loc ${stamp}`,
       ...scope,
     });
-    const countOk =
-      item.status === 201 &&
-      loc.status === 201 &&
-      (await req("POST", "/api/v1/business-control/inventory/counts", {
+    const itemId = item.status === 201 ? (item.data?.id ?? "") : "";
+    let countId = "";
+    let countStatus = item.status;
+    if (item.status === 201 && loc.status === 201) {
+      const countRes = await req("POST", "/api/v1/business-control/inventory/counts", {
         itemId: item.data.id,
         locationId: loc.data.id,
         countedQuantity: "1",
         reason: "M6 smoke count",
         ...scope,
-      })).status === 201;
+      });
+      countStatus = countRes.status;
+      countId = countRes.status === 201 ? (countRes.data?.id ?? "") : "";
+    }
+    const countOk = countStatus === 201 && Boolean(countId);
     checks.push({
       name: "post_inventory_count",
       ok: countOk,
-      status: countOk ? 201 : item.status,
+      status: countStatus,
     });
     console.log(`post_inventory_count=${countOk ? "PASS" : "FAIL"}`);
 
-    if (invOk) {
+    const exceptionSource = countId
+      ? {
+          sourceModule: "inventory",
+          sourceKind: "inventory_count",
+          sourceId: countId,
+        }
+      : itemId
+        ? { sourceModule: "inventory", sourceKind: "inventory_item", sourceId: itemId }
+        : invOk
+          ? { sourceModule: "finance", sourceKind: "finance_invoice", sourceId: invoiceId }
+          : null;
+
+    if (exceptionSource) {
       const ex = await req("POST", "/api/v1/operational/reporting/exceptions", {
-        sourceModule: "finance",
-        sourceKind: "finance_invoice",
-        sourceId: invoiceId,
+        ...exceptionSource,
         description: `M6 smoke exception ${stamp}`,
         ...scope,
       });
-      checks.push({ name: "post_exception", ok: ex.status === 201, status: ex.status });
-      console.log(`post_exception=${ex.status === 201 ? "PASS" : "FAIL"} status=${ex.status}`);
+      const exOk = ex.status === 201 && Boolean(ex.data?.id);
+      checks.push({
+        name: "post_exception",
+        ok: exOk,
+        status: ex.status,
+        code: ex.data?.code,
+      });
+      console.log(
+        `post_exception=${exOk ? "PASS" : "FAIL"} status=${ex.status} code=${ex.data?.code ?? ""}`,
+      );
+
+      const reviewerSub = process.env.M6_REVIEWER_SUBJECT?.trim();
+      if (exOk && reviewerSub) {
+        const reviewerJwt = mintJwt(reviewerSub);
+        const review = await req(
+          "POST",
+          `/api/v1/operational/reporting/exceptions/${ex.data.id}/reviews`,
+          { finding: `M6 smoke review ${stamp}` },
+          reviewerJwt,
+        );
+        const reviewOk = review.status === 201;
+        checks.push({ name: "two_actor_exception_review", ok: reviewOk, status: review.status });
+        console.log(
+          `two_actor_exception_review=${reviewOk ? "PASS" : "FAIL"} status=${review.status}`,
+        );
+      }
     }
   }
 } else {

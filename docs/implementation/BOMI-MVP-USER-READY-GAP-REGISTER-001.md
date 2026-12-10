@@ -1,6 +1,6 @@
 # BOMI — MVP user-ready gap register
 
-**Updated:** 10 December 2026  
+**Updated:** 10 December 2026 (hosted D Sams write + two-actor exception PASS)  
 **Purpose:** Detail mirror for **Milestone 6** in [BOMI-MVP-LAUNCH-TRACKER-001.md](./BOMI-MVP-LAUNCH-TRACKER-001.md). Progress is marked on the **tracker** first; update this file when closing M6 / step **6.26**.
 
 **Already met (do not re-do):** Milestones 1–4 programme; M0/M1; launch spine (activate, People/Access, grants templates); production stack (Vercel + Render + Postgres); F&B dispatch/return HTTP+PWA (P11); premium PWA UX phases 1–4; D Sams tenant `b98b020f-…`.
@@ -16,10 +16,10 @@
 | **E-03** | `procurement.match_invoice` HTTP + PWA | ✅ **COMPLETE** | `POST …/procurement/invoice-matches` |
 | **E-04** | `reporting.record_exception` / `review_exception` HTTP + PWA | ✅ **COMPLETE** | `POST …/operational/reporting/exceptions` (+ reviews) |
 | **E-05** | Production web deploy (latest UI) | 📋 **OWNER/OPS** | Vercel deploy — tracker **6.07** |
-| **E-06** | Render `SUPABASE_SERVICE_ROLE_KEY` for invites | 🟡 **OPS** | **Render API** only (invites proxy to Nest); Vercel service role unused — `pnpm m6:invite-posture` — tracker **6.08** |
+| **E-06** | Render invite env + DB **0022** | ✅ **COMPLETE** | `SUPABASE_URL` + service role on Render **BOMI**; `pnpm m6:invite-posture` PASS — tracker **6.08** |
 | **E-07** | Automated API tests for new writes | ✅ **COMPLETE** | OpenAPI + IMPL-015 HTTP PG |
 | **E-05b** | Role templates + grant backfill script | ✅ **COMPLETE** | `pnpm m6:grant-delta`; tracker **6.05** 🟡 until run on D Sams |
-| **E-05c** | Hosted smoke script | ✅ **COMPLETE** | `pnpm mvp:user-ready-smoke`; tracker **6.10** |
+| **E-05c** | Hosted smoke script | ✅ **COMPLETE** | `pnpm mvp:user-ready-smoke`, `m6:dsams-write-smoke`, `m6:hosted-suite`; tracker **6.10** / **6.21** |
 | **E-08** | Residual UI polish (evidence detail, workflow forms) | ⏸ **OPTIONAL** | Not pilot blockers |
 
 **Explicitly out of scope for MVP user-ready:** `authority_limits`, POS/pricing, cancellation semantics, partial receipt object, production planning/variance automation, attendance, GATE-PROD, RES programme closure.

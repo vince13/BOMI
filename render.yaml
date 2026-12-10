@@ -30,5 +30,9 @@ services:
         value: https://wadhuazwjgyvdcfceunu.supabase.co/auth/v1
       - key: SUPABASE_JWT_AUDIENCE
         value: authenticated
+      - key: SUPABASE_URL
+        value: https://wadhuazwjgyvdcfceunu.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
       - key: DATABASE_POOL_MAX
         value: "5"

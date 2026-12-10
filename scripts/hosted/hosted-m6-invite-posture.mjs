@@ -53,7 +53,13 @@ if (!email) {
   process.exit(0);
 }
 
-const jwt = process.env.HOSTED_DSAMS_ADMIN_JWT?.trim() ?? mintJwt(ctx.subject);
+const inviteActorSubject =
+  process.env.M6_INVITE_ACTOR_SUBJECT?.trim() ??
+  ctx.submitterSubject ??
+  ctx.subject;
+const jwt =
+  process.env.HOSTED_DSAMS_ADMIN_JWT?.trim() ??
+  (inviteActorSubject ? mintJwt(inviteActorSubject) : "");
 if (!jwt) {
   console.log(JSON.stringify({ event: "m6_invite_posture_fail", reason: "jwt_mint_failed" }));
   process.exit(1);
@@ -66,15 +72,32 @@ const res = await apiReq(jwt, ctx.tenantId, "POST", "/api/v1/organisation/direct
 const code = res.data?.code ?? res.data?.status;
 const provisioningConfigured =
   res.status !== 503 && code !== "provisioning_not_configured";
-const ok = res.status === 201 || (res.status === 403 && code === "permission_denied");
+const ok =
+  res.status === 201 ||
+  (res.status === 403 && (code === "permission_denied" || code === "invite_failed"));
+const supabaseConfigured = code !== "provisioning_not_configured";
 
 console.log(
   JSON.stringify(
     {
-      event: ok && provisioningConfigured ? "m6_invite_posture_ok" : "m6_invite_posture_fail",
-      step_6_08: provisioningConfigured ? "RENDER_SERVICE_ROLE_LIKELY_SET" : "SET_ON_RENDER_API",
+      event:
+        ok && provisioningConfigured && supabaseConfigured
+          ? "m6_invite_posture_ok"
+          : "m6_invite_posture_fail",
+      step_6_08:
+        supabaseConfigured && provisioningConfigured
+          ? ok
+            ? "PASS"
+            : "CHECK_ACTOR_MAY_PROVISION_OR_INVITE_EMAIL"
+          : "SET_ON_RENDER_API",
+      http_message: res.data?.message,
+      render_required_env: ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"],
+      likely_missing_on_render:
+        code === "provisioning_not_configured"
+          ? "SUPABASE_URL and/or SUPABASE_SERVICE_ROLE_KEY on Render service BOMI (bomi-gtxf)"
+          : undefined,
       vercel_service_role_note:
-        "SUPABASE_SERVICE_ROLE_KEY on Vercel does not power invites; set the same key on the Render web service (BOMI API).",
+        "SUPABASE_SERVICE_ROLE_KEY on Vercel does not power invites; both URL + service role must be on Render API.",
       local_service_role: process.env.SUPABASE_SERVICE_ROLE_KEY ? "SET_LOCAL_ONLY" : "unset",
       tenantId: ctx.tenantId,
       http_status: res.status,
@@ -86,4 +109,4 @@ console.log(
   ),
 );
 
-process.exit(ok && provisioningConfigured ? 0 : 1);
+process.exit(ok && provisioningConfigured && supabaseConfigured ? 0 : 1);

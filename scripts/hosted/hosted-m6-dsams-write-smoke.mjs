@@ -19,12 +19,21 @@ const env = {
   HOSTED_DSAMS_BUSINESS_ID: ctx.businessId,
   HOSTED_DSAMS_OPERATOR_SUBJECT:
     process.env.M6_WRITE_SUBJECT?.trim() ?? ctx.submitterSubject ?? ctx.operatorSubject,
+  M6_REVIEWER_SUBJECT:
+    process.env.M6_REVIEWER_SUBJECT?.trim() ?? ctx.operatorSubject ?? "",
 };
 
 if (!ctx.businessId) {
   console.log(JSON.stringify({ event: "m6_dsams_write_smoke_deferred", reason: "no_business_id" }));
   process.exit(1);
 }
+
+spawnSync(process.execPath, ["scripts/hosted/hosted-m6-warm-api.mjs"], {
+  cwd: root,
+  encoding: "utf8",
+  env,
+  stdio: "inherit",
+});
 
 const run = spawnSync(process.execPath, ["scripts/hosted/hosted-m6-user-ready-smoke.mjs"], {
   cwd: root,

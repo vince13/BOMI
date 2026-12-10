@@ -41,11 +41,11 @@ SECURITY DEFINER
 SET search_path = pg_catalog
 AS $$
 DECLARE
-  tenant_id uuid;
-  account_id uuid;
+  v_tenant_id uuid;
+  v_account_id uuid;
 BEGIN
-  tenant_id := bomi.current_tenant_id();
-  IF tenant_id IS NULL THEN
+  v_tenant_id := bomi.current_tenant_id();
+  IF v_tenant_id IS NULL THEN
     RAISE EXCEPTION 'tenant is not selected' USING ERRCODE = '42501';
   END IF;
   IF p_supabase_user_id IS NULL THEN
@@ -59,20 +59,20 @@ BEGIN
   VALUES (gen_random_uuid(), p_supabase_user_id, 'active')
   ON CONFLICT (supabase_user_id) DO UPDATE
     SET status = 'active'
-  RETURNING id INTO account_id;
+  RETURNING id INTO v_account_id;
 
-  IF account_id IS NULL THEN
-    SELECT ua.id INTO account_id
+  IF v_account_id IS NULL THEN
+    SELECT ua.id INTO v_account_id
       FROM public.user_accounts AS ua
      WHERE ua.supabase_user_id = p_supabase_user_id;
   END IF;
 
   INSERT INTO public.tenant_memberships (id, tenant_id, user_account_id, status)
-  VALUES (gen_random_uuid(), tenant_id, account_id, 'active')
+  VALUES (gen_random_uuid(), v_tenant_id, v_account_id, 'active')
   ON CONFLICT (tenant_id, user_account_id) DO UPDATE
     SET status = 'active';
 
-  RETURN account_id;
+  RETURN v_account_id;
 END
 $$;
 

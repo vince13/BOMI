@@ -173,7 +173,7 @@
 
 **Objective:** Ship and verify a **controlled-pilot-ready** product on production hosts for **D Sams Oven & Table** (`b98b020f-3696-4309-bf8d-30870d0890fa`): premium UX live, remaining write paths in PWA, ops env complete, hosted smoke green, owner Gate F path executable.
 
-**Milestone status:** 🟡 **PARTIAL** — **6.01–6.06** + **6.10** ✅; **6.07** `pnpm m6:pwa-probe` + owner login confirm; **6.08** set service role on **Render API** (Vercel copy does not route invites) + `pnpm m6:invite-posture`; **WP6-C** `pnpm m6:wp6c-spine` (+ `m6:dsams-write-smoke`).
+**Milestone status:** 🟡 **PARTIAL** — **6.01–6.10** ✅ except **6.07** / **6.09**; **WP6-C API** green; **remaining:** owner PWA MR **6.23** ([walkthrough](./BOMI-M6-DSAMS-MR-WALKTHROUGH-001.md)), **6.25–6.26**, owner **6.11–6.18**.
 
 **Outcome (done when):** **MR** ✅; steps **6.01–6.23** ✅; owner steps **6.11–6.18** at least **documented + scheduled** (Gate F may follow); **not** GATE-PROD.
 
@@ -188,7 +188,7 @@
 | **6.05** | Role templates + D Sams grants for new permissions | Templates in code; `pnpm m6:grant-delta`; `M6_GRANT_ALL_ACTIVE_MEMBERS=1` for all tenant members | ✅ **COMPLETE** — 3 active members on D Sams business `4f7342ef-…` (16 inserts) |
 | **6.06** | Deploy API (Render) | M6 routes on hosted OpenAPI + role template catalogue | ✅ **COMPLETE** — `m6_deploy_preflight_pass` (`d5db939` on Render) |
 | **6.07** | Deploy web (Vercel) | Latest `apps/web` live; customer sees premium UI + new forms | 🟡 **PARTIAL** — `pnpm m6:pwa-probe`; owner confirms logged-in forms (payment/count/match/exception) |
-| **6.08** | Render env: invites | `SUPABASE_SERVICE_ROLE_KEY` (+ `SUPABASE_URL`) on **Render web service**; `pnpm m6:invite-posture` PASS | 🟡 **PARTIAL** — key on Vercel does **not** satisfy 6.08; duplicate on Render API |
+| **6.08** | Render env: invites | **`SUPABASE_URL`** + **`SUPABASE_SERVICE_ROLE_KEY`** on Render **BOMI**; migration **0022** on Postgres; `pnpm m6:invite-posture` PASS | ✅ **COMPLETE** — service role key correct; `SUPABASE_URL` was missing on Render; `provision_tenant_login_membership` ambiguity fixed (**0022**) |
 | **6.09** | Evidence R2 (pilot policy) | R2 env on API; upload-intent smoke OR owner accepts metadata-only + external files | 🟡 **PARTIAL** — UI exists; production bytes owner/env |
 | **6.10** | `pnpm mvp:user-ready-smoke` | Hosted read smoke + strict preflight (`M6_STRICT=1` via `m6:deploy-preflight`) | ✅ **COMPLETE** — assurance tenant; `reporting_summary` 403 = permission on probe scope (OK) |
 | **6.11** | Gate B workbook **VALIDATED** | Full workbook; not provisional only | 📋 **OWNER** — [M2 O-01](./BOMI-MILESTONE-2-OWNER-DEPENDENCIES-REGISTER-001.md) |
@@ -199,11 +199,11 @@
 | **6.16** | Training (WP5 T1–T7) | Checklists ticked per role | 📋 **OWNER** — [WP5 pack](./BOMI-MILESTONE-2-WP5-PILOT-READINESS-PACK-001.md) |
 | **6.17** | Parallel run (WP5 weeks 1–3) | Owner sign-off meeting held | 📋 **OWNER** |
 | **6.18** | Gate F authorisation | [Gate register](./BOMI-MILESTONE-3-GATE-SIGNOFF-REGISTER-001.md) signed | 📋 **OWNER** — O-14 |
-| **6.19** | Hosted daily-spine walkthrough | Admin: login, People/Access, onboarding status, F&B service/kitchen, procurement receive, inventory move, finance invoice+payment, reporting KPI + exception | 🟡 **PARTIAL** — `pnpm m6:wp6c-spine` (API spine); PWA MR after **6.07** |
-| **6.20** | Finance reconciliation spot-check | `/finance/reconciliation` for D Sams scope/period; invoice settlement labels sane | 🟡 **PARTIAL** — included in `m6:wp6c-spine` GET |
-| **6.21** | Two-actor exception review | Recorder ≠ reviewer; review POST succeeds | 🟡 **PARTIAL** — `HOSTED_M6_WRITE_SMOKE=1` + `M6_REVIEWER_SUBJECT` on `m6:wp6c-spine` |
-| **6.22** | Tenant isolation re-check | D Sams cannot read assurance/pilot rows post-deploy | 🟡 **PARTIAL** — cross-tenant GET in `m6:wp6c-spine` |
-| **6.23** | **MR** decisive test | Owner witnesses production PWA spine without SQL | 🟡 **PARTIAL** — awaiting **6.06–6.19** |
+| **6.19** | Hosted daily-spine walkthrough | Admin: login, People/Access, onboarding status, F&B service/kitchen, procurement receive, inventory move, finance invoice+payment, reporting KPI + exception | 🟡 **PARTIAL** — API ✅ `pnpm m6:wp6c-spine`; PWA leg = **6.23** MR |
+| **6.20** | Finance reconciliation spot-check | `/finance/reconciliation` for D Sams scope/period; invoice settlement labels sane | 🟡 **PARTIAL** — hosted GET `403` without `reporting.read` on probe actor; confirm in PWA MR |
+| **6.21** | Two-actor exception review | Recorder ≠ reviewer; review POST succeeds | ✅ **COMPLETE** — `pnpm m6:dsams-write-smoke` (admin records, operator reviews) |
+| **6.22** | Tenant isolation re-check | D Sams cannot read assurance/pilot rows post-deploy | ✅ **COMPLETE** — `m6:wp6c-spine` cross-tenant `403` |
+| **6.23** | **MR** decisive test | Owner witnesses production PWA spine without SQL | 🟡 **PARTIAL** — [MR walkthrough](./BOMI-M6-DSAMS-MR-WALKTHROUGH-001.md); after **6.07–6.08** |
 | **6.24** | R9 posture (optional pilot) | `pnpm m4:r9-hosted-posture` logged; residual accepted or closed | 🟡 **PARTIAL** — M4 accepted residual |
 | **6.25** | MVP user-ready declaration | [Declaration template](./BOMI-MILESTONE-3-MVP-LAUNCH-DECLARATION-TEMPLATE-001.md) filled + dated | ❌ **NOT STARTED** |
 | **6.26** | Tracker + gap register closeout | M6 ✅; gap register rows E-05–E-06 + O/I items updated | ❌ **NOT STARTED** |
@@ -215,8 +215,8 @@
 | WP | Scope | Steps | Status |
 |----|--------|-------|--------|
 | **WP6-A** | Product engineering (already landed) | 6.01–6.04 | ✅ **COMPLETE** |
-| **WP6-B** | Grants + deploy + smoke automation | 6.05–6.10 | 🟡 **PARTIAL** — **6.05–6.06**, **6.10** ✅; **6.07–6.08** (`m6:pwa-probe`, Render service role) |
-| **WP6-C** | Hosted verification + MR | 6.19–6.23 | 🟡 **PARTIAL** — `m6:wp6c-spine`, `m6:dsams-write-smoke`; **6.23** MR pending |
+| **WP6-B** | Grants + deploy + smoke automation | 6.05–6.10 | 🟡 **PARTIAL** — **6.05–6.06**, **6.08**, **6.10** ✅; **6.07** owner UI confirm |
+| **WP6-C** | Hosted verification + MR | 6.19–6.23 | 🟡 **PARTIAL** — API writes ✅; **6.23** MR + **6.20** UI confirm |
 | **WP6-D** | Owner / Gate F programme | 6.11–6.18 | 📋 **OWNER** |
 | **WP6-E** | Declaration + assurance optional | 6.24–6.26 | 🟡 **PARTIAL** (6.24 only) |
 

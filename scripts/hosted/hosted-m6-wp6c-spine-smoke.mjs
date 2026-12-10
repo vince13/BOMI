@@ -70,8 +70,14 @@ const isolationOk = cross.status === 403 || cross.status === 401;
 log("tenant_isolation_6_22", isolationOk, { status: cross.status, probeTenant: assuranceTenant });
 
 if (process.env.HOSTED_M6_WRITE_SMOKE === "1" && scope) {
+  const writeSubject =
+    process.env.M6_WRITE_SUBJECT?.trim() ?? ctx.submitterSubject ?? ctx.subject;
+  const writeJwt = writeSubject ? mintJwt(writeSubject) : jwt;
+  const reviewerSub =
+    process.env.M6_REVIEWER_SUBJECT?.trim() ?? ctx.operatorSubject ?? "";
+
   const stamp = Date.now();
-  const inv = await apiReq(jwt, ctx.tenantId, "POST", "/api/v1/business-control/finance/invoices", {
+  const inv = await apiReq(writeJwt, ctx.tenantId, "POST", "/api/v1/business-control/finance/invoices", {
     amount: "10.00",
     currencyCode: "NGN",
     description: `M6 WP6-C invoice ${stamp}`,
@@ -80,7 +86,7 @@ if (process.env.HOSTED_M6_WRITE_SMOKE === "1" && scope) {
   log("post_invoice", inv.status === 201, { status: inv.status });
 
   if (inv.status === 201 && inv.data?.id) {
-    const pay = await apiReq(jwt, ctx.tenantId, "POST", "/api/v1/business-control/finance/payments", {
+    const pay = await apiReq(writeJwt, ctx.tenantId, "POST", "/api/v1/business-control/finance/payments", {
       amount: "10.00",
       currencyCode: "NGN",
       description: `M6 WP6-C payment ${stamp}`,
@@ -89,17 +95,17 @@ if (process.env.HOSTED_M6_WRITE_SMOKE === "1" && scope) {
     });
     log("post_payment", pay.status === 201, { status: pay.status });
 
-    const ex = await apiReq(jwt, ctx.tenantId, "POST", "/api/v1/operational/reporting/exceptions", {
+    const ex = await apiReq(writeJwt, ctx.tenantId, "POST", "/api/v1/operational/reporting/exceptions", {
       sourceModule: "finance",
       sourceKind: "finance_invoice",
       sourceId: inv.data.id,
       description: `M6 WP6-C exception ${stamp}`,
       ...scope,
     });
-    log("post_exception", ex.status === 201, { status: ex.status });
+    const exOk = ex.status === 201 && Boolean(ex.data?.id);
+    log("post_exception", exOk, { status: ex.status, code: ex.data?.code });
 
-    const reviewerSub = process.env.M6_REVIEWER_SUBJECT?.trim();
-    if (reviewerSub && ex.status === 201 && ex.data?.id) {
+    if (reviewerSub && exOk) {
       const reviewerJwt = mintJwt(reviewerSub);
       const review = await apiReq(
         reviewerJwt,
