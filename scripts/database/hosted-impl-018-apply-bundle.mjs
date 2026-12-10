@@ -45,6 +45,7 @@ if (process.env.SKIP_BACKUP !== "1") {
 run("apply_0019", "scripts/database/apply-onboarding-activation-migration.mjs");
 run("apply_0020", "scripts/database/apply-tenant-member-provision-migration.mjs");
 run("apply_0021", "scripts/database/apply-onboarding-activation-grants-migration.mjs");
+run("apply_0022", "scripts/database/apply-provision-membership-0022-fix.mjs");
 
 run("postflight", "scripts/database/hosted-impl-018-postflight.mjs");
 run("reconcile_post", "scripts/database/hosted-impl-018-reconcile.mjs");

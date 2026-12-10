@@ -140,6 +140,7 @@ export function CustomerLoginPanel({
               <button
                 type="button"
                 disabled={loading}
+                data-testid={`tenant-choice-${t.tenantId}`}
                 className="w-full rounded-md border border-[var(--bomi-border)] px-3 py-2 text-left text-sm hover:bg-[var(--bomi-surface)]"
                 onClick={() => pickTenant(t.tenantId)}
               >

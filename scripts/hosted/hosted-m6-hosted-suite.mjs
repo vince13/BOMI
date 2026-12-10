@@ -13,6 +13,8 @@ const steps = [
   ["m6_deploy_preflight", "scripts/hosted/hosted-m6-deploy-preflight.mjs"],
   ["m6_invite_posture", "scripts/hosted/hosted-m6-invite-posture.mjs"],
   ["m6_pwa_probe", "scripts/hosted/hosted-m6-pwa-probe.mjs"],
+  ["m6_r2_posture", "scripts/hosted/hosted-m6-r2-posture.mjs"],
+  ["m6_reconciliation", "scripts/hosted/hosted-m6-reconciliation-smoke.mjs"],
   ["m6_wp6c_spine", "scripts/hosted/hosted-m6-wp6c-spine-smoke.mjs"],
   ["m6_dsams_write", "scripts/hosted/hosted-m6-dsams-write-smoke.mjs"],
 ];

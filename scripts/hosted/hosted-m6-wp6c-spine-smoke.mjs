@@ -51,8 +51,10 @@ if (scope) {
     periodStart: "2020-01-01",
     periodEnd: "2035-12-31",
   });
+  const reconSubject = ctx.submitterSubject ?? ctx.subject;
+  const reconJwt = reconSubject ? mintJwt(reconSubject) : jwt;
   const recon = await apiReq(
-    jwt,
+    reconJwt,
     ctx.tenantId,
     "GET",
     `/api/v1/operational/reporting/finance-reconciliation?${qs}`,

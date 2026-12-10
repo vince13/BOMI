@@ -106,7 +106,7 @@ export function AppFrameClient({
                 </button>
                 <div className="text-sm">
                   <span className="text-[var(--bomi-text-muted)]">Organisation</span>
-                  <p className="font-medium" title={session?.tenantId}>
+                  <p className="font-medium" title={session?.tenantId} data-testid="session-tenant-label">
                     {tenantLabel}
                   </p>
                 </div>

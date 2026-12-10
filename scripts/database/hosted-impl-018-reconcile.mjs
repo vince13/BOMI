@@ -77,7 +77,20 @@ try {
   const def = grantWrite.rows[0]?.def ?? "";
   set("mig_0021_grant_write_references_activation", def.includes("onboarding_activation_grant_allowed"));
 
-  report.checks.apply_order = ["0019+019", "0020", "0021"];
+  const provDef = await client.query(
+    `SELECT pg_get_functiondef(p.oid) AS def
+       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'bomi' AND p.proname = 'provision_tenant_login_membership'
+      ORDER BY p.oid DESC LIMIT 1`,
+  );
+  const provBody = provDef.rows[0]?.def ?? "";
+  set(
+    "mig_0022_provision_fix",
+    provBody.includes("v_tenant_id") && !provBody.includes("VALUES (gen_random_uuid(), tenant_id,"),
+    true,
+  );
+
+  report.checks.apply_order = ["0019+019", "0020", "0021", "0022"];
   report.checks.idempotency =
     "apply-onboarding-activation-migration.mjs skips if outcomes table exists; " +
     "0020/0021 skip if target function exists";
@@ -88,6 +101,8 @@ try {
     report.next_apply = "node scripts/database/apply-tenant-member-provision-migration.mjs";
   } else if (!report.checks.mig_0021_activation_grant_fn) {
     report.next_apply = "node scripts/database/apply-onboarding-activation-grants-migration.mjs";
+  } else if (!report.checks.mig_0022_provision_fix) {
+    report.next_apply = "pnpm db:apply-provision-0022";
   } else {
     report.next_apply = null;
     report.checks.impl_018_ddl_head = "COMPLETE";

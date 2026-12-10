@@ -1,5 +1,6 @@
 import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import { ApiException, DatabaseNotConfiguredError, type ApiErrorStatus } from "./api-exception";
+import { AuthorisedSessionError } from "../infrastructure/database/authorised-session";
 
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
@@ -19,6 +20,17 @@ export class ApiExceptionFilter implements ExceptionFilter {
       response
         .status(503)
         .json(errorBody("database_not_configured", "Database is not configured.", 503));
+      return;
+    }
+
+    if (exception instanceof AuthorisedSessionError) {
+      if (exception.code === "42501") {
+        response
+          .status(403)
+          .json(errorBody("permission_denied", "Permission is not granted.", 403));
+        return;
+      }
+      response.status(503).json(errorBody("database_session_failed", "Service is unavailable.", 503));
       return;
     }
 

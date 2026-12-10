@@ -1,9 +1,9 @@
 # BOMI — MVP user-ready gap register
 
-**Updated:** 10 December 2026 (hosted D Sams write + two-actor exception PASS)  
-**Purpose:** Detail mirror for **Milestone 6** in [BOMI-MVP-LAUNCH-TRACKER-001.md](./BOMI-MVP-LAUNCH-TRACKER-001.md). Progress is marked on the **tracker** first; update this file when closing M6 / step **6.26**.
+**Updated:** 10 December 2026 — **M6 active** (engineering + standard deploy + owner lanes)  
+**Purpose:** Detail mirror for **Milestone 6** in [BOMI-MVP-LAUNCH-TRACKER-001.md](./BOMI-MVP-LAUNCH-TRACKER-001.md). Progress is marked on the **tracker** first; **open** rows stay open until criteria met.
 
-**Already met (do not re-do):** Milestones 1–4 programme; M0/M1; launch spine (activate, People/Access, grants templates); production stack (Vercel + Render + Postgres); F&B dispatch/return HTTP+PWA (P11); premium PWA UX phases 1–4; D Sams tenant `b98b020f-…`.
+**Already met (do not re-do):** Milestones 1–4 programme; M0/M1; launch spine; production stack; F&B dispatch/return; premium PWA UX; D Sams tenant `b98b020f-…`; M6 hosted suite + invites + 0022.
 
 ---
 
@@ -11,18 +11,16 @@
 
 | ID | Gap | Status | Notes |
 |----|-----|--------|-------|
-| **E-01** | `finance.record_payment` HTTP + PWA | ✅ **COMPLETE** | `POST …/finance/payments`; Finance workspace form |
-| **E-02** | `inventory.count` HTTP + PWA | ✅ **COMPLETE** | `POST …/inventory/counts`; snapshot on-hand; no auto adjust |
-| **E-03** | `procurement.match_invoice` HTTP + PWA | ✅ **COMPLETE** | `POST …/procurement/invoice-matches` |
-| **E-04** | `reporting.record_exception` / `review_exception` HTTP + PWA | ✅ **COMPLETE** | `POST …/operational/reporting/exceptions` (+ reviews) |
-| **E-05** | Production web deploy (latest UI) | 📋 **OWNER/OPS** | Vercel deploy — tracker **6.07** |
-| **E-06** | Render invite env + DB **0022** | ✅ **COMPLETE** | `SUPABASE_URL` + service role on Render **BOMI**; `pnpm m6:invite-posture` PASS — tracker **6.08** |
-| **E-07** | Automated API tests for new writes | ✅ **COMPLETE** | OpenAPI + IMPL-015 HTTP PG |
-| **E-05b** | Role templates + grant backfill script | ✅ **COMPLETE** | `pnpm m6:grant-delta`; tracker **6.05** 🟡 until run on D Sams |
-| **E-05c** | Hosted smoke script | ✅ **COMPLETE** | `pnpm mvp:user-ready-smoke`, `m6:dsams-write-smoke`, `m6:hosted-suite`; tracker **6.10** / **6.21** |
-| **E-08** | Residual UI polish (evidence detail, workflow forms) | ⏸ **OPTIONAL** | Not pilot blockers |
-
-**Explicitly out of scope for MVP user-ready:** `authority_limits`, POS/pricing, cancellation semantics, partial receipt object, production planning/variance automation, attendance, GATE-PROD, RES programme closure.
+| **E-01** | `finance.record_payment` HTTP + PWA | ✅ **COMPLETE** | |
+| **E-02** | `inventory.count` HTTP + PWA | ✅ **COMPLETE** | |
+| **E-03** | `procurement.match_invoice` HTTP + PWA | ✅ **COMPLETE** | |
+| **E-04** | `reporting.record_exception` / `review_exception` HTTP + PWA | ✅ **COMPLETE** | |
+| **E-05** | Production web deploy (latest UI) | 🟡 **PARTIAL** | Routes: `m6:pwa-probe` — forms/MR: **6.07**, **6.23** or **6.34** |
+| **E-06** | Render invite env + DB **0022** | ✅ **COMPLETE** | tracker **6.08**; re-verify via **S-03** each release |
+| **E-07** | Automated API tests for new writes | ✅ **COMPLETE** | |
+| **E-05b** | Role templates + grant backfill | ✅ **COMPLETE** | tracker **6.05** |
+| **E-05c** | Hosted smoke / suite | ✅ **COMPLETE** | `m6:hosted-suite` — **6.10**, **6.19–6.22** |
+| **E-08** | Residual UI polish | ⏸ **OPTIONAL** | Not pilot blockers |
 
 ---
 
@@ -30,33 +28,54 @@
 
 | ID | Item | Status |
 |----|------|--------|
-| **O-01** | Gate B workbook **VALIDATED** | 🟡 Provisional intake |
-| **O-02** | Physical opening stock count + sign-off | 📋 Deferred |
-| **O-03** | Opening finance balances reconciled | 📋 Deferred |
-| **O-04** | Training + parallel run (WP5 checklists) | 📋 Deferred |
-| **O-05** | Gate F go-live authorisation (O-14) | 📋 Deferred |
-| **O-06** | External cash/bank SOP content filled | 📋 Template only |
-| **O-07** | Ndidi (and staff) login invites accepted | 🟡 Partial |
+| **O-01** | Gate B workbook **VALIDATED** | 📋 Scheduled — [M6 owner programme](./BOMI-M6-OWNER-PROGRAMME-001.md) |
+| **O-02** | Physical opening stock count | 📋 Scheduled |
+| **O-03** | Opening finance balances | 📋 Scheduled |
+| **O-04** | Training + parallel run | 📋 Scheduled |
+| **O-05** | Gate F go-live authorisation | 📋 Scheduled |
+| **O-06** | External cash/bank SOP | 📋 Template only |
+| **O-07** | Staff logins accepted | 🟡 Partial — invites path **6.08** ✅ |
+| **O-08** | MR witness (**6.23**) | 📋 [MR walkthrough](./BOMI-M6-DSAMS-MR-WALKTHROUGH-001.md) |
+| **O-09** | Owner MVP declaration signature (**6.25**) | 📋 [M3 template](./BOMI-MILESTONE-3-MVP-LAUNCH-DECLARATION-TEMPLATE-001.md) |
 
 ---
 
-## C. Infrastructure / assurance (parallel; not all required for “pilot user-ready”)
+## C. Infrastructure / assurance
 
 | ID | Item | Status |
 |----|------|--------|
-| **I-01** | R9 hosted verification full closure | 🟡 M4 accepted residual |
-| **I-02** | R2 evidence bytes live + checksum round-trip | 🟡 Upload UI exists; env-dependent |
-| **I-03** | RES-1–8 programme | ❌ Not started |
-| **I-04** | PITR / paired restore drill | 📋 M3-O-09/10 |
-| **I-05** | GATE-PROD directive | ⏸ Deferred |
+| **I-01** | R9 hosted verification | ✅ **ACCEPTED_RESIDUAL** — **6.24** |
+| **I-02** | R2 evidence bytes | ✅ **COMPLETE** — `m6:r2-posture` Render R2 configured |
+| **I-03** | RES programme | ❌ Not started |
+| **I-04** | PITR / restore drill | 📋 M3-O-09/10 |
+| **I-05** | GATE-PROD | ⏸ Deferred |
 
 ---
 
-## D. Definition: “MVP user-ready” (recommended wording)
+## D. Definition: “MVP user-ready”
 
-**Met when:** A–E engineering rows **E-01–E-04** ✅, production deploy **E-05**, invites path **E-06** or documented workaround, D Sams admin can complete daily spine without SQL; owner accepts pilot policy and Gate F plan.
+**Engineering met (10 Dec 2026):** E-01–E-04, E-06–E-07, E-05b/c, I-02, hosted API verification — see [engineering declaration](./BOMI-M6-MVP-USER-READY-ENGINEERING-DECLARATION-001.md).
 
-**Not implied:** live trading sign-off, GATE-PROD, or full assurance closure.
+**Standard deploy (repeatable):** section **E** — run `pnpm mvp:standard-deploy-preflight` each release; record evidence for **6.33**.
+
+**Owner remaining:** O-01–O-09, Gate F programme.
+
+---
+
+## E. Standard production deployment (tracker **6.27–6.35**)
+
+Doc: [BOMI-MVP-STANDARD-DEPLOYMENT-PACKAGE-001.md](./BOMI-MVP-STANDARD-DEPLOYMENT-PACKAGE-001.md)
+
+| ID | Gap | Status | Notes |
+|----|-----|--------|-------|
+| **S-01** | Env contract (Render / Vercel / local) documented | ✅ **COMPLETE** | `.env.example`, STD deploy doc |
+| **S-02** | Blueprint parity (`render.yaml`) | ✅ **COMPLETE** | Supabase + R2 + JWT |
+| **S-03** | DDL **0022** on hosted + reconcile gate | 🟡 **PARTIAL** | `pnpm db:reconcile-impl-018`; applied prod Dec 2026 |
+| **S-04** | Local env verify script | ✅ **COMPLETE** | `pnpm mvp:verify-deploy-env` |
+| **S-05** | Unified preflight (reconcile + suite) | ✅ **COMPLETE** | `pnpm mvp:standard-deploy-preflight` |
+| **S-06** | Invite / session error HTTP mapping | ✅ **COMPLETE** | `AuthorisedSessionError` → 403/503 |
+| **S-07** | Post-deploy evidence per release | 📋 **OPEN** | Run preflight; save `evidence/BOMI-M6-HOSTED-CLOSEOUT-*.json` — **6.33** |
+| **S-08** | PWA production forms automation | 📋 **OPEN** | `pnpm m6:pwa-forms` or owner MR **6.23** |
 
 ---
 
@@ -64,5 +83,6 @@
 
 | Date | Update |
 |------|--------|
-| 2026-12-10 | Register created; E-01–E-04 implementation started |
-| 2026-12-10 | Mapped to tracker **Milestone 6** steps 6.01–6.26 |
+| 2026-12-10 | Register created |
+| 2026-12-10 | **6.26 closeout** — engineering rows closed; owner rows O-08/O-09 added |
+| 2026-12-10 | **Section E** — standard deploy gaps S-01–S-08; E-05 reopened to partial |

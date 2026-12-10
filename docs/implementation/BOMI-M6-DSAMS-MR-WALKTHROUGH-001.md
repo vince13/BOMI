@@ -13,6 +13,8 @@
 | API spine (automated) | `pnpm m6:wp6c-spine` |
 | D Sams writes (automated) | `pnpm m6:dsams-write-smoke` |
 | Full suite | `pnpm m6:hosted-suite` |
+| M6 forms (automated) | `pnpm m6:pwa-forms` — root `.env.local` `BOMI_CUSTOMER_TEST_*` must be a **D Sams** member (not Hosted Assurance only). macOS 13: uses system Chrome (`PLAYWRIGHT_CHROME=chrome`). |
+| Reconciliation API | `pnpm m6:reconciliation-smoke` |
 
 ## MR script (owner witnesses — no SQL)
 
