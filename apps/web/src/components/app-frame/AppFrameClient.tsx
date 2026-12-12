@@ -88,7 +88,7 @@ export function AppFrameClient({
           </div>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]/95 px-4 py-3 backdrop-blur-sm">
+          <header data-app-header className="sticky top-0 z-30 border-b border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]/95 px-4 py-3 backdrop-blur-sm">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <button

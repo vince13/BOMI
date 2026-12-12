@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ApiResult } from "../lib/api.server";
 import type { JsonRecord } from "../lib/records";
 import { Callout } from "./Callout";
@@ -11,6 +12,7 @@ export function DataPanel({
   empty = "No records are visible to this actor.",
   testId,
   className,
+  create,
 }: {
   title: string;
   result: ApiResult<JsonRecord[]>;
@@ -18,10 +20,9 @@ export function DataPanel({
   empty?: string;
   testId?: string;
   className?: string;
+  create?: { label: string; form: ReactNode };
 }) {
-  const cols: DataColumn[] = columns.map((c) =>
-    typeof c === "string" ? { key: c } : c,
-  );
+  const cols: DataColumn[] = columns.map((c) => (typeof c === "string" ? { key: c } : c));
   return (
     <DataTable
       title={title}
@@ -30,6 +31,7 @@ export function DataPanel({
       empty={empty}
       testId={testId}
       className={className}
+      create={create}
     />
   );
 }

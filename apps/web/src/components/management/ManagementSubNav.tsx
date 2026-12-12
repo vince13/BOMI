@@ -14,6 +14,7 @@ export function ManagementSubNav() {
       links={LINKS}
       ariaLabel="Management sections"
       testId="management-subnav"
+      sticky
     />
   );
 }

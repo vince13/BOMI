@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import type { ApiResult } from "../lib/api.server";
 import type { JsonRecord } from "../lib/records";
 import { columnLabel } from "../lib/column-labels";
@@ -23,6 +23,7 @@ export function DataTable({
   testId,
   searchable = true,
   className = "",
+  create,
 }: {
   title: string;
   result: ApiResult<JsonRecord[]>;
@@ -31,7 +32,10 @@ export function DataTable({
   testId?: string;
   searchable?: boolean;
   className?: string;
+  create?: { label: string; form: ReactNode };
 }) {
+  const createPanelId = useId();
+  const [createOpen, setCreateOpen] = useState(false);
   const normalized: DataColumn[] = columns.map((c) =>
     typeof c === "string" ? { key: c, label: columnLabel(c) } : c,
   );
@@ -64,14 +68,40 @@ export function DataTable({
       data-testid={testId ?? `table-${title}`}
       aria-label={title}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-base font-semibold text-[var(--bomi-ink)]">{title}</h2>
-        {result.ok && (
-          <span className="text-xs font-medium text-[var(--bomi-text-muted)]">
-            {filtered.length} {filtered.length === 1 ? "record" : "records"}
-          </span>
-        )}
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="min-w-0 truncate text-base font-semibold text-[var(--bomi-ink)]">{title}</h2>
+        <div className="flex items-center gap-3">
+          {result.ok && (
+            <span className="text-xs font-medium text-[var(--bomi-text-muted)]">
+              {filtered.length} {filtered.length === 1 ? "record" : "records"}
+            </span>
+          )}
+          {create ? (
+            <button
+              type="button"
+              aria-label={createOpen ? "Close form" : create.label}
+              aria-expanded={createOpen}
+              aria-controls={createPanelId}
+              title={createOpen ? "Close form" : create.label}
+              onClick={() => setCreateOpen((value) => !value)}
+              className="bomi-focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] text-lg font-semibold leading-none text-[var(--bomi-ink)] transition-colors hover:border-[var(--bomi-ink)] hover:bg-[var(--bomi-surface)]"
+              data-testid={`create-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+            >
+              {createOpen ? "×" : "+"}
+            </button>
+          ) : null}
+        </div>
       </div>
+      {create && createOpen ? (
+        <div
+          id={createPanelId}
+          role="region"
+          aria-label={create.label}
+          className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 [&_section]:mt-0"
+        >
+          {create.form}
+        </div>
+      ) : null}
       {searchable && result.ok && result.data.length > 0 ? (
         <label className="mt-3 block text-sm">
           <span className="sr-only">Search {title}</span>

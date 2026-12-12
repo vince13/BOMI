@@ -7,7 +7,6 @@ import { can, listNodes, listPermissions } from "../../../lib/organisation.serve
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { ContentSection } from "../../../components/ContentSection";
-import { RecordPanel } from "../../../components/RecordPanel";
 import { PageHeader } from "../../../components/PageHeader";
 import { QuickActionLink } from "../../../components/QuickActionLink";
 import { SurfaceCard } from "../../../components/SurfaceCard";
@@ -131,6 +130,194 @@ export default async function ManagementWorkspace() {
     label: String(row.name ?? row.id),
     detail: row.department_id ? departmentText(row.department_id) : undefined,
   }));
+
+  const departmentForm = (
+    <ApiForm
+      title="New department"
+      endpoint="/api/bomi/workforce/departments"
+      nodes={structureNodes}
+      fields={[
+        {
+          name: "name",
+          label: "Department name",
+          required: true,
+          type: "text",
+          help: "Shown in lists and pickers. Example: Bakery.",
+        },
+        {
+          name: "parentDepartmentId",
+          label: "Parent department (optional)",
+          type: "entity",
+          entityOptions: departmentOptions,
+          help: "Only for sub-departments. Must be at the same level and place.",
+        },
+      ]}
+      submitLabel="Create department"
+    />
+  );
+  const teamForm = (
+    <ApiForm
+      title="New team"
+      endpoint="/api/bomi/workforce/teams"
+      nodes={structureNodes}
+      fields={[
+        {
+          name: "name",
+          label: "Team name",
+          required: true,
+          type: "text",
+          help: "Example: Morning bakery team.",
+        },
+        {
+          name: "departmentId",
+          label: "Department",
+          required: true,
+          type: "entity",
+          entityOptions: departmentOptions,
+          help: "A team belongs to one department at the same level and place.",
+        },
+      ]}
+      submitLabel="Create team"
+    />
+  );
+  const positionForm = (
+    <ApiForm
+      title="New position"
+      endpoint="/api/bomi/workforce/positions"
+      nodes={structureNodes}
+      fields={[
+        {
+          name: "name",
+          label: "Position name",
+          required: true,
+          type: "text",
+          help: "Example: Head baker.",
+        },
+        {
+          name: "responsibility",
+          label: "Responsibility",
+          required: true,
+          type: "text",
+          help: "One sentence on what this role is accountable for.",
+        },
+        {
+          name: "departmentId",
+          label: "Department (optional)",
+          type: "entity",
+          entityOptions: departmentOptions,
+          help: "Leave blank if the position applies across departments.",
+        },
+      ]}
+      submitLabel="Create position"
+    />
+  );
+  const staffForm = (
+    <ApiForm
+      title="New staff member"
+      endpoint="/api/bomi/workforce/members"
+      nodes={employmentNodes}
+      fields={[
+        {
+          name: "legalName",
+          label: "Legal name",
+          required: true,
+          help: "As it should appear in staff lists.",
+        },
+        ...(directoryUserOptions.length > 0
+          ? [
+              {
+                name: "userAccountId",
+                label: "Linked login (optional)",
+                type: "entity" as const,
+                entityOptions: directoryUserOptions,
+                help: "Link an existing login. Invite new people from People & team.",
+              },
+            ]
+          : []),
+        {
+          name: "status",
+          label: "Status",
+          type: "select",
+          options: ["active", "archived"],
+          defaultValue: "active",
+          help: "Active staff can be assigned work; archived staff stay in history.",
+        },
+      ]}
+      hidden={{ status: "active" }}
+      submitLabel="Add staff"
+    />
+  );
+  const employmentForm = (
+    <ApiForm
+      title="New employment"
+      endpoint="/api/bomi/workforce/employments"
+      nodes={employmentNodes}
+      fields={[
+        {
+          name: "workforceMemberId",
+          label: "Staff member",
+          required: true,
+          type: "entity",
+          entityOptions: memberOptions,
+          help:
+            memberOptions.length === 0
+              ? "No staff visible to select."
+              : "The staff record this employment belongs to.",
+        },
+        {
+          name: "status",
+          label: "Employment status",
+          type: "select",
+          options: ["active", "suspended", "ended"],
+          defaultValue: "active",
+          help: "Active, suspended or ended.",
+        },
+      ]}
+      submitLabel="Record employment"
+    />
+  );
+  const assignmentForm = (
+    <ApiForm
+      title="New work assignment"
+      endpoint="/api/bomi/workforce/assignments"
+      nodes={employmentNodes}
+      fields={[
+        {
+          name: "employmentId",
+          label: "Employment record",
+          required: true,
+          type: "entity",
+          entityOptions: employmentOptions,
+          help: "The employment you are placing into a department.",
+        },
+        {
+          name: "departmentId",
+          label: "Department",
+          required: true,
+          type: "entity",
+          entityOptions: departmentOptions,
+          help: "Required. Department, team and position must be at the same level and place.",
+        },
+        {
+          name: "teamId",
+          label: "Team (optional)",
+          type: "entity",
+          entityOptions: teamOptions,
+          help: "Must belong to the chosen department.",
+        },
+        {
+          name: "positionId",
+          label: "Position (optional)",
+          type: "entity",
+          entityOptions: positionOptions,
+          help: "Must be at the same level and place as the employment.",
+        },
+      ]}
+      hidden={{ status: "active" }}
+      submitLabel="Assign"
+    />
+  );
+
   return (
     <main>
       <PageHeader
@@ -184,6 +371,11 @@ export default async function ManagementWorkspace() {
         <DataPanel
           title="Departments"
           className="mt-0"
+          create={
+            structureNodes.length > 0
+              ? { label: "Add department", form: departmentForm }
+              : undefined
+          }
           result={enrich(departments, (row) => ({
             ...row,
             parent_label: departmentText(row.parent_department_id),
@@ -194,6 +386,7 @@ export default async function ManagementWorkspace() {
         <DataPanel
           title="Teams"
           className="mt-0"
+          create={structureNodes.length > 0 ? { label: "Add team", form: teamForm } : undefined}
           result={enrich(teams, (row) => ({
             ...row,
             department_label: departmentText(row.department_id),
@@ -204,6 +397,9 @@ export default async function ManagementWorkspace() {
         <DataPanel
           title="Positions"
           className="mt-0"
+          create={
+            structureNodes.length > 0 ? { label: "Add position", form: positionForm } : undefined
+          }
           result={enrich(positions, (row) => ({
             ...row,
             department_label: departmentText(row.department_id),
@@ -216,6 +412,9 @@ export default async function ManagementWorkspace() {
         <DataPanel
           title="Staff"
           className="mt-0"
+          create={
+            employmentNodes.length > 0 ? { label: "Add staff member", form: staffForm } : undefined
+          }
           result={enrich(members, (row) => ({
             ...row,
             login_label: loginText(row.user_account_id),
@@ -226,6 +425,11 @@ export default async function ManagementWorkspace() {
         <DataPanel
           title="Employments"
           className="mt-0"
+          create={
+            employmentNodes.length > 0
+              ? { label: "Add employment", form: employmentForm }
+              : undefined
+          }
           result={enrich(employments, (row) => ({
             ...row,
             staff_label: staffText(row.workforce_member_id),
@@ -237,6 +441,11 @@ export default async function ManagementWorkspace() {
         <DataPanel
           title="Work assignments"
           className="mt-0"
+          create={
+            employmentNodes.length > 0
+              ? { label: "Add work assignment", form: assignmentForm }
+              : undefined
+          }
           result={enrich(assignments, (row) => ({
             ...row,
             staff_label: assignmentStaff(row.employment_id),
@@ -278,198 +487,7 @@ export default async function ManagementWorkspace() {
           empty="No submitted tasks are visible."
         />
       </ContentSection>
-      {structureNodes.length > 0 || employmentNodes.length > 0 ? (
-        <RecordPanel
-          title="Structure & staffing"
-          description="Quick forms; use People for invites and login linking."
-          className="mt-10"
-        >
-          {structureNodes.length > 0 && (
-            <>
-              <ApiForm
-                title="Create department"
-                endpoint="/api/bomi/workforce/departments"
-                nodes={structureNodes}
-                fields={[
-                  {
-                    name: "name",
-                    label: "Department name",
-                    required: true,
-                    type: "text",
-                    help: "Shown in lists and pickers. Example: Bakery.",
-                  },
-                  {
-                    name: "parentDepartmentId",
-                    label: "Parent department (optional)",
-                    type: "entity",
-                    entityOptions: departmentOptions,
-                    help: "Only for sub-departments. Must be at the same level and place.",
-                  },
-                ]}
-                submitLabel="Create department"
-              />
-              <ApiForm
-                title="Create team"
-                endpoint="/api/bomi/workforce/teams"
-                nodes={structureNodes}
-                fields={[
-                  {
-                    name: "name",
-                    label: "Team name",
-                    required: true,
-                    type: "text",
-                    help: "Example: Morning bakery team.",
-                  },
-                  {
-                    name: "departmentId",
-                    label: "Department",
-                    required: true,
-                    type: "entity",
-                    entityOptions: departmentOptions,
-                    help: "A team belongs to one department at the same level and place.",
-                  },
-                ]}
-                submitLabel="Create team"
-              />
-              <ApiForm
-                title="Create position"
-                endpoint="/api/bomi/workforce/positions"
-                nodes={structureNodes}
-                fields={[
-                  {
-                    name: "name",
-                    label: "Position name",
-                    required: true,
-                    type: "text",
-                    help: "Example: Head baker.",
-                  },
-                  {
-                    name: "responsibility",
-                    label: "Responsibility",
-                    required: true,
-                    type: "text",
-                    help: "One sentence on what this role is accountable for.",
-                  },
-                  {
-                    name: "departmentId",
-                    label: "Department (optional)",
-                    type: "entity",
-                    entityOptions: departmentOptions,
-                    help: "Leave blank if the position applies across departments.",
-                  },
-                ]}
-                submitLabel="Create position"
-              />
-            </>
-          )}
-          {employmentNodes.length > 0 && (
-            <ApiForm
-              title="Add staff"
-              endpoint="/api/bomi/workforce/members"
-              nodes={employmentNodes}
-              fields={[
-                {
-                  name: "legalName",
-                  label: "Legal name",
-                  required: true,
-                  help: "As it should appear in staff lists.",
-                },
-                ...(directoryUserOptions.length > 0
-                  ? [
-                      {
-                        name: "userAccountId",
-                        label: "Linked login (optional)",
-                        type: "entity" as const,
-                        entityOptions: directoryUserOptions,
-                        help: "Link an existing login. Invite new people from People & team.",
-                      },
-                    ]
-                  : []),
-                {
-                  name: "status",
-                  label: "Status",
-                  type: "select",
-                  options: ["active", "archived"],
-                  defaultValue: "active",
-                  help: "Active staff can be assigned work; archived staff stay in history.",
-                },
-              ]}
-              hidden={{ status: "active" }}
-              submitLabel="Add staff"
-            />
-          )}
-          {employmentNodes.length > 0 && (
-            <ApiForm
-              title="Record employment"
-              endpoint="/api/bomi/workforce/employments"
-              nodes={employmentNodes}
-              fields={[
-                {
-                  name: "workforceMemberId",
-                  label: "Staff member",
-                  required: true,
-                  type: "entity",
-                  entityOptions: memberOptions,
-                  help:
-                    memberOptions.length === 0
-                      ? "No staff visible to select."
-                      : "The staff record this employment belongs to.",
-                },
-                {
-                  name: "status",
-                  label: "Employment status",
-                  type: "select",
-                  options: ["active", "suspended", "ended"],
-                  defaultValue: "active",
-                  help: "Active, suspended or ended.",
-                },
-              ]}
-              submitLabel="Record employment"
-            />
-          )}
-          {employmentNodes.length > 0 && (
-            <ApiForm
-              title="Assign staff"
-              endpoint="/api/bomi/workforce/assignments"
-              nodes={employmentNodes}
-              fields={[
-                {
-                  name: "employmentId",
-                  label: "Employment record",
-                  required: true,
-                  type: "entity",
-                  entityOptions: employmentOptions,
-                  help: "The employment you are placing into a department.",
-                },
-                {
-                  name: "departmentId",
-                  label: "Department",
-                  required: true,
-                  type: "entity",
-                  entityOptions: departmentOptions,
-                  help: "Required. Department, team and position must be at the same level and place.",
-                },
-                {
-                  name: "teamId",
-                  label: "Team (optional)",
-                  type: "entity",
-                  entityOptions: teamOptions,
-                  help: "Must belong to the chosen department.",
-                },
-                {
-                  name: "positionId",
-                  label: "Position (optional)",
-                  type: "entity",
-                  entityOptions: positionOptions,
-                  help: "Must be at the same level and place as the employment.",
-                },
-              ]}
-              hidden={{ status: "active" }}
-              submitLabel="Assign"
-            />
-          )}
-        </RecordPanel>
-      ) : (
+      {structureNodes.length === 0 && employmentNodes.length === 0 ? (
         <SurfaceCard className="mt-10 border-dashed">
           <h2 className="text-base font-semibold text-[var(--bomi-ink)]">
             Structure & staffing is read-only for your role
@@ -481,7 +499,7 @@ export default async function ManagementWorkspace() {
             visible node. Ask a tenant administrator to apply a role template at the business.
           </p>
         </SurfaceCard>
-      )}
+      ) : null}
     </main>
   );
 }

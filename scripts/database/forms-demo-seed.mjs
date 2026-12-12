@@ -21,6 +21,15 @@ const UB = "22222222-2222-4222-8222-222222222222";
 const BIZ = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab";
 const SUBMIT = "11111111-1111-4111-8111-111111111117";
 const APPROVE = "11111111-1111-4111-8111-111111111118";
+const WORKFORCE_READ = "11111111-1111-4111-8111-111111111113";
+const MANAGE_STRUCTURE = "11111111-1111-4111-8111-111111111114";
+const MANAGE_EMPLOYMENT = "11111111-1111-4111-8111-111111111115";
+const DEPT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac";
+const TEAM = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaad";
+const POSITION = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaae";
+const MEMBER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaf";
+const EMPLOYMENT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaab0";
+const ASSIGNMENT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaab1";
 const ISSUER = "https://local.test/auth/v1";
 const SECRET = "local-test-secret";
 
@@ -97,6 +106,42 @@ await admin.query(
   `INSERT INTO workflow_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
    VALUES ($1,$2,$3,'business',$4,'active',$2), ($1,$5,$6,'business',$4,'active',$5)`,
   [A, UA, SUBMIT, BIZ, UB, APPROVE],
+);
+await admin.query(
+  `INSERT INTO workforce_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+   VALUES ($1,$2,$3,'business',$4,'active',$2), ($1,$2,$5,'business',$4,'active',$2),
+          ($1,$2,$6,'business',$4,'active',$2)`,
+  [A, UA, WORKFORCE_READ, BIZ, MANAGE_STRUCTURE, MANAGE_EMPLOYMENT],
+);
+await admin.query(
+  `INSERT INTO departments (id, tenant_id, name, status, scope_type, scope_id, owner_user_account_id)
+   VALUES ($1,$2,'Bakery','active','business',$3,$4)`,
+  [DEPT, A, BIZ, UA],
+);
+await admin.query(
+  `INSERT INTO teams (id, tenant_id, department_id, name, status, scope_type, scope_id, owner_user_account_id)
+   VALUES ($1,$2,$3,'Morning shift','active','business',$4,$5)`,
+  [TEAM, A, DEPT, BIZ, UA],
+);
+await admin.query(
+  `INSERT INTO positions (id, tenant_id, department_id, name, responsibility, status, scope_type, scope_id, owner_user_account_id)
+   VALUES ($1,$2,$3,'Head baker','Runs the bakery shift.','active','business',$4,$5)`,
+  [POSITION, A, DEPT, BIZ, UA],
+);
+await admin.query(
+  `INSERT INTO workforce_members (id, tenant_id, legal_name, status, scope_type, scope_id, owner_user_account_id)
+   VALUES ($1,$2,'Demo Baker','active','business',$3,$4)`,
+  [MEMBER, A, BIZ, UA],
+);
+await admin.query(
+  `INSERT INTO employments (id, tenant_id, workforce_member_id, status, scope_type, scope_id, owner_user_account_id)
+   VALUES ($1,$2,$3,'active','business',$4,$5)`,
+  [EMPLOYMENT, A, MEMBER, BIZ, UA],
+);
+await admin.query(
+  `INSERT INTO assignments (id, tenant_id, employment_id, scope_type, scope_id, department_id, team_id, position_id, status, owner_user_account_id)
+   VALUES ($1,$2,$3,'business',$4,$5,$6,$7,'active',$8)`,
+  [ASSIGNMENT, A, EMPLOYMENT, BIZ, DEPT, TEAM, POSITION, UA],
 );
 await admin.query("COMMIT");
 
