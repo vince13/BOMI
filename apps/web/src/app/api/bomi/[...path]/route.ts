@@ -25,6 +25,7 @@ const roots = [
   "ai",
   "operational",
   "onboarding",
+  "forms",
 ];
 const MAX_BODY = 1_000_000;
 export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {

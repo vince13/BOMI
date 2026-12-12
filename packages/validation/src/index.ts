@@ -10,6 +10,8 @@ export * from "./core-api";
 
 export * from "./onboarding";
 
+export * from "./forms";
+
 export * from "./business-control-food";
 export * from "./business-control-hospitality";
 export * from "./business-control-construction";

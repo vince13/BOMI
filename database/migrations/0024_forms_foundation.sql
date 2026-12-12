@@ -42,6 +42,9 @@ CREATE TABLE form_instances (
   submitted_at timestamptz NULL,
   approved_by uuid NULL REFERENCES user_accounts (id),
   approved_at timestamptz NULL,
+  reviewed_by uuid NULL REFERENCES user_accounts (id),
+  reviewed_at timestamptz NULL,
+  review_reason text NULL,
   public_token_hash text NULL,
   token_expires_at timestamptz NULL,
   channel text NOT NULL DEFAULT 'internal' CHECK (channel IN ('internal','public_link')),
@@ -52,9 +55,11 @@ CREATE TABLE form_instances (
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   CHECK ((scope_type = 'tenant' AND scope_id IS NULL) OR (scope_type <> 'tenant' AND scope_id IS NOT NULL)),
-  CHECK (status NOT IN ('submitted','under_review','approved') OR (submitted_by IS NOT NULL AND submitted_at IS NOT NULL)),
+  CHECK (status NOT IN ('submitted','under_review','approved') OR (submitted_at IS NOT NULL AND (submitted_by IS NOT NULL OR channel = 'public_link'))),
   CHECK (status <> 'approved' OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
-  CHECK (approved_by IS NULL OR submitted_by IS NULL OR approved_by <> submitted_by)
+  CHECK (approved_by IS NULL OR submitted_by IS NULL OR approved_by <> submitted_by),
+  CHECK (approved_by IS NULL OR approved_by <> created_by),
+  CHECK (reviewed_by IS NULL OR reviewed_by <> created_by)
 );
 COMMENT ON TABLE form_instances IS 'One filled form. Only approved rows count or post money. Approved data is immutable; corrections use void/new revision.';
 CREATE UNIQUE INDEX form_instances_public_token ON form_instances (public_token_hash) WHERE public_token_hash IS NOT NULL;
@@ -161,8 +166,21 @@ BEGIN
     IF NOT allowed THEN
       RAISE EXCEPTION 'invalid form transition % -> %', OLD.status, NEW.status USING ERRCODE = '23514';
     END IF;
-    IF NEW.status = 'approved' AND NEW.approved_by = NEW.submitted_by THEN
-      RAISE EXCEPTION 'the submitter cannot approve the form' USING ERRCODE = '42501';
+    IF NEW.status IN ('approved','rejected','clarification_required')
+       AND OLD.status IN ('submitted','under_review') THEN
+      IF NEW.reviewed_by IS NULL THEN
+        RAISE EXCEPTION 'reviewer is required' USING ERRCODE = '23514';
+      END IF;
+      IF NEW.reviewed_by = NEW.submitted_by OR NEW.reviewed_by = NEW.created_by THEN
+        RAISE EXCEPTION 'the submitter cannot review the form' USING ERRCODE = '42501';
+      END IF;
+      IF NEW.status <> 'approved'
+         AND (NEW.review_reason IS NULL OR pg_catalog.length(pg_catalog.btrim(NEW.review_reason)) = 0) THEN
+        RAISE EXCEPTION 'review reason is required' USING ERRCODE = '23514';
+      END IF;
+      IF NEW.status = 'approved' AND NEW.approved_by IS DISTINCT FROM NEW.reviewed_by THEN
+        RAISE EXCEPTION 'approved_by must equal the reviewer' USING ERRCODE = '23514';
+      END IF;
     END IF;
   END IF;
 
@@ -190,3 +208,77 @@ INSERT INTO form_templates (code, version, title, industry, schema, status) VALU
   ('supplier_invoice_control', 1, 'Supplier invoice / payment control', 'F&B', $schema${"sections": [{"key": "header", "title": "Invoice", "fields": [{"key": "supplier", "label": "Supplier", "type": "text", "required": true}, {"key": "invoiceNumber", "label": "Invoice number", "type": "text", "required": true}, {"key": "invoiceDate", "label": "Invoice date", "type": "date"}, {"key": "poNumber", "label": "Purchase order number", "type": "text"}, {"key": "grnNumber", "label": "Goods received note number", "type": "text"}, {"key": "amount", "label": "Invoice amount", "type": "money", "required": true}, {"key": "currency", "label": "Currency", "type": "text"}, {"key": "checkedAgainstDelivery", "label": "Checked against delivery", "type": "select", "options": ["yes", "no"]}, {"key": "discrepancy", "label": "Discrepancy / query", "type": "textarea"}, {"key": "paymentDueDate", "label": "Payment due date", "type": "date"}, {"key": "paymentStatus", "label": "Payment status", "type": "select", "options": ["unpaid", "part_paid", "paid"]}, {"key": "paymentReference", "label": "Payment reference", "type": "text"}]}, {"key": "footer", "title": "Signatures", "fields": [{"key": "checkedBy", "label": "Checked by", "type": "text"}, {"key": "approvedBy", "label": "Approved by", "type": "text"}]}]}$schema$::jsonb, 'active'),
   ('payment_voucher', 1, 'Payment voucher', 'F&B', $schema${"sections": [{"key": "header", "title": "Payment", "fields": [{"key": "voucherNumber", "label": "Voucher number", "type": "text"}, {"key": "date", "label": "Date", "type": "date", "required": true}, {"key": "payee", "label": "Payee / supplier", "type": "text", "required": true}, {"key": "department", "label": "Department", "type": "text"}, {"key": "purpose", "label": "Purpose / description", "type": "textarea", "required": true}, {"key": "amount", "label": "Amount", "type": "money", "required": true}, {"key": "amountWords", "label": "Amount in words", "type": "text"}, {"key": "method", "label": "Payment method", "type": "select", "options": ["cash", "transfer", "pos", "cheque"]}, {"key": "reference", "label": "Reference / account details", "type": "text"}, {"key": "supportingDocuments", "label": "Supporting documents", "type": "select", "options": ["invoice", "receipt", "other"]}]}, {"key": "footer", "title": "Signatures", "fields": [{"key": "preparedBy", "label": "Prepared by", "type": "text"}, {"key": "checkedBy", "label": "Checked by", "type": "text"}, {"key": "approvedBy", "label": "Approved by", "type": "text"}, {"key": "receivedBy", "label": "Received by", "type": "text"}]}]}$schema$::jsonb, 'active'),
   ('petty_cash', 1, 'Petty cash requisition and retirement', 'F&B', $schema${"sections": [{"key": "request", "title": "Request", "fields": [{"key": "formNumber", "label": "Form number", "type": "text"}, {"key": "date", "label": "Date", "type": "date", "required": true}, {"key": "requestedBy", "label": "Requested by", "type": "text", "required": true}, {"key": "department", "label": "Department", "type": "text"}, {"key": "amountRequested", "label": "Amount requested", "type": "money", "required": true}, {"key": "purpose", "label": "Purpose", "type": "textarea", "required": true}, {"key": "decision", "label": "Decision", "type": "select", "options": ["approved", "declined"]}, {"key": "approvedAmount", "label": "Approved amount", "type": "money"}, {"key": "authorisedBy", "label": "Authorised by", "type": "text"}]}, {"key": "items", "title": "Items", "type": "line_items", "columns": [{"key": "date", "label": "Date", "type": "date"}, {"key": "description", "label": "Expense description", "type": "text", "required": true}, {"key": "receiptNumber", "label": "Receipt no.", "type": "text"}, {"key": "amount", "label": "Amount", "type": "money", "required": true}]}, {"key": "retirement", "title": "Retirement", "fields": [{"key": "totalSpent", "label": "Total spent", "type": "money"}, {"key": "balanceReturned", "label": "Balance returned", "type": "money"}, {"key": "amountDue", "label": "Amount due", "type": "money"}, {"key": "checkedBy", "label": "Checked by", "type": "text"}, {"key": "cashReceivedBy", "label": "Cash returned / received by", "type": "text"}]}]}$schema$::jsonb, 'active');
+
+
+-- Public link access (no session actor). Token is hashed; expiry and status are enforced here.
+CREATE OR REPLACE FUNCTION bomi.form_public_get(p_token_hash text)
+RETURNS TABLE (
+  form_id uuid, template_code text, template_version integer, schema jsonb, data jsonb,
+  status text, scope_type text, scope_id uuid, expires_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $$
+  SELECT i.id, i.template_code, i.template_version, t.schema, i.data,
+         i.status, i.scope_type, i.scope_id, i.token_expires_at
+    FROM public.form_instances AS i
+    JOIN public.form_templates AS t ON t.id = i.template_id
+   WHERE i.public_token_hash = p_token_hash
+     AND i.token_expires_at > pg_catalog.now()
+     AND i.status IN ('draft','clarification_required')
+$$;
+
+CREATE OR REPLACE FUNCTION bomi.form_public_submit(
+  p_token_hash text,
+  p_data jsonb,
+  p_name text,
+  p_phone text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $$
+DECLARE
+  v_id uuid;
+  v_status text;
+BEGIN
+  SELECT i.id, i.status INTO v_id, v_status
+    FROM public.form_instances AS i
+   WHERE i.public_token_hash = p_token_hash
+     AND i.token_expires_at > pg_catalog.now()
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'form link is invalid or expired' USING ERRCODE = '42501';
+  END IF;
+  IF v_status NOT IN ('draft','clarification_required') THEN
+    RAISE EXCEPTION 'form link is no longer open' USING ERRCODE = '42501';
+  END IF;
+  IF p_data IS NULL OR pg_catalog.jsonb_typeof(p_data) <> 'object' THEN
+    RAISE EXCEPTION 'form data must be an object' USING ERRCODE = '23514';
+  END IF;
+  IF p_name IS NULL OR pg_catalog.length(pg_catalog.btrim(p_name)) = 0 THEN
+    RAISE EXCEPTION 'submitter name is required' USING ERRCODE = '23514';
+  END IF;
+  UPDATE public.form_instances
+     SET data = p_data,
+         submitter_name = pg_catalog.btrim(p_name),
+         submitter_phone = NULLIF(pg_catalog.btrim(COALESCE(p_phone, '')), ''),
+         channel = 'public_link',
+         status = 'submitted',
+         submitted_at = pg_catalog.now(),
+         reviewed_by = NULL,
+         reviewed_at = NULL,
+         review_reason = NULL,
+         public_token_hash = NULL
+   WHERE id = v_id;
+  RETURN v_id;
+END
+$$;
+
+REVOKE ALL ON FUNCTION bomi.form_public_get(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION bomi.form_public_submit(text, jsonb, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION bomi.form_public_get(text) TO bomi_app;
+GRANT EXECUTE ON FUNCTION bomi.form_public_submit(text, jsonb, text, text) TO bomi_app;

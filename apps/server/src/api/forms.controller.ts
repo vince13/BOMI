@@ -1,0 +1,183 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import {
+  formDraftUpdateSchema,
+  formInstanceCreateSchema,
+  formListQuerySchema,
+  formReviewActionSchema,
+  formReviewSchema,
+  formShareSchema,
+  formSubmitSchema,
+  formVoidSchema,
+  type FormDraftUpdateInput,
+  type FormInstanceCreateInput,
+  type FormListQuery,
+  type FormReviewActionInput,
+  type FormReviewInput,
+  type FormShareInput,
+  type FormSubmitInput,
+  type FormVoidInput,
+} from "@bomi/validation";
+import { AuthGuard } from "../infrastructure/authentication/auth.guard";
+import {
+  AuthorisedRequestRunner,
+  type RequestLike,
+} from "../infrastructure/database/authorised-request-runner";
+import { ZodValidationPipe } from "./zod-validation.pipe";
+import { ApiException } from "./api-exception";
+import * as forms from "../modules/forms/application/forms";
+
+@ApiTags("forms")
+@ApiBearerAuth()
+@Controller("api/v1/forms")
+@UseGuards(AuthGuard)
+export class FormsController {
+  constructor(private readonly runner: AuthorisedRequestRunner) {}
+
+  @Get("templates")
+  async templates(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => forms.listTemplates(client));
+  }
+
+  @Get()
+  async list(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(formListQuerySchema)) query: FormListQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => forms.listForms(client, query));
+  }
+
+  @Post()
+  @HttpCode(201)
+  async create(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(formInstanceCreateSchema)) body: FormInstanceCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => forms.createForm(client, body));
+  }
+
+  @Get(":id")
+  async get(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => forms.getForm(client, id));
+  }
+
+  @Patch(":id")
+  async updateDraft(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formDraftUpdateSchema)) body: FormDraftUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.updateDraft(client, id, body),
+    );
+  }
+
+  @Post(":id/submit")
+  @HttpCode(200)
+  async submit(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formSubmitSchema)) body: FormSubmitInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.submitForm(client, id, body),
+    );
+  }
+
+  @Post(":id/review")
+  @HttpCode(200)
+  async review(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formReviewSchema)) body: FormReviewInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.reviewForm(client, id, body),
+    );
+  }
+
+  private async decide(
+    request: RequestLike,
+    id: string,
+    decision: "approve" | "reject" | "request-clarification",
+    body: FormReviewActionInput,
+  ) {
+    if (decision !== "approve" && !body.reason?.trim()) {
+      throw new ApiException(
+        400,
+        "form_validation",
+        "Reason is required for reject and clarification.",
+      );
+    }
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.reviewForm(client, id, {
+        expectedRevision: body.expectedRevision,
+        decision,
+        reason: body.reason,
+      }),
+    );
+  }
+
+  @Post(":id/approve")
+  @HttpCode(200)
+  async approve(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formReviewActionSchema)) body: FormReviewActionInput,
+  ) {
+    return this.decide(request, id, "approve", body);
+  }
+
+  @Post(":id/reject")
+  @HttpCode(200)
+  async reject(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formReviewActionSchema)) body: FormReviewActionInput,
+  ) {
+    return this.decide(request, id, "reject", body);
+  }
+
+  @Post(":id/request-clarification")
+  @HttpCode(200)
+  async clarification(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formReviewActionSchema)) body: FormReviewActionInput,
+  ) {
+    return this.decide(request, id, "request-clarification", body);
+  }
+
+  @Post(":id/void")
+  @HttpCode(200)
+  async voidForm(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formVoidSchema)) body: FormVoidInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => forms.voidForm(client, id, body));
+  }
+
+  @Post(":id/share")
+  @HttpCode(201)
+  async share(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formShareSchema)) body: FormShareInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.shareForm(client, id, body),
+    );
+  }
+}

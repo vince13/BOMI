@@ -1,0 +1,40 @@
+import { Injectable } from "@nestjs/common";
+import { ApiException, DatabaseNotConfiguredError } from "../../api/api-exception";
+import type { SessionQueryClient } from "./authorised-session";
+import { DatabasePool } from "./database-pool";
+
+/**
+ * Session for unauthenticated public form links. No actor or tenant is set; the
+ * SECURITY DEFINER form_public_* functions enforce token, expiry and tenant scope.
+ */
+@Injectable()
+export class PublicRequestRunner {
+  constructor(private readonly database: DatabasePool) {}
+
+  async withPublicSession<T>(work: (client: SessionQueryClient) => Promise<T>): Promise<T> {
+    let connection: Awaited<ReturnType<DatabasePool["acquire"]>> | null = null;
+    let destroy = false;
+    try {
+      connection = await this.database.acquire();
+      await connection.client.query("BEGIN");
+      await connection.client.query("SET LOCAL ROLE bomi_app");
+      const result = await work(connection.client);
+      await connection.client.query("COMMIT");
+      return result;
+    } catch (error) {
+      destroy = true;
+      try {
+        await connection?.client.query("ROLLBACK");
+      } catch {
+        // transaction may already be aborted
+      }
+      if (error instanceof ApiException) throw error;
+      if (error instanceof DatabaseNotConfiguredError) {
+        throw new ApiException(503, "database_not_configured", "Database is not configured.");
+      }
+      throw error;
+    } finally {
+      connection?.release(destroy);
+    }
+  }
+}

@@ -8,7 +8,7 @@ import {
 } from "./lib/session-tokens";
 import { refreshSupabaseSession } from "./lib/session-refresh.server";
 
-const PUBLIC_PREFIXES = ["/login", "/register", "/auth"];
+const PUBLIC_PREFIXES = ["/login", "/register", "/auth", "/f"];
 const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;
 
 function isPublicPath(pathname: string): boolean {

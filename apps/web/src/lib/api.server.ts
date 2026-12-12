@@ -16,7 +16,7 @@ export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
 }
 
 export async function requestBackend<T>(
-  token: string,
+  token: string | null,
   tenantId: string | undefined,
   path: string,
   init: { method: string; body?: unknown } = { method: "GET" },
@@ -28,7 +28,8 @@ export async function requestBackend<T>(
   } catch {
     return unavailable();
   }
-  const headers = new Headers({ authorization: `Bearer ${token}`, accept: "application/json" });
+  const headers = new Headers({ accept: "application/json" });
+  if (token) headers.set("authorization", `Bearer ${token}`);
   if (tenantId) headers.set("x-tenant-id", tenantId);
   const options: RequestInit = {
     method: init.method,
@@ -51,6 +52,14 @@ export async function requestBackend<T>(
   } catch {
     return unavailable();
   }
+}
+
+/** Unauthenticated call for public form links. The token is the only authority. */
+export async function requestBackendPublic<T>(
+  path: string,
+  init: { method: string; body?: unknown } = { method: "GET" },
+): Promise<ApiResult<T>> {
+  return requestBackend<T>(null, undefined, path, init);
 }
 
 function safeError(body: unknown): { code: string; message: string } {

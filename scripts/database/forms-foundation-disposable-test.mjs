@@ -199,7 +199,7 @@ try {
 
   await as(A, UB);
   const appr = await app.query(
-    "UPDATE form_instances SET status='approved', approved_by=$2, approved_at=now() WHERE id=$1 RETURNING revision,status",
+    "UPDATE form_instances SET status='approved', reviewed_by=$2, reviewed_at=now(), approved_by=$2, approved_at=now() WHERE id=$1 RETURNING revision,status",
     [inst.id, UB],
   );
   record(
@@ -236,14 +236,125 @@ try {
   await as(A, UA);
   const self = await expectFail(() =>
     app.query(
-      "UPDATE form_instances SET status='approved', approved_by=$2, approved_at=now() WHERE id=$1",
+      "UPDATE form_instances SET status='approved', reviewed_by=$2, reviewed_at=now(), approved_by=$2, approved_at=now() WHERE id=$1",
       [id2, UA],
     ),
   );
   record(
-    Boolean(self && self.includes("submitter cannot approve")),
+    Boolean(self && self.includes("submitter cannot review")),
     "no-self approval",
     self ?? "no error",
+  );
+  await rollback();
+
+  // review reason is required for reject/clarification
+  await as(A, UB);
+  const noReason = await expectFail(() =>
+    app.query(
+      "UPDATE form_instances SET status='rejected', reviewed_by=$2, reviewed_at=now() WHERE id=$1",
+      [id2, UB],
+    ),
+  );
+  record(
+    Boolean(noReason && noReason.includes("review reason is required")),
+    "reject requires reason",
+    noReason ?? "no error",
+  );
+  await rollback();
+  await as(A, UB);
+  const rejected = await app.query(
+    "UPDATE form_instances SET status='rejected', reviewed_by=$2, reviewed_at=now(), review_reason='Short delivered' WHERE id=$1 RETURNING status,revision",
+    [id2, UB],
+  );
+  record(
+    rejected.rows[0].status === "rejected",
+    "reject with reason",
+    JSON.stringify(rejected.rows[0]),
+  );
+  await commit();
+
+  // public link: token get + submit without session actor
+  await as(A, UA);
+  const ins3 = await app.query(
+    `INSERT INTO form_instances (template_id, template_code, template_version, scope_type, scope_id, data, public_token_hash, token_expires_at)
+     VALUES ($1,'purchase_order',1,'business',$2,'{"supplier":"Draft"}','hash-public-1', now() + interval '7 days') RETURNING id`,
+    [tplId, BIZ],
+  );
+  const id3 = ins3.rows[0].id;
+  await commit();
+
+  const publicSession = async () => {
+    await app.query("BEGIN");
+    await app.query("SET LOCAL ROLE bomi_app");
+  };
+  await publicSession();
+  const pub = await app.query("SELECT * FROM bomi.form_public_get('hash-public-1')");
+  record(
+    pub.rowCount === 1 && pub.rows[0].template_code === "purchase_order",
+    "public link returns form",
+    String(pub.rowCount),
+  );
+  await commit();
+
+  await publicSession();
+  const pubSubmit = await app.query(
+    "SELECT bomi.form_public_submit('hash-public-1','{\"supplier\":\"Filled\"}'::jsonb,'Cashier','08012345678') AS id",
+  );
+  record(
+    pubSubmit.rows[0].id === id3,
+    "public submit returns instance",
+    String(pubSubmit.rows[0].id),
+  );
+  await commit();
+
+  await as(A, UA);
+  const afterPublic = await app.query(
+    "SELECT status, channel, submitter_name, submitter_phone, submitted_by, public_token_hash FROM form_instances WHERE id=$1",
+    [id3],
+  );
+  const row3 = afterPublic.rows[0];
+  record(
+    row3.status === "submitted" &&
+      row3.channel === "public_link" &&
+      row3.submitter_name === "Cashier" &&
+      row3.submitted_by === null &&
+      row3.public_token_hash === null,
+    "public submit locks form and clears token",
+    JSON.stringify(row3),
+  );
+  await commit();
+
+  await publicSession();
+  const reuse = await expectFail(() =>
+    app.query("SELECT bomi.form_public_submit('hash-public-1','{}'::jsonb,'Again',NULL)"),
+  );
+  record(
+    Boolean(reuse && reuse.includes("invalid or expired")),
+    "used token rejected",
+    reuse ?? "no error",
+  );
+  await rollback();
+
+  // expired token
+  await as(A, UA);
+  await app.query(
+    `INSERT INTO form_instances (template_id, template_code, template_version, scope_type, scope_id, data, public_token_hash, token_expires_at)
+     VALUES ($1,'purchase_order',1,'business',$2,'{}','hash-expired', now() - interval '1 day')`,
+    [tplId, BIZ],
+  );
+  await commit();
+  await publicSession();
+  const expired = await app.query("SELECT * FROM bomi.form_public_get('hash-expired')");
+  record(expired.rowCount === 0, "expired token hidden", String(expired.rowCount));
+  await commit();
+  await publicSession();
+  const expiredSubmit = await expectFail(() =>
+    app.query("SELECT bomi.form_public_submit('hash-expired','{}'::jsonb,'Late',NULL)"),
+  );
+  record(
+    Boolean(expiredSubmit && expiredSubmit.includes("invalid or expired")),
+    "expired token cannot submit",
+    expiredSubmit ?? "no error",
   );
   await rollback();
 

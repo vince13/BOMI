@@ -1,6 +1,6 @@
 # BOMI — Forms & Documents capability spec 001
 
-**Date:** 12 December 2026. **Status:** Slice 1 implemented locally (schema, RLS, five templates, Prisma, disposable tests). **Not applied to hosted.**
+**Date:** 12 December 2026. **Status:** Slices 1–2 implemented locally (schema, RLS, five templates, Prisma, service, API, public token, web proxy; 18/18 disposable checks, 8 unit tests). **Not applied to hosted.**
 **Decisions recorded:** D1 BOMI root + public fill links · D2 in-place reset of test transactions · D3 Phase 1 forms · D4 no-login WhatsApp links with expiring tokens · D5 reuse `workflow.approve`.
 
 ## 1. Principle
@@ -106,8 +106,22 @@ Public link expiry/revocation; cross-tenant denial; no-self approval; duplicate 
 - `database/migrations/0024_forms_foundation.sql` — `form_templates` (5 Phase 1 templates), `form_instances`, `form_attachments`, `document_links`, transition/immutability trigger.
 - `database/policies/024_forms_rls.sql` — tenant/scope RLS, no DELETE, platform templates readable.
 - `database/prisma/schema.prisma` — mirror models.
-- `scripts/database/forms-foundation-disposable-test.mjs` — 10/10 disposable checks (draft revision, submit, immutability, approve by different actor, no-self, invalid transition, isolation, no delete).
+- `scripts/database/forms-foundation-disposable-test.mjs` — 18/18 disposable checks (draft revision, submit, immutability, approve by different actor, no-self, review reason, invalid transition, isolation, no delete, public get/submit, used and expired tokens).
+- `apps/server/test/forms-validation.spec.ts` — 8 request-schema unit tests.
 - Not applied to hosted; requires release authorisation.
+
+## 13b. Slice 2 artefacts (12 Dec 2026)
+
+- `apps/server/src/modules/forms/application/forms.ts` — list/create/get/update draft/submit/review/void/share, public get/submit, `workflow.submit`/`workflow.approve` checks, no-self review, revision conflicts, hashed tokens.
+- `apps/server/src/api/forms.controller.ts` — `/api/v1/forms` (+templates, :id, submit, review, approve, reject, request-clarification, void, share).
+- `apps/server/src/api/forms-public.controller.ts` — unauthenticated `/api/v1/forms/public/:token` (GET/POST).
+- `apps/server/src/infrastructure/database/public-request-runner.ts` — public session: `bomi_app` role, no actor/tenant GUC; token functions are `SECURITY DEFINER`.
+- `packages/validation/src/forms.ts` — request schemas (scope, totals, reason required, share 1–30 days, public submit).
+- `apps/web/src/app/api/public/forms/[token]/route.ts` + `requestBackendPublic` — same-origin, request marker, 256 KB cap, token format check.
+- `apps/web/src/middleware.ts` — `/f` is public.
+- Public submission clears `reviewed_by/reviewed_at/review_reason` and the token; resubmission after clarification starts a clean review.
+
+Status codes stay inside the existing contract (400/401/403/409/503); an invalid or expired link is `403 form_link_invalid`.
 
 ## 14. Build slices
 

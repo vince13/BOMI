@@ -6,6 +6,8 @@ import { BusinessControlController } from "../api/business-control.controller";
 import { AuthController } from "../api/auth.controller";
 import { EvidenceController } from "../api/evidence.controller";
 import { FoodAndBeverageController } from "../api/food-and-beverage.controller";
+import { FormsController } from "../api/forms.controller";
+import { FormsPublicController } from "../api/forms-public.controller";
 import { HospitalityController } from "../api/hospitality.controller";
 import { ConstructionController } from "../api/construction.controller";
 import { AiController } from "../api/ai.controller";
@@ -18,6 +20,7 @@ import { WorkflowController } from "../api/workflow.controller";
 import { WorkforceController } from "../api/workforce.controller";
 import { AuthorisedRequestRunner } from "../infrastructure/database/authorised-request-runner";
 import { DatabasePool } from "../infrastructure/database/database-pool";
+import { PublicRequestRunner } from "../infrastructure/database/public-request-runner";
 import { EvidenceR2Service } from "../modules/evidence/application/evidence-r2.service";
 import { HttpLoggingInterceptor } from "../infrastructure/observability/http-logging.interceptor";
 @Module({
@@ -41,6 +44,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
   providers: [
     DatabasePool,
     AuthorisedRequestRunner,
+    PublicRequestRunner,
     EvidenceR2Service,
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: HttpLoggingInterceptor },

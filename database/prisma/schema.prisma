@@ -2830,6 +2830,9 @@ model FormInstance {
   submittedAt     DateTime? @map("submitted_at") @db.Timestamptz(6)
   approvedBy      String?   @map("approved_by") @db.Uuid
   approvedAt      DateTime? @map("approved_at") @db.Timestamptz(6)
+  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewReason    String?   @map("review_reason")
   publicTokenHash String?   @map("public_token_hash")
   tokenExpiresAt  DateTime? @map("token_expires_at") @db.Timestamptz(6)
   channel         String    @default("internal")
