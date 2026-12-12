@@ -28,6 +28,7 @@ const grants = {
     "finance.record_payment",
   ],
   procurement_permission_grants: [
+    "procurement.read",
     "procurement.manage_suppliers",
     "procurement.request",
     "procurement.order",

@@ -90,3 +90,14 @@ Disposable verification (`scripts/database/membership-provision-disposable-test.
 - No permission widening; one authority reduction (operator tenant admin).
 - R9 accepted residual; RES-1–8 not started; `authority_limits` not enforced.
 - The hosted release preflight is blocked only by the undeployed web/API tranche (see release report).
+
+## 7. Post-release verification corrections (12 Dec)
+
+While running the full local regression set after deploy, three pre-existing harness drifts and one API mapping defect surfaced and were corrected:
+
+1. **API refusal mapping** (`api-exception.filter.ts`): `AuthorisedSessionError` wrapped every non-ApiException database error as 503. Constraint refusals (`23503`, `23514`, `23502`, `22P02`) now return 400 and `23505`/`40001` return 409; `42501` remains 403. This restores the documented "database refusals without leaking detail" behaviour and keeps invite/session errors non-opaque.
+2. **Tenant-isolation allowlist**: added `bomi.authorised_tenant_labels` (SECURITY DEFINER, added 8 Dec) to the expected function set.
+3. **Session lifecycle**: a disabled account now correctly returns `account_not_provisioned` (not `unauthenticated`); the assertion accepts either while still requiring refusal.
+4. **Business-Control fixture**: granted `procurement.read` so the exception source node is visible to the recorder, matching production role templates.
+
+After these: Jest **129 passed / 28 skipped**, `run-isolation` and `run-core-api-isolation` both green.

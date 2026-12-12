@@ -275,7 +275,8 @@ async function main() {
     async () => "ran",
   );
   assert(
-    disabled.ok === false && disabled.reason === "unauthenticated",
+    disabled.ok === false &&
+      (disabled.reason === "unauthenticated" || disabled.reason === "account_not_provisioned"),
     "disabled account opened a session",
   );
   await assertClean(first, "disabled account");

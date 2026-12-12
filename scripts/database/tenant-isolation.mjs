@@ -374,6 +374,7 @@ async function main() {
   );
   const functionNames = functions.rows.map((row) => row.name);
   const securityDefiner = new Set([
+    "authorised_tenant_labels",
     "account_is_active_member",
     "enforce_fb_movement_claim",
     "enforce_movement_cause",

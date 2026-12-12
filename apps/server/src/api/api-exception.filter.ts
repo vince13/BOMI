@@ -24,13 +24,36 @@ export class ApiExceptionFilter implements ExceptionFilter {
     }
 
     if (exception instanceof AuthorisedSessionError) {
+      // A database refusal inside the session transaction is still a client-visible
+      // refusal; only an unclassified failure is a service error.
       if (exception.code === "42501") {
         response
           .status(403)
           .json(errorBody("permission_denied", "Permission is not granted.", 403));
         return;
       }
-      response.status(503).json(errorBody("database_session_failed", "Service is unavailable.", 503));
+      if (exception.code === "23505" || exception.code === "40001") {
+        response
+          .status(409)
+          .json(errorBody("conflict", "A conflicting record already exists.", 409));
+        return;
+      }
+      if (
+        exception.code === "23503" ||
+        exception.code === "23514" ||
+        exception.code === "23502" ||
+        exception.code === "22P02"
+      ) {
+        response
+          .status(400)
+          .json(
+            errorBody("validation_failed", "Request is not valid for the current records.", 400),
+          );
+        return;
+      }
+      response
+        .status(503)
+        .json(errorBody("database_session_failed", "Service is unavailable.", 503));
       return;
     }
 
