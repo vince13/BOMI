@@ -31,8 +31,13 @@ import {
   AuthorisedRequestRunner,
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
+import { supabaseDirectoryUsers } from "../infrastructure/auth/supabase-admin-directory";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
 import { applyRoleTemplate } from "../modules/organisation/application/apply-role-template";
+import {
+  buildDirectoryRows,
+  type DirectoryAccountRow,
+} from "../modules/organisation/application/directory-rows";
 import {
   inviteTenantMemberByEmail,
   requireMayProvisionTenantMembership,
@@ -272,9 +277,7 @@ export class OrganisationController {
         scopeType: "tenant",
         scopeId: null,
       });
-      return (
-        await client.query(`SELECT id, code FROM permissions ORDER BY code`)
-      ).rows;
+      return (await client.query(`SELECT id, code FROM permissions ORDER BY code`)).rows;
     });
   }
 
@@ -296,13 +299,16 @@ export class OrganisationController {
   @Get("directory/user-accounts")
   @ApiOkResponse({ description: "Active tenant members for grant assignment." })
   async listDirectoryUserAccounts(@Req() request: RequestLike) {
+    // Auth lookup is outside the DB transaction; it is cached and fails open.
+    const authUsers = await supabaseDirectoryUsers();
     return this.runner.withSession(request, async ({ client }) => {
       await requireMayProvisionTenantMembership(client);
-      return (
-        await client.query(
+      const rows = (
+        await client.query<DirectoryAccountRow>(
           `SELECT ua.id,
                   ua.status,
-                  COALESCE(NULLIF(btrim(wm.legal_name), ''), ua.id::text) AS display_label
+                  ua.supabase_user_id,
+                  NULLIF(btrim(wm.legal_name), '') AS legal_name
              FROM user_accounts AS ua
              JOIN tenant_memberships AS tm
                ON tm.user_account_id = ua.id
@@ -317,9 +323,10 @@ export class OrganisationController {
                 ORDER BY wm.created_at
                 LIMIT 1
              ) AS wm ON true
-            ORDER BY display_label, ua.id`,
+            ORDER BY ua.id`,
         )
       ).rows;
+      return buildDirectoryRows(rows, authUsers);
     });
   }
 
@@ -344,7 +351,11 @@ export class OrganisationController {
         [query.actorUserAccountId],
       );
       if (member.rows[0]?.ok !== true) {
-        throw new ApiException(400, "directory_user_not_found", "User is not an active member of this tenant.");
+        throw new ApiException(
+          400,
+          "directory_user_not_found",
+          "User is not an active member of this tenant.",
+        );
       }
       const scopeOk = await client.query(
         `SELECT bomi.organisation_scope_exists(bomi.current_tenant_id(), $1, $2::uuid) AS ok`,
@@ -404,10 +415,7 @@ export class OrganisationController {
       const existing = await client.query<{
         scope_type: string;
         scope_id: string | null;
-      }>(
-        `SELECT scope_type, scope_id FROM access_permission_grants WHERE id = $1::uuid`,
-        [id],
-      );
+      }>(`SELECT scope_type, scope_id FROM access_permission_grants WHERE id = $1::uuid`, [id]);
       const row = existing.rows[0];
       if (!row) {
         throw new ApiException(400, "grant_not_found", "Grant not found.");
@@ -489,12 +497,7 @@ export class OrganisationController {
       await requirePermission(client, {
         permissionCode: "access.manage_grants",
         scopeType: row.scope_type as
-          | "tenant"
-          | "legal_entity"
-          | "business"
-          | "brand"
-          | "branch"
-          | "location",
+          "tenant" | "legal_entity" | "business" | "brand" | "branch" | "location",
         scopeId: row.scope_id,
       });
       await client.query(

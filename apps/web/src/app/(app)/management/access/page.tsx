@@ -18,6 +18,7 @@ import { apiGet } from "../../../../lib/api.server";
 import {
   buildNodeLabelMap,
   buildPermissionLabelMap,
+  buildUserEmailMap,
   buildUserLabelMap,
   enrichAccessGrants,
   enrichModuleAccessGrants,
@@ -64,10 +65,11 @@ export default async function ManagementAccessPage() {
   const userRows = directory.ok ? directory.data : [];
   const permMap = buildPermissionLabelMap(permissionRows);
   const userMap = buildUserLabelMap(userRows);
+  const userEmailMap = buildUserEmailMap(userRows);
   const nodeMap = buildNodeLabelMap(nodes);
 
   const enrichedAccess: JsonRecord[] = accessGrants.ok
-    ? enrichAccessGrants(accessGrants.data, permMap, userMap, nodeMap)
+    ? enrichAccessGrants(accessGrants.data, permMap, userMap, userEmailMap, nodeMap)
     : [];
   const enrichedModule: JsonRecord[] = moduleGrants.ok
     ? enrichModuleAccessGrants(moduleGrants.data, userMap, nodeMap)
@@ -83,7 +85,10 @@ export default async function ManagementAccessPage() {
   const userOptions = userRows.map((row) => ({
     id: String(row.id),
     label: String(row.display_label ?? row.id),
-    detail: row.status ? String(row.status) : undefined,
+    detail:
+      [row.email ? String(row.email) : null, row.status ? String(row.status) : null]
+        .filter(Boolean)
+        .join(" · ") || undefined,
   }));
   const permissionOptions = permissionRows.map((row) => ({
     id: String(row.id),
@@ -96,9 +101,7 @@ export default async function ManagementAccessPage() {
 
   const canRevoke = hasManageGrantsAtTenant(perms);
   const showGrantAudit = hasAuditReadAtTenant(perms);
-  const auditResult = showGrantAudit
-    ? await apiGet<JsonRecord[]>("/api/v1/audit/events")
-    : null;
+  const auditResult = showGrantAudit ? await apiGet<JsonRecord[]>("/api/v1/audit/events") : null;
   const grantAuditRows =
     auditResult?.ok === true
       ? enrichRowLabels(filterGrantAuditEvents(auditResult.data), [
@@ -123,7 +126,10 @@ export default async function ManagementAccessPage() {
         description="Grant permissions and cross-module access at exact scopes. The API enforces delegation rules — nothing is implied from the UI."
       />
 
-      <ContentSection title="Scopes" description="Nodes where grants can be assigned in this tenant.">
+      <ContentSection
+        title="Scopes"
+        description="Nodes where grants can be assigned in this tenant."
+      >
         <SurfaceCard as="div">
           <ul className="space-y-2 text-sm leading-relaxed text-[var(--bomi-text)]">
             <li className="font-medium">Tenant-wide (whole organisation)</li>
@@ -139,7 +145,7 @@ export default async function ManagementAccessPage() {
 
       <ContentSection
         title="Access permission grants"
-        description="Operational and administration permissions per user."
+        description="One row per user. Expand to see every permission, scope and status; revoke individual credentials inside."
       >
         <AccessGrantsTable
           result={accessGrants.ok ? { ok: true, data: enrichedAccess } : accessGrants}
@@ -267,7 +273,8 @@ export default async function ManagementAccessPage() {
 
       <p className="mt-6 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
         Role templates write to the correct per-module grant tables. Business templates need{" "}
-        <code>access.manage_grants</code> at that business node, not only tenant-wide administration.
+        <code>access.manage_grants</code> at that business node, not only tenant-wide
+        administration.
       </p>
     </main>
   );

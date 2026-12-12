@@ -1,10 +1,12 @@
 import type { JsonRecord } from "./records";
 import type { NodeChoice } from "./organisation.server";
+import { actorLabel } from "./access-grants";
 
 export function enrichAccessGrants(
   grants: JsonRecord[],
   permissionById: Map<string, string>,
   userLabelById: Map<string, string>,
+  userEmailById: Map<string, string>,
   nodeLabelById: Map<string, string>,
 ): JsonRecord[] {
   return grants.map((row) => {
@@ -21,7 +23,8 @@ export function enrichAccessGrants(
     return {
       ...row,
       permission_code: permissionById.get(permissionId) ?? permissionId,
-      actor_label: userLabelById.get(actorId) ?? actorId,
+      actor_label: actorLabel(actorId, userLabelById),
+      actor_email: userEmailById.get(actorId) ?? null,
       scope_label: `${scopeType}: ${scopeLabel}`,
     };
   });
@@ -35,8 +38,16 @@ export function buildUserLabelMap(rows: JsonRecord[]): Map<string, string> {
   return new Map(
     rows.map((row) => [
       String(row.id),
-      String(row.display_label ?? row.id),
+      String(row.display_label ?? row.name ?? row.email ?? "Unlinked account"),
     ]),
+  );
+}
+
+export function buildUserEmailMap(rows: JsonRecord[]): Map<string, string> {
+  return new Map(
+    rows
+      .filter((row) => row.email != null && String(row.email).trim() !== "")
+      .map((row) => [String(row.id), String(row.email)]),
   );
 }
 
@@ -56,7 +67,7 @@ export function enrichModuleAccessGrants(
     const nodeLabel = scopeId ? (nodeLabelById.get(scopeId) ?? scopeId) : "—";
     return {
       ...row,
-      actor_label: userLabelById.get(actorId) ?? actorId,
+      actor_label: actorLabel(actorId, userLabelById),
       scope_label: `${scopeType}: ${nodeLabel}`,
       route_label: `${String(row.source_module)} → ${String(row.target_module)} (${String(row.action)})`,
     };

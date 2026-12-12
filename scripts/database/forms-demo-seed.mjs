@@ -22,6 +22,8 @@ const BIZ = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab";
 const SUBMIT = "11111111-1111-4111-8111-111111111117";
 const APPROVE = "11111111-1111-4111-8111-111111111118";
 const WORKFORCE_READ = "11111111-1111-4111-8111-111111111113";
+const MANAGE_GRANTS = "11111111-1111-4111-8111-111111111121";
+const SYSTEM_USER = "00000000-0000-4000-8000-000000000001";
 const MANAGE_STRUCTURE = "11111111-1111-4111-8111-111111111114";
 const MANAGE_EMPLOYMENT = "11111111-1111-4111-8111-111111111115";
 const DEPT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaac";
@@ -80,6 +82,10 @@ await admin.connect();
 for (const file of FORMS_SCHEMA_FILES)
   await admin.query(readFileSync(path.join(root, file), "utf8"));
 await admin.query("ALTER ROLE bomi_login LOGIN PASSWORD 'test'");
+// Local fixture only: the hosted 0021 helper is not part of this disposable schema.
+await admin.query(`CREATE OR REPLACE FUNCTION bomi.actor_may_provision_tenant_membership()
+  RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog
+  AS $$ SELECT bomi.is_active_member(bomi.current_tenant_id()) $$`);
 await admin.query(
   "INSERT INTO tenants (id, legal_name, status) VALUES ($1,'D Sams Demo','active')",
   [A],
@@ -114,6 +120,16 @@ await admin.query(
   [A, UA, WORKFORCE_READ, BIZ, MANAGE_STRUCTURE, MANAGE_EMPLOYMENT],
 );
 await admin.query(
+  `INSERT INTO access_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+   VALUES ($1,$2,$3,'tenant',NULL,'active',$2),
+          ($1,$2,$3,'business',$4,'active',$2),
+          ($1,$2,$5,'tenant',NULL,'revoked',$2),
+          ($1,$6,$3,'tenant',NULL,'active',$6),
+          ($1,$6,$5,'business',$4,'active',$6),
+          ($1,$7,$3,'business',$4,'revoked',$7)`,
+  [A, UA, MANAGE_GRANTS, BIZ, WORKFORCE_READ, UB, SYSTEM_USER],
+);
+await admin.query(
   `INSERT INTO departments (id, tenant_id, name, status, scope_type, scope_id, owner_user_account_id)
    VALUES ($1,$2,'Bakery','active','business',$3,$4)`,
   [DEPT, A, BIZ, UA],
@@ -129,9 +145,9 @@ await admin.query(
   [POSITION, A, DEPT, BIZ, UA],
 );
 await admin.query(
-  `INSERT INTO workforce_members (id, tenant_id, legal_name, status, scope_type, scope_id, owner_user_account_id)
-   VALUES ($1,$2,'Demo Baker','active','business',$3,$4)`,
-  [MEMBER, A, BIZ, UA],
+  `INSERT INTO workforce_members (id, tenant_id, legal_name, user_account_id, status, scope_type, scope_id, owner_user_account_id)
+   VALUES ($1,$2,'Demo Baker',$3,'active','business',$4,$5)`,
+  [MEMBER, A, UA, BIZ, UA],
 );
 await admin.query(
   `INSERT INTO employments (id, tenant_id, workforce_member_id, status, scope_type, scope_id, owner_user_account_id)
