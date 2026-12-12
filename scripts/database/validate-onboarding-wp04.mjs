@@ -44,9 +44,32 @@ check(
 );
 
 const controller = read("apps/server/src/api/onboarding.controller.ts");
+// IMPL-018 added explicit, permission-gated activation. Draft/submit paths must stay non-activating.
 check(
-  !/\/activate|\/canonical.*POST|@Post\(['"]canonical/i.test(controller),
-  "no activation/canonical POST in onboarding API",
+  !/@Post\(['"]canonical/i.test(controller),
+  "no canonical POST in onboarding API (canonical writes go through activation only)",
+);
+check(
+  !/status\s*=\s*'activated'|status:\s*"activated"/.test(controller),
+  "activation status must not be set directly by the controller",
+);
+check(
+  controller.includes('@Post(":id/activate")'),
+  "IMPL-018 activation route must be explicit and separate",
+);
+check(
+  controller.includes("activateOnboardingSession("),
+  "activation route must delegate to the activation service",
+);
+const activation = read("apps/server/src/modules/onboarding/application/onboarding-activation.ts");
+check(
+  activation.includes('permissionCode: "access.manage_grants"') &&
+    activation.includes('scopeType: "tenant"'),
+  "activation must require access.manage_grants at tenant scope",
+);
+check(
+  activation.includes("onboarding_activation_outcomes"),
+  "activation must be idempotent via onboarding_activation_outcomes",
 );
 check(controller.includes("workflow"), "onboarding controller must remain workflow-integrated");
 check(controller.includes('@ApiTags("onboarding")'), "onboarding controller missing Swagger tag");
@@ -74,6 +97,12 @@ check(
   "service must not insert canonical org/location",
 );
 check(service.includes("rethrowOnboarding"), "service maps DB errors safely");
+check(
+  !/status\s*=\s*'activated'|INSERT INTO (organisations|legal_entities|businesses|brands|branches)/i.test(
+    service,
+  ),
+  "ordinary onboarding service must not activate or create canonical records",
+);
 
 const m16 = read("database/migrations/0016_onboarding_wp02_enforcement.sql");
 check(m16.includes("ALTER COLUMN scope_id DROP NOT NULL"), "0016 tenant scope_id fix present");

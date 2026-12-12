@@ -5,10 +5,10 @@ describe("recordEmployment", () => {
   it("records the employment from the session tenant and sends no actor", async () => {
     let sql = "";
     const client: SessionQueryClient = {
-      query: async (text: string) => {
+      query: (async (text: string) => {
         sql = text;
         return { rows: [{ id: "e5555555-5555-4555-8555-555555555555" }] };
-      },
+      }) as SessionQueryClient["query"],
     };
     await expect(
       recordEmployment(client, {

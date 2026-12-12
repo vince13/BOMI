@@ -18,6 +18,15 @@ async function customerLogin(page: import("@playwright/test").Page) {
   await page.getByLabel("Password").fill(password!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
+  const notProvisioned = page.getByText(
+    /no BOMI membership|not linked|provisioned by your organisation/i,
+  );
+  if (await notProvisioned.isVisible({ timeout: 8_000 }).catch(() => false)) {
+    throw new Error(
+      "Customer has Supabase login but no D Sams membership — run: pnpm m6:provision-customer-dsams (and set BOMI_DSAMS_CUSTOMER_TEST_* in .env.local)",
+    );
+  }
+
   const tenantPicker = page.getByText("Choose the organisation for this session");
   if (await tenantPicker.isVisible({ timeout: 20_000 }).catch(() => false)) {
     if (dsamsTenant) {
@@ -34,7 +43,11 @@ async function customerLogin(page: import("@playwright/test").Page) {
         await named.first().click();
       }
     } else {
-      await page.getByRole("button").filter({ hasText: /Oven|Sams|Table/i }).first().click();
+      await page
+        .getByRole("button")
+        .filter({ hasText: /Oven|Sams|Table/i })
+        .first()
+        .click();
     }
   }
 
@@ -67,11 +80,14 @@ for (const { path, testId } of m6Forms) {
 
 test("M6 finance reconciliation panels load", async ({ page }) => {
   await customerLogin(page);
-  const businessId = process.env.HOSTED_DSAMS_BUSINESS_ID?.trim() ?? "4f7342ef-3379-48dc-94df-ec7c6329c752";
+  const businessId =
+    process.env.HOSTED_DSAMS_BUSINESS_ID?.trim() ?? "4f7342ef-3379-48dc-94df-ec7c6329c752";
   await page.goto(
     `/finance/reconciliation?scopeType=business&scopeId=${businessId}&periodStart=2020-01-01&periodEnd=2035-12-31`,
     { waitUntil: "domcontentloaded", timeout: 90_000 },
   );
-  await expect(page.getByRole("heading", { name: "Finance reconciliation", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Finance reconciliation", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByTestId("reconciliation-invoices")).toBeVisible({ timeout: 60_000 });
 });

@@ -6,15 +6,15 @@
 
 ## Before the MR
 
-| Check | Command / action |
-|-------|------------------|
-| API deployed | `pnpm m6:deploy-preflight` → `m6_deploy_preflight_pass` |
-| Render invites | `SUPABASE_SERVICE_ROLE_KEY` + `SUPABASE_URL` on **Render API** → `pnpm m6:invite-posture` PASS |
-| API spine (automated) | `pnpm m6:wp6c-spine` |
-| D Sams writes (automated) | `pnpm m6:dsams-write-smoke` |
-| Full suite | `pnpm m6:hosted-suite` |
-| M6 forms (automated) | `pnpm m6:pwa-forms` — root `.env.local` `BOMI_CUSTOMER_TEST_*` must be a **D Sams** member (not Hosted Assurance only). macOS 13: uses system Chrome (`PLAYWRIGHT_CHROME=chrome`). |
-| Reconciliation API | `pnpm m6:reconciliation-smoke` |
+| Check                     | Command / action                                                                                                                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API deployed              | `pnpm m6:deploy-preflight` → `m6_deploy_preflight_pass`                                                                                                                            |
+| Render invites            | `SUPABASE_SERVICE_ROLE_KEY` + `SUPABASE_URL` on **Render API** → `pnpm m6:invite-posture` PASS                                                                                     |
+| API spine (automated)     | `pnpm m6:wp6c-spine`                                                                                                                                                               |
+| D Sams writes (automated) | `pnpm m6:dsams-write-smoke`                                                                                                                                                        |
+| Full suite                | `pnpm m6:hosted-suite`                                                                                                                                                             |
+| M6 forms (automated)      | `pnpm m6:pwa-forms` — root `.env.local` `BOMI_CUSTOMER_TEST_*` must be a **D Sams** member (not Hosted Assurance only). macOS 13: uses system Chrome (`PLAYWRIGHT_CHROME=chrome`). |
+| Reconciliation API        | `pnpm m6:reconciliation-smoke`                                                                                                                                                     |
 
 ## MR script (owner witnesses — no SQL)
 
@@ -46,3 +46,45 @@ Use **admin** login (provisioned tenant member). Scope = D Sams business.
 ## Owner programme (parallel — not MR blockers for “user-ready”)
 
 Gate B (**6.11**), opening stock/finance (**6.12–6.13**), training / parallel run / Gate F (**6.16–6.18**) — [WP5 pack](./BOMI-MILESTONE-2-WP5-PILOT-READINESS-PACK-001.md).
+---
+
+## Transaction provenance (required for 6.23)
+
+The owner must distinguish these in the walkthrough record. Do not present synthetic data as trading history.
+
+| Class                      | Source                                                                                                      | How to identify                                                                                                                       | Counts as                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **Synthetic verification** | `pnpm m6:hosted-suite` (`m6:dsams-write-smoke`, `m6:wp6c-spine` with `HOSTED_M6_WRITE_SMOKE=1`), API smokes | Records created during smoke runs (e.g. exception review by operator, test invoices/counts); often labelled smoke/test in description | Engineering evidence only |
+| **Owner/staff test**       | MR steps performed by the owner or staff during the walkthrough                                             | Created during the witnessed session                                                                                                  | Pilot acceptance evidence |
+| **Genuine business**       | Real D Sams trading after go-live                                                                           | Created in normal operations                                                                                                          | Business records          |
+
+Smoke runs are repeatable and idempotent where possible, but may add rows. The owner should record the walkthrough date/time so synthetic and witnessed records are separable.
+
+## Owner sign-off (6.23)
+
+| Field                                                 | Value                                                 |
+| ----------------------------------------------------- | ----------------------------------------------------- |
+| Walkthrough date/time                                 |                                                       |
+| Witness (owner)                                       |                                                       |
+| Admin login used                                      | `okposidigital@gmail.com` (never record the password) |
+| Sections completed (1–11)                             |                                                       |
+| Writes witnessed (payment/count, exception)           |                                                       |
+| Synthetic rows acknowledged                           | ☐                                                     |
+| Tenant isolation observed (no assurance/foreign data) | ☐                                                     |
+| Decision                                              | ☐ PASS ☐ PASS WITH NOTES ☐ FAIL                       |
+
+## Outstanding owner requirements (not engineering)
+
+| Tracker | Item                                 | Status  |
+| ------- | ------------------------------------ | ------- |
+| 6.11    | Gate B workbook validated            | OPEN    |
+| 6.12    | Physical opening stock count         | OPEN    |
+| 6.13    | Opening finance balances             | OPEN    |
+| 6.14    | External cash/bank SOP               | OPEN    |
+| 6.15    | Staff logins accepted                | PARTIAL |
+| 6.16    | Training (WP5 T1–T7)                 | OPEN    |
+| 6.17    | Parallel run (WP5 weeks 1–3)         | OPEN    |
+| 6.18    | Gate F authorisation                 | OPEN    |
+| 6.25    | MVP user-ready declaration signature | OPEN    |
+
+Engineering does not sign these on the owner's behalf.

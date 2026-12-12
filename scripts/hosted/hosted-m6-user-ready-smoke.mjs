@@ -38,6 +38,10 @@ function mintJwt(forSubject = subject) {
 }
 
 const jwt = process.env.HOSTED_ASSURANCE_ADMIN_JWT?.trim() ?? mintJwt();
+// The role-template catalogue is tenant-admin only; use the admin subject for that check.
+const adminSubject =
+  process.env.HOSTED_DSAMS_ADMIN_SUBJECT?.trim() ?? dsamsCtx.submitterSubject?.trim() ?? "";
+const adminJwt = adminSubject ? mintJwt(adminSubject) : jwt;
 
 async function req(method, p, body, bearerToken = jwt) {
   const res = await fetch(`${api}${p}`, {
@@ -62,7 +66,7 @@ async function req(method, p, body, bearerToken = jwt) {
 
 const checks = [];
 
-const templates = await req("GET", "/api/v1/organisation/role-templates");
+const templates = await req("GET", "/api/v1/organisation/role-templates", undefined, adminJwt);
 const tplOk = templates.status === 200 && Array.isArray(templates.data);
 const fbAdmin = tplOk ? templates.data.find((t) => t.id === "business_fb_operations_admin") : null;
 const m6Codes = [
@@ -72,8 +76,7 @@ const m6Codes = [
   "reporting.record_exception",
   "reporting.review_exception",
 ];
-const catalogueOk =
-  fbAdmin && m6Codes.every((c) => fbAdmin.permissionCodes?.includes(c));
+const catalogueOk = fbAdmin && m6Codes.every((c) => fbAdmin.permissionCodes?.includes(c));
 const strict = process.env.M6_STRICT === "1";
 const catalogueDeployPending = templates.status === 200 && tplOk && !catalogueOk;
 const catalogueDeferred =
@@ -119,7 +122,10 @@ for (const [name, p] of [
   ["finance_invoices_read", "/api/v1/operational/finance/invoices"],
   ["inventory_counts_read", "/api/v1/operational/inventory/counts"],
   ["exceptions_read", "/api/v1/operational/exceptions"],
-  ["reporting_summary", "/api/v1/operational/reporting/operational-summary?scopeType=business&scopeId=00000000-0000-4000-8000-000000000001&periodStart=2020-01-01&periodEnd=2030-01-01"],
+  [
+    "reporting_summary",
+    "/api/v1/operational/reporting/operational-summary?scopeType=business&scopeId=00000000-0000-4000-8000-000000000001&periodStart=2020-01-01&periodEnd=2030-01-01",
+  ],
 ]) {
   const r = await req("GET", p);
   const ok = r.status === 200 || r.status === 403;
@@ -128,7 +134,8 @@ for (const [name, p] of [
 }
 
 if (process.env.HOSTED_M6_WRITE_SMOKE === "1") {
-  const businessId = process.env.M6_BUSINESS_ID?.trim() ?? process.env.HOSTED_DSAMS_BUSINESS_ID?.trim();
+  const businessId =
+    process.env.M6_BUSINESS_ID?.trim() ?? process.env.HOSTED_DSAMS_BUSINESS_ID?.trim();
   if (!businessId) {
     console.log("write_smoke=DEFERRED need M6_BUSINESS_ID");
   } else {
@@ -236,5 +243,15 @@ if (process.env.HOSTED_M6_WRITE_SMOKE === "1") {
 }
 
 const failed = checks.filter((c) => !c.ok);
-console.log(JSON.stringify({ event: failed.length ? "m6_user_ready_smoke_fail" : "m6_user_ready_smoke_ok", tenant, checks }, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      event: failed.length ? "m6_user_ready_smoke_fail" : "m6_user_ready_smoke_ok",
+      tenant,
+      checks,
+    },
+    null,
+    2,
+  ),
+);
 process.exit(failed.length ? 1 : 0);

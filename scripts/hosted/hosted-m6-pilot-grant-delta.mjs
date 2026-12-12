@@ -3,11 +3,14 @@
  * M6.05 — Idempotent grant backfill for M6 pilot permissions on one actor at one business.
  *
  * Requires: DATABASE_ADMIN_URL (or DATABASE_URL_ADMIN), M6_TENANT_ID, M6_BUSINESS_ID, M6_ACTOR_USER_ACCOUNT_ID
- * Optional: M6_DRY_RUN=1 (log only)
+ * Optional: M6_DRY_RUN=1 (log only), M6_GRANT_OWNER_USER_ACCOUNT_ID=<granting admin>
+ *
+ * GOVERNANCE NOTE: this script runs as the DB admin and sets session_replication_role=replica,
+ * which suppresses user triggers (grant-administration enforcement + audit) and RI checks for
+ * the transaction. It is a bootstrap tool only. For audited grants prefer the PWA/API
+ * role-template path (`POST /organisation/role-templates/:id/apply`) with a real admin session.
  */
 import pg from "pg";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { loadEnvLocal, pgSslOption } from "../database/load-env-local.mjs";
 import { resolveDsamsContext } from "./hosted-m6-resolve-dsams-context.mjs";
 
@@ -39,7 +42,9 @@ function grantTableForCode(code) {
   return row.table;
 }
 
-const { tenantId, businessId, actorId, adminUrl, sources } = resolved;
+const { tenantId, businessId, actorId, adminUrl, adminUserAccountId, sources } = resolved;
+const grantOwnerId =
+  process.env.M6_GRANT_OWNER_USER_ACCOUNT_ID?.trim() || adminUserAccountId || actorId;
 const dryRun = process.env.M6_DRY_RUN === "1";
 const grantAllMembers = process.env.M6_GRANT_ALL_ACTIVE_MEMBERS === "1";
 
@@ -47,8 +52,18 @@ if (!adminUrl || !tenantId || !businessId || (!actorId && !grantAllMembers)) {
   console.error(
     JSON.stringify({
       event: "m6_grant_delta_deferred",
-      need: ["DATABASE_ADMIN_URL", "M6_TENANT_ID or .local/d-sams-provision-state.json", "M6_BUSINESS_ID", "M6_ACTOR_USER_ACCOUNT_ID"],
-      resolved: { tenantId: tenantId || null, businessId: businessId || null, actorId: actorId || null, sources },
+      need: [
+        "DATABASE_ADMIN_URL",
+        "M6_TENANT_ID or .local/d-sams-provision-state.json",
+        "M6_BUSINESS_ID",
+        "M6_ACTOR_USER_ACCOUNT_ID",
+      ],
+      resolved: {
+        tenantId: tenantId || null,
+        businessId: businessId || null,
+        actorId: actorId || null,
+        sources,
+      },
     }),
   );
   process.exit(1);
@@ -79,9 +94,9 @@ async function applyForActor(oneActor) {
     const sql = `INSERT INTO ${table} (
         tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id
       )
-      SELECT $1::uuid, $2::uuid, p.id, 'business', $3::uuid, 'active', $2::uuid
+      SELECT $1::uuid, $2::uuid, p.id, 'business', $3::uuid, 'active', $4::uuid
         FROM permissions AS p
-       WHERE p.code = $4
+       WHERE p.code = $5
          AND NOT EXISTS (
            SELECT 1 FROM ${table} AS g
             WHERE g.tenant_id = $1::uuid
@@ -97,7 +112,7 @@ async function applyForActor(oneActor) {
       console.log(`dry_run actor=${oneActor} code=${code} catalogue=${exists.rowCount > 0}`);
       continue;
     }
-    const res = await client.query(sql, [tenantId, oneActor, businessId, code]);
+    const res = await client.query(sql, [tenantId, oneActor, businessId, grantOwnerId, code]);
     if (res.rowCount > 0) aIns += 1;
     else aSkip += 1;
   }

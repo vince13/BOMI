@@ -18,8 +18,16 @@ describe("finance journals", () => {
         scopeId,
         currencyCode: "NGN",
         lines: [
-          { accountId: "f2222222-2222-4222-8222-222222222222", debit: "100.0000", credit: "0.0000" },
-          { accountId: "f3333333-3333-4333-8333-333333333333", debit: "0.0000", credit: "100.0000" },
+          {
+            accountId: "f2222222-2222-4222-8222-222222222222",
+            debit: "100.0000",
+            credit: "0.0000",
+          },
+          {
+            accountId: "f3333333-3333-4333-8333-333333333333",
+            debit: "0.0000",
+            credit: "100.0000",
+          },
         ],
       }),
     ).resolves.toEqual({ ok: true, journalId: "f1111111-1111-4111-8111-111111111111" });
@@ -31,10 +39,10 @@ describe("finance journals", () => {
   it("records an invoice without creating a payment or naming an actor", async () => {
     let sql = "";
     const client: SessionQueryClient = {
-      query: async (text: string) => {
+      query: (async (text: string) => {
         sql = text;
         return { rows: [{ id: "f4444444-4444-4444-8444-444444444444" }] };
-      },
+      }) as SessionQueryClient["query"],
     };
     await expect(
       recordFinanceInvoice(client, {

@@ -17,17 +17,13 @@ export function hasWorkforceManageEmploymentAtTenant(
 ): boolean {
   return permissions.some(
     (p) =>
-      p.code === "workforce.manage_employment" &&
-      p.scope_type === "tenant" &&
-      p.scope_id == null,
+      p.code === "workforce.manage_employment" && p.scope_type === "tenant" && p.scope_id == null,
   );
 }
 
+/** Matches DB `bomi.actor_may_provision_tenant_membership()` — tenant scope only. */
 export function mayProvisionTenantLogins(permissions: readonly EffectivePermission[]): boolean {
-  if (hasManageGrantsAtTenant(permissions) || hasWorkforceManageEmploymentAtTenant(permissions)) {
-    return true;
-  }
-  return permissions.some((p) => p.code === "workforce.manage_employment" && p.scope_type === "business");
+  return hasManageGrantsAtTenant(permissions) || hasWorkforceManageEmploymentAtTenant(permissions);
 }
 
 export function hasWorkflowOnScope(

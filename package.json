@@ -55,6 +55,7 @@
     "db:reconcile-impl-018": "node scripts/database/hosted-impl-018-reconcile.mjs",
     "db:verify-provision-0022": "node scripts/database/verify-provision-membership-0022-applied.mjs",
     "m6:pwa-forms": "node scripts/hosted/run-m6-pwa-forms.mjs",
+    "m6:provision-customer-dsams": "node scripts/hosted/provision-dsams-customer-membership.mjs",
     "mvp:user-ready-smoke": "pnpm m6:user-ready-smoke",
     "test:m0": "node scripts/database/mvp-m0-fresh-tenant-bootstrap.mjs --run-test",
     "test:impl-018": "node scripts/database/run-impl-018-milestone-verification.mjs",

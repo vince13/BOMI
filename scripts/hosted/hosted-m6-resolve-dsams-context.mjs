@@ -57,6 +57,9 @@ export function resolveDsamsContext() {
   const submitterSubject =
     process.env.HOSTED_DSAMS_SUBMITTER_SUBJECT?.trim() ?? state?.submitterSubject ?? "";
 
+  const adminUserAccountId =
+    process.env.HOSTED_DSAMS_ADMIN_USER_ACCOUNT_ID?.trim() ?? state?.adminUserAccountId ?? "";
+
   const adminUrl =
     process.env.DATABASE_ADMIN_URL?.trim() ?? process.env.DATABASE_URL_ADMIN?.trim() ?? "";
 
@@ -66,6 +69,7 @@ export function resolveDsamsContext() {
     actorId,
     operatorSubject,
     submitterSubject,
+    adminUserAccountId,
     adminUrl,
     sources: {
       state: Boolean(state),

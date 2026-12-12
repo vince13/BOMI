@@ -18,16 +18,27 @@ export async function loadAppFrameContext(): Promise<{
   if (!verified.ok) {
     return { session: null, tenantLabel: "Session expired" };
   }
-  const orgs = await requestBackend<Array<{ id: string; legal_name?: string; name?: string }>>(
+  const memberships = await requestBackend<Array<{ tenantId: string; legalName: string }>>(
     local.token,
-    local.tenantId,
-    "/api/v1/organisation/legal-entities",
+    undefined,
+    "/api/v1/tenants",
     { method: "GET" },
   );
   let tenantLabel = `Tenant ${local.tenantId.slice(0, 8)}…`;
-  if (orgs.ok && orgs.data[0]) {
-    const row = orgs.data[0];
-    tenantLabel = String(row.legal_name ?? row.name ?? tenantLabel);
+  if (memberships.ok) {
+    const match = memberships.data.find((t) => t.tenantId === local.tenantId);
+    if (match?.legalName) tenantLabel = match.legalName;
+  } else {
+    const orgs = await requestBackend<Array<{ id: string; legal_name?: string; name?: string }>>(
+      local.token,
+      local.tenantId,
+      "/api/v1/organisation/legal-entities",
+      { method: "GET" },
+    );
+    if (orgs.ok && orgs.data[0]) {
+      const row = orgs.data[0];
+      tenantLabel = String(row.legal_name ?? row.name ?? tenantLabel);
+    }
   }
   return {
     session: {
