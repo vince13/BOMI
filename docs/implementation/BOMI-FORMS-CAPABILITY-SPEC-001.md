@@ -1,6 +1,6 @@
 # BOMI — Forms & Documents capability spec 001
 
-**Date:** 12 December 2026. **Status:** Slices 1–3 implemented locally (schema, RLS, five templates, Prisma, service, API, public token, PWA pages, print view, public fill page; disposable + HTTP + unit checks). **Not applied to hosted.**
+**Date:** 12 December 2026. **Status:** Slices 1–3 implemented. `0024` + `024` **applied to hosted 12 Dec 2026** after a direct `pg_dump` backup. Tenant-scope grants are supported as a real scope (not a wildcard).
 **Decisions recorded:** D1 BOMI root + public fill links · D2 in-place reset of test transactions · D3 Phase 1 forms · D4 no-login WhatsApp links with expiring tokens · D5 reuse `workflow.approve`.
 
 ## 1. Principle
@@ -145,6 +145,22 @@ Verification (12 Dec 2026, local only):
 - Public submission through the Next proxy returned 200 and the link then showed “not available”.
 - Approval through the Next proxy returned 200 with `approved_by` set to the second actor.
 - Fixture tooling: `scripts/database/forms-demo-seed.mjs` (local container; prints local tokens; stop with `docker rm -f bomi-forms-demo`).
+
+## 13d. Hosted application (12 Dec 2026)
+
+- Backup: `.local/backups/bomi-staging-pre-forms-0024-direct-20261212.dump` (1.8 MB, 171 table-data entries; direct connection because the pooler connection hung).
+- Applied `0024_forms_foundation.sql` + `024_forms_rls.sql` in one transaction via `scripts/database/apply-forms-0024.mjs`.
+- Verified: 4 tables, RLS + FORCE, 5 active platform templates, 2 public functions, policies (3/3/2/2), triggers (`form_instances_enforce`, `form_instances_audit`).
+- Hosted public route now returns `403 form_link_invalid` for an unknown token (schema present, API deployed).
+- Re-verify read-only with `FORMS_VERIFY_ONLY=1 HOSTED_EXECUTION_APPROVED=1 node scripts/database/apply-forms-0024.mjs`.
+
+### Tenant scope (fix after first hosted view)
+
+Existing operational grants are tenant-wide (`workflow.submit` / `workflow.approve`, `scope_id = NULL`). The first Forms page hid "Start a form" because it only checked node scopes. Fixed:
+
+- `canTenant()` recognises tenant-wide grants; the register offers **Tenant · whole business** when held.
+- `createForm` now also requires `workflow.submit` at the requested scope (API and UI agree).
+- Detail-page checks already compared exact scope, so tenant-scope forms show the right actions.
 
 ## 14. Build slices
 

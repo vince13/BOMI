@@ -44,15 +44,20 @@ export function can(
   permissions: readonly EffectivePermission[],
   code: string,
   node?: NodeChoice,
-  scopeType?: NodeType,
-  scopeId?: string,
+  scopeType?: NodeType | "tenant",
+  scopeId?: string | null,
 ): boolean {
   const type = scopeType ?? node?.scopeType;
-  const id = scopeId ?? node?.id;
+  const id = scopeId ?? node?.id ?? null;
   return permissions.some(
     (permission) =>
       permission.code === code && permission.scope_type === type && permission.scope_id === id,
   );
+}
+
+/** Tenant-wide grants (scope_id null) are a real scope, not a wildcard. */
+export function canTenant(permissions: readonly EffectivePermission[], code: string): boolean {
+  return can(permissions, code, undefined, "tenant", null);
 }
 
 export function canAny(

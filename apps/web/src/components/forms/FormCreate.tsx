@@ -7,13 +7,17 @@ import type { NodeChoice } from "../../lib/organisation.server";
 export function FormCreate({
   templates,
   nodes,
+  tenantAllowed = false,
 }: {
   templates: readonly { code: string; title: string; version: number }[];
   nodes: readonly NodeChoice[];
+  tenantAllowed?: boolean;
 }) {
   const router = useRouter();
   const [templateCode, setTemplateCode] = useState(templates[0]?.code ?? "");
-  const [scopeKey, setScopeKey] = useState(nodes[0] ? `${nodes[0].scopeType}:${nodes[0].id}` : "");
+  const [scopeKey, setScopeKey] = useState(
+    tenantAllowed ? "tenant:" : nodes[0] ? `${nodes[0].scopeType}:${nodes[0].id}` : "",
+  );
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,7 +36,12 @@ export function FormCreate({
       const response = await fetch("/api/bomi/forms", {
         method: "POST",
         headers: { "content-type": "application/json", "x-bomi-request": "1" },
-        body: JSON.stringify({ templateCode, scopeType, scopeId, data: {} }),
+        body: JSON.stringify({
+          templateCode,
+          scopeType,
+          scopeId: scopeType === "tenant" ? null : scopeId,
+          data: {},
+        }),
         credentials: "same-origin",
       });
       const body = (await response.json()) as { id?: string; message?: string };
@@ -84,6 +93,7 @@ export function FormCreate({
             onChange={(event) => setScopeKey(event.target.value)}
             required
           >
+            {tenantAllowed ? <option value="tenant:">Tenant · whole business</option> : null}
             {nodes.map((node) => (
               <option key={`${node.scopeType}:${node.id}`} value={`${node.scopeType}:${node.id}`}>
                 {node.scopeType.replaceAll("_", " ")} · {node.name}

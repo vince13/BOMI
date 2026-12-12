@@ -125,6 +125,12 @@ export async function createForm(
   input: FormInstanceCreateInput,
 ): Promise<FormRow> {
   await currentActor(client);
+  await requirePermission(client, {
+    table: "workflow_permission_grants",
+    permissionCode: "workflow.submit",
+    scopeType: input.scopeType,
+    scopeId: input.scopeType === "tenant" ? null : input.scopeId,
+  });
   try {
     const tpl = await client.query<{ id: string; code: string; version: number }>(
       `SELECT id, code, version FROM form_templates

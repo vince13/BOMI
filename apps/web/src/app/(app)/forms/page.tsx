@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
-import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
+import { canAny, canTenant, listNodes, listPermissions } from "../../../lib/organisation.server";
 import { Callout } from "../../../components/Callout";
 import { ContentSection } from "../../../components/ContentSection";
 import { FormCreate } from "../../../components/forms/FormCreate";
@@ -43,7 +43,8 @@ export default async function FormsPage({
     listPermissions(),
   ]);
   const p = permissions.ok ? permissions.data : [];
-  const canCreate = permissions.ok && canAny(p, "workflow.submit", nodes);
+  const canCreate =
+    permissions.ok && (canAny(p, "workflow.submit", nodes) || canTenant(p, "workflow.submit"));
   const templateRows = templates.ok ? templates.data : [];
   const templateLabels = new Map(
     templateRows.map((template) => [`${template.code}:${template.version}`, template.title]),
@@ -71,6 +72,7 @@ export default async function FormsPage({
               version: template.version,
             }))}
             nodes={nodes}
+            tenantAllowed={canTenant(p, "workflow.submit")}
           />
         </ContentSection>
       ) : (
