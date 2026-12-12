@@ -56,6 +56,69 @@ export default async function ManagementWorkspace() {
           label: String(row.display_label ?? row.id),
         }))
       : [];
+
+  const nodeLabel = new Map(nodes.map((node) => [node.id, node.name]));
+  const userLabel = new Map(
+    (directory.ok ? directory.data : []).map((row) => [
+      String(row.id),
+      String(row.display_label ?? row.id),
+    ]),
+  );
+  const memberLabel = new Map(
+    (members.ok ? members.data : []).map((row) => [
+      String(row.id),
+      String(row.legal_name ?? row.id),
+    ]),
+  );
+  const departmentLabel = new Map(
+    (departments.ok ? departments.data : []).map((row) => [
+      String(row.id),
+      String(row.name ?? row.id),
+    ]),
+  );
+  const teamLabel = new Map(
+    (teams.ok ? teams.data : []).map((row) => [String(row.id), String(row.name ?? row.id)]),
+  );
+  const positionLabel = new Map(
+    (positions.ok ? positions.data : []).map((row) => [String(row.id), String(row.name ?? row.id)]),
+  );
+  const employmentMember = new Map(
+    (employments.ok ? employments.data : []).map((row) => [
+      String(row.id),
+      String(row.workforce_member_id ?? ""),
+    ]),
+  );
+
+  const short = (id: unknown) => (id ? `${String(id).slice(0, 8)}…` : "—");
+  const scopeText = (type: unknown, id: unknown) =>
+    String(type) === "tenant"
+      ? "Tenant-wide"
+      : `${String(type).replace(/_/g, " ")} · ${nodeLabel.get(String(id)) ?? short(id)}`;
+  const loginText = (id: unknown) =>
+    !id ? "Not linked" : (userLabel.get(String(id)) ?? `Linked login ${short(id)}`);
+  const staffText = (id: unknown) => memberLabel.get(String(id)) ?? short(id);
+  const departmentText = (id: unknown) =>
+    id ? (departmentLabel.get(String(id)) ?? `Department ${short(id)}`) : "—";
+  const teamText = (id: unknown) => (id ? (teamLabel.get(String(id)) ?? `Team ${short(id)}`) : "—");
+  const positionText = (id: unknown) =>
+    id ? (positionLabel.get(String(id)) ?? `Position ${short(id)}`) : "—";
+  const assignmentStaff = (employmentId: unknown) =>
+    staffText(employmentMember.get(String(employmentId)) ?? employmentId);
+  const enrich = (
+    result: typeof departments,
+    map: (row: JsonRecord) => JsonRecord,
+  ): typeof departments => (result.ok ? { ok: true, data: result.data.map(map) } : result);
+
+  const teamOptions = (teams.ok ? teams.data : []).map((row) => ({
+    id: String(row.id),
+    label: String(row.name ?? row.id),
+    detail: row.department_id ? departmentText(row.department_id) : undefined,
+  }));
+  const positionOptions = (positions.ok ? positions.data : []).map((row) => ({
+    id: String(row.id),
+    label: String(row.name ?? row.id),
+    detail: row.department_id ? departmentText(row.department_id) : undefined,
+  }));
   return (
     <main>
       <PageHeader
@@ -77,8 +140,8 @@ export default async function ManagementWorkspace() {
         ) : (
           <SurfaceCard className="border-dashed">
             <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
-              Access administration needs tenant-wide <code>access.manage_grants</code>. Contact your
-              administrator if you expected this shortcut.
+              Access administration needs tenant-wide <code>access.manage_grants</code>. Contact
+              your administrator if you expected this shortcut.
             </p>
           </SurfaceCard>
         )}
@@ -109,47 +172,74 @@ export default async function ManagementWorkspace() {
         <DataPanel
           title="Departments"
           className="mt-0"
-          result={departments}
-          columns={["name", "status", "parent_department_id", "scope_type", "scope_id"]}
+          result={enrich(departments, (row) => ({
+            ...row,
+            parent_label: departmentText(row.parent_department_id),
+            scope_label: scopeText(row.scope_type, row.scope_id),
+          }))}
+          columns={["name", "status", "parent_label", "scope_label", "created_at"]}
         />
         <DataPanel
           title="Teams"
           className="mt-0"
-          result={teams}
-          columns={["name", "status", "department_id", "scope_type", "scope_id"]}
+          result={enrich(teams, (row) => ({
+            ...row,
+            department_label: departmentText(row.department_id),
+            scope_label: scopeText(row.scope_type, row.scope_id),
+          }))}
+          columns={["name", "status", "department_label", "scope_label", "created_at"]}
         />
         <DataPanel
           title="Positions"
           className="mt-0"
-          result={positions}
-          columns={["name", "responsibility", "status", "department_id"]}
+          result={enrich(positions, (row) => ({
+            ...row,
+            department_label: departmentText(row.department_id),
+            scope_label: scopeText(row.scope_type, row.scope_id),
+          }))}
+          columns={["name", "responsibility", "status", "department_label", "scope_label"]}
         />
       </ContentSection>
       <ContentSection title="People & assignments">
         <DataPanel
           title="Staff"
           className="mt-0"
-          result={members}
-          columns={["legal_name", "status", "user_account_id", "scope_type", "scope_id"]}
+          result={enrich(members, (row) => ({
+            ...row,
+            login_label: loginText(row.user_account_id),
+            scope_label: scopeText(row.scope_type, row.scope_id),
+          }))}
+          columns={["legal_name", "status", "login_label", "scope_label", "created_at"]}
         />
         <DataPanel
           title="Employments"
           className="mt-0"
-          result={employments}
-          columns={["workforce_member_id", "status", "evidence_object_id", "scope_type", "scope_id"]}
+          result={enrich(employments, (row) => ({
+            ...row,
+            staff_label: staffText(row.workforce_member_id),
+            evidence_label: row.evidence_object_id ? "Attached" : "—",
+            scope_label: scopeText(row.scope_type, row.scope_id),
+          }))}
+          columns={["staff_label", "status", "evidence_label", "scope_label", "created_at"]}
         />
         <DataPanel
           title="Work assignments"
           className="mt-0"
-          result={assignments}
+          result={enrich(assignments, (row) => ({
+            ...row,
+            staff_label: assignmentStaff(row.employment_id),
+            department_label: departmentText(row.department_id),
+            team_label: teamText(row.team_id),
+            position_label: positionText(row.position_id),
+            scope_label: scopeText(row.scope_type, row.scope_id),
+          }))}
           columns={[
-            "employment_id",
-            "department_id",
-            "team_id",
-            "position_id",
+            "staff_label",
+            "department_label",
+            "team_label",
+            "position_label",
             "status",
-            "scope_type",
-            "scope_id",
+            "scope_label",
           ]}
         />
       </ContentSection>
@@ -157,110 +247,133 @@ export default async function ManagementWorkspace() {
         <DataPanel
           title="Submitted tasks"
           className="mt-0"
-          result={tasks.ok ? { ok: true, data: outstanding } : tasks}
-          columns={[
-            "title",
-            "submitted_by",
-            "assignee_user_account_id",
-            "scope_type",
-            "scope_id",
-            "updated_at",
-          ]}
+          result={
+            tasks.ok
+              ? {
+                  ok: true,
+                  data: outstanding.map((row) => ({
+                    ...row,
+                    submitter_label: loginText(row.submitted_by),
+                    assignee_label: row.assignee_user_account_id
+                      ? loginText(row.assignee_user_account_id)
+                      : "Unassigned",
+                    scope_label: scopeText(row.scope_type, row.scope_id),
+                  })),
+                }
+              : tasks
+          }
+          columns={["title", "submitter_label", "assignee_label", "scope_label", "updated_at"]}
           empty="No submitted tasks are visible."
         />
       </ContentSection>
       {(canAny(permissions, "workforce.manage_structure", nodes) ||
         canAny(permissions, "workforce.manage_employment", nodes)) && (
-        <RecordPanel title="Structure & staffing" description="Quick forms; use People for invites and login linking." className="mt-10">
-      {canAny(permissions, "workforce.manage_structure", nodes) && (
-        <ApiForm
-          title="Create department"
-          endpoint="/api/bomi/workforce/departments"
-          nodes={nodes}
-          fields={[{ name: "name", label: "Department name", required: true, type: "text" }]}
-          submitLabel="Create department"
-        />
-      )}
-      {canAny(permissions, "workforce.manage_employment", nodes) && (
-        <ApiForm
-          title="Add staff"
-          endpoint="/api/bomi/workforce/members"
-          nodes={nodes}
-          fields={[
-            { name: "legalName", label: "Legal name", required: true },
-            ...(directoryUserOptions.length > 0
-              ? [
-                  {
-                    name: "userAccountId",
-                    label: "Linked login (optional)",
-                    type: "entity" as const,
-                    entityOptions: directoryUserOptions,
-                  },
-                ]
-              : []),
-            {
-              name: "status",
-              label: "Status",
-              type: "select",
-              options: ["active", "archived"],
-              defaultValue: "active",
-            },
-          ]}
-          hidden={{ status: "active" }}
-          submitLabel="Add staff"
-        />
-      )}
-      {canAny(permissions, "workforce.manage_employment", nodes) && (
-        <ApiForm
-          title="Record employment"
-          endpoint="/api/bomi/workforce/employments"
-          nodes={nodes}
-          fields={[
-            {
-              name: "workforceMemberId",
-              label: "Staff member",
-              required: true,
-              type: "entity",
-              entityOptions: memberOptions,
-              help: memberOptions.length === 0 ? "No staff visible to select." : undefined,
-            },
-            {
-              name: "status",
-              label: "Employment status",
-              type: "select",
-              options: ["active", "suspended", "ended"],
-              defaultValue: "active",
-            },
-          ]}
-          submitLabel="Record employment"
-        />
-      )}
-      {canAny(permissions, "workforce.manage_employment", nodes) && (
-        <ApiForm
-          title="Assign staff"
-          endpoint="/api/bomi/workforce/assignments"
-          nodes={nodes}
-          fields={[
-            {
-              name: "employmentId",
-              label: "Employment record",
-              required: true,
-              type: "entity",
-              entityOptions: employmentOptions,
-            },
-            {
-              name: "departmentId",
-              label: "Department",
-              required: true,
-              type: "entity",
-              entityOptions: departmentOptions,
-              help: "Department, team and position must align at the same node.",
-            },
-          ]}
-          hidden={{ status: "active" }}
-          submitLabel="Assign"
-        />
-      )}
+        <RecordPanel
+          title="Structure & staffing"
+          description="Quick forms; use People for invites and login linking."
+          className="mt-10"
+        >
+          {canAny(permissions, "workforce.manage_structure", nodes) && (
+            <ApiForm
+              title="Create department"
+              endpoint="/api/bomi/workforce/departments"
+              nodes={nodes}
+              fields={[{ name: "name", label: "Department name", required: true, type: "text" }]}
+              submitLabel="Create department"
+            />
+          )}
+          {canAny(permissions, "workforce.manage_employment", nodes) && (
+            <ApiForm
+              title="Add staff"
+              endpoint="/api/bomi/workforce/members"
+              nodes={nodes}
+              fields={[
+                { name: "legalName", label: "Legal name", required: true },
+                ...(directoryUserOptions.length > 0
+                  ? [
+                      {
+                        name: "userAccountId",
+                        label: "Linked login (optional)",
+                        type: "entity" as const,
+                        entityOptions: directoryUserOptions,
+                      },
+                    ]
+                  : []),
+                {
+                  name: "status",
+                  label: "Status",
+                  type: "select",
+                  options: ["active", "archived"],
+                  defaultValue: "active",
+                },
+              ]}
+              hidden={{ status: "active" }}
+              submitLabel="Add staff"
+            />
+          )}
+          {canAny(permissions, "workforce.manage_employment", nodes) && (
+            <ApiForm
+              title="Record employment"
+              endpoint="/api/bomi/workforce/employments"
+              nodes={nodes}
+              fields={[
+                {
+                  name: "workforceMemberId",
+                  label: "Staff member",
+                  required: true,
+                  type: "entity",
+                  entityOptions: memberOptions,
+                  help: memberOptions.length === 0 ? "No staff visible to select." : undefined,
+                },
+                {
+                  name: "status",
+                  label: "Employment status",
+                  type: "select",
+                  options: ["active", "suspended", "ended"],
+                  defaultValue: "active",
+                },
+              ]}
+              submitLabel="Record employment"
+            />
+          )}
+          {canAny(permissions, "workforce.manage_employment", nodes) && (
+            <ApiForm
+              title="Assign staff"
+              endpoint="/api/bomi/workforce/assignments"
+              nodes={nodes}
+              fields={[
+                {
+                  name: "employmentId",
+                  label: "Employment record",
+                  required: true,
+                  type: "entity",
+                  entityOptions: employmentOptions,
+                },
+                {
+                  name: "departmentId",
+                  label: "Department",
+                  required: true,
+                  type: "entity",
+                  entityOptions: departmentOptions,
+                  help: "Department, team and position must align at the same node.",
+                },
+                {
+                  name: "teamId",
+                  label: "Team (optional)",
+                  type: "entity",
+                  entityOptions: teamOptions,
+                },
+                {
+                  name: "positionId",
+                  label: "Position (optional)",
+                  type: "entity",
+                  entityOptions: positionOptions,
+                },
+              ]}
+              hidden={{ status: "active" }}
+              submitLabel="Assign"
+            />
+          )}
         </RecordPanel>
       )}
     </main>

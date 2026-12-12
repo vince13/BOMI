@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
+import { ACCESS_COOKIE, TENANT_COOKIE, REFRESH_COOKIE } from "./session-tokens";
 
-export const ACCESS_COOKIE = "bomi_access_token";
-export const TENANT_COOKIE = "bomi_tenant_id";
+export { ACCESS_COOKIE, TENANT_COOKIE, REFRESH_COOKIE } from "./session-tokens";
 export interface LocalSession {
   token: string;
   tenantId: string;
@@ -24,4 +24,9 @@ export function sessionCookieOptions(maxAge = 8 * 60 * 60) {
     path: "/",
     maxAge,
   };
+}
+
+export async function readRefreshToken(): Promise<string | null> {
+  const jar = await cookies();
+  return jar.get(REFRESH_COOKIE)?.value ?? null;
 }

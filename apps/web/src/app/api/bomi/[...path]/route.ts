@@ -1,4 +1,16 @@
-import { readLocalSession } from "../../../../lib/session.server";
+import { cookies } from "next/headers";
+import {
+  readLocalSession,
+  readRefreshToken,
+  sessionCookieOptions,
+} from "../../../../lib/session.server";
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  accessCookieMaxAge,
+  accessTokenExpiresSoon,
+} from "../../../../lib/session-tokens";
+import { refreshSupabaseSession } from "../../../../lib/session-refresh.server";
 import { requestBackend, type ApiResult } from "../../../../lib/api.server";
 const roots = [
   "organisation",
@@ -31,6 +43,22 @@ async function proxy(
 ) {
   const session = await readLocalSession();
   if (!session) return json(401, "unauthenticated", "Sign in first.");
+  let token = session.token;
+  if (accessTokenExpiresSoon(token)) {
+    const refreshToken = await readRefreshToken();
+    const refreshed = refreshToken ? await refreshSupabaseSession(refreshToken) : null;
+    if (!refreshed) {
+      return json(401, "session_expired", "Your session has expired. Sign in again.");
+    }
+    token = refreshed.accessToken;
+    const jar = await cookies();
+    jar.set(
+      ACCESS_COOKIE,
+      token,
+      sessionCookieOptions(accessCookieMaxAge(token, refreshed.expiresIn)),
+    );
+    jar.set(REFRESH_COOKIE, refreshed.refreshToken, sessionCookieOptions(30 * 24 * 60 * 60));
+  }
   const { path } = await context.params;
   if (
     !Array.isArray(path) ||
@@ -83,7 +111,7 @@ async function proxy(
   }
   const inbound = new URL(request.url);
   const target = `/api/v1/${path.join("/")}${inbound.search}`;
-  const result = await requestBackend(session.token, session.tenantId, target, { method, body });
+  const result = await requestBackend(token, session.tenantId, target, { method, body });
   return resultResponse(result);
 }
 function resultResponse(result: ApiResult<unknown>) {

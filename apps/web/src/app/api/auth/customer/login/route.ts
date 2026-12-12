@@ -10,6 +10,7 @@ import {
   TENANT_COOKIE,
   sessionCookieOptions,
 } from "../../../../../lib/session.server";
+import { REFRESH_COOKIE, accessCookieMaxAge } from "../../../../../lib/session-tokens";
 import { cookies } from "next/headers";
 import { isSameOrigin } from "../../../../../lib/same-origin.server";
 
@@ -17,7 +18,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
-    return NextResponse.json({ code: "origin_refused", message: "Request origin is not allowed." }, { status: 403 });
+    return NextResponse.json(
+      { code: "origin_refused", message: "Request origin is not allowed." },
+      { status: 403 },
+    );
   }
   if (!customerAuthEnabled()) {
     return NextResponse.json(
@@ -34,10 +38,15 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ code: "validation_failed", message: "Invalid JSON." }, { status: 400 });
+    return NextResponse.json(
+      { code: "validation_failed", message: "Invalid JSON." },
+      { status: 400 },
+    );
   }
   const email =
-    typeof body === "object" && body !== null && typeof (body as { email?: unknown }).email === "string"
+    typeof body === "object" &&
+    body !== null &&
+    typeof (body as { email?: unknown }).email === "string"
       ? (body as { email: string }).email.trim()
       : "";
   const password =
@@ -100,7 +109,7 @@ export async function POST(request: Request) {
 
   if (!tenantId) {
     if (list.length === 1) {
-      return establishSession(grant.accessToken, list[0]!.tenantId);
+      return establishSession(grant, list[0]!.tenantId);
     }
     return NextResponse.json({
       code: "tenant_selection_required",
@@ -109,12 +118,19 @@ export async function POST(request: Request) {
     });
   }
   if (!UUID.test(tenantId) || !list.some((t) => t.tenantId === tenantId)) {
-    return NextResponse.json({ code: "tenant_not_authorised", message: "Tenant not authorised." }, { status: 403 });
+    return NextResponse.json(
+      { code: "tenant_not_authorised", message: "Tenant not authorised." },
+      { status: 403 },
+    );
   }
-  return establishSession(grant.accessToken, tenantId);
+  return establishSession(grant, tenantId);
 }
 
-async function establishSession(accessToken: string, tenantId: string) {
+async function establishSession(
+  grant: { accessToken: string; refreshToken: string; expiresIn: number },
+  tenantId: string,
+) {
+  const accessToken = grant.accessToken;
   const session = await requestBackend<{ userAccountId?: string; tenantId?: string }>(
     accessToken,
     tenantId,
@@ -128,8 +144,19 @@ async function establishSession(accessToken: string, tenantId: string) {
     );
   }
   const jar = await cookies();
-  jar.set(ACCESS_COOKIE, accessToken, sessionCookieOptions());
-  jar.set(TENANT_COOKIE, tenantId, sessionCookieOptions());
+  jar.set(
+    ACCESS_COOKIE,
+    accessToken,
+    sessionCookieOptions(accessCookieMaxAge(accessToken, grant.expiresIn)),
+  );
+  jar.set(
+    TENANT_COOKIE,
+    tenantId,
+    sessionCookieOptions(accessCookieMaxAge(accessToken, grant.expiresIn)),
+  );
+  if (grant.refreshToken) {
+    jar.set(REFRESH_COOKIE, grant.refreshToken, sessionCookieOptions(30 * 24 * 60 * 60));
+  }
   return NextResponse.json(
     { ok: true, tenantId, userAccountId: session.data.userAccountId },
     { status: 201 },
@@ -152,8 +179,6 @@ function normaliseTenantList(data: unknown): { tenantId: string; legalName: stri
     .map((e) => ({
       tenantId: e.tenantId,
       legalName:
-        typeof e.legalName === "string" && e.legalName.trim()
-          ? e.legalName.trim()
-          : e.tenantId,
+        typeof e.legalName === "string" && e.legalName.trim() ? e.legalName.trim() : e.tenantId,
     }));
 }

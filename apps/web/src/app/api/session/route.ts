@@ -6,6 +6,7 @@ import {
   readLocalSession,
   sessionCookieOptions,
 } from "../../../lib/session.server";
+import { accessCookieMaxAge } from "../../../lib/session-tokens";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return json(403, "origin_refused", `Request origin is not allowed.`);
@@ -60,8 +61,8 @@ export async function POST(request: Request) {
   if (!session.ok || session.data.tenantId !== tenantId || !session.data.userAccountId)
     return json(403, "tenant_not_authorised", "Authorised session could not be established.");
   const jar = await cookies();
-  jar.set(ACCESS_COOKIE, token, sessionCookieOptions());
-  jar.set(TENANT_COOKIE, tenantId, sessionCookieOptions());
+  jar.set(ACCESS_COOKIE, token, sessionCookieOptions(accessCookieMaxAge(token)));
+  jar.set(TENANT_COOKIE, tenantId, sessionCookieOptions(accessCookieMaxAge(token)));
   return Response.json(
     { ok: true, tenantId, userAccountId: session.data.userAccountId },
     { status: 201 },
