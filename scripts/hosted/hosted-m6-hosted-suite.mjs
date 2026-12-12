@@ -8,6 +8,7 @@ import { loadEnvLocal } from "../database/load-env-local.mjs";
 loadEnvLocal();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+const allowProdWrites = process.env.M6_ALLOW_PROD_WRITES === "1";
 const steps = [
   ["m6_api_warm", "scripts/hosted/hosted-m6-warm-api.mjs"],
   ["m6_deploy_preflight", "scripts/hosted/hosted-m6-deploy-preflight.mjs"],
@@ -28,8 +29,13 @@ for (const [name, script] of steps) {
     results.push({ name, skipped: true });
     continue;
   }
+  // Production write smokes are opt-in only; the standard release gate is read-only.
+  if ((name === "m6_dsams_write" || name === "m6_wp6c_spine") && !allowProdWrites) {
+    results.push({ name, skipped: true, note: "set M6_ALLOW_PROD_WRITES=1 to exercise writes" });
+    continue;
+  }
   const env =
-    name === "m6_wp6c_spine" && process.env.HOSTED_M6_WRITE_SMOKE !== "0"
+    name === "m6_wp6c_spine" && allowProdWrites
       ? { ...process.env, HOSTED_M6_WRITE_SMOKE: "1" }
       : process.env;
   const run = spawnSync(process.execPath, [script], {
