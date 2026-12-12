@@ -1,7 +1,8 @@
 import { Card } from "@bomi/ui";
+import { AuthHashBridge } from "../../components/AuthHashBridge";
 import { CustomerLoginPanel } from "../../components/CustomerLoginPanel";
 import { LoginForm } from "../../components/LoginForm";
-import { customerAuthEnabled, registrationEnabled } from "../../lib/supabase-auth.server";
+import { customerAuthEnabled, operatorLoginEnabled } from "../../lib/supabase-auth.server";
 
 export default async function LoginPage({
   searchParams,
@@ -10,9 +11,9 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const nextPath = params.next;
-  const operator = params.mode === "operator";
+  const operatorAvailable = operatorLoginEnabled();
+  const operator = params.mode === "operator" && operatorAvailable;
   const customerAuth = customerAuthEnabled();
-  const registration = registrationEnabled();
   return (
     <main className="mx-auto max-w-xl px-6 py-16">
       <h1 className="bomi-display text-3xl font-semibold">Sign in to BOMI</h1>
@@ -27,19 +28,22 @@ export default async function LoginPage({
         >
           Customer
         </a>
-        <a
-          href="/login?mode=operator"
-          className={`rounded-md border px-3 py-1.5 no-underline ${operator ? "bomi-on-ink border-[var(--bomi-ink)] bg-[var(--bomi-ink)]" : "border-[var(--bomi-border)]"}`}
-        >
-          Operator assurance
-        </a>
+        {operatorAvailable ? (
+          <a
+            href="/login?mode=operator"
+            className={`rounded-md border px-3 py-1.5 no-underline ${operator ? "bomi-on-ink border-[var(--bomi-ink)] bg-[var(--bomi-ink)]" : "border-[var(--bomi-border)]"}`}
+          >
+            Operator assurance
+          </a>
+        ) : null}
       </nav>
+      <AuthHashBridge />
       <div className="mt-8 max-w-md">
         <Card title={operator ? "Operator assurance" : "Customer sign-in"}>
           {operator ? (
             <LoginForm nextPath={nextPath} />
           ) : (
-            <CustomerLoginPanel enabled={customerAuth} registrationEnabled={registration} />
+            <CustomerLoginPanel enabled={customerAuth} />
           )}
         </Card>
       </div>

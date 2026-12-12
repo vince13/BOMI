@@ -12,16 +12,46 @@ function settings() {
   return { url, serviceRole };
 }
 
+function inviteRedirectTo(): string | undefined {
+  const raw = (process.env.BOMI_PUBLIC_APP_URL ?? process.env.BOMI_PRODUCTION_PWA_URL ?? "").trim();
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    return `${url.origin}${url.pathname.replace(/\/$/, "")}/auth/callback`;
+  } catch {
+    return undefined;
+  }
+}
+
 async function resolveAuthUserIdByEmail(
   url: string,
   serviceRole: string,
   email: string,
 ): Promise<string | null> {
-  const listRes = await fetch(`${url}/auth/v1/admin/users?email=${encodeURIComponent(email)}`, {
-    headers: { apikey: serviceRole, Authorization: `Bearer ${serviceRole}` },
+  const wanted = email.trim().toLowerCase();
+  const headers = { apikey: serviceRole, Authorization: `Bearer ${serviceRole}` };
+  const filtered = await fetch(`${url}/auth/v1/admin/users?email=${encodeURIComponent(wanted)}`, {
+    headers,
   });
-  const list = (await listRes.json().catch(() => ({}))) as { users?: Array<{ id: string }> };
-  return list.users?.[0]?.id ?? null;
+  const first = (await filtered.json().catch(() => ({}))) as {
+    users?: Array<{ id: string; email?: string }>;
+  };
+  const hit = (first.users ?? []).find((u) => String(u.email ?? "").toLowerCase() === wanted);
+  if (hit?.id) return hit.id;
+  // Fallback: paginate and exact-match. Never take an arbitrary first user.
+  for (let page = 1; page <= 20; page += 1) {
+    const res = await fetch(`${url}/auth/v1/admin/users?page=${page}&per_page=200`, { headers });
+    if (!res.ok) break;
+    const body = (await res.json().catch(() => ({}))) as {
+      users?: Array<{ id: string; email?: string }>;
+    };
+    const users = body.users ?? [];
+    const match = users.find((u) => String(u.email ?? "").toLowerCase() === wanted);
+    if (match?.id) return match.id;
+    if (users.length < 200) break;
+  }
+  return null;
 }
 
 /** Invite or resolve an existing Supabase Auth user by email (server-only credentials). */
@@ -35,6 +65,7 @@ export async function inviteOrResolveSupabaseUser(email: string): Promise<Supaba
     );
   }
   const normalised = email.trim().toLowerCase();
+  const redirectTo = inviteRedirectTo();
   const inviteRes = await fetch(`${config.url}/auth/v1/invite`, {
     method: "POST",
     headers: {
@@ -42,7 +73,7 @@ export async function inviteOrResolveSupabaseUser(email: string): Promise<Supaba
       Authorization: `Bearer ${config.serviceRole}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ email: normalised }),
+    body: JSON.stringify({ email: normalised, ...(redirectTo ? { redirect_to: redirectTo } : {}) }),
   });
   const invited = (await inviteRes.json().catch(() => ({}))) as {
     id?: string;

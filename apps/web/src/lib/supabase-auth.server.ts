@@ -89,3 +89,56 @@ export async function supabaseSignUp(
   }
   return { accessToken: body.access_token, userId: body.user.id };
 }
+export function operatorLoginEnabled(): boolean {
+  if (process.env.BOMI_OPERATOR_LOGIN_ENABLED === "true") return true;
+  if (process.env.BOMI_OPERATOR_LOGIN_ENABLED === "false") return false;
+  return process.env.NODE_ENV !== "production";
+}
+
+/** Verify an invite/recovery access token and return the Supabase user. */
+export async function supabaseUserForToken(
+  config: SupabaseAuthConfig,
+  accessToken: string,
+): Promise<{ id: string; email?: string } | { error: string }> {
+  const response = await fetch(`${config.url}/auth/v1/user`, {
+    headers: {
+      apikey: config.anonKey,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+  const body = (await response.json().catch(() => ({}))) as {
+    id?: string;
+    email?: string;
+    error_description?: string;
+    msg?: string;
+  };
+  if (!response.ok || !body.id) {
+    return { error: body.error_description ?? body.msg ?? "This link is invalid or has expired." };
+  }
+  return { id: body.id, email: body.email };
+}
+
+/** Set the password for the holder of a verified invite/recovery token. */
+export async function supabaseUpdatePassword(
+  config: SupabaseAuthConfig,
+  accessToken: string,
+  password: string,
+): Promise<{ ok: true } | { error: string }> {
+  const response = await fetch(`${config.url}/auth/v1/user`, {
+    method: "PUT",
+    headers: {
+      apikey: config.anonKey,
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password }),
+  });
+  const body = (await response.json().catch(() => ({}))) as {
+    error_description?: string;
+    msg?: string;
+  };
+  if (!response.ok) {
+    return { error: body.error_description ?? body.msg ?? "The password could not be set." };
+  }
+  return { ok: true };
+}

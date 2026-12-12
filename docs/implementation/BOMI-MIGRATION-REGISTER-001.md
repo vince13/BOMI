@@ -41,5 +41,5 @@ Do not renumber migrations or edit applied files. New work is additive and verif
 
 ## Open migration items
 
-- **0023** awaits release authorisation before any hosted apply.
+- **0023** applied 12 Dec 2026 (pre-backup + reconcile evidence above).
 - Hosted recovery is manual `pg_dump` only (Supabase Free; no PITR) — owner decisions **M3-O-09** (tier/PITR) and **M3-O-10** (paired restore drill) remain deferred.

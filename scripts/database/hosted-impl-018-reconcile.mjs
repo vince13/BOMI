@@ -27,8 +27,17 @@ try {
   const ver = await client.query("SELECT version()");
   report.checks.server_version = ver.rows[0].version.split(",")[0];
 
-  set("has_tenants", Boolean((await client.query(`SELECT to_regclass('public.tenants')`)).rows[0].to_regclass));
-  set("has_onboarding_sessions", Boolean((await client.query(`SELECT to_regclass('public.onboarding_sessions')`)).rows[0].to_regclass), true);
+  set(
+    "has_tenants",
+    Boolean((await client.query(`SELECT to_regclass('public.tenants')`)).rows[0].to_regclass),
+  );
+  set(
+    "has_onboarding_sessions",
+    Boolean(
+      (await client.query(`SELECT to_regclass('public.onboarding_sessions')`)).rows[0].to_regclass,
+    ),
+    true,
+  );
 
   const idx0016 = await client.query(
     `SELECT 1 FROM pg_indexes WHERE indexname = 'workflow_permission_grants_tenant_workflow_approve_one_active'`,
@@ -41,7 +50,9 @@ try {
   );
   set("prereq_onboarding_submit_fn", submitFn.rowCount > 0, true);
 
-  const outcomes = await client.query(`SELECT to_regclass('public.onboarding_activation_outcomes') AS r`);
+  const outcomes = await client.query(
+    `SELECT to_regclass('public.onboarding_activation_outcomes') AS r`,
+  );
   set("mig_0019_outcomes_table", Boolean(outcomes.rows[0].r));
 
   const outcomesRls = await client.query(
@@ -75,7 +86,10 @@ try {
       ORDER BY p.oid DESC LIMIT 1`,
   );
   const def = grantWrite.rows[0]?.def ?? "";
-  set("mig_0021_grant_write_references_activation", def.includes("onboarding_activation_grant_allowed"));
+  set(
+    "mig_0021_grant_write_references_activation",
+    def.includes("onboarding_activation_grant_allowed"),
+  );
 
   const provDef = await client.query(
     `SELECT pg_get_functiondef(p.oid) AS def
@@ -90,7 +104,21 @@ try {
     true,
   );
 
-  report.checks.apply_order = ["0019+019", "0020", "0021", "0022"];
+  const grantDef = await client.query(
+    `SELECT pg_get_functiondef(p.oid) AS def
+       FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'bomi' AND p.proname = 'enforce_grant_administration'
+      ORDER BY p.oid DESC LIMIT 1`,
+  );
+  const grantBody = grantDef.rows[0]?.def ?? "";
+  set(
+    "mig_0023_provisioned_by_fix",
+    grantBody.includes("TG_OP = 'INSERT'") &&
+      /IF CURRENT_USER = 'bomi_app' AND TG_OP = 'INSERT' THEN/.test(grantBody),
+    true,
+  );
+
+  report.checks.apply_order = ["0019+019", "0020", "0021", "0022", "0023"];
   report.checks.idempotency =
     "apply-onboarding-activation-migration.mjs skips if outcomes table exists; " +
     "0020/0021 skip if target function exists";
@@ -103,6 +131,8 @@ try {
     report.next_apply = "node scripts/database/apply-onboarding-activation-grants-migration.mjs";
   } else if (!report.checks.mig_0022_provision_fix) {
     report.next_apply = "pnpm db:apply-provision-0022";
+  } else if (!report.checks.mig_0023_provisioned_by_fix) {
+    report.next_apply = "pnpm db:apply-grant-update-0023";
   } else {
     report.next_apply = null;
     report.checks.impl_018_ddl_head = "COMPLETE";

@@ -1,28 +1,20 @@
 import Link from "next/link";
 import { Card } from "@bomi/ui";
-import { RegisterForm } from "../../components/RegisterForm";
-import { registrationEnabled } from "../../lib/supabase-auth.server";
 
 export default function RegisterPage() {
-  const enabled = registrationEnabled();
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16">
-      <h1 className="bomi-display text-3xl font-semibold">Create your BOMI account</h1>
+      <h1 className="bomi-display text-3xl font-semibold">Invitation only</h1>
       <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
-        {enabled
-          ? "Name, email and password — organisation access still requires administrator provisioning in BOMI."
-          : "Self-service registration is disabled on this environment. Contact your organisation administrator."}
+        BOMI accounts are created by your organisation administrator. There is no public
+        self-registration.
       </p>
       <div className="mt-8">
-        <Card title="Register">
-          {enabled ? (
-            <RegisterForm />
-          ) : (
-            <p className="text-sm text-[var(--bomi-text-muted)]">
-              Registration is not enabled. Sign in with an existing account after your administrator
-              has linked your identity, or use operator assurance for engineering verification.
-            </p>
-          )}
+        <Card title="Have an invitation?">
+          <p className="text-sm text-[var(--bomi-text-muted)]">
+            Open the invitation email and follow the link to set your password. If the link has
+            expired, ask your administrator to resend it.
+          </p>
         </Card>
       </div>
       <p className="mt-6 text-sm">

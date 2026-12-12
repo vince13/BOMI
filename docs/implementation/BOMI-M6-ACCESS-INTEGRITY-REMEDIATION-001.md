@@ -82,7 +82,7 @@ Disposable verification (`scripts/database/membership-provision-disposable-test.
 | Grant revoked                                            | PASS                     |
 | Revoke audited to the admin actor                        | PASS                     |
 
-**Not applied to hosted.** Requires release authorisation.
+**Applied to hosted 12 Dec 2026** after `pg_dump` pre-backup `.local/backups/bomi-staging-pre-0023-20261212.dump`; `pnpm db:apply-grant-update-0023` → `grant_update_0023_ok`; reconcile `mig_0023_provisioned_by_fix=true`.
 
 ## 6. Boundaries and residuals
 

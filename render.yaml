@@ -34,6 +34,10 @@ services:
         value: https://wadhuazwjgyvdcfceunu.supabase.co
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: BOMI_PUBLIC_APP_URL
+        value: https://bomi-murex.vercel.app
+      - key: BOMI_OPERATOR_LOGIN_ENABLED
+        value: "false"
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ACCESS_KEY_ID

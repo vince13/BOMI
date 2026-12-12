@@ -3,7 +3,9 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadEnvLocal } from "./load-env-local.mjs";
 
+loadEnvLocal();
 const adminUrl = process.env.DATABASE_ADMIN_URL;
 if (!adminUrl) throw new Error("DATABASE_ADMIN_URL required");
 

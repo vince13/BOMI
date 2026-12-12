@@ -11,10 +11,14 @@ import {
   sessionCookieOptions,
 } from "../../../../../lib/session.server";
 import { cookies } from "next/headers";
+import { isSameOrigin } from "../../../../../lib/same-origin.server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ code: "origin_refused", message: "Request origin is not allowed." }, { status: 403 });
+  }
   if (!customerAuthEnabled()) {
     return NextResponse.json(
       {

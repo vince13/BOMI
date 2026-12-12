@@ -68,7 +68,8 @@
     "test:c-pkg-06-disposable": "node scripts/database/run-c-ux-04-disposable.mjs",
     "test:e2e": "pnpm --filter @bomi/web test:e2e",
     "build": "pnpm -r --if-present build",
-    "db:validate": "pnpm --filter @bomi/database prisma:validate"
+    "db:validate": "pnpm --filter @bomi/database prisma:validate",
+    "db:apply-grant-update-0023": "node scripts/database/apply-grant-update-fix-0023.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

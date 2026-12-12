@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 const ACCESS_COOKIE = "bomi_access_token";
 const TENANT_COOKIE = "bomi_tenant_id";
 
-const PUBLIC_PREFIXES = ["/login", "/register"];
+const PUBLIC_PREFIXES = ["/login", "/register", "/auth"];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
