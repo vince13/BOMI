@@ -12,7 +12,6 @@ import { PageHeader } from "../../../components/PageHeader";
 import { QuickActionLink } from "../../../components/QuickActionLink";
 import { SurfaceCard } from "../../../components/SurfaceCard";
 import type { JsonRecord } from "../../../lib/records";
-import { departmentsToOptions, membersToOptions } from "../../../lib/entity-options";
 export const dynamic = "force-dynamic";
 export default async function ManagementWorkspace() {
   const [
@@ -46,15 +45,6 @@ export default async function ManagementWorkspace() {
     can(permissions, "workforce.manage_employment", node),
   );
   const outstanding = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
-  const memberOptions = members.ok ? membersToOptions(members.data) : [];
-  const employmentOptions = employments.ok
-    ? employments.data.map((row) => ({
-        id: String(row.id),
-        label: `Employment ${String(row.workforce_member_id ?? row.id).slice(0, 8)}…`,
-        detail: row.status ? String(row.status) : undefined,
-      }))
-    : [];
-  const departmentOptions = departments.ok ? departmentsToOptions(departments.data) : [];
   const directoryUserOptions =
     directory.ok && mayProvisionTenantLogins(permissions)
       ? directory.data.map((row) => ({
@@ -110,6 +100,22 @@ export default async function ManagementWorkspace() {
     id ? (positionLabel.get(String(id)) ?? `Position ${short(id)}`) : "—";
   const assignmentStaff = (employmentId: unknown) =>
     staffText(employmentMember.get(String(employmentId)) ?? employmentId);
+
+  const departmentOptions = (departments.ok ? departments.data : []).map((row) => ({
+    id: String(row.id),
+    label: String(row.name ?? row.id),
+    detail: scopeText(row.scope_type, row.scope_id),
+  }));
+  const memberOptions = (members.ok ? members.data : []).map((row) => ({
+    id: String(row.id),
+    label: String(row.legal_name ?? row.id),
+    detail: `${String(row.status ?? "—")} · ${scopeText(row.scope_type, row.scope_id)}`,
+  }));
+  const employmentOptions = (employments.ok ? employments.data : []).map((row) => ({
+    id: String(row.id),
+    label: staffText(row.workforce_member_id),
+    detail: `Employment · ${String(row.status ?? "—")} · ${scopeText(row.scope_type, row.scope_id)}`,
+  }));
   const enrich = (
     result: typeof departments,
     map: (row: JsonRecord) => JsonRecord,
