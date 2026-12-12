@@ -40,6 +40,8 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     ConstructionController,
     AiController,
     OnboardingController,
+    FormsController,
+    FormsPublicController,
   ],
   providers: [
     DatabasePool,

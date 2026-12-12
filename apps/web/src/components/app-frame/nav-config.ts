@@ -29,6 +29,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Operations",
     items: [
       { href: "/workflow", label: "Workflow" },
+      { href: "/forms", label: "Forms & documents" },
       { href: "/evidence", label: "Evidence & audit" },
       { href: "/reporting", label: "Reporting" },
       { href: "/intelligence", label: "Intelligence" },

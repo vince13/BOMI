@@ -1,0 +1,119 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { NodeChoice } from "../../lib/organisation.server";
+
+export function FormCreate({
+  templates,
+  nodes,
+}: {
+  templates: readonly { code: string; title: string; version: number }[];
+  nodes: readonly NodeChoice[];
+}) {
+  const router = useRouter();
+  const [templateCode, setTemplateCode] = useState(templates[0]?.code ?? "");
+  const [scopeKey, setScopeKey] = useState(nodes[0] ? `${nodes[0].scopeType}:${nodes[0].id}` : "");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    if (!templateCode || !scopeKey) {
+      setError("Select a template and a scope.");
+      return;
+    }
+    const [scopeType, scopeId] = scopeKey.split(":");
+    setLoading(true);
+    try {
+      const response = await fetch("/api/bomi/forms", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-bomi-request": "1" },
+        body: JSON.stringify({ templateCode, scopeType, scopeId, data: {} }),
+        credentials: "same-origin",
+      });
+      const body = (await response.json()) as { id?: string; message?: string };
+      if (!response.ok || !body.id) {
+        setError(body.message ?? "The form could not be created.");
+        return;
+      }
+      setMessage("Draft created. Opening it now…");
+      router.push(`/forms/${body.id}`);
+      router.refresh();
+    } catch {
+      setError("The form could not be created. No record was saved.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 sm:p-5"
+      data-testid="form-create"
+    >
+      <h2 className="text-base font-semibold text-[var(--bomi-ink)]">Start a form</h2>
+      <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
+        Creates a draft. Nothing counts until it is approved.
+      </p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">
+          Template
+          <select
+            className="bomi-input bomi-focus-ring mt-1 w-full"
+            value={templateCode}
+            onChange={(event) => setTemplateCode(event.target.value)}
+            required
+          >
+            {templates.map((template) => (
+              <option key={template.code} value={template.code}>
+                {template.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          Scope
+          <select
+            className="bomi-input bomi-focus-ring mt-1 w-full"
+            value={scopeKey}
+            onChange={(event) => setScopeKey(event.target.value)}
+            required
+          >
+            {nodes.map((node) => (
+              <option key={`${node.scopeType}:${node.id}`} value={`${node.scopeType}:${node.id}`}>
+                {node.scopeType.replaceAll("_", " ")} · {node.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {error ? (
+        <p role="alert" className="mt-3 rounded bg-red-50 p-2 text-sm text-red-900">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p role="status" className="mt-3 rounded bg-green-50 p-2 text-sm">
+          {message}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        disabled={loading || templates.length === 0 || nodes.length === 0}
+        className="mt-4 rounded-md bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
+      >
+        {loading ? "Creating…" : "Create draft"}
+      </button>
+      {templates.length === 0 || nodes.length === 0 ? (
+        <p className="mt-3 text-xs text-[var(--bomi-text-muted)]">
+          A template and at least one organisation scope are required.
+        </p>
+      ) : null}
+    </form>
+  );
+}

@@ -75,7 +75,7 @@ export function hashPublicToken(token: string): string {
 
 export async function listTemplates(client: SessionQueryClient) {
   const r = await client.query(
-    `SELECT id, code, version, title, industry, status, created_at
+    `SELECT id, code, version, title, industry, status, schema, print_layout, created_at
        FROM form_templates
       WHERE status = 'active'
         AND (tenant_id IS NULL OR tenant_id = bomi.current_tenant_id())

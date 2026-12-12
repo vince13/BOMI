@@ -1,9 +1,11 @@
 // Disposable verification for 0024 forms foundation + 024 RLS. No shared/hosted DB.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { FORMS_SCHEMA_FILES } from "./forms-disposable-schema.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-forms-test";
@@ -16,41 +18,7 @@ const UB = "22222222-2222-4222-8222-222222222222";
 const UC = "33333333-3333-4333-8333-333333333333";
 const BIZ = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab";
 
-const files = [
-  "database/migrations/0001_tenant_foundation.sql",
-  "database/functions/001_tenant_access.sql",
-  "database/migrations/0002_organisation_hierarchy.sql",
-  "database/migrations/0003_evidence_audit_foundation.sql",
-  "database/migrations/0004_workforce.sql",
-  "database/migrations/0005_workflow.sql",
-  "database/migrations/0006_grant_administration.sql",
-  "database/migrations/0007_finance.sql",
-  "database/migrations/0008_procurement_inventory_assets.sql",
-  "database/migrations/0009_food_and_beverage.sql",
-  "database/migrations/0010_reporting_assurance.sql",
-  "database/migrations/0011_ai_intelligence.sql",
-  "database/migrations/0012_hospitality.sql",
-  "database/migrations/0013_construction.sql",
-  "database/migrations/0014_r9_hardening.sql",
-  "database/policies/001_rls_tenant_isolation.sql",
-  "database/policies/002_organisation_rls.sql",
-  "database/policies/003_evidence_audit_rls.sql",
-  "database/policies/004_workforce_rls.sql",
-  "database/policies/005_workflow_rls.sql",
-  "database/policies/006_grant_administration_rls.sql",
-  "database/policies/007_finance_rls.sql",
-  "database/policies/008_procurement_inventory_assets_rls.sql",
-  "database/policies/009_food_and_beverage_rls.sql",
-  "database/policies/010_reporting_assurance_rls.sql",
-  "database/policies/011_ai_intelligence_rls.sql",
-  "database/policies/012_hospitality_rls.sql",
-  "database/policies/013_construction_rls.sql",
-  "database/policies/014_r9_hardening_rls.sql",
-  "database/functions/002_subject_identity.sql",
-  "database/roles/002_bomi_login.sql",
-  "database/migrations/0024_forms_foundation.sql",
-  "database/policies/024_forms_rls.sql",
-];
+const files = FORMS_SCHEMA_FILES;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const docker = (args) => execFileSync("docker", args, { stdio: "ignore" });
@@ -371,6 +339,70 @@ try {
   );
   record(Boolean(del), "no delete policy", del ?? "delete allowed");
   await rollback();
+
+  if (process.env.FORMS_HTTP === "1") {
+    // Real controller + PublicRequestRunner + SQL functions over HTTP.
+    const raw = `http-test-${randomBytes(12).toString("hex")}`;
+    const hash = createHash("sha256").update(raw).digest("hex");
+    await admin.query(
+      `INSERT INTO form_instances (tenant_id, template_id, template_code, template_version, scope_type, scope_id, data, public_token_hash, token_expires_at, created_by)
+       VALUES ($1,$2,'purchase_order',1,'business',$3,'{"supplier":"HTTP draft"}',$4, now() + interval '7 days',$5)`,
+      [A, tplId, BIZ, hash, UA],
+    );
+    const port = 4101;
+    const child = spawn(process.execPath, ["apps/server/dist/main.js"], {
+      cwd: root,
+      env: { ...process.env, DATABASE_URL: url, PORT: String(port) },
+      stdio: "ignore",
+    });
+    const base = `http://127.0.0.1:${port}`;
+    let ready = false;
+    for (let i = 0; i < 60; i += 1) {
+      try {
+        const health = await fetch(`${base}/health`);
+        if (health.ok) {
+          ready = true;
+          break;
+        }
+      } catch {
+        /* not listening yet */
+      }
+      await sleep(250);
+    }
+    record(ready, "api started for public link", String(ready));
+    if (ready) {
+      const get1 = await fetch(`${base}/api/v1/forms/public/${raw}`);
+      const get1Body = await get1.json().catch(() => null);
+      record(
+        get1.status === 200 && get1Body?.title === "Purchase order",
+        "HTTP public get",
+        `${get1.status} ${JSON.stringify(get1Body?.title ?? null)}`,
+      );
+      const post = await fetch(`${base}/api/v1/forms/public/${raw}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          data: { supplier: "HTTP filled" },
+          submitterName: "Phone User",
+          submitterPhone: "08000000000",
+        }),
+      });
+      const postBody = await post.json().catch(() => null);
+      record(
+        post.status === 201 && Boolean(postBody?.id),
+        "HTTP public submit",
+        String(post.status),
+      );
+      const get2 = await fetch(`${base}/api/v1/forms/public/${raw}`);
+      const get2Body = await get2.json().catch(() => null);
+      record(
+        get2.status === 403 && get2Body?.code === "form_link_invalid",
+        "HTTP used link rejected",
+        `${get2.status} ${get2Body?.code ?? ""}`,
+      );
+    }
+    child.kill("SIGTERM");
+  }
 
   await app.end();
   await admin.end();

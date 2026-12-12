@@ -213,7 +213,7 @@ INSERT INTO form_templates (code, version, title, industry, schema, status) VALU
 -- Public link access (no session actor). Token is hashed; expiry and status are enforced here.
 CREATE OR REPLACE FUNCTION bomi.form_public_get(p_token_hash text)
 RETURNS TABLE (
-  form_id uuid, template_code text, template_version integer, schema jsonb, data jsonb,
+  form_id uuid, template_code text, template_version integer, title text, schema jsonb, data jsonb,
   status text, scope_type text, scope_id uuid, expires_at timestamptz
 )
 LANGUAGE sql
@@ -221,7 +221,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = pg_catalog
 AS $$
-  SELECT i.id, i.template_code, i.template_version, t.schema, i.data,
+  SELECT i.id, i.template_code, i.template_version, t.title, t.schema, i.data,
          i.status, i.scope_type, i.scope_id, i.token_expires_at
     FROM public.form_instances AS i
     JOIN public.form_templates AS t ON t.id = i.template_id

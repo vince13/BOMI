@@ -1,0 +1,185 @@
+import Link from "next/link";
+import { apiGet } from "../../../../lib/api.server";
+import { listPermissions } from "../../../../lib/organisation.server";
+import { Callout } from "../../../../components/Callout";
+import { ContentSection } from "../../../../components/ContentSection";
+import { FormDocument } from "../../../../components/forms/FormDocument";
+import { FormWorkbench } from "../../../../components/forms/FormWorkbench";
+import { PageHeader } from "../../../../components/PageHeader";
+import { SurfaceCard } from "../../../../components/SurfaceCard";
+import { formatDateTime } from "../../../../lib/format";
+import {
+  parseFormSchema,
+  statusLabel,
+  statusTone,
+  type FormRow,
+  type FormTemplateRow,
+} from "../../../../lib/forms-schema";
+
+export const dynamic = "force-dynamic";
+
+const toneClasses: Record<string, string> = {
+  success: "border-[var(--bomi-good)]/40 bg-[color-mix(in_srgb,var(--bomi-good)_12%,transparent)]",
+  warn: "border-[var(--bomi-warn)]/40 bg-[color-mix(in_srgb,var(--bomi-warn)_12%,transparent)]",
+  info: "border-[var(--bomi-info)]/40 bg-[color-mix(in_srgb,var(--bomi-info)_12%,transparent)]",
+};
+
+function Meta({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+        {label}
+      </dt>
+      <dd className="mt-0.5 break-words text-sm">{value}</dd>
+    </div>
+  );
+}
+
+export default async function FormDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [formResult, templates, permissions] = await Promise.all([
+    apiGet<FormRow>(`/api/v1/forms/${encodeURIComponent(id)}`),
+    apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
+    listPermissions(),
+  ]);
+
+  if (!formResult.ok) {
+    return (
+      <main>
+        <PageHeader
+          title="Form unavailable"
+          description="This form is not visible to you, or it no longer exists."
+        />
+        <Callout tone="warn" title={`Unavailable: ${formResult.message}`}>
+          Code {formResult.code}. Nothing is guessed or shown outside your scope.
+        </Callout>
+        <p className="mt-6">
+          <Link href="/forms" className="underline">
+            Back to forms
+          </Link>
+        </p>
+      </main>
+    );
+  }
+
+  const form = formResult.data;
+  const template = templates.ok
+    ? templates.data.find(
+        (row) => row.code === form.template_code && row.version === form.template_version,
+      )
+    : undefined;
+  const schema = parseFormSchema(template?.schema);
+  const title = template?.title ?? form.template_code.replaceAll("_", " ");
+  const p = permissions.ok ? permissions.data : [];
+  const holds = (code: string) =>
+    p.some(
+      (permission) =>
+        permission.code === code &&
+        permission.scope_type === form.scope_type &&
+        (permission.scope_id ?? null) === (form.scope_id ?? null),
+    );
+  const canSubmit = holds("workflow.submit");
+  const canApprove = holds("workflow.approve");
+  const editable =
+    canSubmit && (form.status === "draft" || form.status === "clarification_required");
+  const showWorkbench =
+    editable ||
+    canApprove ||
+    (canSubmit && ["draft", "clarification_required"].includes(form.status));
+
+  return (
+    <main>
+      <PageHeader
+        title={title}
+        description="Drafts are editable and never count. Submitted forms are locked. Approved forms are the retained source document."
+        actions={
+          <Link href={`/forms/${form.id}/print`} className="bomi-btn-secondary bomi-focus-ring">
+            Print / save PDF
+          </Link>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <span
+          className={`rounded-full border px-3 py-1 text-sm font-medium ${toneClasses[statusTone(form.status)]}`}
+        >
+          {statusLabel(form.status)}
+        </span>
+        <span className="text-sm text-[var(--bomi-text-muted)]">
+          Revision {form.revision} · v{form.template_version} ·{" "}
+          {form.channel === "public_link" ? "Public link" : "Internal"}
+        </span>
+        <Link href="/forms" className="text-sm underline">
+          All forms
+        </Link>
+      </div>
+
+      <SurfaceCard as="section" className="mt-6" padding="lg">
+        <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Meta label="Scope" value={`${form.scope_type.replaceAll("_", " ")}`} />
+          <Meta
+            label="Submitted"
+            value={
+              form.submitted_at
+                ? `${form.submitter_name ?? "Internal"} · ${formatDateTime(form.submitted_at)}`
+                : "Not submitted"
+            }
+          />
+          <Meta
+            label="Decision"
+            value={
+              form.reviewed_at
+                ? `${statusLabel(form.status)} · ${formatDateTime(form.reviewed_at)}`
+                : "Awaiting review"
+            }
+          />
+          <Meta
+            label="Total"
+            value={
+              form.total
+                ? `${Number(form.total).toLocaleString()}${form.currency ? ` ${form.currency}` : ""}`
+                : "—"
+            }
+          />
+          <Meta label="Created" value={formatDateTime(form.created_at)} />
+          <Meta label="Last change" value={formatDateTime(form.updated_at)} />
+        </dl>
+        {form.review_reason ? (
+          <p className="mt-4 rounded border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm">
+            <span className="font-semibold">Review note:</span> {form.review_reason}
+          </p>
+        ) : null}
+        {form.void_reason ? (
+          <p className="mt-4 rounded border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm">
+            <span className="font-semibold">Void reason:</span> {form.void_reason}
+          </p>
+        ) : null}
+      </SurfaceCard>
+
+      {!template ? (
+        <div className="mt-6">
+          <Callout tone="warn" title="Template version not available">
+            The template for this form version is not visible to you. The record is kept; fields
+            cannot be rendered.
+          </Callout>
+        </div>
+      ) : (
+        <ContentSection title="Form content">
+          {!editable ? (
+            <SurfaceCard as="section" padding="lg">
+              <FormDocument schema={schema} data={form.data} />
+            </SurfaceCard>
+          ) : null}
+          {showWorkbench ? (
+            <FormWorkbench
+              key={`${form.id}:${form.revision}`}
+              form={form}
+              schema={schema}
+              canSubmit={canSubmit}
+              canApprove={canApprove}
+            />
+          ) : null}
+        </ContentSection>
+      )}
+    </main>
+  );
+}

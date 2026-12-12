@@ -1,6 +1,6 @@
 # BOMI — Forms & Documents capability spec 001
 
-**Date:** 12 December 2026. **Status:** Slices 1–2 implemented locally (schema, RLS, five templates, Prisma, service, API, public token, web proxy; 18/18 disposable checks, 8 unit tests). **Not applied to hosted.**
+**Date:** 12 December 2026. **Status:** Slices 1–3 implemented locally (schema, RLS, five templates, Prisma, service, API, public token, PWA pages, print view, public fill page; disposable + HTTP + unit checks). **Not applied to hosted.**
 **Decisions recorded:** D1 BOMI root + public fill links · D2 in-place reset of test transactions · D3 Phase 1 forms · D4 no-login WhatsApp links with expiring tokens · D5 reuse `workflow.approve`.
 
 ## 1. Principle
@@ -122,6 +122,29 @@ Public link expiry/revocation; cross-tenant denial; no-self approval; duplicate 
 - Public submission clears `reviewed_by/reviewed_at/review_reason` and the token; resubmission after clarification starts a clean review.
 
 Status codes stay inside the existing contract (400/401/403/409/503); an invalid or expired link is `403 form_link_invalid`.
+
+## 13c. Slice 3 artefacts (12 Dec 2026)
+
+| Surface                   | File                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Register `/forms`         | `apps/web/src/app/(app)/forms/page.tsx` — status filters, template/scope/total, links to detail       |
+| Detail `/forms/[id]`      | `apps/web/src/app/(app)/forms/[id]/page.tsx` — status, revision, provenance, document view, workbench |
+| Print `/forms/[id]/print` | `apps/web/src/app/forms/[id]/print/page.tsx` — A4 document, print/save PDF                            |
+| Public fill `/f/[token]`  | `apps/web/src/app/f/[token]/page.tsx` + `PublicForm` — mobile-first, no login                         |
+| Renderer                  | `FormFields` (editor; line items become cards on phones), `FormDocument` (read-only)                  |
+| Actions                   | `FormWorkbench` — save draft, submit, approve/reject/clarify, void, share link + WhatsApp/copy        |
+| Schema helpers            | `apps/web/src/lib/forms-schema.ts` — defensive parse, line totals, totals derivation, status labels   |
+| Create                    | `FormCreate` — template + exact scope                                                                 |
+| Navigation                | `Forms & documents` under Operations                                                                  |
+
+Verification (12 Dec 2026, local only):
+
+- 143 Jest tests (6 new schema tests) + disposable SQL 22/22 + internal HTTP 11/11.
+- SSR render checks with a minted local session: register, draft editor, review actions, print.
+- Public page screenshot on a phone-width viewport; no console errors.
+- Public submission through the Next proxy returned 200 and the link then showed “not available”.
+- Approval through the Next proxy returned 200 with `approved_by` set to the second actor.
+- Fixture tooling: `scripts/database/forms-demo-seed.mjs` (local container; prints local tokens; stop with `docker rm -f bomi-forms-demo`).
 
 ## 14. Build slices
 
