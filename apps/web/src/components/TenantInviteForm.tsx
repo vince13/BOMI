@@ -25,16 +25,17 @@ export function TenantInviteForm() {
       });
       const result = (await response.json()) as {
         message?: string;
-        userAccountId?: string;
+        email?: string;
         invited?: boolean;
       };
       if (!response.ok) {
         setMessage(result.message ?? "Invite failed.");
         return;
       }
+      const target = result.email?.trim() || email.trim();
       const summary = result.invited
-        ? `Invitation sent. User account ${result.userAccountId ?? ""} is active in this tenant.`
-        : `Existing login linked. User account ${result.userAccountId ?? ""} is active in this tenant.`;
+        ? `Invitation sent to ${target}. They will receive an email with a link to set their password; the account is linked to this tenant.`
+        : `${target} already has a login. It is now linked to this tenant and no new email was sent — they can sign in with their existing password.`;
       setMessage(summary);
       toast.success(summary);
       setEmail("");
