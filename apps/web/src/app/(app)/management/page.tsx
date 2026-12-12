@@ -3,7 +3,7 @@ import {
   hasManageGrantsAtTenant,
   mayProvisionTenantLogins,
 } from "../../../lib/onboarding-permissions";
-import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
+import { can, listNodes, listPermissions } from "../../../lib/organisation.server";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { ContentSection } from "../../../components/ContentSection";
@@ -39,6 +39,12 @@ export default async function ManagementWorkspace() {
     apiGet<JsonRecord[]>("/api/v1/workflow/tasks"),
   ]);
   const permissions = permissionResult.ok ? permissionResult.data : [];
+  const structureNodes = nodes.filter((node) =>
+    can(permissions, "workforce.manage_structure", node),
+  );
+  const employmentNodes = nodes.filter((node) =>
+    can(permissions, "workforce.manage_employment", node),
+  );
   const outstanding = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
   const memberOptions = members.ok ? membersToOptions(members.data) : [];
   const employmentOptions = employments.ok
@@ -266,14 +272,13 @@ export default async function ManagementWorkspace() {
           empty="No submitted tasks are visible."
         />
       </ContentSection>
-      {(canAny(permissions, "workforce.manage_structure", nodes) ||
-        canAny(permissions, "workforce.manage_employment", nodes)) && (
+      {structureNodes.length > 0 || employmentNodes.length > 0 ? (
         <RecordPanel
           title="Structure & staffing"
           description="Quick forms; use People for invites and login linking."
           className="mt-10"
         >
-          {canAny(permissions, "workforce.manage_structure", nodes) && (
+          {structureNodes.length > 0 && (
             <ApiForm
               title="Create department"
               endpoint="/api/bomi/workforce/departments"
@@ -282,7 +287,7 @@ export default async function ManagementWorkspace() {
               submitLabel="Create department"
             />
           )}
-          {canAny(permissions, "workforce.manage_employment", nodes) && (
+          {employmentNodes.length > 0 && (
             <ApiForm
               title="Add staff"
               endpoint="/api/bomi/workforce/members"
@@ -311,7 +316,7 @@ export default async function ManagementWorkspace() {
               submitLabel="Add staff"
             />
           )}
-          {canAny(permissions, "workforce.manage_employment", nodes) && (
+          {employmentNodes.length > 0 && (
             <ApiForm
               title="Record employment"
               endpoint="/api/bomi/workforce/employments"
@@ -336,11 +341,11 @@ export default async function ManagementWorkspace() {
               submitLabel="Record employment"
             />
           )}
-          {canAny(permissions, "workforce.manage_employment", nodes) && (
+          {employmentNodes.length > 0 && (
             <ApiForm
               title="Assign staff"
               endpoint="/api/bomi/workforce/assignments"
-              nodes={nodes}
+              nodes={employmentNodes}
               fields={[
                 {
                   name: "employmentId",
@@ -375,6 +380,18 @@ export default async function ManagementWorkspace() {
             />
           )}
         </RecordPanel>
+      ) : (
+        <SurfaceCard className="mt-10 border-dashed">
+          <h2 className="text-base font-semibold text-[var(--bomi-ink)]">
+            Structure & staffing is read-only for your role
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            Creating departments, teams, positions, staff, employments or assignments needs{" "}
+            <code>workforce.manage_structure</code> or <code>workforce.manage_employment</code> at a
+            specific business or location. Your current grants do not include one of those at a
+            visible node. Ask a tenant administrator to apply a role template at the business.
+          </p>
+        </SurfaceCard>
       )}
     </main>
   );
