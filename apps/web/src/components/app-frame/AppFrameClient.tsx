@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { pickActiveNavHref } from "../../lib/nav-active";
 import type { NavGroup } from "./nav-config";
 import type { AppFrameSession } from "./AppFrame";
 
@@ -19,11 +20,11 @@ export function AppFrameClient({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-
-  function isActive(href: string): boolean {
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
-  }
+  const activeHref = pickActiveNavHref(
+    pathname,
+    navGroups.flatMap((group) => group.items.map((item) => item.href)),
+  );
+  const isActive = (href: string) => href === activeHref;
 
   const sidebar = (
     <nav aria-label="Main" className="flex h-full flex-col">
@@ -88,7 +89,10 @@ export function AppFrameClient({
           </div>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header data-app-header className="sticky top-0 z-30 border-b border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]/95 px-4 py-3 backdrop-blur-sm">
+          <header
+            data-app-header
+            className="sticky top-0 z-30 border-b border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]/95 px-4 py-3 backdrop-blur-sm"
+          >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <button
