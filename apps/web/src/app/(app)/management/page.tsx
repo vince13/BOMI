@@ -279,21 +279,95 @@ export default async function ManagementWorkspace() {
           className="mt-10"
         >
           {structureNodes.length > 0 && (
-            <ApiForm
-              title="Create department"
-              endpoint="/api/bomi/workforce/departments"
-              nodes={nodes}
-              fields={[{ name: "name", label: "Department name", required: true, type: "text" }]}
-              submitLabel="Create department"
-            />
+            <>
+              <ApiForm
+                title="Create department"
+                endpoint="/api/bomi/workforce/departments"
+                nodes={structureNodes}
+                fields={[
+                  {
+                    name: "name",
+                    label: "Department name",
+                    required: true,
+                    type: "text",
+                    help: "Shown in lists and pickers. Example: Bakery.",
+                  },
+                  {
+                    name: "parentDepartmentId",
+                    label: "Parent department (optional)",
+                    type: "entity",
+                    entityOptions: departmentOptions,
+                    help: "Only for sub-departments. Must be at the same level and place.",
+                  },
+                ]}
+                submitLabel="Create department"
+              />
+              <ApiForm
+                title="Create team"
+                endpoint="/api/bomi/workforce/teams"
+                nodes={structureNodes}
+                fields={[
+                  {
+                    name: "name",
+                    label: "Team name",
+                    required: true,
+                    type: "text",
+                    help: "Example: Morning bakery team.",
+                  },
+                  {
+                    name: "departmentId",
+                    label: "Department",
+                    required: true,
+                    type: "entity",
+                    entityOptions: departmentOptions,
+                    help: "A team belongs to one department at the same level and place.",
+                  },
+                ]}
+                submitLabel="Create team"
+              />
+              <ApiForm
+                title="Create position"
+                endpoint="/api/bomi/workforce/positions"
+                nodes={structureNodes}
+                fields={[
+                  {
+                    name: "name",
+                    label: "Position name",
+                    required: true,
+                    type: "text",
+                    help: "Example: Head baker.",
+                  },
+                  {
+                    name: "responsibility",
+                    label: "Responsibility",
+                    required: true,
+                    type: "text",
+                    help: "One sentence on what this role is accountable for.",
+                  },
+                  {
+                    name: "departmentId",
+                    label: "Department (optional)",
+                    type: "entity",
+                    entityOptions: departmentOptions,
+                    help: "Leave blank if the position applies across departments.",
+                  },
+                ]}
+                submitLabel="Create position"
+              />
+            </>
           )}
           {employmentNodes.length > 0 && (
             <ApiForm
               title="Add staff"
               endpoint="/api/bomi/workforce/members"
-              nodes={nodes}
+              nodes={employmentNodes}
               fields={[
-                { name: "legalName", label: "Legal name", required: true },
+                {
+                  name: "legalName",
+                  label: "Legal name",
+                  required: true,
+                  help: "As it should appear in staff lists.",
+                },
                 ...(directoryUserOptions.length > 0
                   ? [
                       {
@@ -301,6 +375,7 @@ export default async function ManagementWorkspace() {
                         label: "Linked login (optional)",
                         type: "entity" as const,
                         entityOptions: directoryUserOptions,
+                        help: "Link an existing login. Invite new people from People & team.",
                       },
                     ]
                   : []),
@@ -310,6 +385,7 @@ export default async function ManagementWorkspace() {
                   type: "select",
                   options: ["active", "archived"],
                   defaultValue: "active",
+                  help: "Active staff can be assigned work; archived staff stay in history.",
                 },
               ]}
               hidden={{ status: "active" }}
@@ -320,7 +396,7 @@ export default async function ManagementWorkspace() {
             <ApiForm
               title="Record employment"
               endpoint="/api/bomi/workforce/employments"
-              nodes={nodes}
+              nodes={employmentNodes}
               fields={[
                 {
                   name: "workforceMemberId",
@@ -328,7 +404,10 @@ export default async function ManagementWorkspace() {
                   required: true,
                   type: "entity",
                   entityOptions: memberOptions,
-                  help: memberOptions.length === 0 ? "No staff visible to select." : undefined,
+                  help:
+                    memberOptions.length === 0
+                      ? "No staff visible to select."
+                      : "The staff record this employment belongs to.",
                 },
                 {
                   name: "status",
@@ -336,6 +415,7 @@ export default async function ManagementWorkspace() {
                   type: "select",
                   options: ["active", "suspended", "ended"],
                   defaultValue: "active",
+                  help: "Active, suspended or ended.",
                 },
               ]}
               submitLabel="Record employment"
@@ -353,6 +433,7 @@ export default async function ManagementWorkspace() {
                   required: true,
                   type: "entity",
                   entityOptions: employmentOptions,
+                  help: "The employment you are placing into a department.",
                 },
                 {
                   name: "departmentId",
@@ -360,19 +441,21 @@ export default async function ManagementWorkspace() {
                   required: true,
                   type: "entity",
                   entityOptions: departmentOptions,
-                  help: "Department, team and position must align at the same node.",
+                  help: "Required. Department, team and position must be at the same level and place.",
                 },
                 {
                   name: "teamId",
                   label: "Team (optional)",
                   type: "entity",
                   entityOptions: teamOptions,
+                  help: "Must belong to the chosen department.",
                 },
                 {
                   name: "positionId",
                   label: "Position (optional)",
                   type: "entity",
                   entityOptions: positionOptions,
+                  help: "Must be at the same level and place as the employment.",
                 },
               ]}
               hidden={{ status: "active" }}

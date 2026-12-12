@@ -12,14 +12,7 @@ import type { EntityOption } from "../lib/entity-options";
 import type { NodeChoice } from "../lib/organisation.server";
 import { useToast } from "./ToastProvider";
 export type FieldType =
-  | "text"
-  | "number"
-  | "uuid"
-  | "select"
-  | "textarea"
-  | "email"
-  | "entity"
-  | "remoteEntity";
+  "text" | "number" | "uuid" | "select" | "textarea" | "email" | "entity" | "remoteEntity";
 export type RemoteEntityListKind =
   | "procurement-suppliers"
   | "inventory-items"
@@ -175,15 +168,19 @@ export function ApiForm({
       data-testid={testId ?? `form-${title}`}
     >
       <h2 className="text-base font-semibold text-[var(--bomi-ink)]">{title}</h2>
-      {description ? (
-        <p className="mt-1 text-sm text-[var(--bomi-muted)]">{description}</p>
-      ) : null}
+      {description ? <p className="mt-1 text-sm text-[var(--bomi-muted)]">{description}</p> : null}
       <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
         {scope && (
           <fieldset className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4">
             <legend className="px-1 text-sm font-semibold text-[var(--bomi-ink)]">
-              Organisational scope
+              Where does this belong?
             </legend>
+            <p className="mb-1 text-xs leading-relaxed text-[var(--bomi-muted)]">
+              Scope is the exact part of the business this record belongs to. A permission at{" "}
+              <strong>Business</strong> does not automatically apply to its{" "}
+              <strong>Branches</strong> or <strong>Locations</strong>. Only levels where you hold
+              the required permission are offered.
+            </p>
             {nodes.length === 0 && !allowTenantScope ? (
               <p className="text-sm text-[var(--bomi-muted)]">
                 No organisational node is available. Ask an administrator; no tenant-wide substitute
@@ -193,7 +190,7 @@ export function ApiForm({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor={`${title}-scope-type`} className="block text-sm font-medium">
-                    Scope type
+                    Level
                   </label>
                   <select
                     id={`${title}-scope-type`}
@@ -208,7 +205,9 @@ export function ApiForm({
                   >
                     {scopeTypeOptions.map((type) => (
                       <option key={type} value={type}>
-                        {type === "tenant" ? "tenant (tenant-wide draft)" : type}
+                        {type === "tenant"
+                          ? "Company-wide (tenant)"
+                          : type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, " ")}
                       </option>
                     ))}
                   </select>
@@ -216,7 +215,7 @@ export function ApiForm({
                 {scopeType !== "tenant" ? (
                   <div>
                     <label htmlFor={`${title}-scope-id`} className="block text-sm font-medium">
-                      Scope node
+                      Specific place
                     </label>
                     <select
                       id={`${title}-scope-id`}
@@ -240,6 +239,11 @@ export function ApiForm({
                 )}
               </div>
             )}
+            {scopeType !== "tenant" ? (
+              <p className="mt-2 text-xs text-[var(--bomi-muted)]">
+                Saved at this level only. A grant at the business does not cover a branch.
+              </p>
+            ) : null}
           </fieldset>
         )}
         {fields.map((field) => (
@@ -364,7 +368,8 @@ export function ApiForm({
       </form>
       {selectedNode && (
         <p className="mt-2 text-xs text-[var(--bomi-muted)]">
-          Server will recheck permissions at {selectedNode.scopeType}:{selectedNode.id}.
+          Saves at <strong>{selectedNode.name}</strong> ({selectedNode.scopeType.replace(/_/g, " ")}
+          ). The server rechecks your permission at that exact level.
         </p>
       )}
     </section>
