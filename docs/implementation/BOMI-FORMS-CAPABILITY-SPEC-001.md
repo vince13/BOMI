@@ -1,0 +1,115 @@
+# BOMI — Forms & Documents capability spec 001
+
+**Date:** 12 December 2026. **Status:** direction approved; implementation not started.
+**Decisions recorded:** D1 BOMI root + public fill links · D2 in-place reset of test transactions · D3 Phase 1 forms · D4 no-login WhatsApp links with expiring tokens · D5 reuse `workflow.approve`.
+
+## 1. Principle
+
+BOMI is the root. Forms are a **capability (node)** of the same platform, not a separate app and not D Sams-specific screens. The public fill page is a surface of BOMI, not a second front end.
+
+## 2. Surfaces
+
+| Surface             | Purpose                                                             |
+| ------------------- | ------------------------------------------------------------------- |
+| `/forms`            | List/filter instances by status, scope, template, supplier, date    |
+| `/forms/new`        | Pick a template and start an instance (internal)                    |
+| `/forms/[id]`       | View, submit, approve/reject/clarify, print, share, link records    |
+| `/forms/[id]/print` | A4 print view (browser print → PDF)                                 |
+| `/forms/templates`  | Admin: template versions, activation (reuse `access.manage_grants`) |
+| `/f/[token]`        | Public mobile form; no login; expiring token; WhatsApp share target |
+
+## 3. Lifecycle
+
+`draft → submitted → under_review → approved | rejected | clarification_required → void`
+
+- Drafts are editable and never count in reporting or balances.
+- Submitted instances are locked; resubmission creates a new revision (append-only).
+- Only **approved** instances count, create canonical records, or post money.
+- Rejected/clarification keep reason and history.
+- Approved instances are immutable; corrections use a new instance or `void` (never delete).
+- No-self approval; exact scope; existing `workflow.approve` authority.
+
+## 4. Data model (additive)
+
+| Table              | Key fields                                                                                                                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `form_templates`   | id, tenant_id nullable (platform pack), industry, code, version, title, schema jsonb, print_layout, status, created_by                                                                                                                                 |
+| `form_instances`   | id, tenant_id, template_id, template_version, scope_type/id, status, revision, data jsonb, subtotal/tax/total numeric, currency, submitter_name/phone, submitted_by/at, approved_by/at, public_token_hash, token_expires_at, channel, workflow_task_id |
+| `form_attachments` | tenant_id, instance_id, evidence_object_id, kind (scan/photo/pdf)                                                                                                                                                                                      |
+| `document_links`   | tenant_id, instance_id, entity_type, entity_id, relation                                                                                                                                                                                               |
+
+Reuse `evidence_objects`, `workflow_tasks/decisions`, `audit_events`. No new ledger, permission, tenant, organisation or audit store.
+
+## 5. Financial integration
+
+Approved forms are the **source document**; existing services remain the only writers of canonical records:
+
+| Form                                | Canonical action (after approval)             |
+| ----------------------------------- | --------------------------------------------- |
+| Purchase Order                      | create procurement order (existing service)   |
+| Goods Received Note                 | `recordGoodsReceipt`                          |
+| Supplier Invoice / Payment Control  | `recordFinanceInvoice` + invoice match        |
+| Payment Voucher                     | `recordFinancePayment` / `postFinanceJournal` |
+| Petty Cash Requisition & Retirement | expense posting + retirement evidence         |
+
+Rules: only approved totals are used; drafts never; one instance → one canonical record (idempotent); the form id is stored in `document_links`; no duplicate rows on retry.
+
+## 6. Public link security
+
+- 256-bit random token; only a hash stored; tenant-scoped; revocable.
+- Default 7-day expiry; single-use on submit; rate-limited.
+- No listing; no other tenant data; no internal IDs exposed.
+- Upload limits; file type checks; evidence metadata until R2 round-trip.
+- Submitter name/phone captured for provenance; optional OTP later.
+- Every view/submit audited.
+
+## 7. Templates and renderers
+
+- JSON schema: sections → fields (`text`, `number`, `date`, `select`, `entity`, `line_items`, `checklist`, `signature`).
+- Renderers: generic form, line-item table, checklist grid, signature block.
+- Versions immutable; instances pin the version they were created with.
+- Industry packs share core financial forms and add industry-specific ones.
+
+## 8. Phase 1 forms (confirmed)
+
+1. **Purchase Order** — supplier, contact/address, order/required dates, delivery location, payment terms, line items (item/spec, qty, unit, unit cost, line total), subtotal/delivery/tax/total, instructions, requested/approved/supplier acceptance.
+2. **Goods Received Note** — PO reference, supplier, delivery note/invoice no, received at/by, lines (ordered/received/condition/accepted), discrepancies, signatures.
+3. **Supplier Invoice / Payment Control** — supplier, invoice no/date, PO no, GRN no, amount, checked against delivery, discrepancy, due date, payment status, checked/approved/payment reference.
+4. **Payment Voucher** — voucher no/date, payee, department, purpose, amount figures/words, method, reference, supporting documents, prepared/checked/approved/received.
+5. **Petty Cash Requisition & Retirement** — request no/date, requester/department, amount, purpose, approval; retirement lines (date, description, receipt no, amount), total spent, balance returned, amount due, signatures.
+
+## 9. Employment agreement
+
+Generated from the employment record (name, position, department, salary, start date, reporting officer), versioned template, typed signature + timestamp (OTP optional), stored as evidence, linked to the employment. Sensitive: no public link; one-time employee link only.
+
+## 10. Permissions
+
+- Submit/approve: reuse `workflow.submit` / `workflow.approve` at the form scope.
+- Financial posting: existing finance/procurement permission codes.
+- Template administration: `access.manage_grants` at tenant initially; no new permission codes in Phase 1.
+- Public fill: token only; no membership.
+
+## 11. API (proposed)
+
+`GET/POST /api/v1/forms`, `GET/PATCH /api/v1/forms/:id`, `POST /api/v1/forms/:id/submit|approve|reject|request-clarification|void|share`, `GET /api/v1/forms/:id/print`, `GET/POST /api/v1/forms/public/:token`, `GET/POST /api/v1/forms/templates`.
+
+## 12. Integrity
+
+One transaction per transition; optimistic `revision`; stale → 409; idempotent submit/approve; approved immutable; RLS + exact scope; audit on every transition; no partial writes.
+
+## 13. Acceptance tests
+
+Public link expiry/revocation; cross-tenant denial; no-self approval; duplicate submit/approve; approved-only totals; canonical record created once; evidence retained; print view; audit trail; mobile layout.
+
+## 14. Build slices
+
+1. Migration + RLS + template seed (PO, GRN, supplier invoice, payment voucher, petty cash).
+2. Service + API + public token route.
+3. PWA: list, detail, fill, print, share.
+4. Canonical linkage (procurement/finance) after approval.
+5. Employment agreement template.
+6. Tests + hosted preflight.
+
+## 15. Test-data reset (recorded)
+
+D Sams test transactions purged 12 Dec 2026: 17 invoices, 18 payments, 9 stock counts, 16 exceptions, 16 reviews (76 rows). Backup `.local/backups/bomi-staging-pre-test-finance-reset-20261212.dump`. Master data, users, grants, onboarding history and audit preserved. Script: `scripts/database/purge-tenant-test-transactions.mjs`.
