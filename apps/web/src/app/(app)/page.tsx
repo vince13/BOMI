@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { apiGet } from "../../lib/api.server";
 import { listNodesDetailed, listPermissions } from "../../lib/organisation.server";
 import { DataTable } from "../../components/DataTable";
@@ -52,10 +53,7 @@ export default async function DashboardPage() {
           description="Stock, movements, and balances."
         />
       </section>
-      <section
-        aria-label="Business overview"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
+      <section aria-label="Business overview" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
           label="Organisational nodes"
           value={String(nodes.nodes.length)}
@@ -86,7 +84,9 @@ export default async function DashboardPage() {
           label="Open exceptions"
           value={exceptions.ok ? String(exceptions.data.length) : "Unavailable"}
           available={exceptions.ok}
-          note={exceptions.ok ? "Recorded operational exceptions." : "reporting.read may be required."}
+          note={
+            exceptions.ok ? "Recorded operational exceptions." : "reporting.read may be required."
+          }
         />
       </section>
       <DataTable
@@ -103,6 +103,13 @@ export default async function DashboardPage() {
         empty="No exceptions visible."
         testId="exceptions"
       />
+      <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
+        Record or review an exception, including its description, in{" "}
+        <Link href="/reporting" className="font-medium text-[var(--bomi-copper)]">
+          Reporting
+        </Link>
+        .
+      </p>
       <DataTable
         title="Recent audit events"
         result={audit}
@@ -120,8 +127,8 @@ export default async function DashboardPage() {
         <h2 className="text-lg font-semibold">Your access</h2>
         {permissions.ok ? (
           <p className="mt-2 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
-            {permissions.data.length} effective permission grants are visible. Every action is checked
-            again on the server.
+            {permissions.data.length} effective permission grants are visible. Every action is
+            checked again on the server.
           </p>
         ) : (
           <Unavailable result={permissions} />

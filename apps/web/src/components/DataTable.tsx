@@ -5,12 +5,14 @@ import type { ApiResult } from "../lib/api.server";
 import type { JsonRecord } from "../lib/records";
 import { columnLabel } from "../lib/column-labels";
 import { Unavailable, formatValue } from "./DataPanel";
+import { formatDateTime } from "../lib/format";
 
 const PAGE_SIZE = 10;
 
 export interface DataColumn {
   key: string;
   label?: string;
+  format?: "datetime" | "text";
 }
 
 export function DataTable({
@@ -36,12 +38,19 @@ export function DataTable({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
 
+  const cell = (col: DataColumn, value: unknown) => {
+    if (col.format === "datetime" || (col.format === undefined && /_at$/i.test(col.key))) {
+      return formatDateTime(value);
+    }
+    return formatValue(value);
+  };
+
   const filtered = useMemo(() => {
     if (!result.ok) return [];
     const q = query.trim().toLowerCase();
     if (!q) return result.data;
     return result.data.filter((row) =>
-      normalized.some((col) => formatValue(row[col.key]).toLowerCase().includes(q)),
+      normalized.some((col) => cell(col, row[col.key]).toLowerCase().includes(q)),
     );
   }, [result, query, normalized]);
 
@@ -115,7 +124,7 @@ export function DataTable({
                   >
                     {normalized.map((col) => (
                       <td key={col.key} className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
-                        {formatValue(row[col.key])}
+                        {cell(col, row[col.key])}
                       </td>
                     ))}
                   </tr>
