@@ -1,6 +1,6 @@
 # BOMI — Forms & Documents capability spec 001
 
-**Date:** 12 December 2026. **Status:** direction approved; implementation not started.
+**Date:** 12 December 2026. **Status:** Slice 1 implemented locally (schema, RLS, five templates, Prisma, disposable tests). **Not applied to hosted.**
 **Decisions recorded:** D1 BOMI root + public fill links · D2 in-place reset of test transactions · D3 Phase 1 forms · D4 no-login WhatsApp links with expiring tokens · D5 reuse `workflow.approve`.
 
 ## 1. Principle
@@ -100,6 +100,14 @@ One transaction per transition; optimistic `revision`; stale → 409; idempotent
 ## 13. Acceptance tests
 
 Public link expiry/revocation; cross-tenant denial; no-self approval; duplicate submit/approve; approved-only totals; canonical record created once; evidence retained; print view; audit trail; mobile layout.
+
+## 13a. Slice 1 artefacts (12 Dec 2026)
+
+- `database/migrations/0024_forms_foundation.sql` — `form_templates` (5 Phase 1 templates), `form_instances`, `form_attachments`, `document_links`, transition/immutability trigger.
+- `database/policies/024_forms_rls.sql` — tenant/scope RLS, no DELETE, platform templates readable.
+- `database/prisma/schema.prisma` — mirror models.
+- `scripts/database/forms-foundation-disposable-test.mjs` — 10/10 disposable checks (draft revision, submit, immutability, approve by different actor, no-self, invalid transition, isolation, no delete).
+- Not applied to hosted; requires release authorisation.
 
 ## 14. Build slices
 

@@ -2790,3 +2790,87 @@ model OnboardingReview {
   @@index([tenantId, reviewerUserAccountId])
   @@map("onboarding_reviews")
 }
+
+model FormTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String?  @map("tenant_id") @db.Uuid
+  code        String
+  version     Int
+  title       String
+  industry    String?
+  schema      Json
+  printLayout Json     @default("{}") @map("print_layout")
+  status      String   @default("active")
+  createdBy   String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, code, version])
+  @@index([code, version])
+  @@map("form_templates")
+}
+
+model FormInstance {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  templateId      String    @map("template_id") @db.Uuid
+  templateCode    String    @map("template_code")
+  templateVersion Int       @map("template_version")
+  scopeType       String    @map("scope_type")
+  scopeId         String?   @map("scope_id") @db.Uuid
+  status          String    @default("draft")
+  revision        Int       @default(1)
+  data            Json      @default("{}")
+  subtotal        Decimal?  @db.Decimal(18, 4)
+  tax             Decimal?  @db.Decimal(18, 4)
+  total           Decimal?  @db.Decimal(18, 4)
+  currency        String?
+  submitterName   String?   @map("submitter_name")
+  submitterPhone  String?   @map("submitter_phone")
+  submittedBy     String?   @map("submitted_by") @db.Uuid
+  submittedAt     DateTime? @map("submitted_at") @db.Timestamptz(6)
+  approvedBy      String?   @map("approved_by") @db.Uuid
+  approvedAt      DateTime? @map("approved_at") @db.Timestamptz(6)
+  publicTokenHash String?   @map("public_token_hash")
+  tokenExpiresAt  DateTime? @map("token_expires_at") @db.Timestamptz(6)
+  channel         String    @default("internal")
+  workflowTaskId  String?   @map("workflow_task_id") @db.Uuid
+  voidReason      String?   @map("void_reason")
+  createdBy       String    @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, status, createdAt(sort: Desc)])
+  @@index([tenantId, scopeType, scopeId])
+  @@index([tenantId, templateCode, createdAt(sort: Desc)])
+  @@map("form_instances")
+}
+
+model FormAttachment {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  instanceId      String   @map("instance_id") @db.Uuid
+  evidenceObjectId String  @map("evidence_object_id") @db.Uuid
+  kind            String   @default("supporting")
+  createdBy       String   @map("created_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, instanceId, evidenceObjectId])
+  @@index([tenantId, instanceId])
+  @@map("form_attachments")
+}
+
+model DocumentLink {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  instanceId String   @map("instance_id") @db.Uuid
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  relation   String   @default("source")
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, instanceId, entityType, entityId])
+  @@index([tenantId, entityType, entityId])
+  @@map("document_links")
+}
