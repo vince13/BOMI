@@ -47,7 +47,8 @@ export default function SetPasswordPage() {
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16">
       <h1 className="bomi-display text-3xl font-semibold">Set your password</h1>
       <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
-        Your organisation has already linked this email to BOMI. Choose a password to finish.
+        Choose a password for your BOMI account. This works for a new invitation and for a password
+        reset.
       </p>
       {done ? (
         <div className="mt-8 space-y-4" role="status">

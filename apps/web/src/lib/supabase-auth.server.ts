@@ -142,3 +142,38 @@ export async function supabaseUpdatePassword(
   }
   return { ok: true };
 }
+
+/** Request a Supabase password-recovery email. Never reveals whether the account exists. */
+export async function supabasePasswordRecovery(
+  config: SupabaseAuthConfig,
+  email: string,
+  redirectTo: string,
+): Promise<{ ok: true } | { error: string }> {
+  const response = await fetch(`${config.url}/auth/v1/recover`, {
+    method: "POST",
+    headers: {
+      apikey: config.anonKey,
+      Authorization: `Bearer ${config.anonKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email, redirect_to: redirectTo }),
+  });
+  const body = (await response.json().catch(() => ({}))) as {
+    error_description?: string;
+    msg?: string;
+    message?: string;
+  };
+  if (response.status === 429) {
+    return { error: "Too many reset requests. Try again later." };
+  }
+  if (!response.ok) {
+    return {
+      error:
+        body.error_description ??
+        body.msg ??
+        body.message ??
+        "The reset request could not be sent.",
+    };
+  }
+  return { ok: true };
+}

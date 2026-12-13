@@ -49,7 +49,7 @@ Observed through the Supabase Auth settings endpoint:
 | SMTP provider        | Not exposed by the settings API | No custom SMTP is configured in BOMI environment variables or the repository. Confirm the provider in Supabase Dashboard → Authentication → SMTP.                    |
 | API service role     | Present                         | Invite/resolve calls work; this does not prove deliverability.                                                                                                       |
 
-Current interpretation: email is sent by **Supabase Auth**, not by BOMI. With no recorded custom SMTP, the project is likely on Supabase's shared email service. That service is rate-limited and intended for testing, not production invitations or password resets.
+Current interpretation: email is sent by **Supabase Auth**, not by BOMI. With no recorded custom SMTP, the project is on Supabase's default service. That service only delivers to addresses in the Supabase organization team, is currently limited to **2 messages per hour**, has no delivery SLA, and is not production-scale. See `BOMI-TEMPORARY-AUTH-EMAIL-CONFIG-001.md` for the temporary configuration and templates.
 
 Required owner decisions:
 
@@ -114,6 +114,7 @@ Use a dedicated test inbox and a non-production tenant.
 - Already accepted: confirmed, so resend is refused; use password reset.
 - Resend never changes membership, staff, employment, assignment or permission rows. It writes an `invite_resend` audit event through `0027`.
 - Resend tries the Supabase admin invite endpoint first, then the supported resend endpoint. The confirmation/invite template must point to `/auth/callback`.
+- Password recovery: the login page has **Forgot password?**, which calls `/api/auth/customer/reset-password` and Supabase `/auth/v1/recover`. The Reset password template must point to `/auth/callback`.
 - If the Auth user is missing, the UI shows "No Auth user" and does not offer resend.
 
 ## 8. Owner decisions

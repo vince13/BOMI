@@ -46,7 +46,13 @@ export async function POST(request: Request) {
   }
   const user = await supabaseUserForToken(config, accessToken);
   if ("error" in user) {
-    return NextResponse.json({ code: "invite_invalid", message: user.error }, { status: 401 });
+    return NextResponse.json(
+      {
+        code: "invite_invalid",
+        message: "This invitation or recovery link is invalid or has expired.",
+      },
+      { status: 401 },
+    );
   }
   const jar = await cookies();
   jar.set(INVITE_COOKIE, accessToken, inviteCookieOptions());

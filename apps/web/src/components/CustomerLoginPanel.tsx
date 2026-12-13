@@ -13,6 +13,11 @@ export function CustomerLoginPanel({ enabled }: { enabled: boolean }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [tenants, setTenants] = useState<TenantChoice[] | null>(null);
+  const [showReset, setShowReset] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
 
   if (!enabled) {
     return (
@@ -90,6 +95,32 @@ export function CustomerLoginPanel({ enabled }: { enabled: boolean }) {
       setError("Sign-in service is unavailable.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function sendReset(event: React.FormEvent) {
+    event.preventDefault();
+    setResetLoading(true);
+    setResetError("");
+    setResetMessage("");
+    try {
+      const response = await fetch("/api/auth/customer/reset-password", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: resetEmail.trim() || email.trim() }),
+      });
+      const body = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        setResetError(body.message ?? "The reset request could not be sent.");
+        return;
+      }
+      setResetMessage(
+        body.message ?? "If that email belongs to an account, a password-reset link has been sent.",
+      );
+    } catch {
+      setResetError("Password recovery is unavailable. Try again.");
+    } finally {
+      setResetLoading(false);
     }
   }
 
@@ -188,6 +219,55 @@ export function CustomerLoginPanel({ enabled }: { enabled: boolean }) {
         Accounts are created by your organisation administrator. If you were invited, open the
         invitation email to set your password.
       </p>
+      <button
+        type="button"
+        className="text-sm font-medium underline"
+        onClick={() => {
+          setShowReset((value) => !value);
+          setResetEmail(email);
+          setResetMessage("");
+          setResetError("");
+        }}
+      >
+        Forgot password?
+      </button>
+      {showReset ? (
+        <form
+          onSubmit={sendReset}
+          className="space-y-3 rounded border border-[var(--bomi-border)] p-3"
+        >
+          <p className="text-sm text-[var(--bomi-text-muted)]">
+            Enter your account email. If it exists, BOMI will send a password-reset link.
+          </p>
+          <label className="block text-sm font-medium">
+            Account email
+            <input
+              type="email"
+              required
+              className="mt-1 w-full rounded-md border border-[var(--bomi-border)] px-3 py-2"
+              value={resetEmail}
+              onChange={(event) => setResetEmail(event.target.value)}
+            />
+          </label>
+          {resetError ? (
+            <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-900">
+              {resetError}
+            </p>
+          ) : null}
+          {resetMessage ? (
+            <p role="status" className="rounded bg-green-50 p-2 text-sm">
+              {resetMessage}
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            disabled={resetLoading}
+            className="bomi-btn-secondary bomi-focus-ring"
+          >
+            {resetLoading ? "Sending…" : "Send reset link"}
+          </button>
+        </form>
+      ) : null}
     </form>
   );
 }

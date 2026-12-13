@@ -49,6 +49,12 @@ No production permissions, tenant access or authentication settings were changed
 - People and Access show the applied role-template label.
 - Metadata only; effective permissions remain authoritative.
 
+### Password recovery and temporary email configuration
+
+- The login page now has **Forgot password?** and `/api/auth/customer/reset-password` calls Supabase `/auth/v1/recover` with `redirect_to=/auth/callback`.
+- Invitation, confirmation and reset templates are prepared with BOMI and TechMaloo branding at `docs/operations/email-templates/`.
+- Temporary settings, default-email limits and the future custom-domain migration are documented in `BOMI-TEMPORARY-AUTH-EMAIL-CONFIG-001.md`.
+
 ### Resend invitation
 
 - Membership directory distinguishes confirmed, pending and missing Auth users.
@@ -113,7 +119,9 @@ Observed on 13 December 2026 through the Supabase Auth settings endpoint:
 | SMTP provider        | Not exposed by the settings API | No custom SMTP is recorded in BOMI env or the repository. Confirm in Supabase Dashboard → Authentication → SMTP.                                        |
 | API service role     | Present                         | Admin invite/resolve calls work; this does not prove deliverability.                                                                                    |
 
-Current interpretation: email is sent by **Supabase Auth**, not by BOMI. With no recorded custom SMTP, the project is likely on Supabase's shared email service. That service is rate-limited and intended for testing, not production invitations or password resets.
+Current interpretation: email is sent by **Supabase Auth**, not by BOMI. With no custom SMTP, the project is on Supabase's default service. That service only delivers to addresses in the Supabase organization team, is currently limited to **2 messages per hour**, has no delivery SLA, and is not production-scale.
+
+Temporary preparation completed: BOMI invitation, confirmation and password-reset templates with BOMI and TechMaloo Analytica Ltd branding; support address `okposidigital@gmail.com`; current app URL `https://bomi-murex.vercel.app`. See `docs/operations/BOMI-TEMPORARY-AUTH-EMAIL-CONFIG-001.md`. The password-reset request UI and API were added because the login page previously had no recovery entry point.
 
 Required decisions:
 
@@ -162,9 +170,10 @@ The hosted schema is ahead of deployed code. The new objects are additive and th
    - Set `disable_signup=true`.
    - Add redirect URLs: `https://bomi-murex.vercel.app/auth/callback`, `/auth/set-password`, `/login`.
    - Confirm Site URL.
-3. **SMTP.** Choose the default sender for a smoke test or configure custom SMTP. Record the provider and limits.
-4. **Real-inbox E2E.** Run the 19-step procedure in `docs/operations/BOMI-HOSTED-INVITATION-READINESS-001.md`.
-5. **Confirm the resend template.** If the `/invite` call falls back to `/resend`, the confirmation template must point to `/auth/callback`.
+3. **SMTP and templates.** The default sender is acceptable for a controlled team smoke test only: it sends only to Supabase team addresses at 2 messages/hour. Paste the prepared templates and decide whether to add test recipients to the team or configure custom SMTP before real staff invitations.
+4. **Disable public signup.** Set `disable_signup=true`; admin invitations and recovery still work.
+5. **Real-inbox E2E.** Run the 19-step procedure in `docs/operations/BOMI-HOSTED-INVITATION-READINESS-001.md`.
+6. **Confirm the resend template.** If the `/invite` call falls back to `/resend`, the confirmation template must point to `/auth/callback`.
 
 ### P1: hardening and depth
 
@@ -198,11 +207,13 @@ The hosted schema is ahead of deployed code. The new objects are additive and th
 - `implementation-register.md`: addendum updated.
 - `BOMI-ACCESS-INVITATION-ASSESSMENT-001.md`: close-out and applied status.
 - `BOMI-HOSTED-INVITATION-READINESS-001.md`: SMTP/Auth observed state and 19-step procedure.
+- `BOMI-TEMPORARY-AUTH-EMAIL-CONFIG-001.md`: exact temporary settings, templates, limits and future migration.
+- `docs/operations/email-templates/`: BOMI invitation, confirmation and recovery HTML.
 
 ## 13. Git status
 
 - `origin/main`: `453d3f1`.
-- Code commit: `cf5c124` (parent `f03b2d1`, parent `453d3f1`). A documentation/register commit follows.
+- Code commits: `cf5c124` (resend invitation) and a subsequent local commit for password recovery, temporary email templates and this report. A documentation/register commit follows.
 - `f03b2d1` contains the accepted `13e793c` corrections plus the access close-out.
 - `cf5c124` adds resend invitation.
 - Working tree: clean.
