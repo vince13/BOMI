@@ -497,7 +497,7 @@ export class OrganisationController {
   @Get("directory/effective-permissions")
   @ApiOkResponse({
     description:
-      "Active permission grants for a tenant member at an exact business scope (grant administrators only).",
+      "Active permission grants for a tenant member at an exact scope (grant administrators only).",
   })
   async directoryEffectivePermissions(
     @Req() request: RequestLike,
@@ -523,7 +523,7 @@ export class OrganisationController {
       }
       const scopeOk = await client.query(
         `SELECT bomi.organisation_scope_exists(bomi.current_tenant_id(), $1, $2::uuid) AS ok`,
-        [query.scopeType, query.scopeId],
+        [query.scopeType, query.scopeId ?? null],
       );
       if (!scopeOk.rows[0]?.ok) {
         throw new ApiException(400, "scope_not_found", "Organisational scope was not found.");
@@ -531,7 +531,7 @@ export class OrganisationController {
       return listEffectivePermissionGrants(client, {
         actorUserAccountId: query.actorUserAccountId,
         scopeType: query.scopeType,
-        scopeId: query.scopeId,
+        scopeId: query.scopeId ?? undefined,
       });
     });
   }

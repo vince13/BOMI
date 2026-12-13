@@ -41,13 +41,16 @@ export function PermissionPicker({
   onChange,
   scopeType,
   searchable = true,
+  alreadyGranted = [],
 }: {
   permissions: readonly PermissionOption[];
   selected: readonly string[];
   onChange: (next: string[]) => void;
   scopeType: FormScopeType;
   searchable?: boolean;
+  alreadyGranted?: readonly string[];
 }) {
+  const grantedCodes = new Set(alreadyGranted);
   const searchId = useId();
   const [query, setQuery] = useState("");
 
@@ -87,11 +90,22 @@ export function PermissionPicker({
   }, [visible]);
 
   function toggle(permissionId: string) {
+    const permission = permissions.find((item) => item.id === permissionId);
+    if (permission && grantedCodes.has(permission.code)) return;
     onChange(
       selected.includes(permissionId)
         ? selected.filter((id) => id !== permissionId)
         : [...selected, permissionId],
     );
+  }
+
+  function selectVisible() {
+    onChange([
+      ...new Set([
+        ...selected,
+        ...visible.filter((permission) => !grantedCodes.has(permission.code)).map((p) => p.id),
+      ]),
+    ]);
   }
 
   return (
@@ -113,7 +127,7 @@ export function PermissionPicker({
           <span className="text-[var(--bomi-text-muted)]">{selected.length} selected</span>
           <button
             type="button"
-            onClick={() => onChange([...new Set([...selected, ...visible.map((p) => p.id)])])}
+            onClick={selectVisible}
             className="bomi-focus-ring underline"
             disabled={visible.length === 0}
           >
@@ -154,14 +168,22 @@ export function PermissionPicker({
               </p>
               <ul>
                 {items.map((permission) => {
-                  const checked = selected.includes(permission.id);
+                  const already = grantedCodes.has(permission.code);
+                  const checked = already || selected.includes(permission.id);
                   return (
                     <li key={permission.id}>
-                      <label className="flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-[var(--bomi-surface)]">
+                      <label
+                        className={`flex items-start gap-3 px-3 py-2 ${
+                          already
+                            ? "cursor-not-allowed bg-[color-mix(in_srgb,var(--bomi-paper)_45%,var(--bomi-surface-raised))] opacity-70"
+                            : "cursor-pointer hover:bg-[var(--bomi-surface)]"
+                        }`}
+                      >
                         <input
                           type="checkbox"
                           className="mt-1 h-4 w-4"
                           checked={checked}
+                          disabled={already}
                           onChange={() => toggle(permission.id)}
                         />
                         <span className="min-w-0">
@@ -172,6 +194,11 @@ export function PermissionPicker({
                             <span className="text-sm font-medium text-[var(--bomi-ink)]">
                               {permission.name}
                             </span>
+                            {already ? (
+                              <span className="rounded-full border border-[var(--bomi-border)] px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                                Already granted
+                              </span>
+                            ) : null}
                           </span>
                           <span className="mt-0.5 block text-xs leading-relaxed text-[var(--bomi-text-muted)]">
                             {permission.description}

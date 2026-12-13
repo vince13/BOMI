@@ -34,11 +34,13 @@ export async function listEffectivePermissionGrants(
   filter: EffectivePermissionGrantFilter,
 ): Promise<EffectivePermissionGrantRow[]> {
   const scopeClause =
-    filter.scopeType && filter.scopeId
-      ? ` AND access_grant.scope_type = $2 AND access_grant.scope_id = $3::uuid`
-      : "";
+    filter.scopeType === "tenant"
+      ? " AND access_grant.scope_type = 'tenant' AND access_grant.scope_id IS NULL"
+      : filter.scopeType && filter.scopeId
+        ? " AND access_grant.scope_type = $2 AND access_grant.scope_id = $3::uuid"
+        : "";
   const params: unknown[] = [filter.actorUserAccountId];
-  if (filter.scopeType && filter.scopeId) {
+  if (filter.scopeType && filter.scopeType !== "tenant" && filter.scopeId) {
     params.push(filter.scopeType, filter.scopeId);
   }
   const union = PERMISSION_GRANT_TABLES.map(

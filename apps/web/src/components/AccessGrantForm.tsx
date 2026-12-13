@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { EntityOption } from "../lib/entity-options";
 import type { NodeChoice } from "../lib/organisation.server";
@@ -49,6 +49,66 @@ export function AccessGrantForm({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [existingCodes, setExistingCodes] = useState<readonly string[]>([]);
+  const [existingLoading, setExistingLoading] = useState(false);
+  const [existingError, setExistingError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setExistingError("");
+    setExistingCodes([]);
+    if (!userId || (scopeType !== "tenant" && !scopeId)) {
+      setExistingLoading(false);
+      return;
+    }
+    const params = new URLSearchParams({
+      actorUserAccountId: userId,
+      scopeType,
+    });
+    if (scopeType !== "tenant") params.set("scopeId", scopeId);
+    setExistingLoading(true);
+    fetch(`/api/bomi/organisation/directory/effective-permissions?${params.toString()}`, {
+      credentials: "same-origin",
+    })
+      .then(async (response) => {
+        const body = (await response.json().catch(() => [])) as
+          Array<{ code?: string }> | { message?: string };
+        if (!response.ok) {
+          if (!cancelled) {
+            setExistingError(
+              "message" in body && body.message
+                ? body.message
+                : "Existing grants could not be loaded; the server will still skip duplicates.",
+            );
+          }
+          return;
+        }
+        if (cancelled || !Array.isArray(body)) return;
+        const codes = body
+          .map((row) => (typeof row.code === "string" ? row.code : ""))
+          .filter(Boolean);
+        setExistingCodes(codes);
+        setSelected((current) =>
+          current.filter((id) => {
+            const permission = permissions.find((item) => item.id === id);
+            return permission ? !codes.includes(permission.code) : false;
+          }),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setExistingError(
+            "Existing grants could not be loaded; the server will still skip duplicates.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setExistingLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, scopeType, scopeId, permissions]);
 
   const scopedNodes = nodes.filter((node) => node.scopeType === scopeType);
   const needsAnchor = useMemo(
@@ -251,7 +311,18 @@ export function AccessGrantForm({
           selected={selected}
           onChange={setSelected}
           scopeType={scopeType}
+          alreadyGranted={existingCodes}
         />
+        {existingLoading ? (
+          <p className="text-xs text-[var(--bomi-text-muted)]">Checking existing grants…</p>
+        ) : null}
+        {existingError ? <p className="text-xs text-[var(--bomi-warn)]">{existingError}</p> : null}
+        {!existingLoading && !existingError && existingCodes.length > 0 ? (
+          <p className="text-xs text-[var(--bomi-text-muted)]">
+            {existingCodes.length} permission{existingCodes.length === 1 ? " is" : "s are"} already
+            granted at this scope and disabled below.
+          </p>
+        ) : null}
 
         {error ? (
           <p

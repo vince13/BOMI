@@ -95,10 +95,17 @@ export const moduleAccessGrantCreateSchema = z
 export const directoryEffectivePermissionsQuerySchema = z
   .object({
     actorUserAccountId: uuidSchema,
-    scopeType: z.literal("business"),
-    scopeId: uuidSchema,
+    scopeType: scopeTypeSchema,
+    scopeId: uuidSchema.nullable().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) => (value.scopeType === "tenant" ? value.scopeId == null : Boolean(value.scopeId)),
+    {
+      message: "scopeId must be null for tenant scope and required otherwise",
+      path: ["scopeId"],
+    },
+  );
 
 export const roleTemplateApplySchema = z
   .object({
