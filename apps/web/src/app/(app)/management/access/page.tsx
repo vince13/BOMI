@@ -46,6 +46,10 @@ export default async function ManagementAccessPage() {
     moduleGrants,
     moduleActivations,
     roleTemplates,
+    assignments,
+    employments,
+    positions,
+    members,
   ] = await Promise.all([
     listPermissions(),
     listNodes(),
@@ -55,6 +59,10 @@ export default async function ManagementAccessPage() {
     apiGet<JsonRecord[]>("/api/v1/organisation/module-access-grants"),
     apiGet<JsonRecord[]>("/api/v1/organisation/module-activations"),
     apiGet<RoleTemplateSummary[]>("/api/v1/organisation/role-templates"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/assignments"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/employments"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/positions"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/members"),
   ]);
 
   const perms = effective.ok ? effective.data : [];
@@ -75,6 +83,31 @@ export default async function ManagementAccessPage() {
   const enrichedModule: JsonRecord[] = moduleGrants.ok
     ? enrichModuleAccessGrants(moduleGrants.data, userMap, nodeMap)
     : [];
+
+  const positionById = new Map(
+    (positions.ok ? positions.data : []).map((row) => [String(row.id), String(row.name ?? row.id)]),
+  );
+  const memberByEmployment = new Map(
+    (employments.ok ? employments.data : []).map((row) => [
+      String(row.id),
+      String(row.workforce_member_id ?? ""),
+    ]),
+  );
+  const memberByUser = new Map(
+    (members.ok ? members.data : [])
+      .filter((row) => row.user_account_id)
+      .map((row) => [String(row.user_account_id), String(row.id)]),
+  );
+  const positionByUser: Record<string, string> = {};
+  for (const assignment of assignments.ok ? assignments.data : []) {
+    if (assignment.status !== "active" || !assignment.position_id) continue;
+    const member = memberByEmployment.get(String(assignment.employment_id ?? ""));
+    if (!member) continue;
+    const userId = [...memberByUser.entries()].find(([, memberId]) => memberId === member)?.[0];
+    if (!userId) continue;
+    positionByUser[userId] =
+      positionById.get(String(assignment.position_id)) ?? "Position recorded";
+  }
 
   const businessNodes = nodes.filter((node) => node.scopeType === "business");
   const grantNodes = nodes.filter((node) => can(perms, "access.manage_grants", node));
@@ -158,6 +191,7 @@ export default async function ManagementAccessPage() {
         <AccessGrantsTable
           result={accessGrants.ok ? { ok: true, data: enrichedAccess } : accessGrants}
           canRevoke={canRevoke}
+          positionByUser={positionByUser}
         />
       </ContentSection>
 

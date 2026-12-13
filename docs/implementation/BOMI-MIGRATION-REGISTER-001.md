@@ -29,6 +29,8 @@ Do not renumber migrations or edit applied files. New work is additive and verif
 | 0024      | `0024_forms_foundation.sql`                         | **Prepared — NOT applied** | Local disposable only                                                    | `BOMI-FORMS-CAPABILITY-SPEC-001.md` §13a–13b     | 18/18 disposable; 8 unit tests PASS                                      |
 | 024       | `024_forms_rls.sql`                                 | **Prepared — NOT applied** | Local disposable only                                                    | same                                             | RLS/FORCE, scope + tenant isolation PASS                                 |
 
+**Access and invitation slice (13 Dec 2026):** no migration. The capability reuses workforce, assignment, membership, grant and audit tables. See `BOMI-ACCESS-INVITATION-ASSESSMENT-001.md` §9.
+
 **No `0018` file exists.** The IMPL-018 sequence uses 0019+019, 0020, 0021, then 0022. Do not reuse 0018.
 
 ## Re-verification (read-only, 12 Dec 2026)

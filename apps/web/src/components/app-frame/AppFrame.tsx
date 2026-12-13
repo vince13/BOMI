@@ -1,5 +1,6 @@
 import { AppFrameClient } from "./AppFrameClient";
 import { NAV_GROUPS } from "./nav-config";
+import type { EffectivePermission } from "../../lib/organisation.server";
 
 export interface AppFrameSession {
   tenantId: string;
@@ -10,10 +11,14 @@ export function AppFrame({
   children,
   session,
   tenantLabel,
+  permissions = [],
+  permissionsAvailable = false,
 }: {
   children: React.ReactNode;
   session: AppFrameSession | null;
   tenantLabel?: string;
+  permissions?: readonly EffectivePermission[];
+  permissionsAvailable?: boolean;
 }) {
   const tenant = tenantLabel ?? session?.tenantId ?? "No tenant";
   return (
@@ -21,6 +26,8 @@ export function AppFrame({
       navGroups={NAV_GROUPS}
       session={session}
       tenantLabel={tenant}
+      permissions={permissions}
+      permissionsAvailable={permissionsAvailable}
     >
       {children}
     </AppFrameClient>

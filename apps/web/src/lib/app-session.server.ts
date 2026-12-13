@@ -1,13 +1,21 @@
 import { readLocalSession } from "./session.server";
 import { requestBackend } from "./api.server";
+import type { EffectivePermission } from "./organisation.server";
 
 export async function loadAppFrameContext(): Promise<{
   session: { tenantId: string; userAccountId: string } | null;
   tenantLabel: string;
+  permissions: EffectivePermission[];
+  permissionsAvailable: boolean;
 }> {
   const local = await readLocalSession();
   if (!local) {
-    return { session: null, tenantLabel: "Not signed in" };
+    return {
+      session: null,
+      tenantLabel: "Not signed in",
+      permissions: [],
+      permissionsAvailable: false,
+    };
   }
   const verified = await requestBackend<{ userAccountId: string; tenantId: string }>(
     local.token,
@@ -16,7 +24,12 @@ export async function loadAppFrameContext(): Promise<{
     { method: "GET" },
   );
   if (!verified.ok) {
-    return { session: null, tenantLabel: "Session expired" };
+    return {
+      session: null,
+      tenantLabel: "Session expired",
+      permissions: [],
+      permissionsAvailable: false,
+    };
   }
   const memberships = await requestBackend<Array<{ tenantId: string; legalName: string }>>(
     local.token,
@@ -40,11 +53,19 @@ export async function loadAppFrameContext(): Promise<{
       tenantLabel = String(row.legal_name ?? row.name ?? tenantLabel);
     }
   }
+  const effective = await requestBackend<EffectivePermission[]>(
+    local.token,
+    local.tenantId,
+    "/api/v1/operational/effective-permissions",
+    { method: "GET" },
+  );
   return {
     session: {
       tenantId: verified.data.tenantId,
       userAccountId: verified.data.userAccountId,
     },
     tenantLabel,
+    permissions: effective.ok ? effective.data : [],
+    permissionsAvailable: effective.ok,
   };
 }

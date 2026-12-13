@@ -121,6 +121,12 @@ export const staffOnboardingSchema = z
     scopeType: organisationNodeTypeSchema,
     scopeId: uuidSchema,
     roleTemplateId: z.string().trim().min(1).optional(),
+    positionId: uuidSchema.optional(),
+    positionTitle: z.string().trim().min(1).max(120).optional(),
+    positionResponsibility: z.string().trim().max(400).optional(),
+    departmentId: uuidSchema.optional(),
+    teamId: uuidSchema.optional(),
+    permissionCodes: z.array(z.string().trim().min(1).max(120)).max(100).optional(),
   })
   .strict();
 

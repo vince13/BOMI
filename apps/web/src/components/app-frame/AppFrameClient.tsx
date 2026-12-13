@@ -4,25 +4,39 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { pickActiveNavHref } from "../../lib/nav-active";
+import { canAccessPath, filterNavGroups } from "../../lib/nav-access";
 import type { NavGroup } from "./nav-config";
 import type { AppFrameSession } from "./AppFrame";
+
+export interface FramePermission {
+  code: string;
+  scope_type: string;
+  scope_id: string | null;
+  source: string;
+}
 
 export function AppFrameClient({
   children,
   navGroups,
   session,
   tenantLabel,
+  permissions = [],
+  permissionsAvailable = false,
 }: {
   children: React.ReactNode;
   navGroups: NavGroup[];
   session: AppFrameSession | null;
   tenantLabel: string;
+  permissions?: readonly FramePermission[];
+  permissionsAvailable?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const visibleGroups = filterNavGroups(navGroups, permissions, permissionsAvailable);
+  const allowed = canAccessPath(pathname, permissions, permissionsAvailable);
   const activeHref = pickActiveNavHref(
     pathname,
-    navGroups.flatMap((group) => group.items.map((item) => item.href)),
+    visibleGroups.flatMap((group) => group.items.map((item) => item.href)),
   );
   const isActive = (href: string) => href === activeHref;
 
@@ -40,7 +54,7 @@ export function AppFrameClient({
         </p>
       </div>
       <div className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
-        {navGroups.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.id} className="mb-4">
             <p className="px-2 text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--bomi-text-muted)]">
               {group.label}
@@ -136,7 +150,24 @@ export function AppFrameClient({
             </div>
           </header>
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8 lg:px-8">
-            {children}
+            {allowed ? (
+              children
+            ) : (
+              <section
+                role="alert"
+                className="mx-auto mt-10 max-w-xl rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-6 text-center"
+                data-testid="access-restricted"
+              >
+                <h1 className="text-xl font-semibold text-[var(--bomi-ink)]">Access restricted</h1>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+                  Your current permissions do not include this module. Ask an administrator to add
+                  the module at your business or team scope.
+                </p>
+                <Link href="/" className="mt-4 inline-block font-medium underline">
+                  Return to dashboard
+                </Link>
+              </section>
+            )}
           </main>
         </div>
       </div>

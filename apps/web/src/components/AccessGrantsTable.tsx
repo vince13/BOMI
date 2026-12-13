@@ -11,9 +11,11 @@ import { GrantsTableHead, GrantsTableShell } from "./GrantsTable";
 export function AccessGrantsTable({
   result,
   canRevoke,
+  positionByUser = {},
 }: {
   result: ApiResult<JsonRecord[]>;
   canRevoke: boolean;
+  positionByUser?: Record<string, string>;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const data = result.ok ? result.data : [];
@@ -71,6 +73,11 @@ export function AccessGrantsTable({
                     <span className="block break-all text-xs text-[var(--bomi-text-muted)]">
                       {group.email ?? "No email on file"}
                     </span>
+                    {positionByUser[group.actorId] ? (
+                      <span className="block text-xs text-[var(--bomi-text-muted)]">
+                        {positionByUser[group.actorId]}
+                      </span>
+                    ) : null}
                   </span>
                 </button>
               </td>

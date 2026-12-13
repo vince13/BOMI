@@ -3,6 +3,16 @@
 Updated: 12 December 2026 (IMPL-018 documentation reconciliation). Prior: IMPL-018 hosted execution addendum; 8 December 2026 (Workstream B).
 Authority baseline: `P00`–`P21`, `docs/implementation/implementation-register.md`, `docs/implementation/approval-register.md`, `docs/implementation/BOMI-IMPL-013-SCOPE.md`, `docs/implementation/BOMI-IMPL-013.md`, `docs/decisions/README.md`, and `docs/operations/`.
 
+### Addendum — 13 December 2026 (access and invitation; does not close R9 or RES-1–8)
+
+| Ref                    | Status                  | Detail                                                                                                                                                                     |
+| ---------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| INV-MEMBERSHIP-SUSPEND | **Deferred**            | Suspending or revoking a tenant membership needs a SECURITY DEFINER function and migration. `bomi_app` holds SELECT only on `tenant_memberships`. Owner decision required. |
+| INV-ASSIGNMENT-CHANGE  | **Partially completed** | Invitation creates a position and active assignment. Replacing or ending an assignment has no PATCH endpoint/UI yet.                                                       |
+| INV-ROLE-PERSISTENCE   | **Deferred**            | Role templates apply grants but are not stored as a current role label. Effective permissions remain the source of truth.                                                  |
+| INV-HOSTED-ACCEPTANCE  | **Blocked**             | End-to-end invite acceptance needs Supabase redirect allow-list, SMTP decision and a real inbox.                                                                           |
+| INV-API-STRICT-403     | **Open**                | Module list endpoints without an explicit scope return RLS-visible rows; they do not always return 403 when empty. Stricter denial is a separate hardening decision.       |
+
 ### Addendum — 10 December 2026 (IMPL-018 hosted; does not close R9 or RES-1–8)
 
 | Ref                                     | Update                                                                                                                                                                                                              |

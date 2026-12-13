@@ -6,6 +6,14 @@ import {
   requireManageEmploymentAtScope,
 } from "../../organisation/application/provision-tenant-member";
 import { getRoleTemplate } from "../../organisation/application/role-templates";
+import {
+  grantCustomPermissions,
+  planCustomGrants,
+} from "../../organisation/application/custom-grants";
+import {
+  requireAccessManageGrants,
+  requirePermission,
+} from "../../organisation/application/require-permission";
 import { recordEmployment } from "./record-employment";
 import type { OrganisationNodeType } from "@bomi/contracts";
 
@@ -15,6 +23,29 @@ export interface StaffOnboardingInput {
   scopeType: OrganisationNodeType;
   scopeId: string;
   roleTemplateId?: string;
+  positionId?: string;
+  positionTitle?: string;
+  positionResponsibility?: string;
+  departmentId?: string;
+  teamId?: string;
+  permissionCodes?: readonly string[];
+}
+
+async function assertNodeInScope(
+  client: SessionQueryClient,
+  table: "positions" | "departments" | "teams",
+  id: string,
+  scopeType: string,
+  scopeId: string,
+): Promise<void> {
+  const result = await client.query<{ scope_type: string; scope_id: string }>(
+    `SELECT scope_type, scope_id FROM ${table} WHERE id = $1::uuid`,
+    [id],
+  );
+  const row = result.rows[0];
+  if (!row || row.scope_type !== scopeType || row.scope_id !== scopeId) {
+    throw new ApiException(400, "scope_mismatch", "The selected record is not at this scope.");
+  }
 }
 
 export async function onboardStaffMember(
@@ -24,10 +55,74 @@ export async function onboardStaffMember(
   userAccountId: string;
   workforceMemberId: string;
   employmentId: string;
+  assignmentId?: string;
+  positionId?: string;
   invited: boolean;
   roleTemplateApplied?: { inserted: number; skipped: number };
+  permissionsApplied?: { inserted: number; skipped: number };
 }> {
   await requireManageEmploymentAtScope(client, input.scopeType, input.scopeId);
+
+  // Validate everything that can fail before sending the external invitation.
+  if (input.positionId) {
+    await assertNodeInScope(client, "positions", input.positionId, input.scopeType, input.scopeId);
+  }
+  if (input.departmentId) {
+    await assertNodeInScope(
+      client,
+      "departments",
+      input.departmentId,
+      input.scopeType,
+      input.scopeId,
+    );
+  }
+  if (input.teamId) {
+    await assertNodeInScope(client, "teams", input.teamId, input.scopeType, input.scopeId);
+  }
+  let template = undefined;
+  if (input.roleTemplateId) {
+    template = getRoleTemplate(input.roleTemplateId);
+    if (!template) {
+      throw new ApiException(400, "role_template_not_found", "Role template was not found.");
+    }
+    if (template.scopeKind !== "business") {
+      throw new ApiException(
+        400,
+        "role_template_scope",
+        "Tenant-wide templates are applied after invitation from Access & permissions.",
+      );
+    }
+    if (input.scopeType !== "business") {
+      throw new ApiException(
+        400,
+        "role_template_scope",
+        "Business role templates need a business scope.",
+      );
+    }
+    await requireAccessManageGrants(client, "business", input.scopeId);
+  }
+  const codes = [...new Set(input.permissionCodes ?? [])];
+  if (codes.length > 0) {
+    planCustomGrants({
+      actorUserAccountId: "pending-invite",
+      permissionCodes: codes,
+      scopeType: input.scopeType,
+      scopeId: input.scopeId,
+    });
+    await requireAccessManageGrants(client, input.scopeType, input.scopeId);
+    if (codes.includes("audit.read")) {
+      await requireAccessManageGrants(client, "tenant", null);
+    }
+  }
+  if (input.positionTitle && !input.positionId) {
+    await requirePermission(client, {
+      table: "workforce_permission_grants",
+      permissionCode: "workforce.manage_structure",
+      scopeType: input.scopeType,
+      scopeId: input.scopeId,
+    });
+  }
+
   const invite = await inviteTenantMemberByEmail(client, input.email);
   const ownerRes = await client.query<{ actor: string }>(
     `SELECT bomi.current_user_account_id()::text AS actor`,
@@ -45,7 +140,11 @@ export async function onboardStaffMember(
   );
   const workforceMemberId = member.rows[0]?.id;
   if (!workforceMemberId) {
-    throw new ApiException(400, "workforce_member_create_failed", "Staff record could not be created.");
+    throw new ApiException(
+      400,
+      "workforce_member_create_failed",
+      "Staff record could not be created.",
+    );
   }
 
   const employment = await recordEmployment(client, {
@@ -58,28 +157,90 @@ export async function onboardStaffMember(
     throw new ApiException(403, "workforce_access_not_granted", "Permission is not granted.");
   }
 
-  let roleTemplateApplied: { inserted: number; skipped: number } | undefined;
-  if (input.roleTemplateId) {
-    const template = getRoleTemplate(input.roleTemplateId);
-    if (!template) {
-      throw new ApiException(400, "role_template_not_found", "Role template was not found.");
+  let positionId = input.positionId;
+  if (!positionId && input.positionTitle) {
+    const existing = await client.query<{ id: string }>(
+      `SELECT id FROM positions
+        WHERE tenant_id = bomi.current_tenant_id()
+          AND name = $1 AND scope_type = $2 AND scope_id = $3::uuid
+        LIMIT 1`,
+      [input.positionTitle, input.scopeType, input.scopeId],
+    );
+    positionId = existing.rows[0]?.id;
+    if (!positionId) {
+      const created = await client.query<{ id: string }>(
+        `INSERT INTO positions (tenant_id, department_id, name, responsibility, status, scope_type, scope_id, owner_user_account_id)
+         VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3, 'active', $4, $5::uuid, bomi.current_user_account_id())
+         RETURNING id`,
+        [
+          input.departmentId ?? null,
+          input.positionTitle,
+          input.positionResponsibility ?? "Role defined when the person was invited.",
+          input.scopeType,
+          input.scopeId,
+        ],
+      );
+      positionId = created.rows[0]?.id;
     }
-    const scopeType = template.scopeKind === "tenant" ? "tenant" : "business";
-    const scopeId = template.scopeKind === "tenant" ? null : input.scopeId;
+  }
+
+  let assignmentId: string | undefined;
+  if (input.departmentId || input.teamId || positionId) {
+    const assignment = await client.query<{ id: string }>(
+      `INSERT INTO assignments (tenant_id, employment_id, scope_type, scope_id, department_id, team_id, position_id, status, owner_user_account_id)
+       VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, 'active', bomi.current_user_account_id())
+       RETURNING id`,
+      [
+        employment.id,
+        input.scopeType,
+        input.scopeId,
+        input.departmentId ?? null,
+        input.teamId ?? null,
+        positionId ?? null,
+      ],
+    );
+    assignmentId = assignment.rows[0]?.id;
+  }
+
+  let roleTemplateApplied: { inserted: number; skipped: number } | undefined;
+  if (template && input.roleTemplateId) {
     const applied = await applyRoleTemplate(client, {
       templateId: input.roleTemplateId,
       actorUserAccountId: invite.userAccountId,
-      scopeType,
-      scopeId,
+      scopeType: "business",
+      scopeId: input.scopeId,
     });
     roleTemplateApplied = { inserted: applied.inserted, skipped: applied.skipped };
+  }
+
+  let permissionsApplied: { inserted: number; skipped: number } | undefined;
+  if (codes.length > 0) {
+    const ownerRes = await client.query<{ actor: string }>(
+      `SELECT bomi.current_user_account_id()::text AS actor`,
+    );
+    const ownerId = ownerRes.rows[0]?.actor;
+    if (!ownerId) throw new ApiException(403, "permission_denied", "Permission is not granted.");
+    const applied = await grantCustomPermissions(
+      client,
+      {
+        actorUserAccountId: invite.userAccountId,
+        permissionCodes: codes,
+        scopeType: input.scopeType,
+        scopeId: input.scopeId,
+      },
+      ownerId,
+    );
+    permissionsApplied = { inserted: applied.inserted, skipped: applied.skipped };
   }
 
   return {
     userAccountId: invite.userAccountId,
     workforceMemberId,
     employmentId: employment.id,
+    assignmentId,
+    positionId,
     invited: invite.invited,
     roleTemplateApplied,
+    permissionsApplied,
   };
 }
