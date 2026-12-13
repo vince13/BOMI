@@ -56,7 +56,7 @@ export default async function FormsPage({
     <main>
       <PageHeader
         title="Forms & documents"
-        description="Purchase orders, goods received notes, supplier invoices, payment vouchers and petty cash. Drafts never count; only approved forms are evidence for finance and reporting."
+        description="Purchase orders, goods received notes, supplier invoices, payment vouchers, petty cash and daily expenses. Drafts never count; only approved forms are evidence for finance and reporting. You see forms at scopes you hold, forms you created, and forms shared with you read-only."
       />
       {!forms.ok ? (
         <Callout tone="warn" title={`Forms unavailable: ${forms.message}`}>

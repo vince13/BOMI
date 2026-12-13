@@ -4,6 +4,7 @@ import { listPermissions } from "../../../../lib/organisation.server";
 import { Callout } from "../../../../components/Callout";
 import { ContentSection } from "../../../../components/ContentSection";
 import { FormDocument } from "../../../../components/forms/FormDocument";
+import { FormMemberShare } from "../../../../components/forms/FormMemberShare";
 import { FormWorkbench } from "../../../../components/forms/FormWorkbench";
 import { PageHeader } from "../../../../components/PageHeader";
 import { SurfaceCard } from "../../../../components/SurfaceCard";
@@ -37,10 +38,15 @@ function Meta({ label, value }: { label: string; value: string }) {
 
 export default async function FormDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [formResult, templates, permissions] = await Promise.all([
+  const [formResult, templates, permissions, members, teammates, session] = await Promise.all([
     apiGet<FormRow>(`/api/v1/forms/${encodeURIComponent(id)}`),
     apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
     listPermissions(),
+    apiGet<Array<{ user_account_id: string; label: string }>>(
+      `/api/v1/forms/${encodeURIComponent(id)}/members`,
+    ),
+    apiGet<Array<{ id: string; label: string }>>("/api/v1/forms/teammates"),
+    apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
   ]);
 
   if (!formResult.ok) {
@@ -80,12 +86,13 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
     );
   const canSubmit = holds("workflow.submit");
   const canApprove = holds("workflow.approve");
-  const editable =
-    canSubmit && (form.status === "draft" || form.status === "clarification_required");
+  const isCreator = session.ok && session.data.userAccountId === form.created_by;
+  const canEdit = canSubmit && isCreator;
+  const editable = canEdit && (form.status === "draft" || form.status === "clarification_required");
   const showWorkbench =
     editable ||
     canApprove ||
-    (canSubmit && ["draft", "clarification_required"].includes(form.status));
+    (canEdit && ["draft", "clarification_required"].includes(form.status));
 
   return (
     <main>
@@ -155,6 +162,13 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
         ) : null}
       </SurfaceCard>
 
+      {template && !editable && !canApprove && !isCreator ? (
+        <p className="mt-6 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm text-[var(--bomi-text-muted)]">
+          This form is read-only for you. Only its creator can edit a draft, and only an approver
+          can review a submitted form.
+        </p>
+      ) : null}
+
       {!template ? (
         <div className="mt-6">
           <Callout tone="warn" title="Template version not available">
@@ -174,8 +188,15 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
               key={`${form.id}:${form.revision}`}
               form={form}
               schema={schema}
-              canSubmit={canSubmit}
+              canSubmit={canEdit}
               canApprove={canApprove}
+            />
+          ) : null}
+          {members.ok && form.status !== "void" ? (
+            <FormMemberShare
+              formId={form.id}
+              initialMembers={members.data}
+              teammates={teammates.ok ? teammates.data : []}
             />
           ) : null}
         </ContentSection>

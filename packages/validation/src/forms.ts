@@ -79,6 +79,15 @@ export const formPublicSubmitSchema = z
   })
   .strict();
 
+/** Read-only internal viewers. Sharing never grants edit or approval. */
+export const formMemberShareSchema = z
+  .object({
+    userAccountIds: z.array(uuidSchema).min(1).max(50),
+  })
+  .strict();
+
+export type FormMemberShareInput = z.infer<typeof formMemberShareSchema>;
+
 export const formListQuerySchema = z
   .object({
     status: z

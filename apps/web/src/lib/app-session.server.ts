@@ -2,8 +2,15 @@ import { readLocalSession } from "./session.server";
 import { requestBackend } from "./api.server";
 import type { EffectivePermission } from "./organisation.server";
 
+export interface AppFrameSessionSummary {
+  tenantId: string;
+  userAccountId: string;
+  email: string | null;
+  displayName: string | null;
+}
+
 export async function loadAppFrameContext(): Promise<{
-  session: { tenantId: string; userAccountId: string } | null;
+  session: AppFrameSessionSummary | null;
   tenantLabel: string;
   permissions: EffectivePermission[];
   permissionsAvailable: boolean;
@@ -17,12 +24,11 @@ export async function loadAppFrameContext(): Promise<{
       permissionsAvailable: false,
     };
   }
-  const verified = await requestBackend<{ userAccountId: string; tenantId: string }>(
-    local.token,
-    local.tenantId,
-    "/api/v1/auth/session",
-    { method: "GET" },
-  );
+  const verified = await requestBackend<{
+    userAccountId: string;
+    tenantId: string;
+    displayName?: string | null;
+  }>(local.token, local.tenantId, "/api/v1/auth/session", { method: "GET" });
   if (!verified.ok) {
     return {
       session: null,
@@ -59,13 +65,33 @@ export async function loadAppFrameContext(): Promise<{
     "/api/v1/operational/effective-permissions",
     { method: "GET" },
   );
+  const claims = readTokenClaims(local.token);
   return {
     session: {
       tenantId: verified.data.tenantId,
       userAccountId: verified.data.userAccountId,
+      email: typeof claims?.email === "string" ? claims.email : null,
+      displayName:
+        verified.data.displayName ??
+        (typeof claims?.name === "string" ? claims.name : null) ??
+        null,
     },
     tenantLabel,
     permissions: effective.ok ? effective.data : [],
     permissionsAvailable: effective.ok,
   };
+}
+
+function readTokenClaims(token: string): Record<string, unknown> | null {
+  const payload = token.split(".")[1];
+  if (!payload) return null;
+  try {
+    const decoded = Buffer.from(payload, "base64url").toString("utf8");
+    const claims = JSON.parse(decoded) as unknown;
+    return typeof claims === "object" && claims !== null
+      ? (claims as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
 }

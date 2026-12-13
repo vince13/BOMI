@@ -15,6 +15,7 @@ import {
   formDraftUpdateSchema,
   formInstanceCreateSchema,
   formListQuerySchema,
+  formMemberShareSchema,
   formReviewActionSchema,
   formReviewSchema,
   formShareSchema,
@@ -23,6 +24,7 @@ import {
   type FormDraftUpdateInput,
   type FormInstanceCreateInput,
   type FormListQuery,
+  type FormMemberShareInput,
   type FormReviewActionInput,
   type FormReviewInput,
   type FormShareInput,
@@ -67,9 +69,45 @@ export class FormsController {
     return this.runner.withSession(request, async ({ client }) => forms.createForm(client, body));
   }
 
+  @Get("teammates")
+  async teammates(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => forms.listTeammates(client));
+  }
+
   @Get(":id")
   async get(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) => forms.getForm(client, id));
+  }
+
+  @Get(":id/members")
+  async members(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.listFormMembers(client, id),
+    );
+  }
+
+  @Post(":id/members")
+  @HttpCode(201)
+  async shareWithMembers(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formMemberShareSchema)) body: FormMemberShareInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.shareFormWithMembers(client, id, body),
+    );
+  }
+
+  @Post(":id/members/remove")
+  @HttpCode(200)
+  async removeMembers(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formMemberShareSchema)) body: FormMemberShareInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.removeFormMembers(client, id, body),
+    );
   }
 
   @Patch(":id")

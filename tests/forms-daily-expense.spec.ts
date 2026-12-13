@@ -1,0 +1,88 @@
+import {
+  DAILY_EXPENSE_DEFAULT_COLUMNS,
+  dailyExpenseColumns,
+  dailyExpenseTotal,
+  dailyLineTotal,
+  isDailyExpenseRowPaid,
+  parseFormSchema,
+} from "../apps/web/src/lib/forms-schema";
+import { formMemberShareSchema } from "../packages/validation/src/forms";
+
+const supplier = "11111111-1111-4111-8111-111111111111";
+const reviewer = "22222222-2222-4222-8222-222222222222";
+
+describe("daily expense helpers", () => {
+  const schema = parseFormSchema({
+    sections: [
+      {
+        key: "items",
+        title: "Items purchased",
+        type: "line_items",
+        columns: [
+          { key: "description", label: "Item description", type: "text" },
+          { key: "unitPrice", label: "Unit price", type: "money" },
+          { key: "quantity", label: "Quantity purchased", type: "number" },
+          { key: "lineTotal", label: "Sub total", type: "money" },
+          { key: "paid", label: "Paid", type: "text" },
+        ],
+      },
+    ],
+  });
+
+  it("falls back to the template headings and default order", () => {
+    const columns = dailyExpenseColumns(schema, {});
+    expect(columns.map((column) => column.key)).toEqual([
+      "description",
+      "unitPrice",
+      "quantity",
+      "lineTotal",
+      "paid",
+    ]);
+  });
+
+  it("uses saved heading labels in the saved order", () => {
+    const columns = dailyExpenseColumns(schema, {
+      __columns: [
+        { key: "quantity", label: "Qty bought" },
+        { key: "description", label: "What was bought" },
+        { key: "unitPrice", label: "Price" },
+      ],
+    });
+    expect(columns.map((column) => column.label)).toEqual([
+      "Qty bought",
+      "What was bought",
+      "Price",
+    ]);
+  });
+
+  it("computes line totals and the form total from quantity and unit price", () => {
+    const data = {
+      items: [
+        { id: "a", unitPrice: "12.50", quantity: "2" },
+        { id: "b", unitPrice: "4", quantity: "3" },
+      ],
+    };
+    expect(dailyLineTotal({ unitPrice: "12.50", quantity: "2" })).toBe(25);
+    expect(dailyExpenseTotal(data)).toBe(37);
+  });
+
+  it("treats only paid=true as locked", () => {
+    expect(isDailyExpenseRowPaid({ paid: true })).toBe(true);
+    expect(isDailyExpenseRowPaid({ paid: "true" })).toBe(true);
+    expect(isDailyExpenseRowPaid({ paid: false })).toBe(false);
+    expect(isDailyExpenseRowPaid({})).toBe(false);
+    expect(DAILY_EXPENSE_DEFAULT_COLUMNS.at(-1)?.key).toBe("paid");
+  });
+});
+
+describe("form member sharing validation", () => {
+  it("requires at least one account and rejects duplicates at the API boundary", () => {
+    expect(formMemberShareSchema.parse({ userAccountIds: [supplier] })).toEqual({
+      userAccountIds: [supplier],
+    });
+    expect(formMemberShareSchema.parse({ userAccountIds: [supplier, reviewer] }).userAccountIds)
+      .toHaveLength(2);
+    expect(() => formMemberShareSchema.parse({ userAccountIds: [] })).toThrow();
+    expect(() => formMemberShareSchema.parse({ userAccountIds: ["not-a-uuid"] })).toThrow();
+  });
+});

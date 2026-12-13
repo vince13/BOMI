@@ -165,6 +165,66 @@ export function sumLineTotals(
   return Math.round(sum * 100) / 100;
 }
 
+export interface DailyExpenseColumn {
+  key: string;
+  label: string;
+  type: FormFieldType;
+}
+
+export const DAILY_EXPENSE_TEMPLATE_CODE = "daily_expense";
+export const DAILY_EXPENSE_DEFAULT_COLUMNS: DailyExpenseColumn[] = [
+  { key: "description", label: "Item description", type: "text" },
+  { key: "unitPrice", label: "Unit price", type: "money" },
+  { key: "quantity", label: "Quantity purchased", type: "number" },
+  { key: "lineTotal", label: "Sub total", type: "money" },
+  { key: "paid", label: "Paid", type: "text" },
+];
+
+export function dailyExpenseColumns(schema: FormSchema, data: FormData): DailyExpenseColumn[] {
+  const raw = data.__columns;
+  if (Array.isArray(raw) && raw.length > 0) {
+    const parsed = raw
+      .map((item) => {
+        if (typeof item !== "object" || item === null) return null;
+        const source = item as Record<string, unknown>;
+        const key = typeof source.key === "string" ? source.key.trim() : "";
+        const label = typeof source.label === "string" ? source.label.trim() : "";
+        if (!key || !label) return null;
+        return { key, label, type: "text" as FormFieldType };
+      })
+      .filter((item): item is DailyExpenseColumn => item !== null);
+    if (parsed.length > 0) return parsed;
+  }
+  const section = schema.sections.find((item) => item.type === "line_items");
+  if (section?.columns?.length) {
+    return section.columns.map((column) => ({
+      key: column.key,
+      label: column.label,
+      type: column.type ?? "text",
+    }));
+  }
+  return DAILY_EXPENSE_DEFAULT_COLUMNS;
+}
+
+export function dailyLineTotal(row: FormData): number | null {
+  const unitPrice = moneyValue(row.unitPrice);
+  const quantity = moneyValue(row.quantity);
+  if (unitPrice === null || quantity === null) return null;
+  return Math.round(unitPrice * quantity * 100) / 100;
+}
+
+export function dailyExpenseTotal(data: FormData): number {
+  return (
+    Math.round(
+      lineRows(data, "items").reduce((sum, row) => sum + (dailyLineTotal(row) ?? 0), 0) * 100,
+    ) / 100
+  );
+}
+
+export function isDailyExpenseRowPaid(row: FormData): boolean {
+  return row.paid === true || row.paid === "true";
+}
+
 export function statusLabel(status: string): string {
   const labels: Record<string, string> = {
     draft: "Draft",

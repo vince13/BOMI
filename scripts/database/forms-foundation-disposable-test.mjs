@@ -94,6 +94,28 @@ try {
       );
     });
 
+  // Reviewers need the catalogue permission at the exact scope. The policy
+  // no longer lets any tenant member update a submitted form.
+  await admin.query("BEGIN");
+  await admin.query("SET LOCAL session_replication_role = replica");
+  await admin.query(
+    `INSERT INTO workflow_permission_grants
+       (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+     SELECT $1, $2, permission.id, 'business', $3, 'active', $1
+       FROM permissions AS permission
+      WHERE permission.code = 'workflow.approve'`,
+    [A, UB, BIZ],
+  );
+  await admin.query(
+    `INSERT INTO workflow_permission_grants
+       (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+     SELECT $1, $2, permission.id, 'business', $3, 'active', $1
+       FROM permissions AS permission
+      WHERE permission.code = 'workflow.approve'`,
+    [A, UA, BIZ],
+  );
+  await admin.query("COMMIT");
+
   const app = new pg.Client({ connectionString: url });
   await app.connect();
   const as = async (tenant, user) => {

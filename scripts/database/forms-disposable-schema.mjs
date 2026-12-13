@@ -36,4 +36,6 @@ export const FORMS_SCHEMA_FILES = [
   "database/migrations/0025_membership_status_control.sql",
   "database/migrations/0026_employment_role_template.sql",
   "database/migrations/0027_invitation_resend_audit.sql",
+  "database/migrations/0028_forms_scope_sharing_daily_expense.sql",
+  "database/policies/025_forms_scope_sharing_rls.sql",
 ];

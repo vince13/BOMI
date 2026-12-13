@@ -4,6 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { NodeChoice } from "../../lib/organisation.server";
 
+function localDateString(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export function FormCreate({
   templates,
   nodes,
@@ -40,7 +47,7 @@ export function FormCreate({
           templateCode,
           scopeType,
           scopeId: scopeType === "tenant" ? null : scopeId,
-          data: {},
+          data: templateCode === "daily_expense" ? { purchaseDate: localDateString() } : {},
         }),
         credentials: "same-origin",
       });
@@ -69,6 +76,13 @@ export function FormCreate({
       <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
         Creates a draft. Nothing counts until it is approved.
       </p>
+      {templateCode === "daily_expense" ? (
+        <p className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm text-[var(--bomi-text-muted)]">
+          Daily expenses are for today&apos;s purchases only. The purchase date and serial are fixed
+          when the draft is created, and the form closes at the end of the day. Mark each row paid
+          after purchase; a paid row locks immediately.
+        </p>
+      ) : null}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           Template

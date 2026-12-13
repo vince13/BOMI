@@ -5,6 +5,8 @@ import type { EffectivePermission } from "../../lib/organisation.server";
 export interface AppFrameSession {
   tenantId: string;
   userAccountId: string;
+  email?: string | null;
+  displayName?: string | null;
 }
 
 export function AppFrame({

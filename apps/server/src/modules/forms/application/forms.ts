@@ -5,6 +5,7 @@ import { requirePermission } from "../../organisation/application/require-permis
 import type {
   FormDraftUpdateInput,
   FormInstanceCreateInput,
+  FormMemberShareInput,
   FormPublicSubmitInput,
   FormReviewInput,
   FormShareInput,
@@ -49,6 +50,25 @@ const dbCode = (e: unknown): string | undefined =>
 
 function rethrowForm(error: unknown): never {
   const code = dbCode(error);
+  const message = error instanceof Error ? error.message : "";
+  if (code === "42501" && message.includes("paid daily expense")) {
+    throw new ApiException(
+      409,
+      "daily_expense_row_locked",
+      "A paid row is locked. It cannot be changed or removed.",
+    );
+  }
+  if (
+    code === "42501" &&
+    (message.includes("purchase date cannot change") ||
+      message.includes("serial number cannot change"))
+  ) {
+    throw new ApiException(
+      400,
+      "daily_expense_fixed",
+      "The daily expense serial and purchase date cannot be changed.",
+    );
+  }
   if (code === "42501")
     throw new ApiException(403, "permission_denied", "Permission is not granted.");
   if (code === "40001")
@@ -71,6 +91,113 @@ async function currentActor(client: SessionQueryClient): Promise<string> {
 
 export function hashPublicToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function makeDailySerial(day: string): string {
+  return `DE-${day.replaceAll("-", "")}-${randomBytes(3).toString("hex").toUpperCase()}`;
+}
+
+function dailyItemRows(data: unknown): Array<Record<string, unknown>> | null {
+  if (typeof data !== "object" || data === null) return null;
+  const items = (data as { items?: unknown }).items;
+  if (!Array.isArray(items)) return null;
+  return items.map((item) =>
+    typeof item === "object" && item !== null ? (item as Record<string, unknown>) : {},
+  );
+}
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+function dailyExpenseClosed(form: FormRow): boolean {
+  const created = Date.parse(form.created_at);
+  return Number.isFinite(created) && Date.now() - created > ONE_DAY_MS;
+}
+
+function dailyExpenseDraftData(data: Record<string, unknown>): Record<string, unknown> {
+  const day = todayIso();
+  const requested = typeof data.purchaseDate === "string" ? data.purchaseDate.trim() : "";
+  if (requested) {
+    const requestedMs = Date.parse(`${requested}T00:00:00Z`);
+    const todayMs = Date.parse(`${day}T00:00:00Z`);
+    if (!Number.isFinite(requestedMs) || Math.abs(requestedMs - todayMs) > ONE_DAY_MS) {
+      throw new ApiException(
+        400,
+        "daily_expense_today_only",
+        "A daily expense form can only be created for today.",
+      );
+    }
+  }
+  const purchaseDate = requested || day;
+  return {
+    ...data,
+    serial: makeDailySerial(purchaseDate),
+    purchaseDate,
+    currency:
+      typeof data.currency === "string" && data.currency.trim() ? data.currency.trim() : "NGN",
+  };
+}
+
+function assertDailyExpenseSubmittable(form: FormRow): void {
+  const data =
+    typeof form.data === "object" && form.data !== null
+      ? (form.data as Record<string, unknown>)
+      : {};
+  const purchaseDate = typeof data.purchaseDate === "string" ? data.purchaseDate : "";
+  if (!purchaseDate) {
+    throw new ApiException(400, "daily_expense_date", "A purchase date is required.");
+  }
+  if (dailyExpenseClosed(form)) {
+    throw new ApiException(
+      400,
+      "daily_expense_closed",
+      "This daily expense form has closed. It must be completed within its purchase day.",
+    );
+  }
+  const items = dailyItemRows(data);
+  if (!items || items.length === 0) {
+    throw new ApiException(
+      400,
+      "daily_expense_empty",
+      "Add at least one purchased item before submitting.",
+    );
+  }
+  let computed = 0;
+  for (const [index, item] of items.entries()) {
+    const label = `Line ${index + 1}`;
+    const description = typeof item.description === "string" ? item.description.trim() : "";
+    if (!description) {
+      throw new ApiException(400, "daily_expense_item", `${label} needs an item description.`);
+    }
+    const quantity = Number(item.quantity);
+    const unitPrice = Number(item.unitPrice);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      throw new ApiException(400, "daily_expense_item", `${label} needs a quantity above zero.`);
+    }
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      throw new ApiException(400, "daily_expense_item", `${label} needs a valid unit price.`);
+    }
+    if (typeof item.id !== "string" || !item.id.trim()) {
+      throw new ApiException(
+        400,
+        "daily_expense_item",
+        `${label} is missing its row id. Reload the form and save again.`,
+      );
+    }
+    computed += quantity * unitPrice;
+  }
+  computed = Math.round(computed * 100) / 100;
+  const recorded = Number(data.total);
+  if (!Number.isFinite(recorded) || Math.abs(recorded - computed) > 0.005) {
+    throw new ApiException(
+      400,
+      "daily_expense_total",
+      `The total should be ${computed.toFixed(2)}. Save the draft again before submitting.`,
+    );
+  }
 }
 
 export async function listTemplates(client: SessionQueryClient) {
@@ -143,6 +270,7 @@ export async function createForm(
     const template = tpl.rows[0];
     if (!template)
       throw new ApiException(400, "form_template_not_found", "Form template is not available.");
+    const data = template.code === "daily_expense" ? dailyExpenseDraftData(input.data) : input.data;
     const r = await client.query<FormRow>(
       `INSERT INTO form_instances
          (template_id, template_code, template_version, scope_type, scope_id, data, subtotal, tax, total, currency)
@@ -154,7 +282,7 @@ export async function createForm(
         template.version,
         input.scopeType,
         input.scopeType === "tenant" ? null : input.scopeId,
-        JSON.stringify(input.data),
+        JSON.stringify(data),
         input.totals?.subtotal ?? null,
         input.totals?.tax ?? null,
         input.totals?.total ?? null,
@@ -173,7 +301,44 @@ export async function updateDraft(
   id: string,
   input: FormDraftUpdateInput,
 ): Promise<FormRow> {
-  await currentActor(client);
+  const actor = await currentActor(client);
+  const form = await getForm(client, id);
+  if (form.created_by !== actor) {
+    throw new ApiException(
+      403,
+      "form_creator_only",
+      "Only the person who created this draft can edit it.",
+    );
+  }
+  if (!["draft", "clarification_required"].includes(form.status)) {
+    throw new ApiException(
+      409,
+      "form_locked",
+      "This form is no longer a draft and cannot be changed.",
+    );
+  }
+  if (form.template_code === "daily_expense") {
+    const previous =
+      typeof form.data === "object" && form.data !== null
+        ? (form.data as Record<string, unknown>)
+        : {};
+    const previousDate = typeof previous.purchaseDate === "string" ? previous.purchaseDate : "";
+    const nextDate = typeof input.data.purchaseDate === "string" ? input.data.purchaseDate : "";
+    if (previousDate !== nextDate) {
+      throw new ApiException(
+        400,
+        "daily_expense_fixed",
+        "The daily expense purchase date cannot be changed.",
+      );
+    }
+    if (dailyExpenseClosed(form)) {
+      throw new ApiException(
+        400,
+        "daily_expense_closed",
+        "This daily expense form has closed. It can only be edited during its purchase day.",
+      );
+    }
+  }
   try {
     const sets = ["data = $3::jsonb"];
     const params: unknown[] = [id, input.expectedRevision, JSON.stringify(input.data)];
@@ -197,7 +362,9 @@ export async function updateDraft(
     }
     const r = await client.query<FormRow>(
       `UPDATE form_instances SET ${sets.join(", ")}
-        WHERE id = $1::uuid AND revision = $2 AND status IN ('draft','clarification_required')
+        WHERE id = $1::uuid AND revision = $2
+          AND created_by = bomi.current_user_account_id()
+          AND status IN ('draft','clarification_required')
         RETURNING *`,
       params,
     );
@@ -217,6 +384,13 @@ export async function submitForm(
 ): Promise<FormRow> {
   const actor = await currentActor(client);
   const form = await getForm(client, id);
+  if (form.created_by !== actor) {
+    throw new ApiException(
+      403,
+      "form_creator_only",
+      "Only the person who created this draft can submit it.",
+    );
+  }
   await requirePermission(client, {
     table: "workflow_permission_grants",
     permissionCode: "workflow.submit",
@@ -224,6 +398,9 @@ export async function submitForm(
       "tenant" | "legal_entity" | "business" | "brand" | "branch" | "location",
     scopeId: form.scope_id,
   });
+  if (form.template_code === "daily_expense") {
+    assertDailyExpenseSubmittable(form);
+  }
   try {
     const r = await client.query<FormRow>(
       `UPDATE form_instances
@@ -322,8 +499,11 @@ export async function shareForm(
   id: string,
   input: FormShareInput,
 ): Promise<{ token: string; path: string; expiresAt: string }> {
-  await currentActor(client);
+  const actor = await currentActor(client);
   const form = await getForm(client, id);
+  if (form.created_by !== actor) {
+    throw new ApiException(403, "form_creator_only", "Only the form creator can share it.");
+  }
   if (!["draft", "clarification_required"].includes(form.status)) {
     throw new ApiException(400, "form_validation", "Only draft forms can be shared for filling.");
   }
@@ -351,6 +531,123 @@ export async function shareForm(
     if (error instanceof ApiException) throw error;
     rethrowForm(error);
   }
+}
+
+export async function listTeammates(client: SessionQueryClient) {
+  const result = await client.query<{ id: string; label: string }>(
+    `SELECT membership.user_account_id AS id,
+            COALESCE(NULLIF(btrim(member.legal_name), ''),
+                     'Team member ' || left(membership.user_account_id::text, 8)) AS label
+       FROM tenant_memberships AS membership
+       LEFT JOIN LATERAL (
+         SELECT legal_name
+           FROM workforce_members AS candidate
+          WHERE candidate.tenant_id = membership.tenant_id
+            AND candidate.user_account_id = membership.user_account_id
+            AND candidate.status = 'active'
+          ORDER BY candidate.created_at
+          LIMIT 1
+       ) AS member ON true
+      WHERE membership.tenant_id = bomi.current_tenant_id()
+        AND membership.status = 'active'
+        AND membership.user_account_id <> bomi.current_user_account_id()
+      ORDER BY label, membership.user_account_id`,
+  );
+  return result.rows;
+}
+
+export async function listFormMembers(client: SessionQueryClient, id: string) {
+  const actor = await currentActor(client);
+  const form = await getForm(client, id);
+  if (form.created_by !== actor) {
+    throw new ApiException(403, "form_creator_only", "Only the form creator can manage sharing.");
+  }
+  const result = await client.query<{
+    user_account_id: string;
+    label: string;
+    created_at: string;
+  }>(
+    `SELECT shared.user_account_id,
+            COALESCE(NULLIF(btrim(member.legal_name), ''),
+                     'Team member ' || left(shared.user_account_id::text, 8)) AS label,
+            shared.created_at
+       FROM form_instance_members AS shared
+       LEFT JOIN LATERAL (
+         SELECT legal_name
+           FROM workforce_members AS candidate
+          WHERE candidate.tenant_id = shared.tenant_id
+            AND candidate.user_account_id = shared.user_account_id
+            AND candidate.status = 'active'
+          ORDER BY candidate.created_at
+          LIMIT 1
+       ) AS member ON true
+      WHERE shared.tenant_id = bomi.current_tenant_id()
+        AND shared.instance_id = $1::uuid
+      ORDER BY shared.created_at, shared.user_account_id`,
+    [id],
+  );
+  return result.rows;
+}
+
+export async function shareFormWithMembers(
+  client: SessionQueryClient,
+  id: string,
+  input: FormMemberShareInput,
+): Promise<{ added: number; shared: number }> {
+  const actor = await currentActor(client);
+  const form = await getForm(client, id);
+  if (form.created_by !== actor) {
+    throw new ApiException(403, "form_creator_only", "Only the form creator can manage sharing.");
+  }
+  if (form.status === "void") {
+    throw new ApiException(400, "form_void", "A void form cannot be shared.");
+  }
+  let added = 0;
+  for (const userId of [...new Set(input.userAccountIds)]) {
+    if (userId === actor) {
+      throw new ApiException(400, "share_self_refused", "You already own this form.");
+    }
+    const member = await client.query<{ ok: boolean }>(
+      `SELECT bomi.account_is_active_member(bomi.current_tenant_id(), $1::uuid) AS ok`,
+      [userId],
+    );
+    if (member.rows[0]?.ok !== true) {
+      throw new ApiException(
+        400,
+        "share_member_not_found",
+        "One selected person is not an active member of this tenant.",
+      );
+    }
+    const inserted = await client.query<{ id: string }>(
+      `INSERT INTO form_instance_members (tenant_id, instance_id, user_account_id, access, created_by)
+       VALUES (bomi.current_tenant_id(), $1::uuid, $2::uuid, 'read', bomi.current_user_account_id())
+       ON CONFLICT (tenant_id, instance_id, user_account_id) DO NOTHING
+       RETURNING id`,
+      [id, userId],
+    );
+    if (inserted.rows[0]) added += 1;
+  }
+  return { added, shared: input.userAccountIds.length };
+}
+
+export async function removeFormMembers(
+  client: SessionQueryClient,
+  id: string,
+  input: FormMemberShareInput,
+): Promise<{ removed: number }> {
+  const actor = await currentActor(client);
+  const form = await getForm(client, id);
+  if (form.created_by !== actor) {
+    throw new ApiException(403, "form_creator_only", "Only the form creator can manage sharing.");
+  }
+  const result = await client.query(
+    `DELETE FROM form_instance_members
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND instance_id = $1::uuid
+        AND user_account_id = ANY($2::uuid[])`,
+    [id, input.userAccountIds],
+  );
+  return { removed: result.rowCount ?? 0 };
 }
 
 export async function publicGetForm(client: SessionQueryClient, token: string) {

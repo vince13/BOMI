@@ -20,11 +20,29 @@ export class AuthController {
 
   @Get("auth/session")
   @ApiOkResponse({ description: "The verified actor and explicitly authorised tenant." })
-  async session(@Req() request: RequestLike): Promise<{ userAccountId: string; tenantId: string }> {
-    return this.runner.withSession(request, async ({ authority, client }) => ({
-      userAccountId: await currentUserAccountId(client),
-      tenantId: authority.tenantId,
-    }));
+  async session(@Req() request: RequestLike): Promise<{
+    userAccountId: string;
+    tenantId: string;
+    displayName: string | null;
+  }> {
+    return this.runner.withSession(request, async ({ authority, client }) => {
+      const userAccountId = await currentUserAccountId(client);
+      const profile = await client.query<{ display_name: string | null }>(
+        `SELECT NULLIF(btrim(member.legal_name), '') AS display_name
+           FROM workforce_members AS member
+          WHERE member.tenant_id = bomi.current_tenant_id()
+            AND member.user_account_id = $1::uuid
+            AND member.status = 'active'
+          ORDER BY member.created_at
+          LIMIT 1`,
+        [userAccountId],
+      );
+      return {
+        userAccountId,
+        tenantId: authority.tenantId,
+        displayName: profile.rows[0]?.display_name ?? null,
+      };
+    });
   }
 
   @Get("tenants")

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet } from "../../../../lib/api.server";
-import { listNodes } from "../../../../lib/organisation.server";
+import { listNodes, listPermissions } from "../../../../lib/organisation.server";
 import { enrichRowLabels, labelMap } from "../../../../lib/display-rows";
 import {
   evidenceDownloadFileName,
@@ -9,24 +9,22 @@ import {
   scopeLabelMap,
 } from "../../../../lib/evidence-display";
 import { DataPanel } from "../../../../components/DataPanel";
+import { EvidenceAnnotationForm } from "../../../../components/EvidenceAnnotationForm";
 import { EvidenceDownloadButton } from "../../../../components/EvidenceDownloadButton";
 import { PageHeader } from "../../../../components/PageHeader";
 import type { JsonRecord } from "../../../../lib/records";
 
 export const dynamic = "force-dynamic";
 
-export default async function EvidenceDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function EvidenceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [object, annotations, capabilities, nodes, members] = await Promise.all([
+  const [object, annotations, capabilities, nodes, members, permissions] = await Promise.all([
     apiGet<JsonRecord>(`/api/v1/evidence/objects/${id}`),
     apiGet<JsonRecord[]>(`/api/v1/evidence/objects/${id}/annotations`),
     apiGet<{ r2Configured?: boolean; uploadSupported?: boolean }>("/api/v1/evidence/capabilities"),
     listNodes(),
     apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+    listPermissions(),
   ]);
 
   if (!object.ok) {
@@ -52,6 +50,13 @@ export default async function EvidenceDetailPage({
   const fileLabel = evidenceFileLabel(String(row.object_key ?? ""));
   const downloadName = evidenceDownloadFileName(row);
   const r2Ready = capabilities.ok && Boolean(capabilities.data.r2Configured);
+  const p = permissions.ok ? permissions.data : [];
+  const canAnnotate = p.some(
+    (permission) =>
+      permission.code === "evidence.annotate" &&
+      permission.scope_type === scopeType &&
+      (permission.scope_id ?? null) === (row.scope_id ?? null),
+  );
   const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
   const annotationsDisplay = annotations.ok
     ? enrichRowLabels(annotations.data, [
@@ -121,6 +126,14 @@ export default async function EvidenceDetailPage({
         columns={["created_at", "author_label", "note"]}
         empty="No annotations are recorded for this original."
       />
+      {canAnnotate ? (
+        <EvidenceAnnotationForm evidenceId={id} />
+      ) : (
+        <p className="mt-4 text-sm text-[var(--bomi-text-muted)]">
+          Adding a note needs <code>evidence.annotate</code> at this exact node. Reading the
+          original needs <code>evidence.read</code>.
+        </p>
+      )}
     </main>
   );
 }

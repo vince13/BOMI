@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pickActiveNavHref } from "../../lib/nav-active";
 import { canAccessPath, filterNavGroups } from "../../lib/nav-access";
 import type { NavGroup } from "./nav-config";
@@ -32,6 +32,8 @@ export function AppFrameClient({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement | null>(null);
   const visibleGroups = filterNavGroups(navGroups, permissions, permissionsAvailable);
   const allowed = canAccessPath(pathname, permissions, permissionsAvailable);
   const activeHref = pickActiveNavHref(
@@ -39,6 +41,32 @@ export function AppFrameClient({
     visibleGroups.flatMap((group) => group.items.map((item) => item.href)),
   );
   const isActive = (href: string) => href === activeHref;
+  const profileName =
+    session?.displayName || session?.email?.split("@")[0] || (session ? "Account" : "Signed out");
+  const initials =
+    profileName
+      .split(/[\s._-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("")
+      .slice(0, 2) || "B";
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setProfileOpen(false);
+    }
+    function onPointerDown(event: MouseEvent) {
+      if (!profileRef.current?.contains(event.target as Node)) setProfileOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, [profileOpen]);
 
   const sidebar = (
     <nav aria-label="Main" className="flex h-full flex-col">
@@ -135,17 +163,99 @@ export function AppFrameClient({
               </div>
               <div className="flex items-center gap-3 text-sm">
                 {session ? (
-                  <span className="hidden text-[var(--bomi-text-muted)] sm:inline">Signed in</span>
-                ) : null}
-                <form action="/api/session/sign-out" method="post">
-                  <button
-                    type="submit"
-                    className="bomi-focus-ring rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-3 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--bomi-surface)]"
-                    data-logout
+                  <div className="relative" ref={profileRef}>
+                    <button
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={profileOpen}
+                      aria-controls="profile-menu"
+                      onClick={() => setProfileOpen((current) => !current)}
+                      className="bomi-focus-ring flex items-center gap-2 rounded-full border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] py-1 pl-1 pr-2 transition-colors hover:bg-[var(--bomi-surface)]"
+                      data-testid="profile-menu-button"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--bomi-ink)] text-xs font-semibold text-[var(--bomi-paper)]"
+                      >
+                        {initials}
+                      </span>
+                      <span className="hidden max-w-40 truncate font-medium sm:block">
+                        {profileName}
+                      </span>
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        fill="currentColor"
+                        className={`shrink-0 transition-transform ${profileOpen ? "rotate-180" : ""}`}
+                      >
+                        <path d="M7 10l5 5 5-5H7z" />
+                      </svg>
+                    </button>
+                    {profileOpen ? (
+                      <div
+                        id="profile-menu"
+                        role="menu"
+                        aria-label="Account menu"
+                        className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] text-left shadow-[var(--bomi-shadow-nav)]"
+                      >
+                        <div className="border-b border-[var(--bomi-border)] px-4 py-3">
+                          <p className="truncate text-sm font-semibold text-[var(--bomi-ink)]">
+                            {profileName}
+                          </p>
+                          {session.email ? (
+                            <p className="mt-0.5 truncate text-xs text-[var(--bomi-text-muted)]">
+                              {session.email}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 truncate text-xs text-[var(--bomi-text-muted)]">
+                            {tenantLabel}
+                          </p>
+                        </div>
+                        <div className="py-1">
+                          <Link
+                            href="/account"
+                            role="menuitem"
+                            onClick={() => setProfileOpen(false)}
+                            className="block px-4 py-2 text-sm no-underline hover:bg-[var(--bomi-surface)]"
+                          >
+                            Account and access
+                          </Link>
+                          <Link
+                            href="/forms"
+                            role="menuitem"
+                            onClick={() => setProfileOpen(false)}
+                            className="block px-4 py-2 text-sm no-underline hover:bg-[var(--bomi-surface)]"
+                          >
+                            Forms and documents
+                          </Link>
+                        </div>
+                        <form
+                          action="/api/session/sign-out"
+                          method="post"
+                          className="border-t border-[var(--bomi-border)]"
+                        >
+                          <button
+                            type="submit"
+                            role="menuitem"
+                            className="w-full px-4 py-2.5 text-left text-sm font-medium text-[var(--bomi-warn)] hover:bg-[var(--bomi-surface)]"
+                            data-logout
+                          >
+                            Sign out
+                          </button>
+                        </form>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <a
+                    href="/login"
+                    className="bomi-focus-ring rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-3 py-1.5 text-sm font-medium"
                   >
-                    Sign out
-                  </button>
-                </form>
+                    Sign in
+                  </a>
+                )}
               </div>
             </div>
           </header>

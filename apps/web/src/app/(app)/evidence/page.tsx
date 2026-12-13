@@ -1,5 +1,5 @@
 import { apiGet } from "../../../lib/api.server";
-import { listNodes } from "../../../lib/organisation.server";
+import { can, listNodes, listPermissions } from "../../../lib/organisation.server";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { enrichEvidenceRows, scopeLabelMap } from "../../../lib/evidence-display";
 import { ContentSection } from "../../../components/ContentSection";
@@ -15,13 +15,16 @@ import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 
 export default async function EvidenceWorkspace() {
-  const [evidence, audit, capabilities, nodes, members] = await Promise.all([
+  const [evidence, audit, capabilities, nodes, members, permissions] = await Promise.all([
     apiGet<JsonRecord[]>("/api/v1/evidence/objects"),
     apiGet<JsonRecord[]>("/api/v1/audit/events"),
     apiGet<{ r2Configured?: boolean; uploadSupported?: boolean }>("/api/v1/evidence/capabilities"),
     listNodes(),
     apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+    listPermissions(),
   ]);
+  const p = permissions.ok ? permissions.data : [];
+  const captureNodes = nodes.filter((node) => can(p, "evidence.capture", node));
   const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
   const scopeLabels = scopeLabelMap(nodes);
   const evidenceRows = evidence.ok ? enrichEvidenceRows(evidence.data, scopeLabels) : [];
@@ -36,13 +39,23 @@ export default async function EvidenceWorkspace() {
     : [];
 
   const downloadReady = capabilities.ok && Boolean(capabilities.data.r2Configured);
-  const uploadReady = capabilities.ok && capabilities.data.uploadSupported;
+  const uploadReady =
+    capabilities.ok && capabilities.data.uploadSupported && captureNodes.length > 0;
 
   return (
     <main>
       <PageHeader
         title="Evidence and audit"
         description="Registered originals in your authorised scopes. Downloads use short-lived private URLs – never public ACLs."
+        actions={
+          <a
+            href="#record-panel"
+            className="bomi-btn-secondary bomi-focus-ring"
+            data-testid="evidence-upload-jump"
+          >
+            Upload evidence
+          </a>
+        }
       />
       <ContentSection title="Evidence library">
         <SurfaceCard as="div">
@@ -50,6 +63,11 @@ export default async function EvidenceWorkspace() {
             {downloadReady
               ? "Use Download original for a presigned GET. If a link expires, try again for a fresh URL."
               : "Byte download needs R2 on the API service. Metadata below may still be visible."}
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            Visibility needs <code>evidence.read</code> at the object&apos;s exact node. Uploading
+            needs <code>evidence.capture</code> at that node. Neither is inherited from a parent
+            business.
           </p>
           {!evidence.ok ? (
             <div className="mt-4">
@@ -73,10 +91,21 @@ export default async function EvidenceWorkspace() {
       <RecordPanel title="Upload evidence" className="mt-10">
         <p className="-mt-2 mb-4 text-sm text-[var(--bomi-text-muted)]">
           {uploadReady
-            ? "Files go to private storage; metadata is registered after a successful PUT."
-            : "Upload is unavailable until R2 credentials are configured on the API."}
+            ? "Files go to private storage; metadata is registered after a successful PUT. Choose the exact node."
+            : capabilities.ok && !capabilities.data.uploadSupported
+              ? "Upload is unavailable until R2 credentials are configured on the API."
+              : "You do not hold evidence.capture at a visible node. Ask an administrator to grant it at the business, branch, or location where evidence is captured."}
         </p>
-        <EvidenceUploadSection nodes={nodes} />
+        {captureNodes.length > 0 ? (
+          <EvidenceUploadSection nodes={captureNodes} />
+        ) : (
+          <div className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4 text-sm text-[var(--bomi-text-muted)]">
+            No capture scope is available. In Access &amp; permissions, grant{" "}
+            <code>evidence.capture</code> to this account at the exact node where files are
+            collected. Grant <code>evidence.read</code> as well so the uploaded file appears in the
+            library.
+          </div>
+        )}
       </RecordPanel>
       <ContentSection title="Audit trail" className="mt-10">
         <DataTable

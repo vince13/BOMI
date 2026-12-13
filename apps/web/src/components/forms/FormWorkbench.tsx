@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { deriveTotals, type FormData, type FormRow, type FormSchema } from "../../lib/forms-schema";
+import {
+  DAILY_EXPENSE_TEMPLATE_CODE,
+  deriveTotals,
+  type FormData,
+  type FormRow,
+  type FormSchema,
+} from "../../lib/forms-schema";
+import { DailyExpenseFields } from "./DailyExpenseFields";
 import { FormFields } from "./FormFields";
 
 type ApiError = { message?: string };
@@ -167,7 +174,11 @@ export function FormWorkbench({
     <div className="flex flex-col gap-8">
       {editable ? (
         <section className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 sm:p-5">
-          <FormFields schema={schema} data={data} onChange={setData} />
+          {form.template_code === DAILY_EXPENSE_TEMPLATE_CODE ? (
+            <DailyExpenseFields schema={schema} data={data} onChange={setData} />
+          ) : (
+            <FormFields schema={schema} data={data} onChange={setData} />
+          )}
           <div className="mt-6 flex flex-wrap gap-2 border-t border-[var(--bomi-border)] pt-4">
             <button
               type="button"
