@@ -52,6 +52,13 @@ export function planCustomGrants(input: CustomGrantInput): CustomGrantPlan[] {
     try {
       table = grantTableForPermissionCode(code);
     } catch {
+      if (code.startsWith("shared.")) {
+        throw new ApiException(
+          400,
+          "permission_not_assignable",
+          `${code} is a shared authority duty, not a module permission. It cannot be assigned here.`,
+        );
+      }
       throw new ApiException(400, "permission_unknown", `Unknown permission: ${code}.`);
     }
     if (code === "audit.read") {

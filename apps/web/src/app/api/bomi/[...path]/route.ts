@@ -92,6 +92,12 @@ async function proxy(
       root === "organisation" &&
       (path[1] === "access-grants" || path[1] === "module-access-grants") &&
       path.length === 3
+    ) &&
+    !(
+      root === "organisation" &&
+      path[1] === "directory" &&
+      path[2] === "memberships" &&
+      path.length === 4
     )
   )
     return json(403, "permission_denied", "This operation is not available through the proxy.");

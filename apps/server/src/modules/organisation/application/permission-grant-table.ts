@@ -1,6 +1,16 @@
 import type { PermissionGrantTable } from "./require-permission";
 import type { PermissionScopeType } from "./require-permission";
 
+/** Shared authority duties are catalogue entries, not module grants. */
+export function isGrantablePermissionCode(code: string): boolean {
+  try {
+    grantTableForPermissionCode(code);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function grantTableForPermissionCode(code: string): PermissionGrantTable {
   if (code.startsWith("access.")) return "access_permission_grants";
   if (code.startsWith("workflow.")) return "workflow_permission_grants";
@@ -28,11 +38,7 @@ export function resolveGrantScopeForCode(
   if (code === "audit.read") {
     return { scopeType: "tenant", scopeId: null };
   }
-  if (
-    templateScopeKind === "tenant" &&
-    code.startsWith("workforce.") &&
-    anchorBusinessScopeId
-  ) {
+  if (templateScopeKind === "tenant" && code.startsWith("workforce.") && anchorBusinessScopeId) {
     return { scopeType: "business", scopeId: anchorBusinessScopeId };
   }
   if (templateScopeKind === "tenant") {

@@ -33,4 +33,6 @@ export const FORMS_SCHEMA_FILES = [
   "database/roles/002_bomi_login.sql",
   "database/migrations/0024_forms_foundation.sql",
   "database/policies/024_forms_rls.sql",
+  "database/migrations/0025_membership_status_control.sql",
+  "database/migrations/0026_employment_role_template.sql",
 ];

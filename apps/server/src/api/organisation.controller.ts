@@ -22,6 +22,7 @@ import {
   locationCreateSchema,
   moduleActivationCreateSchema,
   moduleAccessGrantCreateSchema,
+  membershipStatusSchema,
   permissionGrantBatchSchema,
   roleTemplateApplySchema,
   tenantMemberInviteSchema,
@@ -40,6 +41,7 @@ import {
   type DirectoryAccountRow,
 } from "../modules/organisation/application/directory-rows";
 import { grantCustomPermissions } from "../modules/organisation/application/custom-grants";
+import { isGrantablePermissionCode } from "../modules/organisation/application/permission-grant-table";
 import {
   inviteTenantMemberByEmail,
   requireMayProvisionTenantMembership,
@@ -279,11 +281,103 @@ export class OrganisationController {
         scopeType: "tenant",
         scopeId: null,
       });
-      return (
-        await client.query(
-          `SELECT id, code, name, description, duty_scope FROM permissions ORDER BY code`,
+      const rows = (
+        await client.query<{
+          id: string;
+          code: string;
+          name: string;
+          description: string;
+          duty_scope: string;
+        }>(`SELECT id, code, name, description, duty_scope FROM permissions ORDER BY code`)
+      ).rows;
+      return rows.map((row) => ({
+        ...row,
+        grantable: isGrantablePermissionCode(row.code),
+      }));
+    });
+  }
+
+  @Get("directory/memberships")
+  @ApiOkResponse({
+    description: "Tenant memberships with their current status (access administration).",
+  })
+  async listTenantMemberships(@Req() request: RequestLike) {
+    const authUsers = await supabaseDirectoryUsers();
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: "tenant",
+        scopeId: null,
+      });
+      const rows = (
+        await client.query<DirectoryAccountRow>(
+          `SELECT tm.user_account_id AS id,
+                  tm.status,
+                  ua.supabase_user_id,
+                  NULLIF(btrim(wm.legal_name), '') AS legal_name
+             FROM tenant_memberships AS tm
+             JOIN user_accounts AS ua ON ua.id = tm.user_account_id
+             LEFT JOIN LATERAL (
+               SELECT legal_name
+                 FROM workforce_members AS member
+                WHERE member.tenant_id = tm.tenant_id
+                  AND member.user_account_id = tm.user_account_id
+                  AND member.status = 'active'
+                ORDER BY member.created_at
+                LIMIT 1
+             ) AS wm ON true
+            WHERE tm.tenant_id = bomi.current_tenant_id()
+            ORDER BY tm.created_at, tm.user_account_id`,
         )
       ).rows;
+      return buildDirectoryRows(rows, authUsers);
+    });
+  }
+
+  @Patch("directory/memberships/:userAccountId")
+  @HttpCode(200)
+  async setTenantMembershipStatus(
+    @Req() request: RequestLike,
+    @Param("userAccountId") userAccountId: string,
+    @Body(new ZodValidationPipe(membershipStatusSchema))
+    body: z.infer<typeof membershipStatusSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: "tenant",
+        scopeId: null,
+      });
+      const actor = await client.query<{ actor: string | null }>(
+        "SELECT bomi.current_user_account_id()::text AS actor",
+      );
+      if (actor.rows[0]?.actor === userAccountId) {
+        throw new ApiException(
+          400,
+          "membership_self_change",
+          "You cannot change your own membership.",
+        );
+      }
+      try {
+        const result = await client.query<{ status: string }>(
+          `SELECT bomi.set_tenant_membership_status($1::uuid, $2) AS status`,
+          [userAccountId, body.status],
+        );
+        return { userId: userAccountId, status: result.rows[0]?.status ?? body.status };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (message.includes("last active tenant access administrator")) {
+          throw new ApiException(
+            400,
+            "membership_last_admin",
+            "The last active tenant access administrator cannot be removed.",
+          );
+        }
+        if (message.includes("membership not found")) {
+          throw new ApiException(400, "membership_not_found", "Membership was not found.");
+        }
+        throw error;
+      }
     });
   }
 

@@ -12,6 +12,7 @@ import {
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   assignmentCreateSchema,
+  assignmentReplaceSchema,
   departmentCreateSchema,
   departmentUpdateSchema,
   employmentCreateSchema,
@@ -31,6 +32,7 @@ import type { SessionQueryClient } from "../infrastructure/database/authorised-s
 import { linkWorkforceMemberLogin } from "../modules/workforce/application/link-workforce-member";
 import { onboardStaffMember } from "../modules/workforce/application/staff-onboarding";
 import { recordEmployment } from "../modules/workforce/application/record-employment";
+import { replaceAssignment } from "../modules/workforce/application/replace-assignment";
 import {
   requireAllPermissions,
   requirePermission,
@@ -271,6 +273,19 @@ export class WorkforceController {
         throw new ApiException(403, "workforce_access_not_granted", "Permission is not granted.");
       return result;
     });
+  }
+
+  @Post("assignments/:id/replace")
+  @HttpCode(201)
+  async replaceAssignment(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(assignmentReplaceSchema))
+    body: z.infer<typeof assignmentReplaceSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      replaceAssignment(client, id, body),
+    );
   }
 
   @Get("assignments")

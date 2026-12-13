@@ -1,4 +1,5 @@
 import { planCustomGrants } from "../apps/server/src/modules/organisation/application/custom-grants";
+import { isGrantablePermissionCode } from "../apps/server/src/modules/organisation/application/permission-grant-table";
 
 const business = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
@@ -101,5 +102,26 @@ describe("custom grant planning", () => {
         scopeId: null,
       }),
     ).toThrow(/organisational scope/);
+  });
+});
+
+describe("shared authority duties", () => {
+  it("are not module-grantable", () => {
+    expect(isGrantablePermissionCode("shared.approve_payment")).toBe(false);
+    expect(isGrantablePermissionCode("shared.record_receipt")).toBe(false);
+    expect(isGrantablePermissionCode("finance.read")).toBe(true);
+    expect(isGrantablePermissionCode("access.manage_grants")).toBe(true);
+    expect(isGrantablePermissionCode("audit.read")).toBe(true);
+  });
+
+  it("return a clear refusal instead of Unknown permission", () => {
+    expect(() =>
+      planCustomGrants({
+        actorUserAccountId: "user-1",
+        permissionCodes: ["shared.approve_payment"],
+        scopeType: "business",
+        scopeId: business,
+      }),
+    ).toThrow(/shared authority duty/);
   });
 });

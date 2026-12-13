@@ -15,6 +15,7 @@ import {
   requirePermission,
 } from "../../organisation/application/require-permission";
 import { recordEmployment } from "./record-employment";
+import { assertNodeInScope } from "./assignment-targets";
 import type { OrganisationNodeType } from "@bomi/contracts";
 
 export interface StaffOnboardingInput {
@@ -31,23 +32,6 @@ export interface StaffOnboardingInput {
   permissionCodes?: readonly string[];
 }
 
-async function assertNodeInScope(
-  client: SessionQueryClient,
-  table: "positions" | "departments" | "teams",
-  id: string,
-  scopeType: string,
-  scopeId: string,
-): Promise<void> {
-  const result = await client.query<{ scope_type: string; scope_id: string }>(
-    `SELECT scope_type, scope_id FROM ${table} WHERE id = $1::uuid`,
-    [id],
-  );
-  const row = result.rows[0];
-  if (!row || row.scope_type !== scopeType || row.scope_id !== scopeId) {
-    throw new ApiException(400, "scope_mismatch", "The selected record is not at this scope.");
-  }
-}
-
 export async function onboardStaffMember(
   client: SessionQueryClient,
   input: StaffOnboardingInput,
@@ -58,6 +42,9 @@ export async function onboardStaffMember(
   assignmentId?: string;
   positionId?: string;
   invited: boolean;
+  reusedMember: boolean;
+  reusedEmployment: boolean;
+  assignmentReused: boolean;
   roleTemplateApplied?: { inserted: number; skipped: number };
   permissionsApplied?: { inserted: number; skipped: number };
 }> {
@@ -130,31 +117,71 @@ export async function onboardStaffMember(
   const ownerId = ownerRes.rows[0]?.actor;
   if (!ownerId) throw new ApiException(403, "permission_denied", "Permission is not granted.");
 
-  const member = await client.query<{ id: string }>(
-    `INSERT INTO workforce_members (
-       tenant_id, legal_name, user_account_id, status, scope_type, scope_id, owner_user_account_id
-     )
-     VALUES (bomi.current_tenant_id(), $1, $2::uuid, 'active', $3, $4::uuid, $5::uuid)
-     RETURNING id`,
-    [input.legalName, invite.userAccountId, input.scopeType, input.scopeId, ownerId],
+  const existingMember = await client.query<{ id: string; status: string }>(
+    `SELECT id, status FROM workforce_members
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND user_account_id = $1::uuid
+      ORDER BY created_at
+      LIMIT 1`,
+    [invite.userAccountId],
   );
-  const workforceMemberId = member.rows[0]?.id;
-  if (!workforceMemberId) {
-    throw new ApiException(
-      400,
-      "workforce_member_create_failed",
-      "Staff record could not be created.",
+  let workforceMemberId = existingMember.rows[0]?.id;
+  const reusedMember = Boolean(workforceMemberId);
+  if (workforceMemberId) {
+    if (existingMember.rows[0]?.status !== "active") {
+      throw new ApiException(
+        400,
+        "workforce_member_archived",
+        "This login is linked to an archived staff record. Reactivate it from People before inviting again.",
+      );
+    }
+  } else {
+    const member = await client.query<{ id: string }>(
+      `INSERT INTO workforce_members (
+         tenant_id, legal_name, user_account_id, status, scope_type, scope_id, owner_user_account_id
+       )
+       VALUES (bomi.current_tenant_id(), $1, $2::uuid, 'active', $3, $4::uuid, $5::uuid)
+       RETURNING id`,
+      [input.legalName, invite.userAccountId, input.scopeType, input.scopeId, ownerId],
     );
+    workforceMemberId = member.rows[0]?.id;
+    if (!workforceMemberId) {
+      throw new ApiException(
+        400,
+        "workforce_member_create_failed",
+        "Staff record could not be created.",
+      );
+    }
   }
 
-  const employment = await recordEmployment(client, {
-    workforceMemberId,
-    status: "active",
-    scopeType: input.scopeType,
-    scopeId: input.scopeId,
-  });
-  if (!employment.ok) {
-    throw new ApiException(403, "workforce_access_not_granted", "Permission is not granted.");
+  let employmentId: string;
+  let reusedEmployment = false;
+  const existingEmployment = await client.query<{ id: string }>(
+    `SELECT id FROM employments
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND workforce_member_id = $1::uuid
+        AND scope_type = $2
+        AND scope_id = $3::uuid
+        AND status = 'active'
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [workforceMemberId, input.scopeType, input.scopeId],
+  );
+  if (existingEmployment.rows[0]) {
+    employmentId = existingEmployment.rows[0].id;
+    reusedEmployment = true;
+  } else {
+    const employment = await recordEmployment(client, {
+      workforceMemberId,
+      status: "active",
+      scopeType: input.scopeType,
+      scopeId: input.scopeId,
+      roleTemplateId: input.roleTemplateId ?? null,
+    });
+    if (!employment.ok) {
+      throw new ApiException(403, "workforce_access_not_granted", "Permission is not granted.");
+    }
+    employmentId = employment.id;
   }
 
   let positionId = input.positionId;
@@ -185,13 +212,21 @@ export async function onboardStaffMember(
   }
 
   let assignmentId: string | undefined;
+  let assignmentReused = false;
   if (input.departmentId || input.teamId || positionId) {
-    const assignment = await client.query<{ id: string }>(
-      `INSERT INTO assignments (tenant_id, employment_id, scope_type, scope_id, department_id, team_id, position_id, status, owner_user_account_id)
-       VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, 'active', bomi.current_user_account_id())
-       RETURNING id`,
+    const existingAssignment = await client.query<{ id: string }>(
+      `SELECT id FROM assignments
+        WHERE tenant_id = bomi.current_tenant_id()
+          AND employment_id = $1::uuid
+          AND scope_type = $2
+          AND scope_id = $3::uuid
+          AND status = 'active'
+          AND department_id IS NOT DISTINCT FROM $4::uuid
+          AND team_id IS NOT DISTINCT FROM $5::uuid
+          AND position_id IS NOT DISTINCT FROM $6::uuid
+        LIMIT 1`,
       [
-        employment.id,
+        employmentId,
         input.scopeType,
         input.scopeId,
         input.departmentId ?? null,
@@ -199,11 +234,33 @@ export async function onboardStaffMember(
         positionId ?? null,
       ],
     );
-    assignmentId = assignment.rows[0]?.id;
+    if (existingAssignment.rows[0]) {
+      assignmentId = existingAssignment.rows[0].id;
+      assignmentReused = true;
+    } else {
+      const assignment = await client.query<{ id: string }>(
+        `INSERT INTO assignments (tenant_id, employment_id, scope_type, scope_id, department_id, team_id, position_id, status, owner_user_account_id)
+         VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, 'active', bomi.current_user_account_id())
+         RETURNING id`,
+        [
+          employmentId,
+          input.scopeType,
+          input.scopeId,
+          input.departmentId ?? null,
+          input.teamId ?? null,
+          positionId ?? null,
+        ],
+      );
+      assignmentId = assignment.rows[0]?.id;
+    }
   }
 
   let roleTemplateApplied: { inserted: number; skipped: number } | undefined;
   if (template && input.roleTemplateId) {
+    await client.query(`UPDATE employments SET role_template_id = $2 WHERE id = $1::uuid`, [
+      employmentId,
+      input.roleTemplateId,
+    ]);
     const applied = await applyRoleTemplate(client, {
       templateId: input.roleTemplateId,
       actorUserAccountId: invite.userAccountId,
@@ -236,10 +293,13 @@ export async function onboardStaffMember(
   return {
     userAccountId: invite.userAccountId,
     workforceMemberId,
-    employmentId: employment.id,
+    employmentId,
     assignmentId,
     positionId,
     invited: invite.invited,
+    reusedMember,
+    reusedEmployment,
+    assignmentReused,
     roleTemplateApplied,
     permissionsApplied,
   };

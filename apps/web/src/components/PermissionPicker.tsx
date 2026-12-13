@@ -10,6 +10,7 @@ export interface PermissionOption {
   name: string;
   description: string;
   dutyScope?: string;
+  grantable?: boolean;
 }
 
 export function permissionGroupLabel(code: string): string {
@@ -50,14 +51,19 @@ export function PermissionPicker({
   const searchId = useId();
   const [query, setQuery] = useState("");
 
+  const assignable = useMemo(
+    () => permissions.filter((permission) => permission.grantable !== false),
+    [permissions],
+  );
+  const nonGrantable = permissions.length - assignable.length;
   const scoped = useMemo(
     () =>
       scopeType === "tenant"
-        ? permissions.filter((permission) => permissionAllowedAtTenant(permission.code))
-        : permissions,
-    [permissions, scopeType],
+        ? assignable.filter((permission) => permissionAllowedAtTenant(permission.code))
+        : assignable,
+    [assignable, scopeType],
   );
-  const hiddenAtThisLevel = permissions.length - scoped.length;
+  const hiddenAtThisLevel = assignable.length - scoped.length;
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return scoped;
@@ -127,6 +133,12 @@ export function PermissionPicker({
         <p className="mt-2 text-xs text-[var(--bomi-muted)]">
           {hiddenAtThisLevel} permission{hiddenAtThisLevel === 1 ? "" : "s"} must be granted at a
           business or lower level. Switch the level to assign them.
+        </p>
+      ) : null}
+      {nonGrantable > 0 ? (
+        <p className="mt-2 text-xs text-[var(--bomi-muted)]">
+          {nonGrantable} shared authority dut{nonGrantable === 1 ? "y is" : "ies are"} recorded in
+          the catalogue but cannot be assigned as module grants.
         </p>
       ) : null}
       <div className="mt-3 max-h-80 overflow-y-auto rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]">

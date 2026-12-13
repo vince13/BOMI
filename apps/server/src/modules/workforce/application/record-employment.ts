@@ -7,6 +7,7 @@ export interface EmploymentRecordRequest {
   scopeType: OrganisationNodeType;
   scopeId: string;
   evidenceObjectId?: string | null;
+  roleTemplateId?: string | null;
 }
 
 /**
@@ -16,13 +17,11 @@ export interface EmploymentRecordRequest {
 export async function recordEmployment(
   client: SessionQueryClient,
   request: EmploymentRecordRequest,
-): Promise<
-  { ok: true; id: string } | { ok: false; reason: "workforce_access_not_granted" }
-> {
+): Promise<{ ok: true; id: string } | { ok: false; reason: "workforce_access_not_granted" }> {
   try {
     const inserted = await client.query<{ id: string }>(
-      `INSERT INTO employments (tenant_id, workforce_member_id, status, scope_type, scope_id, evidence_object_id)
-       SELECT bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, $5::uuid
+      `INSERT INTO employments (tenant_id, workforce_member_id, status, scope_type, scope_id, evidence_object_id, role_template_id)
+       SELECT bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, $5::uuid, $6
        RETURNING id`,
       [
         request.workforceMemberId,
@@ -30,6 +29,7 @@ export async function recordEmployment(
         request.scopeType,
         request.scopeId,
         request.evidenceObjectId ?? null,
+        request.roleTemplateId ?? null,
       ],
     );
     return { ok: true, id: inserted.rows[0]?.id ?? "" };

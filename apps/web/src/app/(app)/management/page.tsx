@@ -10,6 +10,10 @@ import { ContentSection } from "../../../components/ContentSection";
 import { PageHeader } from "../../../components/PageHeader";
 import { QuickActionLink } from "../../../components/QuickActionLink";
 import { SurfaceCard } from "../../../components/SurfaceCard";
+import {
+  ReplaceAssignmentForm,
+  type AssignmentChoice,
+} from "../../../components/ReplaceAssignmentForm";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 export default async function ManagementWorkspace() {
@@ -99,6 +103,33 @@ export default async function ManagementWorkspace() {
     id ? (positionLabel.get(String(id)) ?? `Position ${short(id)}`) : "–";
   const assignmentStaff = (employmentId: unknown) =>
     staffText(employmentMember.get(String(employmentId)) ?? employmentId);
+  const assignmentChoices: AssignmentChoice[] = (assignments.ok ? assignments.data : [])
+    .filter((row) => row.status === "active")
+    .map((row) => ({
+      id: String(row.id),
+      label: [
+        assignmentStaff(row.employment_id),
+        row.position_id ? positionText(row.position_id) : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      detail: [
+        scopeText(row.scope_type, row.scope_id),
+        row.department_id ? departmentText(row.department_id) : null,
+        row.team_id ? teamText(row.team_id) : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      scopeType: String(row.scope_type) as AssignmentChoice["scopeType"],
+      scopeId: String(row.scope_id),
+    }));
+  const scopedOptions = (rows: JsonRecord[]) =>
+    rows.map((row) => ({
+      id: String(row.id),
+      label: String(row.name ?? row.id),
+      scope_type: String(row.scope_type ?? ""),
+      scope_id: String(row.scope_id ?? ""),
+    }));
 
   const departmentOptions = (departments.ok ? departments.data : []).map((row) => ({
     id: String(row.id),
@@ -464,6 +495,20 @@ export default async function ManagementWorkspace() {
           ]}
         />
       </ContentSection>
+      {employmentNodes.length > 0 ? (
+        <ContentSection
+          title="Assignment changes"
+          description="Move a person to a new department, team, position or scope. The old assignment is kept as ended history."
+        >
+          <ReplaceAssignmentForm
+            assignments={assignmentChoices}
+            nodes={employmentNodes}
+            positions={scopedOptions(positions.ok ? positions.data : [])}
+            departments={scopedOptions(departments.ok ? departments.data : [])}
+            teams={scopedOptions(teams.ok ? teams.data : [])}
+          />
+        </ContentSection>
+      ) : null}
       <ContentSection title="Outstanding workflow">
         <DataPanel
           title="Submitted tasks"

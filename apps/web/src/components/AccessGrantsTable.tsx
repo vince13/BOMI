@@ -12,10 +12,12 @@ export function AccessGrantsTable({
   result,
   canRevoke,
   positionByUser = {},
+  roleByUser = {},
 }: {
   result: ApiResult<JsonRecord[]>;
   canRevoke: boolean;
   positionByUser?: Record<string, string>;
+  roleByUser?: Record<string, string>;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const data = result.ok ? result.data : [];
@@ -76,6 +78,11 @@ export function AccessGrantsTable({
                     {positionByUser[group.actorId] ? (
                       <span className="block text-xs text-[var(--bomi-text-muted)]">
                         {positionByUser[group.actorId]}
+                      </span>
+                    ) : null}
+                    {roleByUser[group.actorId] ? (
+                      <span className="block text-xs text-[var(--bomi-text-muted)]">
+                        Role: {roleByUser[group.actorId]}
                       </span>
                     ) : null}
                   </span>

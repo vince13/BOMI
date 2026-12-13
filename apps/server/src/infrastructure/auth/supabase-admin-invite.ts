@@ -66,6 +66,12 @@ export async function inviteOrResolveSupabaseUser(email: string): Promise<Supaba
   }
   const normalised = email.trim().toLowerCase();
   const redirectTo = inviteRedirectTo();
+  // Never send a second invitation to an email that already has an Auth user.
+  // The caller links the existing login to the tenant instead.
+  const existing = await resolveAuthUserIdByEmail(config.url, config.serviceRole, normalised);
+  if (existing) {
+    return { authUserId: existing, invited: false };
+  }
   const inviteRes = await fetch(`${config.url}/auth/v1/invite`, {
     method: "POST",
     headers: {
@@ -84,8 +90,14 @@ export async function inviteOrResolveSupabaseUser(email: string): Promise<Supaba
     const authUserId = invited.id ?? invited.user?.id;
     if (authUserId) return { authUserId, invited: true };
   }
-  const existing = await resolveAuthUserIdByEmail(config.url, config.serviceRole, normalised);
-  if (existing) return { authUserId: existing, invited: false };
+  const resolvedAfterFailure = await resolveAuthUserIdByEmail(
+    config.url,
+    config.serviceRole,
+    normalised,
+  );
+  if (resolvedAfterFailure) {
+    return { authUserId: resolvedAfterFailure, invited: false };
+  }
   throw new ApiException(
     400,
     "invite_failed",

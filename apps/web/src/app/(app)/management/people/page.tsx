@@ -61,6 +61,7 @@ export default async function ManagementPeoplePage() {
         name: String(row.name ?? row.code),
         description: String(row.description ?? "No description recorded."),
         dutyScope: row.duty_scope ? String(row.duty_scope) : undefined,
+        grantable: row.grantable !== false,
       }))
     : [];
 
@@ -88,6 +89,17 @@ export default async function ManagementPeoplePage() {
       String(row.workforce_member_id ?? ""),
     ]),
   );
+  const roleLabelById = new Map(
+    (roleTemplates.ok ? roleTemplates.data : []).map((template) => [template.id, template.label]),
+  );
+  const roleByMember = new Map(
+    (employments.ok ? employments.data : [])
+      .filter((row) => row.role_template_id)
+      .map((row) => [
+        String(row.workforce_member_id),
+        roleLabelById.get(String(row.role_template_id)) ?? String(row.role_template_id),
+      ]),
+  );
   const positionByMember = new Map<string, string>();
   for (const assignment of assignments.ok ? assignments.data : []) {
     if (assignment.status !== "active" || !assignment.position_id) continue;
@@ -105,6 +117,7 @@ export default async function ManagementPeoplePage() {
       ...row,
       login_label: match?.label ?? (uid ? uid : "–"),
       position_label: positionByMember.get(String(row.id)) ?? "–",
+      role_label: roleByMember.get(String(row.id)) ?? "–",
     };
   });
 
@@ -155,6 +168,7 @@ export default async function ManagementPeoplePage() {
             { key: "legal_name", label: "Name" },
             { key: "status", label: "Status" },
             { key: "position_label", label: "Position" },
+            { key: "role_label", label: "Role template" },
             { key: "login_label", label: "Login" },
             { key: "scope_type", label: "Scope" },
           ]}

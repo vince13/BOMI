@@ -5,6 +5,10 @@ import { AccessGrantsTable } from "../../../../components/AccessGrantsTable";
 import { ContentSection } from "../../../../components/ContentSection";
 import { DataTable } from "../../../../components/DataTable";
 import { EffectivePermissionsPreview } from "../../../../components/EffectivePermissionsPreview";
+import {
+  MembershipStatusPanel,
+  type MembershipRow,
+} from "../../../../components/MembershipStatusPanel";
 import { ModuleGrantsTable } from "../../../../components/ModuleGrantsTable";
 import { PageHeader } from "../../../../components/PageHeader";
 import { PageBreadcrumbs } from "../../../../components/PageBreadcrumbs";
@@ -50,6 +54,8 @@ export default async function ManagementAccessPage() {
     employments,
     positions,
     members,
+    memberships,
+    session,
   ] = await Promise.all([
     listPermissions(),
     listNodes(),
@@ -63,6 +69,8 @@ export default async function ManagementAccessPage() {
     apiGet<JsonRecord[]>("/api/v1/workforce/employments"),
     apiGet<JsonRecord[]>("/api/v1/workforce/positions"),
     apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+    apiGet<MembershipRow[]>("/api/v1/organisation/directory/memberships"),
+    apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
   ]);
 
   const perms = effective.ok ? effective.data : [];
@@ -98,6 +106,18 @@ export default async function ManagementAccessPage() {
       .filter((row) => row.user_account_id)
       .map((row) => [String(row.user_account_id), String(row.id)]),
   );
+  const roleLabelById = new Map(
+    (roleTemplates.ok ? roleTemplates.data : []).map((template) => [template.id, template.label]),
+  );
+  const roleByUser: Record<string, string> = {};
+  for (const employment of employments.ok ? employments.data : []) {
+    if (!employment.role_template_id) continue;
+    const memberId = String(employment.workforce_member_id ?? "");
+    const userId = [...memberByUser.entries()].find(([, id]) => id === memberId)?.[0];
+    if (!userId) continue;
+    roleByUser[userId] =
+      roleLabelById.get(String(employment.role_template_id)) ?? String(employment.role_template_id);
+  }
   const positionByUser: Record<string, string> = {};
   for (const assignment of assignments.ok ? assignments.data : []) {
     if (assignment.status !== "active" || !assignment.position_id) continue;
@@ -131,6 +151,7 @@ export default async function ManagementAccessPage() {
     name: String(row.name ?? row.code),
     description: String(row.description ?? "No description recorded."),
     dutyScope: row.duty_scope ? String(row.duty_scope) : undefined,
+    grantable: row.grantable !== false,
   }));
   const businessOptions = businessNodes.map((node) => ({
     id: node.id,
@@ -186,12 +207,23 @@ export default async function ManagementAccessPage() {
 
       <ContentSection
         title="Access permission grants"
-        description="One row per user. Expand to see every permission, scope and status; revoke individual credentials inside."
+        description="One row per user. Expand to see every permission, scope and status; revoke individual credentials inside. Role labels are metadata; effective permissions remain authoritative."
       >
         <AccessGrantsTable
           result={accessGrants.ok ? { ok: true, data: enrichedAccess } : accessGrants}
           canRevoke={canRevoke}
           positionByUser={positionByUser}
+          roleByUser={roleByUser}
+        />
+      </ContentSection>
+
+      <ContentSection
+        title="Membership status"
+        description="Suspend or revoke a login's tenant access, or reactivate it. The backend and RLS enforce the status on every request."
+      >
+        <MembershipStatusPanel
+          memberships={memberships.ok ? memberships.data : []}
+          currentUserId={session.ok ? session.data.userAccountId : ""}
         />
       </ContentSection>
 

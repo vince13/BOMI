@@ -73,6 +73,28 @@ The architecture already separates **position** (workforce), **role template** (
 - The send action writes membership, workforce, position, assignment and grants server-side; it does not store permissions as invitation metadata.
 - The People directory now shows each person's current position.
 
+## 5a. Follow-up: shared duties and already-invited emails
+
+**`Unknown permission: shared.approve_payment`.** The catalogue contains five `shared.*` duties (`manage_organisation`, `grant_module_access`, `delegate_authority`, `record_receipt`, `approve_payment`). They are authority/duty labels, not rows in a module grant table. The permission picker offered them because the catalogue endpoint returned every code, but `grantTableForPermissionCode` has no mapping, so the invitation plan refused the request.
+
+Fixed:
+
+- The catalogue endpoint now returns `grantable` for each code.
+- The permission picker hides non-grantable duties and states that they are catalogue duties, not module grants.
+- The API returns `permission_not_assignable` with a clear message instead of `Unknown permission`.
+- Role templates were unaffected because none contain `shared.*` codes.
+
+**An email that already has an invitation.** The invitation now behaves idempotently:
+
+- Supabase is checked for an existing Auth user before an invite is sent. If one exists, **no second invitation email is sent**; the existing login is linked to the tenant.
+- Membership provisioning remains idempotent.
+- An existing active workforce member is reused instead of creating a duplicate.
+- An active employment at the same scope is reused; otherwise a new employment is created.
+- An identical active assignment is reused; a different assignment is added.
+- Permissions are idempotent: existing active grants are reported as skipped.
+- The review/send result tells the administrator that no new email was sent and which records were reused.
+- An archived staff record is refused with a clear message to reactivate it first.
+
 ## 6. How position, role and permissions work together
 
 | Concept       | Storage                              | Meaning                                        |
@@ -166,9 +188,64 @@ Key files:
 ## 14. Remaining limitations and owner decisions
 
 1. **Hosted invitation acceptance** still requires the Supabase redirect allow-list, SMTP decision and a real inbox. The local server flow cannot send a real invite.
-2. **Membership suspension** has no API or UI. `bomi_app` has SELECT-only on `tenant_memberships`; a SECURITY DEFINER function and migration would be required. Owner decision needed.
-3. **Assignment replacement** has no PATCH endpoint. A position change currently needs an ended assignment plus a new assignment; the UI does not yet wrap that in one action.
-4. **Role persistence:** the selected role template is applied as grants but not stored as a role label. The effective permissions remain the source of truth. If the business wants a visible "current role" field, a small migration would be required.
+2. **Membership suspension/revocation:** implemented locally in `0025` with an audited SECURITY DEFINER function, self/last-admin guards and tenant-admin read policies. Hosted SQL is **not applied**.
+3. **Assignment replacement:** implemented locally as `POST /workforce/assignments/:id/replace`; the old row becomes `ended`, the new row is `active`, and the Management hub has a change form. No migration.
+4. **Role visibility:** implemented locally in `0026` as nullable `employments.role_template_id`; People and Access show the label. Effective permissions remain authoritative. Hosted SQL is **not applied**.
 5. **Permission-aware dashboard** filters existing content and links; it does not add new executive finance charts for a chairman. The Reporting page remains the financial detail surface.
 6. **Direct API list endpoints** without an explicit scope return only RLS-visible rows. Write endpoints and scoped reads reject exact-scope failures. A stricter 403 for every unscoped list read would be a separate hardening decision.
 7. **No production authorisation:** this slice is local only. The next step is owner review, commit authorisation and a controlled release.
+
+## 15. Close-out: membership, assignments, roles, dashboard
+
+### Membership suspension, revocation and reinstatement
+
+`0025_membership_status_control.sql` adds:
+
+- `bomi.set_tenant_membership_status(target_user, status)` as SECURITY DEFINER.
+- Tenant `access.manage_grants` requirement.
+- Refusal of self-change and the last active tenant access administrator.
+- Status validation (`active`, `suspended`, `revoked`).
+- An `AFTER UPDATE` audit trigger on `tenant_memberships`.
+- Tenant-admin SELECT policies on `tenant_memberships` and `user_accounts`; ordinary members still see only themselves.
+
+API: `GET /organisation/directory/memberships` and `PATCH /organisation/directory/memberships/:userAccountId`.
+UI: Access & permissions → Membership status. Suspend, revoke, reactivate.
+
+Sessions: `openAuthorisedSession` already rejects non-active memberships on every request. The app layout now redirects to `/login?reason=session` when the session cannot be verified, so a suspended user is not left inside the shell.
+
+Disposable proof: `scripts/database/membership-status-disposable-test.mjs` 12/12, including admin/self read policies, suspend/reactivate/revoke, self refusal, non-admin refusal, last-admin context, audit actor and inactive-membership exclusion.
+
+Postflight: `scripts/database/apply-access-closeout-0025-0026.mjs` applies both migrations only with `HOSTED_EXECUTION_APPROVED=1`; `FORMS_VERIFY_ONLY=1` checks the function, audit trigger, both policies, the nullable column and `bomi_app` EXECUTE. It has been run in verify-only mode against the disposable fixture.
+
+### Assignment replacement
+
+`POST /api/v1/workforce/assignments/:id/replace`:
+
+- Requires `workforce.manage_employment` at the old and new scopes.
+- Validates department, team and position at the new scope, and team/department consistency.
+- Sets the old assignment to `ended` and inserts a new `active` assignment.
+- Preserves the old row and its audit trail.
+
+UI: Management hub → Assignment changes. Verified over HTTP on the disposable fixture: old assignment `ended`, new assignment `active`, two assignment audit rows.
+
+### Role visibility
+
+`0026_employment_role_template.sql` adds nullable `employments.role_template_id`. It is metadata only; it grants nothing. The invitation stores the applied template; People and Access display the label. Existing rows render as not recorded. Effective permission rows remain authoritative.
+
+### Dashboard financial summary
+
+When the user has `reporting.read`, the dashboard calls the existing Workstream C operational summary for the first business over the last 30 days and shows read-only invoiced, payments and invoice-count metrics. It does not create a second reporting system. Finance detail remains on `/finance` and requires `finance.read`; the summary metrics themselves return `unavailable` if the user lacks finance read.
+
+### Hosted readiness
+
+`docs/operations/BOMI-HOSTED-INVITATION-READINESS-001.md` records the exact Supabase redirect allow-list, email template behaviour, SMTP decision, environment variables and a 16-step real-inbox verification procedure.
+
+### Additional tests and results
+
+- Membership disposable: 12/12.
+- Forms foundation: 22/22.
+- Internal forms HTTP: 11/11.
+- Full Jest: 188 passed, 28 skipped.
+- Assignment HTTP: old ended, new active, audit written.
+- Membership HTTP: list includes all active members for a tenant admin; self-change returns `membership_self_change`; suspend/reactivate works.
+- Typecheck, web build and server build pass.

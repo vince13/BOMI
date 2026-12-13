@@ -69,6 +69,12 @@ export const permissionGrantBatchSchema = z
     },
   );
 
+export const membershipStatusSchema = z
+  .object({
+    status: z.enum(["active", "suspended", "revoked"]),
+  })
+  .strict();
+
 export const accessGrantStatusSchema = z
   .object({
     status: z.enum(["revoked"]),
@@ -196,6 +202,20 @@ export const assignmentCreateSchema = z
     status: z.enum(["active", "ended"]).default("active"),
   })
   .strict();
+
+export const assignmentReplaceSchema = z
+  .object({
+    scopeType: organisationNodeTypeSchema,
+    scopeId: uuidSchema,
+    departmentId: uuidSchema.nullable().optional(),
+    teamId: uuidSchema.nullable().optional(),
+    positionId: uuidSchema.nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Boolean(value.departmentId || value.teamId || value.positionId), {
+    message: "Choose a department, team or position",
+    path: ["positionId"],
+  });
 
 export const workflowTaskCreateSchema = z
   .object({

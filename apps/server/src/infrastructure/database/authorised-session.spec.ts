@@ -14,7 +14,14 @@ const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const otherTenantId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const jwt = { secret, issuer, audience };
 
-function token(claims: Record<string, unknown> = { sub: subject, iss: issuer, aud: audience, exp: 4_000_000_000 }): string {
+function token(
+  claims: Record<string, unknown> = {
+    sub: subject,
+    iss: issuer,
+    aud: audience,
+    exp: 4_000_000_000,
+  },
+): string {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
   const body = Buffer.from(JSON.stringify(claims)).toString("base64url");
   const signature = createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
@@ -23,7 +30,11 @@ function token(claims: Record<string, unknown> = { sub: subject, iss: issuer, au
 
 function client(options: {
   mappedId?: string | null;
-  memberships?: Array<{ tenant_id: string; user_account_id: string; status: "active" | "suspended" | "revoked" }>;
+  memberships?: Array<{
+    tenant_id: string;
+    user_account_id: string;
+    status: "active" | "suspended" | "revoked";
+  }>;
   tenantLabels?: Array<{ tenant_id: string; legal_name: string }>;
   superuser?: boolean;
   failOn?: string;
@@ -33,7 +44,10 @@ function client(options: {
   return {
     sql,
     params,
-    async query<Row extends Record<string, unknown>>(statement: string, values?: readonly unknown[]) {
+    async query<Row extends Record<string, unknown>>(
+      statement: string,
+      values?: readonly unknown[],
+    ) {
       sql.push(statement);
       params.push([...(values ?? [])]);
       if (options.failOn && statement.includes(options.failOn)) {
@@ -88,14 +102,20 @@ describe("openAuthorisedSession", () => {
   });
 
   it("refuses a superuser connection before opening a transaction", async () => {
-    const database = client({ mappedId: userAccountId, memberships: [activeMembership], superuser: true });
+    const database = client({
+      mappedId: userAccountId,
+      memberships: [activeMembership],
+      superuser: true,
+    });
     const decision = await openAuthorisedSession(
       database,
       { authorizationHeader: `Bearer ${token()}`, jwt },
       async () => "ran",
     );
     expect(decision).toEqual({ ok: false, reason: "request_role_not_permitted" });
-    expect(database.sql).toEqual(["SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = session_user"]);
+    expect(database.sql).toEqual([
+      "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = session_user",
+    ]);
   });
 
   it("runs protected work inside the transaction and clears the connection afterwards", async () => {
@@ -119,15 +139,20 @@ describe("openAuthorisedSession", () => {
     expect(workAt).toBeGreaterThan(0);
     expect(commitAt).toBeGreaterThan(workAt);
     const actorWrite = database.params.find(
-      (values, index) => database.sql[index].includes("bomi.user_account_id") && database.sql[index].includes(", true)"),
+      (values, index) =>
+        database.sql[index].includes("bomi.user_account_id") &&
+        database.sql[index].includes(", true)"),
     );
     const tenantWrite = database.params.find(
-      (values, index) => database.sql[index].includes("bomi.tenant_id") && database.sql[index].includes(", true)"),
+      (values, index) =>
+        database.sql[index].includes("bomi.tenant_id") && database.sql[index].includes(", true)"),
     );
     expect(actorWrite).toEqual([userAccountId]);
     expect(tenantWrite).toEqual([tenantId]);
     expect(database.sql.at(-1)).toBe("RESET ROLE");
-    expect(database.params.filter((values) => values.length === 1 && values[0] === "").length).toBeGreaterThan(0);
+    expect(
+      database.params.filter((values) => values.length === 1 && values[0] === "").length,
+    ).toBeGreaterThan(0);
   });
 
   it("does not set an actor when the subject has no provisioned account", async () => {
@@ -169,6 +194,25 @@ describe("openAuthorisedSession", () => {
     expect(wrongDecision).toEqual({ ok: false, reason: "tenant_not_authorised" });
   });
 
+  it("rejects a revoked membership", async () => {
+    const revoked = client({
+      mappedId: userAccountId,
+      memberships: [{ ...activeMembership, status: "revoked" }],
+    });
+    let ran = false;
+    const decision = await openAuthorisedSession(
+      revoked,
+      { authorizationHeader: `Bearer ${token()}`, jwt },
+      async () => {
+        ran = true;
+        return "ran";
+      },
+    );
+    expect(decision).toEqual({ ok: false, reason: "no_active_membership" });
+    expect(ran).toBe(false);
+    expect(revoked.sql).toContain("ROLLBACK");
+  });
+
   it("requires an explicit tenant when several memberships are active", async () => {
     const database = client({
       mappedId: userAccountId,
@@ -184,9 +228,17 @@ describe("openAuthorisedSession", () => {
   });
 
   it("rolls back a failed statement and hides database detail", async () => {
-    const database = client({ mappedId: userAccountId, memberships: [activeMembership], failOn: "tenant_memberships" });
+    const database = client({
+      mappedId: userAccountId,
+      memberships: [activeMembership],
+      failOn: "tenant_memberships",
+    });
     await expect(
-      openAuthorisedSession(database, { authorizationHeader: `Bearer ${token()}`, jwt }, async () => "ran"),
+      openAuthorisedSession(
+        database,
+        { authorizationHeader: `Bearer ${token()}`, jwt },
+        async () => "ran",
+      ),
     ).rejects.toThrow("Authorised session failed");
     expect(database.sql).toContain("ROLLBACK");
     expect(database.sql.join("\n")).not.toContain("database detail");

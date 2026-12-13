@@ -7,7 +7,7 @@ import { customerAuthEnabled, operatorLoginEnabled } from "../../lib/supabase-au
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; mode?: string }>;
+  searchParams: Promise<{ next?: string; mode?: string; reason?: string }>;
 }) {
   const params = await searchParams;
   const nextPath = params.next;
@@ -21,6 +21,15 @@ export default async function LoginPage({
         BOMI is a commercial operations platform. Use email sign-in for everyday access, or the
         operator assurance path for engineering verification only.
       </p>
+      {params.reason === "session" ? (
+        <p
+          role="status"
+          className="mt-3 rounded border border-[var(--bomi-warn)]/40 bg-[color-mix(in_srgb,var(--bomi-warn)_10%,transparent)] p-3 text-sm"
+        >
+          Your session is no longer valid, or your access to this tenant has ended. Sign in again or
+          ask an administrator to reactivate your membership.
+        </p>
+      ) : null}
       <nav className="mt-6 flex gap-2 text-sm" aria-label="Sign-in mode">
         <a
           href="/login"

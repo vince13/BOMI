@@ -11,6 +11,12 @@ import { canAccessPath } from "../../lib/nav-access";
 
 export const dynamic = "force-dynamic";
 
+type SummaryMetric =
+  { status: "ok"; value: number | string } | { status: "unavailable"; reason: string };
+interface OperationalSummary {
+  metrics: Record<string, SummaryMetric>;
+}
+
 const QUICK_LINKS = [
   {
     href: "/management",
@@ -56,6 +62,20 @@ export default async function DashboardPage() {
     canEvidence ? apiGet<JsonRecord[]>("/api/v1/audit/events") : Promise.resolve(null),
     canEvidence ? apiGet<JsonRecord[]>("/api/v1/evidence/objects") : Promise.resolve(null),
   ]);
+  const business = nodes.nodes.find((node) => node.scopeType === "business");
+  const periodEnd = new Date().toISOString().slice(0, 10);
+  const periodStart = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const summary =
+    canReporting && business
+      ? await apiGet<OperationalSummary>(
+          `/api/v1/operational/reporting/operational-summary?${new URLSearchParams({
+            scopeType: "business",
+            scopeId: business.id,
+            periodStart,
+            periodEnd,
+          }).toString()}`,
+        )
+      : null;
   const pending = tasks?.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
   const readGrants = p.filter(
     (permission) => permission.code === "audit.read" || permission.code.endsWith(".read"),
@@ -124,6 +144,31 @@ export default async function DashboardPage() {
           />
         ) : null}
       </section>
+      {summary?.ok ? (
+        <section aria-label="Financial overview" className="mb-8">
+          <h2 className="mb-3 text-lg font-semibold">Financial overview</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Metric
+              label="Invoiced (30 days)"
+              value={summaryMetric(summary.data.metrics.invoiceAmountTotal)}
+              available={summary.data.metrics.invoiceAmountTotal?.status === "ok"}
+              note="Read-only total from finance records you can access."
+            />
+            <Metric
+              label="Payments (30 days)"
+              value={summaryMetric(summary.data.metrics.paymentAmountTotal)}
+              available={summary.data.metrics.paymentAmountTotal?.status === "ok"}
+              note="Read-only total from finance records you can access."
+            />
+            <Metric
+              label="Invoices recorded"
+              value={summaryMetric(summary.data.metrics.invoiceCount)}
+              available={summary.data.metrics.invoiceCount?.status === "ok"}
+              note="Count for the selected business and period."
+            />
+          </div>
+        </section>
+      ) : null}
       {canWorkflow ? (
         <DataTable
           title="Pending approvals"
@@ -192,6 +237,10 @@ export default async function DashboardPage() {
       </SurfaceCard>
     </main>
   );
+}
+
+function summaryMetric(metric: SummaryMetric | undefined): string {
+  return metric?.status === "ok" ? String(metric.value) : "Unavailable";
 }
 
 function unavailable(message: string): ApiResult<JsonRecord[]> {

@@ -170,6 +170,9 @@ export function InvitePersonForm({
         invited?: boolean;
         permissionsApplied?: { inserted: number; skipped: number };
         roleTemplateApplied?: { inserted: number; skipped: number };
+        reusedMember?: boolean;
+        reusedEmployment?: boolean;
+        assignmentReused?: boolean;
       };
       if (!response.ok) {
         setError(result.message ?? "The invitation could not be completed.");
@@ -181,12 +184,15 @@ export function InvitePersonForm({
       const summary = [
         result.invited
           ? `Invitation sent to ${email.trim()}.`
-          : `${email.trim()} already has a login and is now linked to this tenant.`,
+          : `${email.trim()} already has a login. No new invitation email was sent; the existing account is linked to this tenant.`,
+        result.reusedMember ? "The existing staff record was reused." : null,
+        result.reusedEmployment ? "The existing employment was reused." : null,
+        result.assignmentReused ? "The existing assignment was reused." : null,
         positionName ? `Position: ${positionName}.` : null,
         roleTemplateId && template ? `Role: ${template.label}.` : null,
         granted + templateGrants > 0
-          ? `${granted + templateGrants} permission grant(s) created.`
-          : "No permissions were assigned yet.",
+          ? `${granted + templateGrants} new permission grant(s) created.`
+          : "No new permission grants were needed.",
       ]
         .filter(Boolean)
         .join(" ");
