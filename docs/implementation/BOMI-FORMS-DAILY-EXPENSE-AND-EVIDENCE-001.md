@@ -1,7 +1,7 @@
 # BOMI — Forms scope, daily expenses and evidence capture 001
 
 **Date:** 13 December 2026  
-**Status:** Implemented and verified on disposable databases and locally. Migration `0028` and policy `025` were **applied to hosted on 13 December 2026** after backup `bomi-staging-pre-forms-scope-daily-0028-20261213.dump`. Follow-up migration `0029` and policy `026` are **prepared but not applied**. Code is **not deployed yet**.
+**Status:** Implemented and verified on disposable databases and locally. Migration `0028` and policy `025` were **applied to hosted on 13 December 2026** after backup `bomi-staging-pre-forms-scope-daily-0028-20261213.dump`. Follow-up migration `0029` and policy `026` were **applied to hosted on 13 December 2026** after backup `bomi-staging-pre-expense-vendors-0029-20261213.dump`. Code is **not deployed yet**.
 
 ## What changed
 
@@ -57,7 +57,7 @@
 - The same saved vendor can be selected on any number of lines. Print/document output injects a Vendor column for per-line forms.
 - Paid rows remain locked; drafts for past dates stay editable until submitted.
 
-Prepared migration: `0029_daily_expense_vendors_and_dates.sql` and policy `026_expense_vendors_rls.sql`. Not applied to hosted.
+Applied migration: `0029_daily_expense_vendors_and_dates.sql` and policy `026_expense_vendors_rls.sql` (hosted, 13 Dec 2026).
 
 ## Migration and policy
 
@@ -84,11 +84,10 @@ Hosted order: backup, `0028`, then `025`. Applied 13 Dec 2026. Postflight: 6 act
 
 ## Deployment order
 
-1. Apply `0029` to hosted after a fresh backup.
-2. Apply `026` immediately after `0029`.
-3. Run postflight checks for the vendor table, one-form-per-day index, vendor RLS/FORCE and privileges.
-4. Deploy the code.
-5. Hard-refresh the PWA so the new account menu and forms UI replace cached assets.
-6. In Access, grant `evidence.capture`, `evidence.read` and `evidence.annotate` at the exact evidence nodes.
+1. `0029` and `026` are applied to hosted.
+2. Deploy `fa9aee4`.
+3. Run the read-only verification in `apply-forms-0029-vendors.mjs` after deploy.
+4. Hard-refresh the PWA so the new account menu and forms UI replace cached assets.
+5. In Access, grant `evidence.capture`, `evidence.read` and `evidence.annotate` at the exact evidence nodes.
 
 Hosted SQL was applied on 13 Dec 2026 with owner authorisation. No code was deployed by this work. Active templates moved from 5 to 6; tenant, membership, form-instance and audit counts were unchanged by the migration itself.
