@@ -12,6 +12,8 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
+  dailyExpenseDateQuerySchema,
+  expenseVendorCreateSchema,
   formDraftUpdateSchema,
   formInstanceCreateSchema,
   formListQuerySchema,
@@ -21,6 +23,8 @@ import {
   formShareSchema,
   formSubmitSchema,
   formVoidSchema,
+  type DailyExpenseDateQuery,
+  type ExpenseVendorCreateInput,
   type FormDraftUpdateInput,
   type FormInstanceCreateInput,
   type FormListQuery,
@@ -50,6 +54,35 @@ export class FormsController {
   @Get("templates")
   async templates(@Req() request: RequestLike) {
     return this.runner.withSession(request, async ({ client }) => forms.listTemplates(client));
+  }
+
+  @Get("vendors")
+  async vendors(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => forms.listExpenseVendors(client));
+  }
+
+  @Post("vendors")
+  @HttpCode(201)
+  async saveVendor(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(expenseVendorCreateSchema)) body: ExpenseVendorCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.saveExpenseVendor(client, body),
+    );
+  }
+
+  @Get("daily-expense/date")
+  async dailyExpenseForDate(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(dailyExpenseDateQuerySchema)) query: DailyExpenseDateQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const existing = await forms.findDailyExpenseForDate(client, query.purchaseDate);
+      return existing
+        ? { exists: true as const, ...existing }
+        : { exists: false as const, id: null, status: null, revision: null };
+    });
   }
 
   @Get()

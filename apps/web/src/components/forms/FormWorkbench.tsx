@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
   deriveTotals,
+  type ExpenseVendor,
   type FormData,
   type FormRow,
   type FormSchema,
@@ -31,11 +32,13 @@ export function FormWorkbench({
   schema,
   canSubmit,
   canApprove,
+  vendors = [],
 }: {
   form: FormRow;
   schema: FormSchema;
   canSubmit: boolean;
   canApprove: boolean;
+  vendors?: readonly ExpenseVendor[];
 }) {
   const router = useRouter();
   const [data, setData] = useState<FormData>(
@@ -175,7 +178,7 @@ export function FormWorkbench({
       {editable ? (
         <section className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 sm:p-5">
           {form.template_code === DAILY_EXPENSE_TEMPLATE_CODE ? (
-            <DailyExpenseFields schema={schema} data={data} onChange={setData} />
+            <DailyExpenseFields schema={schema} data={data} onChange={setData} vendors={vendors} />
           ) : (
             <FormFields schema={schema} data={data} onChange={setData} />
           )}

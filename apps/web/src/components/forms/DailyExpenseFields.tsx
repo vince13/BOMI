@@ -5,12 +5,15 @@ import {
   dailyExpenseColumns,
   dailyExpenseTotal,
   dailyLineTotal,
+  expenseVendorMode,
   isDailyExpenseRowPaid,
   lineRows,
   type DailyExpenseColumn,
+  type ExpenseVendor,
   type FormData,
   type FormSchema,
 } from "../../lib/forms-schema";
+import { VendorControl, type VendorValue } from "./VendorControl";
 
 const inputClass = "bomi-input bomi-focus-ring w-full";
 
@@ -27,18 +30,27 @@ export function DailyExpenseFields({
   schema,
   data,
   onChange,
+  vendors,
   disabled = false,
 }: {
   schema: FormSchema;
   data: FormData;
   onChange: (next: FormData) => void;
+  vendors: readonly ExpenseVendor[];
   disabled?: boolean;
 }) {
   const columns = useMemo(() => dailyExpenseColumns(schema, data), [schema, data]);
   const [editingHeadings, setEditingHeadings] = useState(false);
+  const [vendorList, setVendorList] = useState<ExpenseVendor[]>([...vendors]);
   const rows = lineRows(data, "items");
   const total = dailyExpenseTotal(data);
   const paidCount = rows.filter(isDailyExpenseRowPaid).length;
+  const vendorMode = expenseVendorMode(data);
+  const perLineVendor = vendorMode === "per_line";
+
+  useEffect(() => {
+    setVendorList([...vendors]);
+  }, [vendors]);
 
   useEffect(() => {
     if (rows.some((row) => !row.id)) {
@@ -49,6 +61,69 @@ export function DailyExpenseFields({
 
   function setHeader(key: string, value: string) {
     onChange({ ...data, [key]: value });
+  }
+
+  function rememberVendor(vendor: ExpenseVendor) {
+    setVendorList((current) => {
+      const next = current.filter((item) => item.id !== vendor.id);
+      next.push(vendor);
+      return next.sort((left, right) => left.name.localeCompare(right.name));
+    });
+  }
+
+  function singleVendor(): VendorValue {
+    return {
+      vendorId: typeof data.vendorId === "string" ? data.vendorId : null,
+      name: text(data.shopName || data.vendorName),
+      address: text(data.shopAddress || data.vendorAddress),
+      phone: text(data.vendorPhone),
+    };
+  }
+
+  function setSingleVendor(value: VendorValue) {
+    onChange({
+      ...data,
+      vendorMode: "single",
+      vendorId: value.vendorId,
+      vendorName: value.name,
+      shopName: value.name,
+      shopAddress: value.address,
+      vendorPhone: value.phone,
+    });
+  }
+
+  function rowVendor(row: FormData): VendorValue {
+    return {
+      vendorId: typeof row.vendorId === "string" ? row.vendorId : null,
+      name: text(row.vendorName),
+      address: text(row.vendorAddress),
+      phone: text(row.vendorPhone),
+    };
+  }
+
+  function setRowVendor(index: number, value: VendorValue) {
+    const row = rows[index];
+    if (!row || isDailyExpenseRowPaid(row)) return;
+    const next = rows.map((current, rowIndex) =>
+      rowIndex === index
+        ? {
+            ...current,
+            vendorId: value.vendorId,
+            vendorName: value.name,
+            vendorAddress: value.address,
+            vendorPhone: value.phone,
+          }
+        : current,
+    );
+    commitRows(next);
+  }
+
+  function setVendorMode(mode: "single" | "per_line") {
+    onChange({
+      ...data,
+      vendorMode: mode,
+      vendorId: mode === "single" ? (data.vendorId ?? null) : data.vendorId,
+    });
   }
 
   function commitRows(nextRows: FormData[]) {
@@ -177,8 +252,8 @@ export function DailyExpenseFields({
           </span>
         </div>
         <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
-          One day only. The purchase date and serial are fixed. A row locks as soon as it is marked
-          paid.
+          One form per person per purchase day. Past dates are allowed for catch-up. The purchase
+          date and serial are fixed after creation. A row locks as soon as it is marked paid.
         </p>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium">
@@ -201,44 +276,72 @@ export function DailyExpenseFields({
               onChange={(event) => setHeader("currency", event.target.value)}
             />
           </label>
-          <label className="block text-sm font-medium">
-            Shop name
-            <input
-              className={inputClass}
-              value={text(data.shopName)}
-              disabled={disabled}
-              onChange={(event) => setHeader("shopName", event.target.value)}
-            />
-          </label>
-          <label className="block text-sm font-medium">
-            Vendor phone
-            <input
-              className={inputClass}
-              value={text(data.vendorPhone)}
-              disabled={disabled}
-              inputMode="tel"
-              onChange={(event) => setHeader("vendorPhone", event.target.value)}
-            />
-          </label>
-          <label className="block text-sm font-medium sm:col-span-2">
-            Shop address
-            <textarea
-              className={`${inputClass} min-h-20`}
-              value={text(data.shopAddress)}
-              disabled={disabled}
-              onChange={(event) => setHeader("shopAddress", event.target.value)}
-            />
-          </label>
-          <label className="block text-sm font-medium sm:col-span-2">
-            Notes
-            <textarea
-              className={`${inputClass} min-h-20`}
-              value={text(data.notes)}
-              disabled={disabled}
-              onChange={(event) => setHeader("notes", event.target.value)}
-            />
-          </label>
         </div>
+
+        <fieldset className="mt-4" disabled={disabled}>
+          <legend className="text-sm font-medium">How are vendors recorded?</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-start gap-2 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm">
+              <input
+                type="radio"
+                name="vendor-mode"
+                className="mt-1"
+                checked={!perLineVendor}
+                onChange={() => setVendorMode("single")}
+              />
+              <span>
+                <span className="font-medium">One vendor for this form</span>
+                <span className="mt-0.5 block text-xs text-[var(--bomi-text-muted)]">
+                  Use this when everything was bought from the same shop.
+                </span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-2 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm">
+              <input
+                type="radio"
+                name="vendor-mode"
+                className="mt-1"
+                checked={perLineVendor}
+                onChange={() => setVendorMode("per_line")}
+              />
+              <span>
+                <span className="font-medium">A vendor on each line</span>
+                <span className="mt-0.5 block text-xs text-[var(--bomi-text-muted)]">
+                  Use this when items came from different shops. Reuse a saved vendor or save a new
+                  one.
+                </span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        {perLineVendor ? (
+          <p className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm text-[var(--bomi-text-muted)]">
+            The vendor is recorded on each line below. The same saved vendor can be selected on more
+            than one line.
+          </p>
+        ) : (
+          <div className="mt-3">
+            <VendorControl
+              vendors={vendorList}
+              value={singleVendor()}
+              onChange={setSingleVendor}
+              onVendorSaved={rememberVendor}
+              disabled={disabled}
+              label="Vendor for this form"
+            />
+          </div>
+        )}
+
+        <label className="mt-4 block text-sm font-medium">
+          Notes
+          <textarea
+            className={`${inputClass} min-h-20`}
+            value={text(data.notes)}
+            disabled={disabled}
+            onChange={(event) => setHeader("notes", event.target.value)}
+          />
+        </label>
       </section>
 
       <section>
@@ -306,6 +409,14 @@ export function DailyExpenseFields({
           <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
             <thead>
               <tr>
+                {perLineVendor ? (
+                  <th
+                    scope="col"
+                    className="border-b border-[var(--bomi-border)] px-2 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
+                  >
+                    Vendor
+                  </th>
+                ) : null}
                 {columns.map((column) => (
                   <th
                     key={column.key}
@@ -324,10 +435,10 @@ export function DailyExpenseFields({
               {rows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={columns.length + 1}
+                    colSpan={columns.length + 1 + (perLineVendor ? 1 : 0)}
                     className="px-2 py-4 text-sm text-[var(--bomi-text-muted)]"
                   >
-                    No items yet. Add the first item purchased today.
+                    No items yet. Add the first item purchased for this date.
                   </td>
                 </tr>
               ) : null}
@@ -338,6 +449,19 @@ export function DailyExpenseFields({
                     key={text(row.id) || index}
                     className={`align-top ${paid ? "bg-[color-mix(in_srgb,var(--bomi-good)_6%,transparent)]" : ""}`}
                   >
+                    {perLineVendor ? (
+                      <td className="px-2 py-2">
+                        <VendorControl
+                          vendors={vendorList}
+                          value={rowVendor(row)}
+                          onChange={(value) => setRowVendor(index, value)}
+                          onVendorSaved={rememberVendor}
+                          disabled={disabled || paid}
+                          compact
+                          label="Vendor"
+                        />
+                      </td>
+                    ) : null}
                     {columns.map((column) => (
                       <td key={column.key} className="px-2 py-2">
                         {columnInput(column, row, index)}
@@ -384,6 +508,24 @@ export function DailyExpenseFields({
                   ) : null}
                 </div>
                 <div className="mt-2 flex flex-col gap-3">
+                  {perLineVendor ? (
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                        Vendor
+                      </p>
+                      <div className="mt-1">
+                        <VendorControl
+                          vendors={vendorList}
+                          value={rowVendor(row)}
+                          onChange={(value) => setRowVendor(index, value)}
+                          onVendorSaved={rememberVendor}
+                          disabled={disabled || paid}
+                          compact
+                          label="Vendor"
+                        />
+                      </div>
+                    </div>
+                  ) : null}
                   {columns.map((column) => (
                     <label key={column.key} className="block text-sm font-medium">
                       {column.label}

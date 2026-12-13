@@ -172,6 +172,19 @@ export interface DailyExpenseColumn {
 }
 
 export const DAILY_EXPENSE_TEMPLATE_CODE = "daily_expense";
+
+export type ExpenseVendorMode = "single" | "per_line";
+
+export interface ExpenseVendor {
+  id: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+}
+
+export function expenseVendorMode(data: FormData): ExpenseVendorMode {
+  return data.vendorMode === "per_line" ? "per_line" : "single";
+}
 export const DAILY_EXPENSE_DEFAULT_COLUMNS: DailyExpenseColumn[] = [
   { key: "description", label: "Item description", type: "text" },
   { key: "unitPrice", label: "Unit price", type: "money" },

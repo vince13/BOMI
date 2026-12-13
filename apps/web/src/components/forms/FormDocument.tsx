@@ -13,7 +13,12 @@ function valueText(value: unknown): string {
   return String(value);
 }
 
-function documentColumns(columns: readonly FormField[], data: FormData): FormField[] {
+function documentColumns(
+  columns: readonly FormField[],
+  data: FormData,
+  sectionKey: string,
+): FormField[] {
+  const perLineVendor = data.vendorMode === "per_line" && sectionKey === "items";
   const custom = Array.isArray(data.__columns)
     ? data.__columns
         .map((item) =>
@@ -21,8 +26,15 @@ function documentColumns(columns: readonly FormField[], data: FormData): FormFie
         )
         .filter((item): item is Record<string, unknown> => item !== null)
     : [];
-  if (custom.length === 0) return [...columns];
-  const byKey = new Map(columns.map((column) => [column.key, column]));
+  const baseColumns = perLineVendor
+    ? [
+        ...columns.slice(0, 1),
+        { key: "vendorName", label: "Vendor", type: "text" as const },
+        ...columns.slice(1),
+      ]
+    : [...columns];
+  if (custom.length === 0) return baseColumns;
+  const byKey = new Map(baseColumns.map((column) => [column.key, column]));
   const ordered: FormField[] = [];
   for (const item of custom) {
     const key = typeof item.key === "string" ? item.key : "";
@@ -33,6 +45,13 @@ function documentColumns(columns: readonly FormField[], data: FormData): FormFie
     byKey.delete(key);
   }
   for (const column of byKey.values()) ordered.push(column);
+  if (perLineVendor) {
+    const vendorIndex = ordered.findIndex((column) => column.key === "vendorName");
+    if (vendorIndex > 1) {
+      const [vendorColumn] = ordered.splice(vendorIndex, 1);
+      ordered.splice(1, 0, vendorColumn);
+    }
+  }
   return ordered;
 }
 
@@ -54,7 +73,7 @@ export function FormDocument({ schema, data }: { schema: FormSchema; data: FormD
               <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
                 <thead>
                   <tr>
-                    {documentColumns(section.columns, data).map((column) => (
+                    {documentColumns(section.columns, data, section.key).map((column) => (
                       <th
                         key={column.key}
                         scope="col"
@@ -69,7 +88,7 @@ export function FormDocument({ schema, data }: { schema: FormSchema; data: FormD
                   {lineRows(data, section.key).length === 0 ? (
                     <tr>
                       <td
-                        colSpan={documentColumns(section.columns, data).length}
+                        colSpan={documentColumns(section.columns, data, section.key).length}
                         className="px-2 py-3 text-sm text-[var(--bomi-text-muted)]"
                       >
                         No lines recorded.
@@ -81,7 +100,7 @@ export function FormDocument({ schema, data }: { schema: FormSchema; data: FormD
                         key={index}
                         className="border-b border-[var(--bomi-border)] last:border-0"
                       >
-                        {documentColumns(section.columns, data).map((column) => (
+                        {documentColumns(section.columns, data, section.key).map((column) => (
                           <td key={column.key} className="px-2 py-2 align-top">
                             {column.key === "paid"
                               ? row.paid === true || row.paid === "true"
@@ -98,16 +117,22 @@ export function FormDocument({ schema, data }: { schema: FormSchema; data: FormD
             </div>
           ) : (
             <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              {(section.fields ?? []).map((field) => (
-                <div key={field.key} className="min-w-0">
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
-                    {field.label}
-                  </dt>
-                  <dd className="mt-0.5 break-words text-sm text-[var(--bomi-text)]">
-                    {valueText(data[field.key])}
-                  </dd>
-                </div>
-              ))}
+              {(section.fields ?? [])
+                .filter(
+                  (field) =>
+                    data.vendorMode !== "per_line" ||
+                    !["shopName", "shopAddress", "vendorPhone"].includes(field.key),
+                )
+                .map((field) => (
+                  <div key={field.key} className="min-w-0">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      {field.label}
+                    </dt>
+                    <dd className="mt-0.5 break-words text-sm text-[var(--bomi-text)]">
+                      {valueText(data[field.key])}
+                    </dd>
+                  </div>
+                ))}
             </dl>
           )}
         </section>

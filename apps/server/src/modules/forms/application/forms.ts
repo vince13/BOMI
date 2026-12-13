@@ -3,6 +3,7 @@ import type { SessionQueryClient } from "../../../infrastructure/database/author
 import { ApiException } from "../../../api/api-exception";
 import { requirePermission } from "../../organisation/application/require-permission";
 import type {
+  ExpenseVendorCreateInput,
   FormDraftUpdateInput,
   FormInstanceCreateInput,
   FormMemberShareInput,
@@ -69,6 +70,17 @@ function rethrowForm(error: unknown): never {
       "The daily expense serial and purchase date cannot be changed.",
     );
   }
+  const constraint =
+    typeof error === "object" && error && "constraint" in error
+      ? String((error as { constraint?: unknown }).constraint)
+      : "";
+  if (code === "23505" && constraint === "form_instances_daily_expense_one_per_day") {
+    throw new ApiException(
+      409,
+      "daily_expense_exists",
+      "A daily expense form already exists for this date. Open it and add a line instead.",
+    );
+  }
   if (code === "42501")
     throw new ApiException(403, "permission_denied", "Permission is not granted.");
   if (code === "40001")
@@ -112,9 +124,17 @@ function dailyItemRows(data: unknown): Array<Record<string, unknown>> | null {
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-function dailyExpenseClosed(form: FormRow): boolean {
-  const created = Date.parse(form.created_at);
-  return Number.isFinite(created) && Date.now() - created > ONE_DAY_MS;
+function dailyExpenseExistsMessage(status: string): string {
+  if (status === "approved") {
+    return "A daily expense form for this date is already approved and locked. A second form for the same date is not allowed.";
+  }
+  if (status === "submitted" || status === "under_review") {
+    return "A daily expense form for this date is already awaiting review. Ask the reviewer to return it if a line must be added.";
+  }
+  if (status === "rejected") {
+    return "A daily expense form for this date was rejected. Void it before creating another form for that date.";
+  }
+  return "A daily expense form already exists for this date. Open it and add a line instead.";
 }
 
 function dailyExpenseDraftData(data: Record<string, unknown>): Record<string, unknown> {
@@ -123,11 +143,17 @@ function dailyExpenseDraftData(data: Record<string, unknown>): Record<string, un
   if (requested) {
     const requestedMs = Date.parse(`${requested}T00:00:00Z`);
     const todayMs = Date.parse(`${day}T00:00:00Z`);
-    if (!Number.isFinite(requestedMs) || Math.abs(requestedMs - todayMs) > ONE_DAY_MS) {
+    if (
+      !Number.isFinite(requestedMs) ||
+      new Date(requestedMs).toISOString().slice(0, 10) !== requested
+    ) {
+      throw new ApiException(400, "daily_expense_date", "Use a real purchase date.");
+    }
+    if (requestedMs > todayMs + ONE_DAY_MS) {
       throw new ApiException(
         400,
-        "daily_expense_today_only",
-        "A daily expense form can only be created for today.",
+        "daily_expense_future",
+        "A daily expense form cannot be created for a future date.",
       );
     }
   }
@@ -150,13 +176,6 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
   if (!purchaseDate) {
     throw new ApiException(400, "daily_expense_date", "A purchase date is required.");
   }
-  if (dailyExpenseClosed(form)) {
-    throw new ApiException(
-      400,
-      "daily_expense_closed",
-      "This daily expense form has closed. It must be completed within its purchase day.",
-    );
-  }
   const items = dailyItemRows(data);
   if (!items || items.length === 0) {
     throw new ApiException(
@@ -164,6 +183,22 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
       "daily_expense_empty",
       "Add at least one purchased item before submitting.",
     );
+  }
+  const vendorMode = data.vendorMode === "per_line" ? "per_line" : "single";
+  if (vendorMode === "single") {
+    const vendorName =
+      typeof data.shopName === "string" && data.shopName.trim()
+        ? data.shopName.trim()
+        : typeof data.vendorName === "string"
+          ? data.vendorName.trim()
+          : "";
+    if (!vendorName) {
+      throw new ApiException(
+        400,
+        "daily_expense_vendor",
+        "Choose or save the vendor for this form before submitting.",
+      );
+    }
   }
   let computed = 0;
   for (const [index, item] of items.entries()) {
@@ -185,6 +220,16 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
         400,
         "daily_expense_item",
         `${label} is missing its row id. Reload the form and save again.`,
+      );
+    }
+    if (
+      vendorMode === "per_line" &&
+      !(typeof item.vendorName === "string" && item.vendorName.trim())
+    ) {
+      throw new ApiException(
+        400,
+        "daily_expense_vendor",
+        `${label} needs a vendor. Choose a saved vendor or save a new one.`,
       );
     }
     computed += quantity * unitPrice;
@@ -271,6 +316,16 @@ export async function createForm(
     if (!template)
       throw new ApiException(400, "form_template_not_found", "Form template is not available.");
     const data = template.code === "daily_expense" ? dailyExpenseDraftData(input.data) : input.data;
+    if (template.code === "daily_expense") {
+      const existing = await findDailyExpenseForDate(client, String(data.purchaseDate ?? ""));
+      if (existing) {
+        throw new ApiException(
+          409,
+          "daily_expense_exists",
+          dailyExpenseExistsMessage(existing.status),
+        );
+      }
+    }
     const r = await client.query<FormRow>(
       `INSERT INTO form_instances
          (template_id, template_code, template_version, scope_type, scope_id, data, subtotal, tax, total, currency)
@@ -329,13 +384,6 @@ export async function updateDraft(
         400,
         "daily_expense_fixed",
         "The daily expense purchase date cannot be changed.",
-      );
-    }
-    if (dailyExpenseClosed(form)) {
-      throw new ApiException(
-        400,
-        "daily_expense_closed",
-        "This daily expense form has closed. It can only be edited during its purchase day.",
       );
     }
   }
@@ -531,6 +579,67 @@ export async function shareForm(
     if (error instanceof ApiException) throw error;
     rethrowForm(error);
   }
+}
+
+export async function listExpenseVendors(client: SessionQueryClient) {
+  const result = await client.query<{
+    id: string;
+    name: string;
+    address: string | null;
+    phone: string | null;
+  }>(
+    `SELECT id, name, address, phone
+       FROM expense_vendors
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND status = 'active'
+      ORDER BY name, id`,
+  );
+  return result.rows;
+}
+
+export async function saveExpenseVendor(
+  client: SessionQueryClient,
+  input: ExpenseVendorCreateInput,
+) {
+  await currentActor(client);
+  const result = await client.query<{
+    id: string;
+    name: string;
+    address: string | null;
+    phone: string | null;
+  }>(
+    `INSERT INTO expense_vendors (tenant_id, name, address, phone, status)
+     VALUES (bomi.current_tenant_id(), $1, NULLIF($2, ''), NULLIF($3, ''), 'active')
+     ON CONFLICT (tenant_id, name_key) DO UPDATE
+       SET address = COALESCE(EXCLUDED.address, expense_vendors.address),
+           phone = COALESCE(EXCLUDED.phone, expense_vendors.phone),
+           status = 'active',
+           updated_at = now()
+     RETURNING id, name, address, phone`,
+    [input.name, input.address ?? "", input.phone ?? ""],
+  );
+  return result.rows[0];
+}
+
+export async function findDailyExpenseForDate(client: SessionQueryClient, purchaseDate: string) {
+  if (!purchaseDate) return null;
+  const result = await client.query<{
+    id: string;
+    status: string;
+    revision: number;
+  }>(
+    `SELECT id, status, revision
+       FROM form_instances
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND template_code = 'daily_expense'
+        AND created_by = bomi.current_user_account_id()
+        AND data ->> 'purchaseDate' = $1
+        AND status <> 'void'
+      ORDER BY created_at
+      LIMIT 1`,
+    [purchaseDate],
+  );
+  return result.rows[0] ?? null;
 }
 
 export async function listTeammates(client: SessionQueryClient) {

@@ -79,6 +79,32 @@ export const formPublicSubmitSchema = z
   })
   .strict();
 
+export const expenseVendorCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    address: z.string().trim().max(1000).optional(),
+    phone: z.string().trim().max(50).optional(),
+  })
+  .strict();
+
+export const dailyExpenseDateQuerySchema = z
+  .object({
+    purchaseDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+      .refine(
+        (value) => {
+          const parsed = new Date(`${value}T00:00:00Z`);
+          return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+        },
+        {
+          message: "Use a real calendar date",
+        },
+      ),
+  })
+  .strict();
+
 /** Read-only internal viewers. Sharing never grants edit or approval. */
 export const formMemberShareSchema = z
   .object({
@@ -87,6 +113,8 @@ export const formMemberShareSchema = z
   .strict();
 
 export type FormMemberShareInput = z.infer<typeof formMemberShareSchema>;
+export type ExpenseVendorCreateInput = z.infer<typeof expenseVendorCreateSchema>;
+export type DailyExpenseDateQuery = z.infer<typeof dailyExpenseDateQuerySchema>;
 
 export const formListQuerySchema = z
   .object({

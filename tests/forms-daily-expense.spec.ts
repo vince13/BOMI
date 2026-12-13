@@ -3,10 +3,15 @@ import {
   dailyExpenseColumns,
   dailyExpenseTotal,
   dailyLineTotal,
+  expenseVendorMode,
   isDailyExpenseRowPaid,
   parseFormSchema,
 } from "../apps/web/src/lib/forms-schema";
-import { formMemberShareSchema } from "../packages/validation/src/forms";
+import {
+  dailyExpenseDateQuerySchema,
+  expenseVendorCreateSchema,
+  formMemberShareSchema,
+} from "../packages/validation/src/forms";
 
 const supplier = "11111111-1111-4111-8111-111111111111";
 const reviewer = "22222222-2222-4222-8222-222222222222";
@@ -66,6 +71,12 @@ describe("daily expense helpers", () => {
     expect(dailyExpenseTotal(data)).toBe(37);
   });
 
+  it("defaults a form to one vendor and detects per-line mode", () => {
+    expect(expenseVendorMode({})).toBe("single");
+    expect(expenseVendorMode({ vendorMode: "single" })).toBe("single");
+    expect(expenseVendorMode({ vendorMode: "per_line" })).toBe("per_line");
+  });
+
   it("treats only paid=true as locked", () => {
     expect(isDailyExpenseRowPaid({ paid: true })).toBe(true);
     expect(isDailyExpenseRowPaid({ paid: "true" })).toBe(true);
@@ -75,13 +86,36 @@ describe("daily expense helpers", () => {
   });
 });
 
+describe("daily expense vendor and date validation", () => {
+  it("accepts a vendor name with optional address and phone", () => {
+    expect(
+      expenseVendorCreateSchema.parse({
+        name: "  Market shop  ",
+        address: "1 Road",
+        phone: "0801",
+      }),
+    ).toEqual({ name: "Market shop", address: "1 Road", phone: "0801" });
+    expect(expenseVendorCreateSchema.parse({ name: "Shop" })).toEqual({ name: "Shop" });
+    expect(() => expenseVendorCreateSchema.parse({ name: "   " })).toThrow();
+  });
+
+  it("accepts past and today dates and rejects malformed dates", () => {
+    expect(dailyExpenseDateQuerySchema.parse({ purchaseDate: "2020-01-15" }).purchaseDate).toBe(
+      "2020-01-15",
+    );
+    expect(() => dailyExpenseDateQuerySchema.parse({ purchaseDate: "15-01-2020" })).toThrow();
+    expect(() => dailyExpenseDateQuerySchema.parse({ purchaseDate: "2020-02-31" })).toThrow();
+  });
+});
+
 describe("form member sharing validation", () => {
   it("requires at least one account and rejects duplicates at the API boundary", () => {
     expect(formMemberShareSchema.parse({ userAccountIds: [supplier] })).toEqual({
       userAccountIds: [supplier],
     });
-    expect(formMemberShareSchema.parse({ userAccountIds: [supplier, reviewer] }).userAccountIds)
-      .toHaveLength(2);
+    expect(
+      formMemberShareSchema.parse({ userAccountIds: [supplier, reviewer] }).userAccountIds,
+    ).toHaveLength(2);
     expect(() => formMemberShareSchema.parse({ userAccountIds: [] })).toThrow();
     expect(() => formMemberShareSchema.parse({ userAccountIds: ["not-a-uuid"] })).toThrow();
   });

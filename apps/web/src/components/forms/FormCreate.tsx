@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { NodeChoice } from "../../lib/organisation.server";
@@ -28,11 +29,16 @@ export function FormCreate({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [purchaseDate, setPurchaseDate] = useState(localDateString());
+  const [existingFormId, setExistingFormId] = useState<string | null>(null);
+  const [existingFormStatus, setExistingFormStatus] = useState<string | null>(null);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setMessage("");
+    setExistingFormId(null);
+    setExistingFormStatus(null);
     if (!templateCode || !scopeKey) {
       setError("Select a template and a scope.");
       return;
@@ -40,6 +46,41 @@ export function FormCreate({
     const [scopeType, scopeId] = scopeKey.split(":");
     setLoading(true);
     try {
+      if (templateCode === "daily_expense") {
+        if (!purchaseDate) {
+          setError("Choose the purchase date.");
+          return;
+        }
+        const check = await fetch(
+          `/api/bomi/forms/daily-expense/date?purchaseDate=${encodeURIComponent(purchaseDate)}`,
+          { credentials: "same-origin" },
+        );
+        const checkBody = (await check.json().catch(() => ({}))) as {
+          exists?: boolean;
+          id?: string | null;
+          status?: string | null;
+          message?: string;
+        };
+        if (!check.ok) {
+          setError(checkBody.message ?? "The date could not be checked.");
+          return;
+        }
+        if (checkBody.exists && checkBody.id) {
+          setExistingFormId(checkBody.id);
+          setExistingFormStatus(checkBody.status ?? null);
+          const status = checkBody.status;
+          const hint =
+            status === "approved"
+              ? "It is approved and locked, so a second form for this date is not allowed."
+              : status === "submitted" || status === "under_review"
+                ? "It is awaiting review. Ask the reviewer to return it if a line must be added."
+                : status === "rejected"
+                  ? "It was rejected. Void it before creating another form for this date."
+                  : "Open it and add a line instead of creating a new form.";
+          setError(`A daily expense form already exists for this date. ${hint}`);
+          return;
+        }
+      }
       const response = await fetch("/api/bomi/forms", {
         method: "POST",
         headers: { "content-type": "application/json", "x-bomi-request": "1" },
@@ -47,7 +88,7 @@ export function FormCreate({
           templateCode,
           scopeType,
           scopeId: scopeType === "tenant" ? null : scopeId,
-          data: templateCode === "daily_expense" ? { purchaseDate: localDateString() } : {},
+          data: templateCode === "daily_expense" ? { purchaseDate } : {},
         }),
         credentials: "same-origin",
       });
@@ -77,11 +118,30 @@ export function FormCreate({
         Creates a draft. Nothing counts until it is approved.
       </p>
       {templateCode === "daily_expense" ? (
-        <p className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm text-[var(--bomi-text-muted)]">
-          Daily expenses are for today&apos;s purchases only. The purchase date and serial are fixed
-          when the draft is created, and the form closes at the end of the day. Mark each row paid
-          after purchase; a paid row locks immediately.
-        </p>
+        <div className="mt-3 space-y-3">
+          <p className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm text-[var(--bomi-text-muted)]">
+            One daily expense form per person per purchase day. Today and past dates are allowed so
+            earlier purchases can be recorded. If a date already has a form, open it and add a line
+            instead. The purchase date and serial are fixed after creation; a paid row locks
+            immediately.
+          </p>
+          <label className="block max-w-xs text-sm font-medium">
+            Purchase date
+            <input
+              className="bomi-input bomi-focus-ring mt-1 w-full"
+              type="date"
+              value={purchaseDate}
+              max={localDateString()}
+              required
+              onChange={(event) => {
+                setPurchaseDate(event.target.value);
+                setExistingFormId(null);
+                setExistingFormStatus(null);
+                setError("");
+              }}
+            />
+          </label>
+        </div>
       ) : null}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
@@ -89,7 +149,13 @@ export function FormCreate({
           <select
             className="bomi-input bomi-focus-ring mt-1 w-full"
             value={templateCode}
-            onChange={(event) => setTemplateCode(event.target.value)}
+            onChange={(event) => {
+              setTemplateCode(event.target.value);
+              setExistingFormId(null);
+              setExistingFormStatus(null);
+              setError("");
+              setMessage("");
+            }}
             required
           >
             {templates.map((template) => (
@@ -117,9 +183,19 @@ export function FormCreate({
         </label>
       </div>
       {error ? (
-        <p role="alert" className="mt-3 rounded bg-red-50 p-2 text-sm text-red-900">
-          {error}
-        </p>
+        <div role="alert" className="mt-3 rounded bg-red-50 p-2 text-sm text-red-900">
+          <p>{error}</p>
+          {existingFormId ? (
+            <Link
+              href={`/forms/${existingFormId}`}
+              className="mt-2 inline-block font-medium underline"
+            >
+              {existingFormStatus === "approved"
+                ? "View the approved form"
+                : "Open the existing form"}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       {message ? (
         <p role="status" className="mt-3 rounded bg-green-50 p-2 text-sm">

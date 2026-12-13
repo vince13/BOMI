@@ -212,6 +212,115 @@ try {
   );
   await rollback();
 
+  // Past-date catch-up and one form per person per day.
+  const past = "2020-01-15";
+  await as(UA);
+  const pastForm = await app.query(
+    `INSERT INTO form_instances (template_id, template_code, template_version, scope_type, scope_id, data)
+     VALUES ($1,$2,$3,'business',$4,$5::jsonb) RETURNING id`,
+    [
+      daily.id,
+      daily.code,
+      daily.version,
+      BIZ1,
+      JSON.stringify({
+        serial: "DE-20200115-PAST01",
+        purchaseDate: past,
+        vendorMode: "single",
+        shopName: "Past shop",
+        currency: "NGN",
+        items: [
+          {
+            id: "past-a",
+            description: "Past item",
+            unitPrice: "10.00",
+            quantity: "1",
+            lineTotal: "10.00",
+            paid: false,
+          },
+        ],
+        total: "10.00",
+      }),
+    ],
+  );
+  record(pastForm.rowCount === 1, "past purchase date can be recorded", String(pastForm.rowCount));
+  await commit();
+
+  await as(UA);
+  const pastDuplicate = await failMessage(() =>
+    app.query(
+      `INSERT INTO form_instances (template_id, template_code, template_version, scope_type, scope_id, data)
+       VALUES ($1,$2,$3,'business',$4,$5::jsonb)`,
+      [
+        daily.id,
+        daily.code,
+        daily.version,
+        BIZ1,
+        JSON.stringify({ serial: "DE-20200115-PAST02", purchaseDate: past, items: [], total: "0" }),
+      ],
+    ),
+  );
+  record(
+    Boolean(pastDuplicate && pastDuplicate.includes("form_instances_daily_expense_one_per_day")),
+    "second form for the same person and day is rejected",
+    pastDuplicate ?? "no error",
+  );
+  await rollback();
+
+  await as(UC);
+  const otherUserPast = await app.query(
+    `INSERT INTO form_instances (template_id, template_code, template_version, scope_type, scope_id, data)
+     VALUES ($1,$2,$3,'business',$4,$5::jsonb) RETURNING id`,
+    [
+      daily.id,
+      daily.code,
+      daily.version,
+      BIZ1,
+      JSON.stringify({ serial: "DE-20200115-PAST03", purchaseDate: past, items: [], total: "0" }),
+    ],
+  );
+  record(
+    otherUserPast.rowCount === 1,
+    "another person can record the same day",
+    String(otherUserPast.rowCount),
+  );
+  await commit();
+
+  // Reusable vendor directory.
+  await as(UA);
+  const vendor = await app.query(
+    `INSERT INTO expense_vendors (tenant_id, name, address, phone)
+     VALUES ($1,'Past Shop','1 Market Road','08010000000')
+     ON CONFLICT (tenant_id, name_key) DO UPDATE
+       SET phone = EXCLUDED.phone
+     RETURNING id, name, phone`,
+    [A],
+  );
+  record(vendor.rowCount === 1 && vendor.rows[0].phone === "08010000000", "vendor saved for reuse");
+  const vendorId = vendor.rows[0].id;
+  await commit();
+
+  await as(UA);
+  const vendorAgain = await app.query(
+    `INSERT INTO expense_vendors (tenant_id, name, address, phone)
+     VALUES ($1,' past shop ','1 Market Road','08019999999')
+     ON CONFLICT (tenant_id, name_key) DO UPDATE
+       SET phone = EXCLUDED.phone
+     RETURNING id, name, phone`,
+    [A],
+  );
+  record(
+    vendorAgain.rows[0].id === vendorId && vendorAgain.rows[0].phone === "08019999999",
+    "same vendor name updates one reusable record",
+    JSON.stringify(vendorAgain.rows[0]),
+  );
+  await commit();
+
+  await as(UC);
+  const vendorSeen = await app.query("SELECT id FROM expense_vendors WHERE id=$1", [vendorId]);
+  record(vendorSeen.rowCount === 1, "vendor is selectable by another active member");
+  await commit();
+
   // Daily expense paid-row locks.
   await as(UA);
   const created = await app.query(

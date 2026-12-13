@@ -38,4 +38,6 @@ export const FORMS_SCHEMA_FILES = [
   "database/migrations/0027_invitation_resend_audit.sql",
   "database/migrations/0028_forms_scope_sharing_daily_expense.sql",
   "database/policies/025_forms_scope_sharing_rls.sql",
+  "database/migrations/0029_daily_expense_vendors_and_dates.sql",
+  "database/policies/026_expense_vendors_rls.sql",
 ];

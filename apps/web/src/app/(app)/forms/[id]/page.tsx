@@ -13,6 +13,7 @@ import {
   parseFormSchema,
   statusLabel,
   statusTone,
+  type ExpenseVendor,
   type FormRow,
   type FormTemplateRow,
 } from "../../../../lib/forms-schema";
@@ -38,16 +39,18 @@ function Meta({ label, value }: { label: string; value: string }) {
 
 export default async function FormDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [formResult, templates, permissions, members, teammates, session] = await Promise.all([
-    apiGet<FormRow>(`/api/v1/forms/${encodeURIComponent(id)}`),
-    apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
-    listPermissions(),
-    apiGet<Array<{ user_account_id: string; label: string }>>(
-      `/api/v1/forms/${encodeURIComponent(id)}/members`,
-    ),
-    apiGet<Array<{ id: string; label: string }>>("/api/v1/forms/teammates"),
-    apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
-  ]);
+  const [formResult, templates, permissions, members, teammates, session, vendors] =
+    await Promise.all([
+      apiGet<FormRow>(`/api/v1/forms/${encodeURIComponent(id)}`),
+      apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
+      listPermissions(),
+      apiGet<Array<{ user_account_id: string; label: string }>>(
+        `/api/v1/forms/${encodeURIComponent(id)}/members`,
+      ),
+      apiGet<Array<{ id: string; label: string }>>("/api/v1/forms/teammates"),
+      apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
+      apiGet<ExpenseVendor[]>("/api/v1/forms/vendors"),
+    ]);
 
   if (!formResult.ok) {
     return (
@@ -190,6 +193,7 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
               schema={schema}
               canSubmit={canEdit}
               canApprove={canApprove}
+              vendors={vendors.ok ? vendors.data : []}
             />
           ) : null}
           {members.ok && form.status !== "void" ? (

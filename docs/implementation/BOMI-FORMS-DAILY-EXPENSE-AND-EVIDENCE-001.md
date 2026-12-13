@@ -1,7 +1,7 @@
 # BOMI — Forms scope, daily expenses and evidence capture 001
 
 **Date:** 13 December 2026  
-**Status:** Implemented and verified on disposable databases and locally. Migration `0028` and policy `025` were **applied to hosted on 13 December 2026** after backup `bomi-staging-pre-forms-scope-daily-0028-20261213.dump`. Code `25c0864` is **not deployed yet**.
+**Status:** Implemented and verified on disposable databases and locally. Migration `0028` and policy `025` were **applied to hosted on 13 December 2026** after backup `bomi-staging-pre-forms-scope-daily-0028-20261213.dump`. Follow-up migration `0029` and policy `026` are **prepared but not applied**. Code is **not deployed yet**.
 
 ## What changed
 
@@ -46,6 +46,19 @@
 - Upload now supports drag-and-drop, multiple files, a 25 MB per-file limit, progress per file, and a clear R2-unavailable message.
 - Evidence detail now has an annotation form when `evidence.annotate` is held at that exact scope. Annotations never change the original or checksum.
 
+## Follow-up: past dates and reusable vendors
+
+- Daily expenses can be created for today or any past date. Future dates are refused.
+- One non-void form is allowed per person per purchase date. The database enforces this with `form_instances_daily_expense_one_per_day`; the PWA checks first and links to the existing form.
+- A form now records `vendorMode`:
+  - `single` — one vendor for the whole form;
+  - `per_line` — each item line carries its own vendor.
+- `expense_vendors` stores reusable tenant vendors. Saving the same name again updates the address/phone instead of creating a duplicate.
+- The same saved vendor can be selected on any number of lines. Print/document output injects a Vendor column for per-line forms.
+- Paid rows remain locked; drafts for past dates stay editable until submitted.
+
+Prepared migration: `0029_daily_expense_vendors_and_dates.sql` and policy `026_expense_vendors_rls.sql`. Not applied to hosted.
+
 ## Migration and policy
 
 | File                                                             | Purpose                                                                                               |
@@ -65,15 +78,15 @@ Hosted order: backup, `0028`, then `025`. Applied 13 Dec 2026. Postflight: 6 act
 | Server build                                                                               | Pass                      |
 | `forms-foundation-disposable-test.mjs`                                                     | 22/22 PASS                |
 | `forms-internal-http-disposable-test.mjs`                                                  | 11/11 PASS                |
-| `forms-scope-daily-disposable-test.mjs`                                                    | 13/13 PASS                |
+| `forms-scope-daily-disposable-test.mjs`                                                    | 18/18 PASS                |
 | Local HTTP daily expense: create, save, mark paid, lock, share, read-only, submit, approve | Pass                      |
 | Local `/account`, `/forms`, daily draft, `/evidence` upload and annotation pages           | 200 and expected controls |
 
 ## Deployment order
 
-1. Apply `0028` to hosted after a fresh backup.
-2. Apply `025` immediately after `0028`.
-3. Run the postflight checks for table, trigger, functions, policies, RLS/FORCE and the `daily_expense` template.
+1. Apply `0029` to hosted after a fresh backup.
+2. Apply `026` immediately after `0029`.
+3. Run postflight checks for the vendor table, one-form-per-day index, vendor RLS/FORCE and privileges.
 4. Deploy the code.
 5. Hard-refresh the PWA so the new account menu and forms UI replace cached assets.
 6. In Access, grant `evidence.capture`, `evidence.read` and `evidence.annotate` at the exact evidence nodes.
