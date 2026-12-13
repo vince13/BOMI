@@ -11,7 +11,7 @@ export default async function ConstructionFieldPage() {
     <main>
       <ConsPageIntro
         title="Field progress"
-        description="Reported progress is not verified progress. Verifications are one per report by a different actor. Delays record impact — they do not decide contractual outcomes."
+        description="Reported progress is not verified progress. Verifications are one per report by a different actor. Delays record impact – they do not decide contractual outcomes."
       />
       <DataTable
         title="Activities"

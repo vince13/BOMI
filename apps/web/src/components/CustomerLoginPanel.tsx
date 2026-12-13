@@ -19,7 +19,7 @@ export function CustomerLoginPanel({ enabled }: { enabled: boolean }) {
       <div className="space-y-4">
         <p className="text-sm text-[var(--bomi-text-muted)]">
           Sign in with the email and password for your organisation. BOMI discovers your authorised
-          tenants after authentication — you never enter tenant or account IDs here.
+          tenants after authentication – you never enter tenant or account IDs here.
         </p>
         <label className="block text-sm font-medium">
           Email

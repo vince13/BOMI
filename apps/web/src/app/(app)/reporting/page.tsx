@@ -81,7 +81,7 @@ export default async function ReportingPage({
       />
       <PageHeader
         title="Reporting"
-        description="Read-only operational dashboards. Unavailable metrics are labelled — never shown as zero."
+        description="Read-only operational dashboards. Unavailable metrics are labelled – never shown as zero."
       />
       {!canReport ? (
         <Callout tone="warn" title="Permission required">

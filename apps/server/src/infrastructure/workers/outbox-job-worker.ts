@@ -6,7 +6,7 @@ export type JobHandler = (job: JobEnvelope) => Promise<void>;
 const MAX_ATTEMPTS = 5;
 
 /**
- * Polls a JobQueuePort and runs handlers. Not a hosted worker service —
+ * Polls a JobQueuePort and runs handlers. Not a hosted worker service –
  * use from tests or when BOMI_WORKER_MODE=outbox locally.
  */
 export class OutboxJobWorker {

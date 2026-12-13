@@ -54,7 +54,7 @@ export default async function ManagementPeoplePage() {
     const match = userOptions.find((option) => option.id === uid);
     return {
       ...row,
-      login_label: match?.label ?? (uid ? uid : "—"),
+      login_label: match?.label ?? (uid ? uid : "–"),
     };
   });
 

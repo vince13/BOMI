@@ -64,7 +64,7 @@ export default async function OnboardingLocationsPage({
             name: "unknownDetail",
             label: "Unknown / deferred detail",
             type: "textarea",
-            help: "Use when information is genuinely unknown — not the same as empty.",
+            help: "Use when information is genuinely unknown – not the same as empty.",
           },
         ]}
       />

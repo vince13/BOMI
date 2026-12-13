@@ -79,20 +79,20 @@ function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
   if (kind === "cons-projects")
     return rows.map((row) => ({
       id: String(row.id),
-      label: `${String(row.project_code ?? "")} — ${String(row.name ?? row.id)}`,
+      label: `${String(row.project_code ?? "")} – ${String(row.name ?? row.id)}`,
     }));
   if (kind === "cons-wbs-nodes" || kind === "cons-work-packages")
     return genericNameOptions(rows, "code");
   if (kind === "cons-activities")
     return rows.map((row) => ({
       id: String(row.id),
-      label: `${String(row.code ?? "")} — ${String(row.name ?? row.id)}`,
+      label: `${String(row.code ?? "")} – ${String(row.name ?? row.id)}`,
       detail: String(row.progress_method ?? ""),
     }));
   if (kind === "cons-boq-versions")
     return rows.map((row) => ({
       id: String(row.id),
-      label: `v${String(row.version_number ?? "")} — ${String(row.title ?? row.id)}`,
+      label: `v${String(row.version_number ?? "")} – ${String(row.title ?? row.id)}`,
     }));
   if (kind === "cons-project-budgets")
     return rows.map((row) => ({

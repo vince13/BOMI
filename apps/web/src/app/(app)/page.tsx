@@ -28,7 +28,7 @@ export default async function DashboardPage() {
     <main>
       <PageHeader
         title="Dashboard"
-        description="A clear read of your business. Numbers come from records you can access — if something is missing, we say so instead of showing zero."
+        description="A clear read of your business. Numbers come from records you can access – if something is missing, we say so instead of showing zero."
       />
       {!session.ok && <Unavailable result={session} />}
       <section aria-label="Quick links" className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -25,7 +25,7 @@ export default async function OnboardingNewPage() {
       />
       <PageHeader
         title="New onboarding draft"
-        description="Choose scope and optional legal entity reference. This creates a draft only — no live organisation is activated."
+        description="Choose scope and optional legal entity reference. This creates a draft only – no live organisation is activated."
       />
       <RecordPanel title="Create session" className="mt-0">
         <ApiForm

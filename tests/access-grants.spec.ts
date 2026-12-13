@@ -1,6 +1,7 @@
 import {
   actorLabel,
   groupAccessGrants,
+  permissionAllowedAtTenant,
   SYSTEM_ACCOUNT_ID,
 } from "../apps/web/src/lib/access-grants";
 
@@ -71,7 +72,16 @@ describe("access grant grouping", () => {
     expect(actorLabel("u9", labels)).toBe("Named user");
     expect(actorLabel("missing-uuid", labels)).toBe("Former member");
     expect(actorLabel(SYSTEM_ACCOUNT_ID, labels)).toBe("System account");
-    expect(actorLabel("", labels)).toBe("—");
+    expect(actorLabel("", labels)).toBe("–");
+  });
+
+  it("knows which permissions can be granted tenant-wide", () => {
+    expect(permissionAllowedAtTenant("access.manage_grants")).toBe(true);
+    expect(permissionAllowedAtTenant("workflow.approve")).toBe(true);
+    expect(permissionAllowedAtTenant("evidence.read")).toBe(true);
+    expect(permissionAllowedAtTenant("audit.read")).toBe(true);
+    expect(permissionAllowedAtTenant("finance.read")).toBe(false);
+    expect(permissionAllowedAtTenant("inventory.count")).toBe(false);
   });
 
   it("uses a neutral label when the enriched row has none", () => {

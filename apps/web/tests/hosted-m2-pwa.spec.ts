@@ -1,5 +1,5 @@
 /**
- * M2 disposable tenant — live Render API + local Next (operator JWT login).
+ * M2 disposable tenant – live Render API + local Next (operator JWT login).
  * Env: HOSTED_DSAMS_TENANT, HOSTED_DSAMS_OPERATOR_SUBJECT, SUPABASE_JWT_* (from .env.local).
  */
 import { test, expect } from "@playwright/test";
@@ -22,7 +22,7 @@ function loadState(): { tenantId: string; actorSubject: string; businessId?: str
       businessId: process.env.HOSTED_DSAMS_BUSINESS_ID?.trim(),
     };
   }
-  if (!existsSync(statePath)) throw new Error("Missing .local/d-sams-provision-state.json — run m2:disposable-verify first");
+  if (!existsSync(statePath)) throw new Error("Missing .local/d-sams-provision-state.json – run m2:disposable-verify first");
   const s = JSON.parse(readFileSync(statePath, "utf8")) as {
     tenantId: string;
     submitterSubject: string;
@@ -73,7 +73,7 @@ test.beforeEach(() => {
   }
 });
 
-test.describe("M2 hosted — disposable D Sams-shaped tenant", () => {
+test.describe("M2 hosted – disposable D Sams-shaped tenant", () => {
   test("F&B hub loads with bootstrap admin", async ({ page }) => {
     await operatorSignIn(page);
     await page.goto("/food-and-beverage");

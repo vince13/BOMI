@@ -40,7 +40,7 @@ export default async function FbServicePage() {
     <main className={canRecord ? "pb-24 lg:pb-0" : undefined}>
       <FbPageIntro
         title="Service & orders"
-        description="Record customer orders, add products to each order, then settle revenue through the shared ledger. Amounts are entered here — there is no POS link in this release."
+        description="Record customer orders, add products to each order, then settle revenue through the shared ledger. Amounts are entered here – there is no POS link in this release."
       />
       {!ws.service ? (
         <Callout tone="warn" title="Read-only for orders">

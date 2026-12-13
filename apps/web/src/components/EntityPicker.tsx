@@ -58,7 +58,7 @@ export function EntityPicker({
       {current ? (
         <p className="mt-1 text-sm text-[var(--bomi-good)]">
           Selected: <strong>{current.label}</strong>
-          {current.detail ? ` — ${current.detail}` : ""}
+          {current.detail ? ` – ${current.detail}` : ""}
         </p>
       ) : (
         <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">Choose a record from the list.</p>

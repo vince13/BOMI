@@ -75,10 +75,22 @@ execFileSync(
   ],
   { stdio: "ignore" },
 );
-await sleep(5000);
+await sleep(3000);
 
-const admin = new pg.Client({ connectionString: adminUrl });
-await admin.connect();
+let admin = null;
+for (let attempt = 0; attempt < 30; attempt += 1) {
+  const client = new pg.Client({ connectionString: adminUrl });
+  try {
+    await client.connect();
+    await client.query("SELECT 1");
+    admin = client;
+    break;
+  } catch {
+    await client.end().catch(() => {});
+    await sleep(1000);
+  }
+}
+if (!admin) throw new Error("demo database did not become ready");
 for (const file of FORMS_SCHEMA_FILES)
   await admin.query(readFileSync(path.join(root, file), "utf8"));
 await admin.query("ALTER ROLE bomi_login LOGIN PASSWORD 'test'");

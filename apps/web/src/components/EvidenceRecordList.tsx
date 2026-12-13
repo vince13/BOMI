@@ -34,19 +34,19 @@ export function EvidenceRecordList({
               <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-[var(--bomi-text-muted)] sm:grid-cols-3">
                 <div>
                   <dt className="sr-only">Scope</dt>
-                  <dd>{String(row.scope_label ?? row.scope_type ?? "—")}</dd>
+                  <dd>{String(row.scope_label ?? row.scope_type ?? "–")}</dd>
                 </div>
                 <div>
                   <dt className="sr-only">Type</dt>
-                  <dd>{String(row.content_type ?? "—")}</dd>
+                  <dd>{String(row.content_type ?? "–")}</dd>
                 </div>
                 <div>
                   <dt className="sr-only">Size</dt>
-                  <dd>{row.byte_size != null ? `${row.byte_size} bytes` : "—"}</dd>
+                  <dd>{row.byte_size != null ? `${row.byte_size} bytes` : "–"}</dd>
                 </div>
                 <div className="col-span-2 sm:col-span-3">
                   <dt className="sr-only">Checksum</dt>
-                  <dd className="truncate font-mono">{String(row.checksum_sha256 ?? "—")}</dd>
+                  <dd className="truncate font-mono">{String(row.checksum_sha256 ?? "–")}</dd>
                 </div>
               </dl>
               <Link

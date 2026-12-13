@@ -20,7 +20,7 @@ export interface JobQueuePort {
   pollNext(): Promise<JobEnvelope | null>;
   /** Records a terminal failure after retries are exhausted (observability hook). */
   recordDeadLetter(job: JobEnvelope, reason: string): Promise<void>;
-  /** Optional for durable queues — release job for retry with visibility delay. */
+  /** Optional for durable queues – release job for retry with visibility delay. */
   acknowledge?(jobId: string): Promise<void>;
   releaseWithBackoff?(job: JobEnvelope, reason: string, delaySeconds: number): Promise<void>;
 }

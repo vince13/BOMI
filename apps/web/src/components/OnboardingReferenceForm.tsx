@@ -81,7 +81,7 @@ export function OnboardingReferenceForm({
   return (
     <FormCard
       title="Link canonical reference"
-      description="Read-only catalogue pickers — IDs are not typed by operators."
+      description="Read-only catalogue pickers – IDs are not typed by operators."
     >
       <form onSubmit={submit} noValidate className="space-y-4">
         <label className="block text-sm font-medium">
@@ -121,7 +121,7 @@ export function OnboardingReferenceForm({
               label="Catalogue record"
               required
               options={entityOptions}
-              help="Search by name — IDs are never typed for operators."
+              help="Search by name – IDs are never typed for operators."
             />
           ) : (
             <p role="status" className="text-sm text-[var(--bomi-text-muted)]">

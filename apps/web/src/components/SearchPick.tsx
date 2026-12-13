@@ -47,6 +47,7 @@ export function SearchPick({
         placeholder={placeholder}
         className="mt-1 w-full rounded-md border border-[var(--bomi-border)] px-3 py-2 text-sm"
         aria-autocomplete="list"
+        aria-label={label}
       />
       {current ? (
         <p className="mt-1 text-sm text-[var(--bomi-good)]">Selected: {current.label}</p>

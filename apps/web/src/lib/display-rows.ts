@@ -35,7 +35,7 @@ export function enrichRowLabels(
     for (const { sourceKey, targetKey, lookup } of specs) {
       const raw = row[sourceKey];
       if (raw == null || raw === "") {
-        next[targetKey] = "—";
+        next[targetKey] = "–";
         continue;
       }
       next[targetKey] = lookup.get(String(raw)) ?? String(raw);

@@ -137,7 +137,7 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
             value={
               form.total
                 ? `${Number(form.total).toLocaleString()}${form.currency ? ` ${form.currency}` : ""}`
-                : "—"
+                : "–"
             }
           />
           <Meta label="Created" value={formatDateTime(form.created_at)} />

@@ -11,7 +11,7 @@ export default async function HospitalityHousekeepingPage() {
     <main>
       <HospPageIntro
         title="Housekeeping"
-        description="Each observation is a new row — rooms have no status column. Later observations do not rewrite earlier ones."
+        description="Each observation is a new row – rooms have no status column. Later observations do not rewrite earlier ones."
       />
       <DataTable
         title="Observations"

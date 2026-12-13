@@ -1,5 +1,5 @@
 /**
- * Integration test — runs when TEST_DATABASE_URL is set (disposable Postgres).
+ * Integration test – runs when TEST_DATABASE_URL is set (disposable Postgres).
  */
 import { Client } from "pg";
 import { PostgresOutboxJobQueue } from "./postgres-outbox-job-queue";

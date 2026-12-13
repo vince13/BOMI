@@ -31,7 +31,7 @@ function mockClient(
   return { query } as MockClient;
 }
 
-describe("WP02 onboarding service — actor/tenant derivation + no injection", () => {
+describe("WP02 onboarding service – actor/tenant derivation + no injection", () => {
   it("createOnboardingSession inserts only scope/organisation/draftContent; no client tenant/owner/status/revision", async () => {
     const c = mockClient((sql) => {
       if (sql.includes("bomi.current_user_account_id"))

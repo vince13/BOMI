@@ -11,7 +11,7 @@ export default async function HospitalityAccommodationPage() {
     <main>
       <HospPageIntro
         title="Rooms"
-        description="Room categories are not physical rooms and do not set prices. Each physical room has a number and occupancy only — housekeeping and blocks are separate records."
+        description="Room categories are not physical rooms and do not set prices. Each physical room has a number and occupancy only – housekeeping and blocks are separate records."
       />
       <DataTable
         title="Categories"

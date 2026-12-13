@@ -8,7 +8,7 @@ import type { EnqueueJobRequest, JobEnvelope, JobQueuePort } from "./job-queue.p
 
 /**
  * Durable queue using a Postgres outbox table (disposable/local).
- * Production target: pgmq adapter (ADR-008) — see BOMI-PGMQ-MIGRATION-PROPOSAL-001.sql.
+ * Production target: pgmq adapter (ADR-008) – see BOMI-PGMQ-MIGRATION-PROPOSAL-001.sql.
  */
 export class PostgresOutboxJobQueue implements JobQueuePort {
   constructor(private readonly client: OutboxDbClient) {}

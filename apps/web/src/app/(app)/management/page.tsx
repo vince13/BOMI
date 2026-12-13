@@ -84,7 +84,7 @@ export default async function ManagementWorkspace() {
     ]),
   );
 
-  const short = (id: unknown) => (id ? `${String(id).slice(0, 8)}…` : "—");
+  const short = (id: unknown) => (id ? `${String(id).slice(0, 8)}…` : "–");
   const scopeText = (type: unknown, id: unknown) =>
     String(type) === "tenant"
       ? "Tenant-wide"
@@ -93,10 +93,10 @@ export default async function ManagementWorkspace() {
     !id ? "Not linked" : (userLabel.get(String(id)) ?? `Linked login ${short(id)}`);
   const staffText = (id: unknown) => memberLabel.get(String(id)) ?? short(id);
   const departmentText = (id: unknown) =>
-    id ? (departmentLabel.get(String(id)) ?? `Department ${short(id)}`) : "—";
-  const teamText = (id: unknown) => (id ? (teamLabel.get(String(id)) ?? `Team ${short(id)}`) : "—");
+    id ? (departmentLabel.get(String(id)) ?? `Department ${short(id)}`) : "–";
+  const teamText = (id: unknown) => (id ? (teamLabel.get(String(id)) ?? `Team ${short(id)}`) : "–");
   const positionText = (id: unknown) =>
-    id ? (positionLabel.get(String(id)) ?? `Position ${short(id)}`) : "—";
+    id ? (positionLabel.get(String(id)) ?? `Position ${short(id)}`) : "–";
   const assignmentStaff = (employmentId: unknown) =>
     staffText(employmentMember.get(String(employmentId)) ?? employmentId);
 
@@ -108,12 +108,12 @@ export default async function ManagementWorkspace() {
   const memberOptions = (members.ok ? members.data : []).map((row) => ({
     id: String(row.id),
     label: String(row.legal_name ?? row.id),
-    detail: `${String(row.status ?? "—")} · ${scopeText(row.scope_type, row.scope_id)}`,
+    detail: `${String(row.status ?? "–")} · ${scopeText(row.scope_type, row.scope_id)}`,
   }));
   const employmentOptions = (employments.ok ? employments.data : []).map((row) => ({
     id: String(row.id),
     label: staffText(row.workforce_member_id),
-    detail: `Employment · ${String(row.status ?? "—")} · ${scopeText(row.scope_type, row.scope_id)}`,
+    detail: `Employment · ${String(row.status ?? "–")} · ${scopeText(row.scope_type, row.scope_id)}`,
   }));
   const enrich = (
     result: typeof departments,
@@ -433,7 +433,7 @@ export default async function ManagementWorkspace() {
           result={enrich(employments, (row) => ({
             ...row,
             staff_label: staffText(row.workforce_member_id),
-            evidence_label: row.evidence_object_id ? "Attached" : "—",
+            evidence_label: row.evidence_object_id ? "Attached" : "–",
             scope_label: scopeText(row.scope_type, row.scope_id),
           }))}
           columns={["staff_label", "status", "evidence_label", "scope_label", "created_at"]}

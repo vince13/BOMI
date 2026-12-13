@@ -21,7 +21,7 @@ const FILTERS = [
 ];
 
 function amount(row: FormRow): string {
-  if (row.total === null || row.total === undefined || row.total === "") return "—";
+  if (row.total === null || row.total === undefined || row.total === "") return "–";
   const numeric = Number(row.total);
   const text = Number.isFinite(numeric) ? numeric.toLocaleString() : String(row.total);
   return row.currency ? `${text} ${row.currency}` : text;
@@ -60,7 +60,7 @@ export default async function FormsPage({
       />
       {!forms.ok ? (
         <Callout tone="warn" title={`Forms unavailable: ${forms.message}`}>
-          Code {forms.code}. This is not an empty list — permissions are not guessed.
+          Code {forms.code}. This is not an empty list – permissions are not guessed.
         </Callout>
       ) : null}
       {canCreate ? (
@@ -148,10 +148,10 @@ export default async function FormsPage({
                       </td>
                       <td className="px-3 py-2.5 align-top">{statusLabel(row.status)}</td>
                       <td className="px-3 py-2.5 align-top">
-                        {row.scope_id ? (scopeLabels.get(row.scope_id) ?? "—") : "Tenant"}
+                        {row.scope_id ? (scopeLabels.get(row.scope_id) ?? "–") : "Tenant"}
                       </td>
                       <td className="px-3 py-2.5 align-top">{amount(row)}</td>
-                      <td className="px-3 py-2.5 align-top">{row.submitter_name ?? "—"}</td>
+                      <td className="px-3 py-2.5 align-top">{row.submitter_name ?? "–"}</td>
                       <td className="px-3 py-2.5 align-top">{formatDateTime(row.updated_at)}</td>
                     </tr>
                   ))}

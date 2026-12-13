@@ -35,7 +35,7 @@ export function TenantInviteForm() {
       const target = result.email?.trim() || email.trim();
       const summary = result.invited
         ? `Invitation sent to ${target}. They will receive an email with a link to set their password; the account is linked to this tenant.`
-        : `${target} already has a login. It is now linked to this tenant and no new email was sent — they can sign in with their existing password.`;
+        : `${target} already has a login. It is now linked to this tenant and no new email was sent – they can sign in with their existing password.`;
       setMessage(summary);
       toast.success(summary);
       setEmail("");

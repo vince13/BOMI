@@ -123,8 +123,20 @@ function directoryUsers() {
 
 function permissionCatalogue() {
   return [
-    { id: "11111111-1111-4111-8111-111111111121", code: "access.manage_grants" },
-    { id: "11111111-1111-4111-8111-111111111160", code: "audit.read" },
+    {
+      id: "11111111-1111-4111-8111-111111111121",
+      code: "access.manage_grants",
+      name: "Administer grants",
+      description: "Create, revoke, or appoint grant administration at one exact scope.",
+      duty_scope: "shared",
+    },
+    {
+      id: "11111111-1111-4111-8111-111111111160",
+      code: "audit.read",
+      name: "Read audit history",
+      description: "Read the audit trail at tenant level.",
+      duty_scope: "shared",
+    },
   ];
 }
 
@@ -177,6 +189,13 @@ function startBackend(): Promise<void> {
           json(res, 201, { ok: true, id: randomUUID() });
           return;
         }
+      }
+      if (path === "/api/v1/organisation/permission-grants" && req.method === "POST") {
+        const body = await readBody(req);
+        capturedPosts.push({ path, body });
+        const codes = Array.isArray(body.permissionCodes) ? body.permissionCodes : [];
+        json(res, 201, { inserted: codes.length, skipped: 0, permissionCodes: codes });
+        return;
       }
       if (path === "/api/v1/organisation/module-access-grants") {
         if (req.method === "GET") {
@@ -233,10 +252,7 @@ function startBackend(): Promise<void> {
         json(res, 200, members);
         return;
       }
-      if (
-        path.startsWith("/api/v1/workforce/") ||
-        path === "/api/v1/workflow/tasks"
-      ) {
+      if (path.startsWith("/api/v1/workforce/") || path === "/api/v1/workflow/tasks") {
         if (req.method === "GET") {
           json(res, 200, []);
           return;
@@ -342,8 +358,8 @@ test.beforeEach(() => {
   permissions = [permManageGrants, permAuditRead, permWorkforceEmployment];
 });
 
-test.describe("IMPL-018 Milestone 1 — management & activation PWA", () => {
-  test("1.06 — access admin page renders grants catalogue and tables", async ({ page }) => {
+test.describe("IMPL-018 Milestone 1 – management & activation PWA", () => {
+  test("1.06 – access admin page renders grants catalogue and tables", async ({ page }) => {
     await signIn(page);
     await page.goto("/management/access");
     await expect(page.getByRole("heading", { name: "Access & permissions" })).toBeVisible();
@@ -353,29 +369,29 @@ test.describe("IMPL-018 Milestone 1 — management & activation PWA", () => {
     await expect(page.getByTestId("module-access-grant-create")).toBeVisible();
   });
 
-  test("1.07 — organisation nodes and directory users visible", async ({ page }) => {
+  test("1.07 – organisation nodes and directory users visible", async ({ page }) => {
     await signIn(page);
     await page.goto("/management/access");
-    await expect(page.getByText("M1 Pilot Business — business")).toBeVisible();
+    await expect(page.getByText("M1 Pilot Business – business")).toBeVisible();
     await expect(page.getByRole("cell", { name: "Bootstrap Admin" }).first()).toBeVisible();
   });
 
-  test("1.08 — create access grant posts to proxy", async ({ page }) => {
+  test("1.08 – create access grant posts to proxy", async ({ page }) => {
     await signIn(page);
     await page.goto("/management/access");
     const form = page.getByTestId("access-grant-create");
     await form.getByRole("searchbox", { name: /User account/ }).fill("Bootstrap");
     await form.getByRole("option", { name: "Bootstrap Admin" }).click();
-    await form.getByRole("searchbox", { name: /Permission/ }).fill("access.manage");
-    await form.getByRole("option", { name: "access.manage_grants" }).click();
-    await form.getByRole("button", { name: "Grant permission" }).click();
+    await form.getByRole("searchbox", { name: "Search permissions" }).fill("access.manage");
+    await form.getByRole("checkbox", { name: /access.manage_grants/ }).check();
+    await form.getByRole("button", { name: /Grant 1 permission/ }).click();
     await expect(form.getByTestId("form-success")).toBeVisible({ timeout: 15_000 });
-    expect(capturedPosts.some((entry) => entry.path === "/api/v1/organisation/access-grants")).toBe(
-      true,
-    );
+    expect(
+      capturedPosts.some((entry) => entry.path === "/api/v1/organisation/permission-grants"),
+    ).toBe(true);
   });
 
-  test("1.09 — module access grant form available at business scope", async ({ page }) => {
+  test("1.09 – module access grant form available at business scope", async ({ page }) => {
     await signIn(page);
     await page.goto("/management/access");
     const form = page.getByTestId("module-access-grant-create");
@@ -386,21 +402,21 @@ test.describe("IMPL-018 Milestone 1 — management & activation PWA", () => {
     await expect(form.getByTestId("form-success")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("1.10 — effective permissions preview loads grants", async ({ page }) => {
+  test("1.10 – effective permissions preview loads grants", async ({ page }) => {
     await signIn(page);
     await page.goto("/management/access");
     await page.getByRole("button", { name: "Load preview" }).click();
     await expect(page.getByText("food_and_beverage.read")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("1.11 — grant audit slice visible with audit.read", async ({ page }) => {
+  test("1.11 – grant audit slice visible with audit.read", async ({ page }) => {
     await signIn(page);
     await page.goto("/management/access");
     await expect(page.getByRole("heading", { name: "Grant change audit" })).toBeVisible();
     await expect(page.getByText("grant_insert")).toBeVisible();
   });
 
-  test("1.12/1.13 — role template catalogue and apply", async ({ page }) => {
+  test("1.12/1.13 – role template catalogue and apply", async ({ page }) => {
     await signIn(page);
     await page.goto("/management/access");
     await expect(page.locator("#role-template")).toContainText("Tenant bootstrap administrator");
@@ -411,7 +427,7 @@ test.describe("IMPL-018 Milestone 1 — management & activation PWA", () => {
     expect(capturedPosts.some((entry) => entry.path.includes("/role-templates/"))).toBe(true);
   });
 
-  test("1.14–1.16 — people page: staff list, invite, staff onboarding", async ({ page }) => {
+  test("1.14–1.16 – people page: staff list, invite, staff onboarding", async ({ page }) => {
     await signIn(page);
     await page.goto("/management/people");
     await expect(page.getByRole("heading", { name: "People & logins" })).toBeVisible();
@@ -427,7 +443,7 @@ test.describe("IMPL-018 Milestone 1 — management & activation PWA", () => {
     await expect(page.getByText(/staff|onboard|success/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
-  test("1.04/1.05 — approved session shows activate control and lifecycle copy", async ({
+  test("1.04/1.05 – approved session shows activate control and lifecycle copy", async ({
     page,
   }) => {
     const sessionId = randomUUID();
@@ -443,7 +459,7 @@ test.describe("IMPL-018 Milestone 1 — management & activation PWA", () => {
     });
     await signIn(page);
     await page.goto(`/onboarding/${sessionId}`);
-    await expect(page.getByText(/Approved — run Activate/i)).toBeVisible();
+    await expect(page.getByText(/Approved – run Activate/i)).toBeVisible();
     await page.goto(`/onboarding/${sessionId}/review`);
     await expect(page.getByText(/Approve ≠ activate/i)).toBeVisible();
     await expect(page.getByTestId("onboarding-activate")).toBeVisible();

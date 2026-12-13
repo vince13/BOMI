@@ -21,7 +21,7 @@ export function hasWorkforceManageEmploymentAtTenant(
   );
 }
 
-/** Matches DB `bomi.actor_may_provision_tenant_membership()` — tenant scope only. */
+/** Matches DB `bomi.actor_may_provision_tenant_membership()` – tenant scope only. */
 export function mayProvisionTenantLogins(permissions: readonly EffectivePermission[]): boolean {
   return hasManageGrantsAtTenant(permissions) || hasWorkforceManageEmploymentAtTenant(permissions);
 }

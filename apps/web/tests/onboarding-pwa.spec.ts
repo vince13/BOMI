@@ -315,20 +315,20 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     });
   });
 
-  test("open onboarding workspace — list renders", async ({ page }) => {
+  test("open onboarding workspace – list renders", async ({ page }) => {
     await signIn(page);
     await page.goto("/onboarding");
     await expect(page.getByRole("heading", { name: "Business onboarding" })).toBeVisible();
     await expect(page.getByTestId("onboarding-sessions")).toBeVisible();
   });
 
-  test("empty onboarding list — empty state", async ({ page }) => {
+  test("empty onboarding list – empty state", async ({ page }) => {
     await signIn(page);
     await page.goto("/onboarding");
     await expect(page.getByTestId("empty-state")).toContainText("No onboarding sessions");
   });
 
-  test("create onboarding session — new draft", async ({ page }) => {
+  test("create onboarding session – new draft", async ({ page }) => {
     await signIn(page);
     await page.goto("/onboarding/new");
     const form = page.getByTestId("onboarding-create");
@@ -352,7 +352,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     expect(sessions.size).toBe(1);
   });
 
-  test("open existing draft — session loads", async ({ page }) => {
+  test("open existing draft – session loads", async ({ page }) => {
     const id = randomUUID();
     sessions.set(id, {
       id,
@@ -373,7 +373,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await expect(page.getByText(/Revision 2/)).toBeVisible();
   });
 
-  test("business section — fields render and save persists after reload", async ({ page }) => {
+  test("business section – fields render and save persists after reload", async ({ page }) => {
     const id = randomUUID();
     sessions.set(id, {
       id,
@@ -400,7 +400,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     );
   });
 
-  test("locations section — canonical panel and proposed location save", async ({ page }) => {
+  test("locations section – canonical panel and proposed location save", async ({ page }) => {
     const id = randomUUID();
     sessions.set(id, {
       id,
@@ -471,7 +471,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     expect(sessions.get(id)?.status).toBe("submitted");
   });
 
-  test("submitted session — business section not editable", async ({ page }) => {
+  test("submitted session – business section not editable", async ({ page }) => {
     const id = randomUUID();
     sessions.set(id, {
       id,
@@ -491,7 +491,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await expect(page.getByRole("button", { name: "Save draft section" })).toBeDisabled();
   });
 
-  test("review without workflow.approve — actions unavailable", async ({ page }) => {
+  test("review without workflow.approve – actions unavailable", async ({ page }) => {
     permissions = [];
     authUser = noPermUser;
     const id = randomUUID();
@@ -513,7 +513,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await expect(page.getByTestId("onboarding-approve")).toHaveCount(0);
   });
 
-  test("review with workflow.approve — approve form available", async ({ page }) => {
+  test("review with workflow.approve – approve form available", async ({ page }) => {
     permissions = [...reviewPerms];
     authUser = reviewer;
     const id = randomUUID();
@@ -549,7 +549,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     expect(capturedBodies.at(-1)).not.toHaveProperty("reviewerUserAccountId");
   });
 
-  test("API unavailable — useful error without false success", async ({ page }) => {
+  test("API unavailable – useful error without false success", async ({ page }) => {
     failListOnce = true;
     await signIn(page);
     await page.goto("/onboarding");
@@ -557,7 +557,7 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await expect(page.getByTestId("empty-state")).toHaveCount(0);
   });
 
-  test("submit failure — error surfaced in form", async ({ page }) => {
+  test("submit failure – error surfaced in form", async ({ page }) => {
     failSubmitOnce = true;
     const id = randomUUID();
     sessions.set(id, {

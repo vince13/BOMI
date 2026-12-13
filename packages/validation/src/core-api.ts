@@ -52,6 +52,23 @@ export const accessGrantCreateSchema = z
   })
   .strict();
 
+export const permissionGrantBatchSchema = z
+  .object({
+    actorUserAccountId: uuidSchema,
+    permissionCodes: z.array(z.string().trim().min(1).max(120)).min(1).max(100),
+    scopeType: scopeTypeSchema,
+    scopeId: uuidSchema.nullable(),
+    anchorBusinessScopeId: uuidSchema.nullable().optional(),
+  })
+  .strict()
+  .refine(
+    (value) => (value.scopeType === "tenant" ? value.scopeId == null : Boolean(value.scopeId)),
+    {
+      message: "scopeId must be null for tenant scope and required otherwise",
+      path: ["scopeId"],
+    },
+  );
+
 export const accessGrantStatusSchema = z
   .object({
     status: z.enum(["revoked"]),
@@ -238,7 +255,11 @@ export const evidenceUploadIntentSchema = z
     scopeId: uuidSchema,
     fileName: evidenceFileName,
     contentType: z.string().trim().min(1).max(200),
-    byteSize: z.number().int().positive().max(25 * 1024 * 1024),
+    byteSize: z
+      .number()
+      .int()
+      .positive()
+      .max(25 * 1024 * 1024),
     checksumSha256: z.string().trim().min(1).max(200),
   })
   .strict();

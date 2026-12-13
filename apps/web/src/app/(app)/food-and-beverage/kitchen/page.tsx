@@ -72,7 +72,7 @@ export default async function FbKitchenPage() {
         />
       </FbContentSection>
       {(ws.productionAllowed || ws.wasteAllowed) && (
-        <FbRecordPanel description="Choose product, location, and quantities carefully — inventory updates immediately.">
+        <FbRecordPanel description="Choose product, location, and quantities carefully – inventory updates immediately.">
           {ws.productionAllowed && (
             <ApiForm
               title="Record production"

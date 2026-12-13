@@ -22,6 +22,7 @@ import {
   locationCreateSchema,
   moduleActivationCreateSchema,
   moduleAccessGrantCreateSchema,
+  permissionGrantBatchSchema,
   roleTemplateApplySchema,
   tenantMemberInviteSchema,
 } from "@bomi/validation";
@@ -38,6 +39,7 @@ import {
   buildDirectoryRows,
   type DirectoryAccountRow,
 } from "../modules/organisation/application/directory-rows";
+import { grantCustomPermissions } from "../modules/organisation/application/custom-grants";
 import {
   inviteTenantMemberByEmail,
   requireMayProvisionTenantMembership,
@@ -277,7 +279,11 @@ export class OrganisationController {
         scopeType: "tenant",
         scopeId: null,
       });
-      return (await client.query(`SELECT id, code FROM permissions ORDER BY code`)).rows;
+      return (
+        await client.query(
+          `SELECT id, code, name, description, duty_scope FROM permissions ORDER BY code`,
+        )
+      ).rows;
     });
   }
 
@@ -399,6 +405,35 @@ export class OrganisationController {
         `INSERT INTO access_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
         VALUES (bomi.current_tenant_id(), $1::uuid, $2::uuid, $3, $4::uuid, 'active', bomi.current_user_account_id())`,
         [body.actorUserAccountId, body.permissionId, body.scopeType, body.scopeId],
+      );
+    });
+  }
+
+  @Post("permission-grants")
+  @HttpCode(201)
+  async createPermissionGrants(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(permissionGrantBatchSchema))
+    body: z.infer<typeof permissionGrantBatchSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const actor = await client.query<{ actor: string | null }>(
+        "SELECT bomi.current_user_account_id()::text AS actor",
+      );
+      const owner = actor.rows[0]?.actor;
+      if (!owner) {
+        throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      }
+      return grantCustomPermissions(
+        client,
+        {
+          actorUserAccountId: body.actorUserAccountId,
+          permissionCodes: body.permissionCodes,
+          scopeType: body.scopeType,
+          scopeId: body.scopeId,
+          anchorBusinessScopeId: body.anchorBusinessScopeId ?? null,
+        },
+        owner,
       );
     });
   }

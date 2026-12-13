@@ -109,7 +109,7 @@ export function AccessGrantsTable({
                         {active && canRevoke ? (
                           <GrantRevokeButton grantId={id} />
                         ) : (
-                          <span className="text-[var(--bomi-text-muted)]">—</span>
+                          <span className="text-[var(--bomi-text-muted)]">–</span>
                         )}
                       </td>
                     </tr>

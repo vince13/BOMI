@@ -42,7 +42,7 @@ export default async function EvidenceWorkspace() {
     <main>
       <PageHeader
         title="Evidence and audit"
-        description="Registered originals in your authorised scopes. Downloads use short-lived private URLs — never public ACLs."
+        description="Registered originals in your authorised scopes. Downloads use short-lived private URLs – never public ACLs."
       />
       <ContentSection title="Evidence library">
         <SurfaceCard as="div">

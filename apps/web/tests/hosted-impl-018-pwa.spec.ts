@@ -1,5 +1,5 @@
 /**
- * IMPL-018 hosted PWA checks — pilot tenant only (operator assurance login + live API).
+ * IMPL-018 hosted PWA checks – pilot tenant only (operator assurance login + live API).
  * Requires: BOMI_PRODUCTION_PWA_URL, BOMI_API_URL (via Vercel env), minted operator JWT in env.
  */
 import { test, expect } from "@playwright/test";
@@ -42,7 +42,7 @@ async function operatorSignIn(page: import("@playwright/test").Page, subject = o
   await page.waitForURL((url) => url.pathname === "/", { timeout: 60_000 });
 }
 
-test.describe("IMPL-018 hosted — pilot tenant PWA", () => {
+test.describe("IMPL-018 hosted – pilot tenant PWA", () => {
   test("access administration page loads against hosted API", async ({ page }) => {
     await operatorSignIn(page, submitterSubject);
     await page.goto("/management/access");

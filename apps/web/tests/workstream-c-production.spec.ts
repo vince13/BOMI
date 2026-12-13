@@ -1,6 +1,6 @@
 /**
  * Production PWA regression (real URLs). Requires BOMI_CUSTOMER_TEST_EMAIL/PASSWORD in env.
- * Not mock API — integration with live Vercel + Render.
+ * Not mock API – integration with live Vercel + Render.
  */
 import { test, expect } from "@playwright/test";
 

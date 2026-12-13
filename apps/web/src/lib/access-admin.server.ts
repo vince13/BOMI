@@ -19,7 +19,7 @@ export function enrichAccessGrants(
         ? "Tenant (whole organisation)"
         : scopeId
           ? (nodeLabelById.get(scopeId) ?? scopeId)
-          : "—";
+          : "–";
     return {
       ...row,
       permission_code: permissionById.get(permissionId) ?? permissionId,
@@ -64,7 +64,7 @@ export function enrichModuleAccessGrants(
     const actorId = String(row.actor_user_account_id ?? "");
     const scopeType = String(row.scope_type ?? "");
     const scopeId = row.scope_id == null ? null : String(row.scope_id);
-    const nodeLabel = scopeId ? (nodeLabelById.get(scopeId) ?? scopeId) : "—";
+    const nodeLabel = scopeId ? (nodeLabelById.get(scopeId) ?? scopeId) : "–";
     return {
       ...row,
       actor_label: actorLabel(actorId, userLabelById),

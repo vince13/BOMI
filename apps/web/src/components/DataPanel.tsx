@@ -4,7 +4,7 @@ import type { JsonRecord } from "../lib/records";
 import { Callout } from "./Callout";
 import { DataTable, type DataColumn } from "./DataTable";
 
-/** @deprecated Prefer DataTable — DataPanel wraps DataTable for legacy pages. */
+/** @deprecated Prefer DataTable – DataPanel wraps DataTable for legacy pages. */
 export function DataPanel({
   title,
   result,
@@ -39,13 +39,13 @@ export function Unavailable({ result }: { result: Extract<ApiResult<unknown>, { 
   return (
     <div className="mt-3" data-testid="unavailable-state">
       <Callout tone="warn" title={`Unavailable: ${result.message}`}>
-        Code {result.code}. This is not an empty list — we do not guess permissions or show zero.
+        Code {result.code}. This is not an empty list – we do not guess permissions or show zero.
       </Callout>
     </div>
   );
 }
 export function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "–";
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
 }

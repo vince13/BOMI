@@ -39,7 +39,7 @@ export default async function FoodBeverageOverviewPage() {
     <main>
       <FbPageIntro
         title="Operational overview"
-        description="See catalogue health, open orders, kitchen activity, and settlements at a glance. Figures are only what you are allowed to view — never guessed zeros."
+        description="See catalogue health, open orders, kitchen activity, and settlements at a glance. Figures are only what you are allowed to view – never guessed zeros."
       />
       <FbStatGrid
         items={[

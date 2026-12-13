@@ -1,5 +1,5 @@
 /**
- * P10 construction operational PWA (mock API) — C1–C3 tranche.
+ * P10 construction operational PWA (mock API) – C1–C3 tranche.
  */
 import { test, expect } from "@playwright/test";
 import http from "node:http";

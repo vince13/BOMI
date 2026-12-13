@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 const fileBytes = "BOMI evidence acceptance bytes";
 
-/** Disposable E2E fixture only — disabled unless BOMI_E2E_FIXTURES=true (Playwright webServer). */
+/** Disposable E2E fixture only – disabled unless BOMI_E2E_FIXTURES=true (Playwright webServer). */
 export async function GET(request: Request) {
   if (process.env.BOMI_E2E_FIXTURES !== "true") {
     return NextResponse.json({ code: "not_found", message: "Not found." }, { status: 404 });

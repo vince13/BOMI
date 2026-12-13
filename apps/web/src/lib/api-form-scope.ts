@@ -39,3 +39,29 @@ export function isApiFormSubmitDisabled(options: {
   if (!scopeId.trim() && nodeCount === 0) return !allowTenantScope;
   return !scopeId.trim();
 }
+export const SCOPE_LEVEL_GUIDE: Record<FormScopeType, { label: string; summary: string }> = {
+  tenant: {
+    label: "Company-wide (tenant)",
+    summary: "The whole organisation. Covers every legal entity, business, branch and location.",
+  },
+  legal_entity: {
+    label: "Legal entity",
+    summary: "The registered company that owns one or more businesses.",
+  },
+  business: {
+    label: "Business",
+    summary: "A trading business under a legal entity, such as D Sams Oven & Table.",
+  },
+  brand: {
+    label: "Brand",
+    summary: "A brand operated by a business, separate from its branches and locations.",
+  },
+  branch: {
+    label: "Branch",
+    summary: "A branch of the business, such as Main.",
+  },
+  location: {
+    label: "Location",
+    summary: "A specific site or outlet where work happens, such as a kitchen or store.",
+  },
+};

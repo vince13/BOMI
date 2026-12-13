@@ -91,7 +91,7 @@ export async function loadConsWorkspace() {
     activityOpts: activities.ok
       ? activities.data.map((a) => ({
           id: String(a.id),
-          label: `${String(a.code ?? "")} — ${String(a.name ?? a.id)}`.trim(),
+          label: `${String(a.code ?? "")} – ${String(a.name ?? a.id)}`.trim(),
           detail: String(a.progress_method ?? ""),
         }))
       : [],

@@ -1,10 +1,7 @@
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { ApiException } from "../../../api/api-exception";
 import type { PermissionGrantTable, PermissionScopeType } from "./require-permission";
-import {
-  grantTableForPermissionCode,
-  resolveGrantScopeForCode,
-} from "./permission-grant-table";
+import { grantTableForPermissionCode, resolveGrantScopeForCode } from "./permission-grant-table";
 import { getRoleTemplate } from "./role-templates";
 import { requireAccessManageGrants } from "./require-permission";
 
@@ -25,7 +22,7 @@ export interface ApplyRoleTemplateResult {
   permissionCodes: string[];
 }
 
-async function insertIdempotentGrant(
+export async function insertIdempotentGrant(
   client: SessionQueryClient,
   table: PermissionGrantTable,
   actorId: string,
@@ -162,7 +159,11 @@ export async function applyRoleTemplate(
     throw new ApiException(403, "permission_denied", "Permission is not granted.");
   }
   if (input.actorUserAccountId === ownerId) {
-    throw new ApiException(400, "grant_self_refused", "Grants cannot be applied to your own account.");
+    throw new ApiException(
+      400,
+      "grant_self_refused",
+      "Grants cannot be applied to your own account.",
+    );
   }
 
   if (template.scopeKind === "business" && input.scopeId) {

@@ -79,7 +79,7 @@ export default async function FormPrintPage({ params }: { params: Promise<{ id: 
             <dd>
               {form.total
                 ? `${Number(form.total).toLocaleString()}${form.currency ? ` ${form.currency}` : ""}`
-                : "—"}
+                : "–"}
             </dd>
           </div>
         </dl>

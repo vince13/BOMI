@@ -5,7 +5,7 @@ import { probeDatabaseConnection } from "../infrastructure/health/dependency-pro
 import { otelExportConfigured } from "../infrastructure/observability/structured-log";
 import { readR2Configuration } from "../infrastructure/storage/r2-object-storage";
 
-/** Environment variables present — not proof that dependencies are reachable. */
+/** Environment variables present – not proof that dependencies are reachable. */
 export interface ConfigurationReadinessResponse {
   status: "ok" | "degraded";
   service: "bomi-server";

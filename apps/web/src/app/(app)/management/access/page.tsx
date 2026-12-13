@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { ApiForm } from "../../../../components/ApiForm";
+import { AccessGrantForm } from "../../../../components/AccessGrantForm";
 import { AccessGrantsTable } from "../../../../components/AccessGrantsTable";
 import { ContentSection } from "../../../../components/ContentSection";
 import { DataTable } from "../../../../components/DataTable";
@@ -29,7 +30,7 @@ import {
   hasAuditReadAtTenant,
   hasManageGrantsAtTenant,
 } from "../../../../lib/onboarding-permissions";
-import { listNodes, listPermissions } from "../../../../lib/organisation.server";
+import { can, listNodes, listPermissions } from "../../../../lib/organisation.server";
 import { enrichRowLabels } from "../../../../lib/display-rows";
 import type { JsonRecord } from "../../../../lib/records";
 
@@ -76,6 +77,7 @@ export default async function ManagementAccessPage() {
     : [];
 
   const businessNodes = nodes.filter((node) => node.scopeType === "business");
+  const grantNodes = nodes.filter((node) => can(perms, "access.manage_grants", node));
   const activeModulesAtBusiness = new Set(
     (moduleActivations.ok ? moduleActivations.data : [])
       .filter((row) => row.status === "active" && row.scope_type === "business")
@@ -92,12 +94,18 @@ export default async function ManagementAccessPage() {
   }));
   const permissionOptions = permissionRows.map((row) => ({
     id: String(row.id),
-    label: String(row.code),
+    code: String(row.code),
+    name: String(row.name ?? row.code),
+    description: String(row.description ?? "No description recorded."),
+    dutyScope: row.duty_scope ? String(row.duty_scope) : undefined,
   }));
   const businessOptions = businessNodes.map((node) => ({
     id: node.id,
     label: node.name,
   }));
+  const grantBusinessOptions = grantNodes
+    .filter((node) => node.scopeType === "business")
+    .map((node) => ({ id: node.id, label: node.name }));
 
   const canRevoke = hasManageGrantsAtTenant(perms);
   const showGrantAudit = hasAuditReadAtTenant(perms);
@@ -123,7 +131,7 @@ export default async function ManagementAccessPage() {
       />
       <PageHeader
         title="Access & permissions"
-        description="Grant permissions and cross-module access at exact scopes. The API enforces delegation rules — nothing is implied from the UI."
+        description="Grant permissions and cross-module access at exact scopes. The API enforces delegation rules – nothing is implied from the UI."
       />
 
       <ContentSection
@@ -136,7 +144,7 @@ export default async function ManagementAccessPage() {
             {nodes.map((node) => (
               <li key={node.id}>
                 <span className="font-medium">{node.name}</span>
-                <span className="text-[var(--bomi-text-muted)]"> — {node.scopeType}</span>
+                <span className="text-[var(--bomi-text-muted)]"> – {node.scopeType}</span>
               </li>
             ))}
           </ul>
@@ -197,33 +205,15 @@ export default async function ManagementAccessPage() {
         description="Each create is validated on the server. You cannot grant permissions you do not hold."
         className="mt-10"
       >
-        <ApiForm
-          title="Grant access permission"
-          description="Creates an active row in access_permission_grants."
-          endpoint="/api/bomi/organisation/access-grants"
-          nodes={nodes}
-          scope
-          allowTenantScope
-          fields={[
-            {
-              name: "actorUserAccountId",
-              label: "User account",
-              required: true,
-              type: "entity",
-              entityOptions: userOptions,
-              help: userOptions.length === 0 ? "No directory users visible." : undefined,
-            },
-            {
-              name: "permissionId",
-              label: "Permission",
-              required: true,
-              type: "entity",
-              entityOptions: permissionOptions,
-            },
-          ]}
-          submitLabel="Grant permission"
-          testId="access-grant-create"
-        />
+        <div data-testid="access-grant-create">
+          <AccessGrantForm
+            userOptions={userOptions}
+            permissions={permissionOptions}
+            nodes={grantNodes}
+            businessOptions={grantBusinessOptions}
+            allowTenantScope={canRevoke}
+          />
+        </div>
         <ApiForm
           title="Grant module access"
           description="Both modules should be active at the chosen business."

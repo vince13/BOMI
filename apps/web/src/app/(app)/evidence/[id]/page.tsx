@@ -84,24 +84,24 @@ export default async function EvidenceDetailPage({
           </div>
           <div>
             <dt className="text-[var(--bomi-text-muted)]">Content type</dt>
-            <dd>{String(row.content_type ?? "—")}</dd>
+            <dd>{String(row.content_type ?? "–")}</dd>
           </div>
           <div>
             <dt className="text-[var(--bomi-text-muted)]">Byte size</dt>
-            <dd>{row.byte_size != null ? `${row.byte_size}` : "—"}</dd>
+            <dd>{row.byte_size != null ? `${row.byte_size}` : "–"}</dd>
           </div>
           <div>
             <dt className="text-[var(--bomi-text-muted)]">SHA-256</dt>
-            <dd className="break-all font-mono text-xs">{String(row.checksum_sha256 ?? "—")}</dd>
+            <dd className="break-all font-mono text-xs">{String(row.checksum_sha256 ?? "–")}</dd>
           </div>
           <div>
             <dt className="text-[var(--bomi-text-muted)]">Registered</dt>
-            <dd>{String(row.created_at ?? "—")}</dd>
+            <dd>{String(row.created_at ?? "–")}</dd>
           </div>
           <div>
             <dt className="text-[var(--bomi-text-muted)]">Storage</dt>
             <dd>
-              {String(row.storage_provider ?? "—")} / {String(row.bucket ?? "private bucket")}
+              {String(row.storage_provider ?? "–")} / {String(row.bucket ?? "private bucket")}
             </dd>
           </div>
         </dl>

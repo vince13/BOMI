@@ -76,7 +76,7 @@ export async function loadHospWorkspace() {
               : String(d.stay_id).slice(0, 8);
             return {
               id: String(d.id),
-              label: `Departure — ${resLabel}`,
+              label: `Departure – ${resLabel}`,
               detail: `Stay ${String(d.stay_id).slice(0, 8)}…`,
             };
           })

@@ -1,5 +1,5 @@
 /**
- * M6.07 — Production PWA: M6 write forms visible after customer login.
+ * M6.07 – Production PWA: M6 write forms visible after customer login.
  * Requires BOMI_CUSTOMER_TEST_EMAIL/PASSWORD (provisioned D Sams member).
  */
 import { test, expect } from "@playwright/test";
@@ -23,7 +23,7 @@ async function customerLogin(page: import("@playwright/test").Page) {
   );
   if (await notProvisioned.isVisible({ timeout: 8_000 }).catch(() => false)) {
     throw new Error(
-      "Customer has Supabase login but no D Sams membership — run: pnpm m6:provision-customer-dsams (and set BOMI_DSAMS_CUSTOMER_TEST_* in .env.local)",
+      "Customer has Supabase login but no D Sams membership – run: pnpm m6:provision-customer-dsams (and set BOMI_DSAMS_CUSTOMER_TEST_* in .env.local)",
     );
   }
 
@@ -37,7 +37,7 @@ async function customerLogin(page: import("@playwright/test").Page) {
         const named = page.getByRole("button").filter({ hasText: /Oven|Sams|Table/i });
         if ((await named.count()) === 0) {
           throw new Error(
-            `D Sams tenant ${dsamsTenant} not in picker — set BOMI_CUSTOMER_TEST_* to a user with D Sams membership`,
+            `D Sams tenant ${dsamsTenant} not in picker – set BOMI_CUSTOMER_TEST_* to a user with D Sams membership`,
           );
         }
         await named.first().click();

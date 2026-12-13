@@ -11,7 +11,7 @@ export default async function ConstructionProjectsPage() {
     <main>
       <ConsPageIntro
         title="Projects & sites"
-        description="Projects are proposed until a separate authorisation cites workflow. Sites label work areas — they are not legal entities."
+        description="Projects are proposed until a separate authorisation cites workflow. Sites label work areas – they are not legal entities."
       />
       <DataTable
         title="Projects"

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import {
   buildScopedRequestFields,
   isApiFormSubmitDisabled,
+  SCOPE_LEVEL_GUIDE,
   type FormScopeType,
 } from "../lib/api-form-scope";
 import { EntityPicker } from "./EntityPicker";
@@ -205,9 +206,7 @@ export function ApiForm({
                   >
                     {scopeTypeOptions.map((type) => (
                       <option key={type} value={type}>
-                        {type === "tenant"
-                          ? "Company-wide (tenant)"
-                          : type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, " ")}
+                        {SCOPE_LEVEL_GUIDE[type].label}
                       </option>
                     ))}
                   </select>
@@ -239,6 +238,24 @@ export function ApiForm({
                 )}
               </div>
             )}
+            <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-muted)]">
+              {SCOPE_LEVEL_GUIDE[scopeType].summary}
+            </p>
+            <details className="mt-2 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-3 py-2 text-xs">
+              <summary className="cursor-pointer font-medium text-[var(--bomi-ink)]">
+                What do the levels mean?
+              </summary>
+              <dl className="mt-2 space-y-2">
+                {(Object.keys(SCOPE_LEVEL_GUIDE) as FormScopeType[]).map((type) => (
+                  <div key={type}>
+                    <dt className="font-medium text-[var(--bomi-ink)]">
+                      {SCOPE_LEVEL_GUIDE[type].label}
+                    </dt>
+                    <dd className="text-[var(--bomi-muted)]">{SCOPE_LEVEL_GUIDE[type].summary}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
             {scopeType !== "tenant" ? (
               <p className="mt-2 text-xs text-[var(--bomi-muted)]">
                 Saved at this level only. A grant at the business does not cover a branch.

@@ -1,6 +1,6 @@
 /** Deterministic, readable timestamps for table cells (UTC, so SSR and client agree). */
 export function formatDateTime(value: unknown): string {
-  if (value == null || value === "") return "—";
+  if (value == null || value === "") return "–";
   const raw = typeof value === "string" ? value : String(value);
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) return raw;
