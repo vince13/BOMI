@@ -38,16 +38,26 @@ The API sends `redirect_to` from `BOMI_PUBLIC_APP_URL` or `BOMI_PRODUCTION_PWA_U
 - Do not enable public sign-up. Invitations are administrator-created; the public registration route is removed.
 - The invite email is the only delivery path for a new login. An existing Auth user receives no second invite.
 
-## 4. SMTP decision
+## 4. SMTP and Auth settings: current state (13 December 2026)
 
-Supabase's built-in email service is suitable for a smoke test only. Its rate limits are too low for production invitations and password resets.
+Observed through the Supabase Auth settings endpoint:
 
-Owner decision required:
+| Setting              | Value                           | Meaning                                                                                                                                                              |
+| -------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mailer_autoconfirm` | `false`                         | Email confirmation is required. Good for invitations.                                                                                                                |
+| `disable_signup`     | `false`                         | **Public Supabase sign-up is still enabled.** BOMI's `/register` page is removed, but the Supabase Auth sign-up endpoint remains reachable with the public anon key. |
+| SMTP provider        | Not exposed by the settings API | No custom SMTP is configured in BOMI environment variables or the repository. Confirm the provider in Supabase Dashboard → Authentication → SMTP.                    |
+| API service role     | Present                         | Invite/resolve calls work; this does not prove deliverability.                                                                                                       |
 
-1. Use Supabase's default sender for the first hosted verification; or
-2. Configure custom SMTP (for example Resend, Postmark, SES) with a verified sending domain, SPF/DKIM/DMARC, and a monitored reply-to address.
+Current interpretation: email is sent by **Supabase Auth**, not by BOMI. With no recorded custom SMTP, the project is likely on Supabase's shared email service. That service is rate-limited and intended for testing, not production invitations or password resets.
 
-Recommended: custom SMTP before inviting real staff. Record the provider, sender domain and rate limit in the operations register.
+Required owner decisions:
+
+1. Set `disable_signup=true` in Supabase Auth. Admin invitations and password recovery continue to work; public self-registration stops. This is an auth setting change and has **not** been made.
+2. Use the Supabase default sender for the first verification, or configure custom SMTP (for example Resend, Postmark, SES) with a verified sending domain, SPF/DKIM/DMARC and a monitored reply-to address.
+3. Confirm the provider, sender domain and rate limit in the operations register.
+
+Recommended: custom SMTP and `disable_signup=true` before inviting real staff.
 
 ## 5. Environment variables
 

@@ -188,12 +188,12 @@ Key files:
 ## 14. Remaining limitations and owner decisions
 
 1. **Hosted invitation acceptance** still requires the Supabase redirect allow-list, SMTP decision and a real inbox. The local server flow cannot send a real invite.
-2. **Membership suspension/revocation:** implemented locally in `0025` with an audited SECURITY DEFINER function, self/last-admin guards and tenant-admin read policies. Hosted SQL is **not applied**.
+2. **Membership suspension/revocation:** implemented locally in `0025` with an audited SECURITY DEFINER function, self/last-admin guards and tenant-admin read policies. Hosted SQL is **applied** (13 Dec 2026).
 3. **Assignment replacement:** implemented locally as `POST /workforce/assignments/:id/replace`; the old row becomes `ended`, the new row is `active`, and the Management hub has a change form. No migration.
-4. **Role visibility:** implemented locally in `0026` as nullable `employments.role_template_id`; People and Access show the label. Effective permissions remain authoritative. Hosted SQL is **not applied**.
+4. **Role visibility:** implemented locally in `0026` as nullable `employments.role_template_id`; People and Access show the label. Effective permissions remain authoritative. Hosted SQL is **applied** (13 Dec 2026).
 5. **Permission-aware dashboard** filters existing content and links; it does not add new executive finance charts for a chairman. The Reporting page remains the financial detail surface.
 6. **Direct API list endpoints** without an explicit scope return only RLS-visible rows. Write endpoints and scoped reads reject exact-scope failures. A stricter 403 for every unscoped list read would be a separate hardening decision.
-7. **No production authorisation:** this slice is local only. The next step is owner review, commit authorisation and a controlled release.
+7. **Deployment:** migrations `0025`/`0026`/`0027` were owner-authorised and applied to hosted on 13 Dec 2026. The code is still local and not deployed; the next step is a controlled code release and hosted verification.
 
 ## 15. Close-out: membership, assignments, roles, dashboard
 
@@ -215,7 +215,7 @@ Sessions: `openAuthorisedSession` already rejects non-active memberships on ever
 
 Disposable proof: `scripts/database/membership-status-disposable-test.mjs` 15/15, including admin/self read policies, suspend/reactivate/revoke, self refusal, non-admin refusal, last-admin context, audit actor and inactive-membership exclusion.
 
-Postflight: `scripts/database/apply-access-closeout-0025-0027.mjs` applies both migrations only with `HOSTED_EXECUTION_APPROVED=1`; `FORMS_VERIFY_ONLY=1` checks the function, audit trigger, both policies, the nullable column and `bomi_app` EXECUTE. It has been run in verify-only mode against the disposable fixture.
+Postflight: `scripts/database/apply-access-closeout-0025-0027.mjs` applies both migrations only with `HOSTED_EXECUTION_APPROVED=1`; `FORMS_VERIFY_ONLY=1` checks the function, audit trigger, both policies, the nullable column and `bomi_app` EXECUTE. It has been run in verify-only mode against the disposable fixture and the hosted database after application.
 
 ### Assignment replacement
 
