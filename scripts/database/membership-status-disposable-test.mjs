@@ -201,6 +201,35 @@ try {
     "suspend another admin",
   );
 
+  await as(UA);
+  const resendAudit = await app.query(
+    "SELECT bomi.record_invitation_resend($1::uuid,'pending@example.com') AS id",
+    [UA],
+  );
+  await commit();
+  record(Boolean(resendAudit.rows[0].id), "invitation resend audit function");
+  const resendRow = await admin.query(
+    "SELECT action, object_type FROM audit_events WHERE id=$1::uuid",
+    [resendAudit.rows[0].id],
+  );
+  record(
+    resendRow.rows[0]?.action === "invite_resend" &&
+      resendRow.rows[0]?.object_type === "user_accounts",
+    "invitation resend audit row",
+    JSON.stringify(resendRow.rows[0]),
+  );
+
+  await as(UC);
+  const resendRefused = await expectFail(() =>
+    app.query("SELECT bomi.record_invitation_resend($1::uuid,'x@example.com')", [UA]),
+  );
+  record(
+    Boolean(resendRefused && resendRefused.includes("administration is required")),
+    "resend audit requires admin",
+    resendRefused ?? "no error",
+  );
+  await rollback();
+
   const roleColumn = await admin.query(
     `SELECT is_nullable FROM information_schema.columns
       WHERE table_schema='public' AND table_name='employments' AND column_name='role_template_id'`,

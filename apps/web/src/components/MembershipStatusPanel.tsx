@@ -9,6 +9,8 @@ export interface MembershipRow {
   display_label: string;
   email: string | null;
   status: string;
+  emailConfirmed?: boolean;
+  invitedAt?: string | null;
 }
 
 export function MembershipStatusPanel({
@@ -21,6 +23,7 @@ export function MembershipStatusPanel({
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState("");
+  const [resending, setResending] = useState("");
   const [error, setError] = useState("");
 
   async function setStatus(row: MembershipRow, status: "active" | "suspended" | "revoked") {
@@ -57,6 +60,33 @@ export function MembershipStatusPanel({
       setError("The membership could not be changed. No success is claimed.");
     } finally {
       setBusy("");
+    }
+  }
+
+  async function resend(row: MembershipRow) {
+    setResending(row.id);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/bomi/organisation/directory/memberships/${encodeURIComponent(row.id)}/resend-invite`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-bomi-request": "1" },
+          credentials: "same-origin",
+          body: "{}",
+        },
+      );
+      const body = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        setError(body.message ?? "The invitation could not be resent.");
+        return;
+      }
+      toast.success(body.message ?? "Invitation resent.");
+      router.refresh();
+    } catch {
+      setError("The invitation could not be resent. No success is claimed.");
+    } finally {
+      setResending("");
     }
   }
 
@@ -100,8 +130,15 @@ export function MembershipStatusPanel({
                   <td className="px-3 py-2.5">
                     <span className="block font-medium">{row.display_label}</span>
                     <span className="block text-xs text-[var(--bomi-text-muted)]">
-                      {row.email ?? "No email on file"}
+                      {row.email ?? "No Auth user"}
                       {self ? " · your membership" : ""}
+                    </span>
+                    <span className="block text-xs text-[var(--bomi-text-muted)]">
+                      {row.emailConfirmed
+                        ? "Email confirmed"
+                        : row.email
+                          ? `Invitation pending${row.invitedAt ? ` · sent ${new Date(row.invitedAt).toLocaleDateString()}` : ""}`
+                          : "No Auth user to resend to"}
                     </span>
                   </td>
                   <td className="px-3 py-2.5 capitalize">{row.status}</td>
@@ -112,6 +149,16 @@ export function MembershipStatusPanel({
                       </span>
                     ) : (
                       <div className="flex flex-wrap gap-2">
+                        {row.status === "active" && row.email && !row.emailConfirmed ? (
+                          <button
+                            type="button"
+                            className="bomi-btn-secondary bomi-focus-ring min-h-9 px-3 text-xs"
+                            disabled={resending === row.id || busy === row.id}
+                            onClick={() => void resend(row)}
+                          >
+                            {resending === row.id ? "Resending…" : "Resend invitation"}
+                          </button>
+                        ) : null}
                         {row.status === "active" ? (
                           <>
                             <button

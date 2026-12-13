@@ -104,3 +104,50 @@ export async function inviteOrResolveSupabaseUser(email: string): Promise<Supaba
     invited.msg ?? "The invitation could not be sent for this email.",
   );
 }
+
+/**
+ * Explicit resend for an existing, unconfirmed Auth user.
+ * Tries the admin invite endpoint first, then the supported resend endpoint.
+ * The caller must verify the account is unconfirmed and the membership active.
+ */
+export async function resendSupabaseInvite(
+  email: string,
+): Promise<{ email: string; mechanism: "invite" | "resend" }> {
+  const config = settings();
+  if (!config) {
+    throw new ApiException(
+      503,
+      "provisioning_not_configured",
+      "Supabase service credentials are not configured on the API service.",
+    );
+  }
+  const normalised = email.trim().toLowerCase();
+  const redirectTo = inviteRedirectTo();
+  const headers = {
+    apikey: config.serviceRole,
+    Authorization: `Bearer ${config.serviceRole}`,
+    "Content-Type": "application/json",
+  };
+  const invite = await fetch(`${config.url}/auth/v1/invite`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      email: normalised,
+      ...(redirectTo ? { redirect_to: redirectTo } : {}),
+    }),
+  });
+  if (invite.ok) return { email: normalised, mechanism: "invite" };
+
+  const resend = await fetch(`${config.url}/auth/v1/resend`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ type: "signup", email: normalised }),
+  });
+  if (resend.ok) return { email: normalised, mechanism: "resend" };
+  const failure = (await resend.json().catch(() => ({}))) as { msg?: string; message?: string };
+  throw new ApiException(
+    400,
+    "invite_resend_failed",
+    failure.msg ?? failure.message ?? "The invitation could not be resent.",
+  );
+}

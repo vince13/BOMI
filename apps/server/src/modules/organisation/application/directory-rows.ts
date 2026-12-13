@@ -9,6 +9,9 @@ export interface DirectoryAccountRow {
 export interface DirectoryAuthUser {
   email: string | null;
   name: string | null;
+  emailConfirmedAt: string | null;
+  invitedAt: string | null;
+  lastSignInAt: string | null;
 }
 
 export interface DirectoryRow {
@@ -17,6 +20,8 @@ export interface DirectoryRow {
   name: string | null;
   email: string | null;
   display_label: string;
+  emailConfirmed: boolean;
+  invitedAt: string | null;
 }
 
 /**
@@ -38,6 +43,8 @@ export function buildDirectoryRows(
         name,
         email,
         display_label: name ?? email ?? "Unlinked account",
+        emailConfirmed: Boolean(auth?.emailConfirmedAt),
+        invitedAt: auth?.invitedAt ?? null,
       };
     })
     .sort((a, b) => a.display_label.localeCompare(b.display_label) || a.id.localeCompare(b.id));

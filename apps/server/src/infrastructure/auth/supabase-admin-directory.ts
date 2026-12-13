@@ -3,6 +3,9 @@ import { ApiException } from "../../api/api-exception";
 export interface SupabaseDirectoryUser {
   email: string | null;
   name: string | null;
+  emailConfirmedAt: string | null;
+  invitedAt: string | null;
+  lastSignInAt: string | null;
 }
 
 const CACHE_MS = 60_000;
@@ -47,7 +50,14 @@ export async function supabaseDirectoryUsers(): Promise<Map<string, SupabaseDire
       );
       if (!response.ok) break;
       const body = (await response.json().catch(() => ({}))) as {
-        users?: Array<{ id?: string; email?: string | null; user_metadata?: unknown }>;
+        users?: Array<{
+          id?: string;
+          email?: string | null;
+          user_metadata?: unknown;
+          email_confirmed_at?: string | null;
+          invited_at?: string | null;
+          last_sign_in_at?: string | null;
+        }>;
       };
       const pageUsers = Array.isArray(body.users) ? body.users : [];
       for (const user of pageUsers) {
@@ -55,6 +65,10 @@ export async function supabaseDirectoryUsers(): Promise<Map<string, SupabaseDire
         users.set(user.id, {
           email: typeof user.email === "string" && user.email.trim() ? user.email.trim() : null,
           name: readName(user.user_metadata),
+          emailConfirmedAt:
+            typeof user.email_confirmed_at === "string" ? user.email_confirmed_at : null,
+          invitedAt: typeof user.invited_at === "string" ? user.invited_at : null,
+          lastSignInAt: typeof user.last_sign_in_at === "string" ? user.last_sign_in_at : null,
         });
       }
       if (pageUsers.length < PAGE_SIZE) break;
@@ -65,4 +79,35 @@ export async function supabaseDirectoryUsers(): Promise<Map<string, SupabaseDire
   }
   cache = { at: Date.now(), users };
   return users;
+}
+
+/** Fresh, uncached lookup used by the explicit resend action. */
+export async function getSupabaseUserById(id: string): Promise<SupabaseDirectoryUser | null> {
+  const config = settings();
+  if (!config || !id) return null;
+  try {
+    const response = await fetch(`${config.url}/auth/v1/admin/users/${encodeURIComponent(id)}`, {
+      headers: { apikey: config.serviceRole, Authorization: `Bearer ${config.serviceRole}` },
+      signal: AbortSignal.timeout(4_000),
+    });
+    if (!response.ok) return null;
+    const user = (await response.json().catch(() => null)) as {
+      email?: string | null;
+      user_metadata?: unknown;
+      email_confirmed_at?: string | null;
+      invited_at?: string | null;
+      last_sign_in_at?: string | null;
+    } | null;
+    if (!user) return null;
+    return {
+      email: typeof user.email === "string" && user.email.trim() ? user.email.trim() : null,
+      name: readName(user.user_metadata),
+      emailConfirmedAt:
+        typeof user.email_confirmed_at === "string" ? user.email_confirmed_at : null,
+      invitedAt: typeof user.invited_at === "string" ? user.invited_at : null,
+      lastSignInAt: typeof user.last_sign_in_at === "string" ? user.last_sign_in_at : null,
+    };
+  } catch {
+    return null;
+  }
 }

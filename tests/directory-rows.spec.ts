@@ -1,8 +1,26 @@
 import { buildDirectoryRows } from "../apps/server/src/modules/organisation/application/directory-rows";
 
 const authUsers = new Map([
-  ["auth-1", { email: "admin@example.com", name: "Auth Name" }],
-  ["auth-2", { email: "keeper@example.com", name: null }],
+  [
+    "auth-1",
+    {
+      email: "admin@example.com",
+      name: "Auth Name",
+      emailConfirmedAt: "2026-01-01T00:00:00Z",
+      invitedAt: null,
+      lastSignInAt: "2026-01-02T00:00:00Z",
+    },
+  ],
+  [
+    "auth-2",
+    {
+      email: "keeper@example.com",
+      name: null,
+      emailConfirmedAt: null,
+      invitedAt: "2026-01-01T00:00:00Z",
+      lastSignInAt: null,
+    },
+  ],
 ]);
 
 const rows = [

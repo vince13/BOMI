@@ -88,14 +88,23 @@ Use a dedicated test inbox and a non-production tenant.
 13. Change the assignment from the Management hub; confirm the old assignment is `ended` and the new one is `active`.
 14. Trigger a password reset; confirm the recovery email uses the same callback and the password can be reset.
 15. Attempt a cross-tenant URL or API request; confirm denial.
-16. Confirm audit events exist for the invitation, grants, membership status and assignment change.
+16. Confirm audit events exist for the invitation, grants, membership status, assignment change and resend.
+17. Resend an unconfirmed invitation; confirm one email and no duplicate records.
+18. Resend a confirmed account; confirm refusal and no email.
+19. Resend a suspended membership; confirm refusal until reactivation.
 
 ## 7. Existing email behaviour
 
-- Existing Auth user: no second invite; link and reuse.
+- Existing Auth user: no second invite during the normal invite action; link and reuse.
 - Existing active member and staff record: reuse member, employment at the same scope, and an identical active assignment.
 - Archived staff record: refuse with a reactivation instruction.
-- Unconfirmed Auth user: no automatic resend. A separate resend action is required if the owner wants it.
+- Confirmed Auth user: shown as "Email confirmed"; the explicit resend action is refused.
+- Unconfirmed Auth user: shown as "Invitation pending"; an authorised administrator can use **Resend invitation**.
+- Expired invitation: still unconfirmed, so resend is allowed.
+- Already accepted: confirmed, so resend is refused; use password reset.
+- Resend never changes membership, staff, employment, assignment or permission rows. It writes an `invite_resend` audit event through `0027`.
+- Resend tries the Supabase admin invite endpoint first, then the supported resend endpoint. The confirmation/invite template must point to `/auth/callback`.
+- If the Auth user is missing, the UI shows "No Auth user" and does not offer resend.
 
 ## 8. Owner decisions
 

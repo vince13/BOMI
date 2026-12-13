@@ -33,7 +33,11 @@ import {
   AuthorisedRequestRunner,
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
-import { supabaseDirectoryUsers } from "../infrastructure/auth/supabase-admin-directory";
+import {
+  getSupabaseUserById,
+  supabaseDirectoryUsers,
+} from "../infrastructure/auth/supabase-admin-directory";
+import { resendSupabaseInvite } from "../infrastructure/auth/supabase-admin-invite";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
 import { applyRoleTemplate } from "../modules/organisation/application/apply-role-template";
 import {
@@ -41,6 +45,7 @@ import {
   type DirectoryAccountRow,
 } from "../modules/organisation/application/directory-rows";
 import { grantCustomPermissions } from "../modules/organisation/application/custom-grants";
+import { resendEligibility } from "../modules/organisation/application/invitation-resend";
 import { isGrantablePermissionCode } from "../modules/organisation/application/permission-grant-table";
 import {
   inviteTenantMemberByEmail,
@@ -331,6 +336,65 @@ export class OrganisationController {
         )
       ).rows;
       return buildDirectoryRows(rows, authUsers);
+    });
+  }
+
+  @Post("directory/memberships/:userAccountId/resend-invite")
+  @HttpCode(201)
+  async resendMembershipInvitation(
+    @Req() request: RequestLike,
+    @Param("userAccountId") userAccountId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        permissionCode: "access.manage_grants",
+        scopeType: "tenant",
+        scopeId: null,
+      });
+      const row = await client.query<{
+        supabase_user_id: string | null;
+        membership_status: string;
+      }>(
+        `SELECT ua.supabase_user_id, tm.status AS membership_status
+           FROM tenant_memberships AS tm
+           JOIN user_accounts AS ua ON ua.id = tm.user_account_id
+          WHERE tm.tenant_id = bomi.current_tenant_id()
+            AND tm.user_account_id = $1::uuid`,
+        [userAccountId],
+      );
+      const membership = row.rows[0];
+      if (!membership) {
+        throw new ApiException(400, "membership_not_found", "Membership was not found.");
+      }
+      const authUser = membership.supabase_user_id
+        ? await getSupabaseUserById(membership.supabase_user_id)
+        : null;
+      const eligibility = resendEligibility({
+        membershipStatus: membership.membership_status,
+        authUser,
+      });
+      if (!eligibility.ok) {
+        throw new ApiException(
+          eligibility.code === "invitation_already_accepted" ? 409 : 400,
+          eligibility.code,
+          eligibility.message,
+        );
+      }
+      await client.query(`SELECT bomi.record_invitation_resend($1::uuid, $2)`, [
+        userAccountId,
+        eligibility.email,
+      ]);
+      const sent = await resendSupabaseInvite(eligibility.email);
+      return {
+        resent: true,
+        email: sent.email,
+        mechanism: sent.mechanism,
+        invitedAt: eligibility.invitedAt,
+        message:
+          sent.mechanism === "invite"
+            ? "Invitation resent. No membership, permission or assignment was changed."
+            : "Confirmation email resent through Supabase. No membership, permission or assignment was changed.",
+      };
     });
   }
 

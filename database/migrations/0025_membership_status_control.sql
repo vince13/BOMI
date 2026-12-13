@@ -119,6 +119,5 @@ CREATE POLICY user_accounts_tenant_admin_select ON user_accounts
         FROM tenant_memberships AS membership
        WHERE membership.user_account_id = user_accounts.id
          AND membership.tenant_id = bomi.current_tenant_id()
-         AND membership.status = 'active'
     )
   );

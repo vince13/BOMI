@@ -51,9 +51,19 @@ docker([
 ]);
 let admin;
 try {
-  await sleep(5000);
-  admin = new pg.Client({ connectionString: url });
-  await admin.connect();
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const candidate = new pg.Client({ connectionString: url });
+    try {
+      await candidate.connect();
+      await candidate.query("SELECT 1");
+      admin = candidate;
+      break;
+    } catch {
+      await candidate.end().catch(() => {});
+      await sleep(1000);
+    }
+  }
+  if (!admin) throw new Error("database did not become ready");
   for (const f of files) await admin.query(readFileSync(path.join(root, f), "utf8"));
   await admin.query(
     "INSERT INTO tenants (id, legal_name, status) VALUES ($1,'A','active'),($2,'B','active')",

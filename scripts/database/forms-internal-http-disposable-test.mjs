@@ -88,9 +88,19 @@ docker([
 let admin;
 let child;
 try {
-  await sleep(5000);
-  admin = new pg.Client({ connectionString: url });
-  await admin.connect();
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const candidate = new pg.Client({ connectionString: url });
+    try {
+      await candidate.connect();
+      await candidate.query("SELECT 1");
+      admin = candidate;
+      break;
+    } catch {
+      await candidate.end().catch(() => {});
+      await sleep(1000);
+    }
+  }
+  if (!admin) throw new Error("database did not become ready");
   for (const file of files) await admin.query(readFileSync(path.join(root, file), "utf8"));
   await admin.query("ALTER ROLE bomi_login LOGIN PASSWORD 'test'");
   await admin.query(

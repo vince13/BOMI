@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Apply 0025 membership status control and 0026 role-template metadata to hosted.
+ * Apply 0025 membership status control, 0026 role-template metadata and 0027 resend audit to hosted.
  * Additive: one function, one audit trigger, two read policies and one nullable column.
  * Requires HOSTED_EXECUTION_APPROVED=1 and DATABASE_ADMIN_URL.
  * Refuses if the function or column already exists; FORMS_VERIFY_ONLY=1 verifies only.
@@ -29,6 +29,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const files = [
   "database/migrations/0025_membership_status_control.sql",
   "database/migrations/0026_employment_role_template.sql",
+  "database/migrations/0027_invitation_resend_audit.sql",
 ];
 
 const client = new pg.Client({ connectionString: url, ssl: pgSslOption() });
@@ -60,6 +61,12 @@ async function verify() {
     `SELECT has_function_privilege('bomi_app','bomi.set_tenant_membership_status(uuid,text)','EXECUTE') AS ok`,
   );
   checks.bomi_app_execute = execute.rows[0].ok === true;
+  const resend = await client.query(
+    `SELECT to_regprocedure('bomi.record_invitation_resend(uuid,text)') IS NOT NULL AS ok,
+            has_function_privilege('bomi_app','bomi.record_invitation_resend(uuid,text)','EXECUTE') AS exec`,
+  );
+  checks.resend_audit_function = resend.rows[0].ok === true;
+  checks.resend_audit_execute = resend.rows[0].exec === true;
   const ok = Object.values(checks).every(Boolean);
   return { ok, checks };
 }
@@ -70,17 +77,18 @@ try {
             EXISTS (
               SELECT 1 FROM information_schema.columns
                WHERE table_schema='public' AND table_name='employments' AND column_name='role_template_id'
-            ) AS col`,
+            ) AS col,
+            to_regprocedure('bomi.record_invitation_resend(uuid,text)') IS NOT NULL AS resend`,
   );
   if (verifyOnly) {
     const result = await verify();
     console.log(JSON.stringify({ event: "access_closeout_verify", ...result }));
     process.exitCode = result.ok ? 0 : 1;
-  } else if (existing.rows[0].fn || existing.rows[0].col) {
+  } else if (existing.rows[0].fn || existing.rows[0].col || existing.rows[0].resend) {
     console.error(
       JSON.stringify({
         event: "access_closeout_refused",
-        reason: "0025 or 0026 already present; use FORMS_VERIFY_ONLY=1",
+        reason: "0025, 0026 or 0027 already present; use FORMS_VERIFY_ONLY=1",
       }),
     );
     process.exitCode = 2;

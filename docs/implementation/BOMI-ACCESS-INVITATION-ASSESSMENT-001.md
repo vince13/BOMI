@@ -213,9 +213,9 @@ UI: Access & permissions → Membership status. Suspend, revoke, reactivate.
 
 Sessions: `openAuthorisedSession` already rejects non-active memberships on every request. The app layout now redirects to `/login?reason=session` when the session cannot be verified, so a suspended user is not left inside the shell.
 
-Disposable proof: `scripts/database/membership-status-disposable-test.mjs` 12/12, including admin/self read policies, suspend/reactivate/revoke, self refusal, non-admin refusal, last-admin context, audit actor and inactive-membership exclusion.
+Disposable proof: `scripts/database/membership-status-disposable-test.mjs` 15/15, including admin/self read policies, suspend/reactivate/revoke, self refusal, non-admin refusal, last-admin context, audit actor and inactive-membership exclusion.
 
-Postflight: `scripts/database/apply-access-closeout-0025-0026.mjs` applies both migrations only with `HOSTED_EXECUTION_APPROVED=1`; `FORMS_VERIFY_ONLY=1` checks the function, audit trigger, both policies, the nullable column and `bomi_app` EXECUTE. It has been run in verify-only mode against the disposable fixture.
+Postflight: `scripts/database/apply-access-closeout-0025-0027.mjs` applies both migrations only with `HOSTED_EXECUTION_APPROVED=1`; `FORMS_VERIFY_ONLY=1` checks the function, audit trigger, both policies, the nullable column and `bomi_app` EXECUTE. It has been run in verify-only mode against the disposable fixture.
 
 ### Assignment replacement
 
@@ -236,6 +236,16 @@ UI: Management hub → Assignment changes. Verified over HTTP on the disposable 
 
 When the user has `reporting.read`, the dashboard calls the existing Workstream C operational summary for the first business over the last 30 days and shows read-only invoiced, payments and invoice-count metrics. It does not create a second reporting system. Finance detail remains on `/finance` and requires `finance.read`; the summary metrics themselves return `unavailable` if the user lacks finance read.
 
+### Explicit resend for unconfirmed Auth users
+
+- The membership directory now distinguishes **Email confirmed**, **Invitation pending** and **No Auth user**.
+- `POST /organisation/directory/memberships/:userAccountId/resend-invite` is limited to tenant access administrators.
+- Eligibility: active membership, existing Auth user, email present, `email_confirmed_at` empty. Confirmed accounts are refused; expired invitations remain eligible.
+- Resend tries the Supabase admin invite endpoint, then the supported resend endpoint. It does not create Auth users, memberships, staff, employments, assignments or permissions.
+- `0027_invitation_resend_audit.sql` records `invite_resend` on `user_accounts` before the external send. The action is auditable even if the send later fails.
+- UI: Membership status shows the confirmation state and a Resend button only for active, unconfirmed accounts with an email.
+- Tests: eligibility helper 6 cases (recent, expired, confirmed, suspended, revoked, missing user), resend audit function and admin refusal in the disposable suite.
+
 ### Hosted readiness
 
 `docs/operations/BOMI-HOSTED-INVITATION-READINESS-001.md` records the exact Supabase redirect allow-list, email template behaviour, SMTP decision, environment variables and a 16-step real-inbox verification procedure.
@@ -245,7 +255,7 @@ When the user has `reporting.read`, the dashboard calls the existing Workstream 
 - Membership disposable: 12/12.
 - Forms foundation: 22/22.
 - Internal forms HTTP: 11/11.
-- Full Jest: 188 passed, 28 skipped.
+- Full Jest: 193 passed, 28 skipped.
 - Assignment HTTP: old ended, new active, audit written.
 - Membership HTTP: list includes all active members for a tenant admin; self-change returns `membership_self_change`; suspend/reactivate works.
 - Typecheck, web build and server build pass.
