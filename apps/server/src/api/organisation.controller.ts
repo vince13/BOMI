@@ -558,6 +558,17 @@ export class OrganisationController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await requireAccessManageGrants(client, body.scopeType, body.scopeId);
+      const permission = await client.query<{ code: string }>(
+        "SELECT code FROM permissions WHERE id = $1::uuid",
+        [body.permissionId],
+      );
+      if (permission.rows[0]?.code !== "access.manage_grants") {
+        throw new ApiException(
+          400,
+          "permission_not_assignable",
+          "Only access.manage_grants can be granted through this endpoint. Use Grant permissions for module permissions.",
+        );
+      }
       return insertReturningId(
         client,
         `INSERT INTO access_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
@@ -654,10 +665,54 @@ export class OrganisationController {
         scopeType: body.scopeType,
         scopeId: body.scopeId,
       });
-      return insertReturningId(
-        client,
-        `INSERT INTO module_access_grants (tenant_id, actor_user_account_id, source_module, target_module, action, scope_type, scope_id, status, owner_user_account_id)
-        VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3, $4, $5, $6::uuid, 'active', bomi.current_user_account_id())`,
+      if (body.sourceModule === body.targetModule) {
+        throw new ApiException(
+          400,
+          "module_same",
+          "Choose a target module different from the source module.",
+        );
+      }
+      const actor = await client.query<{ actor: string | null }>(
+        "SELECT bomi.current_user_account_id()::text AS actor",
+      );
+      if (actor.rows[0]?.actor === body.actorUserAccountId) {
+        throw new ApiException(
+          400,
+          "grant_self_refused",
+          "Grants cannot be applied to your own account.",
+        );
+      }
+      const member = await client.query<{ ok: boolean }>(
+        "SELECT bomi.account_is_active_member(bomi.current_tenant_id(), $1::uuid) AS ok",
+        [body.actorUserAccountId],
+      );
+      if (member.rows[0]?.ok !== true) {
+        throw new ApiException(
+          400,
+          "directory_user_not_found",
+          "User is not an active member of this tenant.",
+        );
+      }
+      const modules = await client.query<{ source_active: boolean; target_active: boolean }>(
+        `SELECT bomi.module_is_active($1, $3, $4::uuid) AS source_active,
+                bomi.module_is_active($2, $3, $4::uuid) AS target_active`,
+        [body.sourceModule, body.targetModule, body.scopeType, body.scopeId],
+      );
+      if (!modules.rows[0]?.source_active || !modules.rows[0]?.target_active) {
+        throw new ApiException(
+          400,
+          "module_not_active",
+          "Activate both modules at this business before granting module access.",
+        );
+      }
+      const duplicate = await client.query(
+        `SELECT 1 FROM module_access_grants
+          WHERE tenant_id = bomi.current_tenant_id()
+            AND actor_user_account_id = $1::uuid
+            AND source_module = $2 AND target_module = $3 AND action = $4
+            AND scope_type = $5 AND scope_id = $6::uuid
+            AND status = 'active'
+          LIMIT 1`,
         [
           body.actorUserAccountId,
           body.sourceModule,
@@ -667,6 +722,34 @@ export class OrganisationController {
           body.scopeId,
         ],
       );
+      if (duplicate.rows[0]) {
+        throw new ApiException(409, "module_grant_exists", "This module access is already active.");
+      }
+      try {
+        return await insertReturningId(
+          client,
+          `INSERT INTO module_access_grants (tenant_id, actor_user_account_id, source_module, target_module, action, scope_type, scope_id, status, owner_user_account_id)
+          VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3, $4, $5, $6::uuid, 'active', bomi.current_user_account_id())`,
+          [
+            body.actorUserAccountId,
+            body.sourceModule,
+            body.targetModule,
+            body.action,
+            body.scopeType,
+            body.scopeId,
+          ],
+        );
+      } catch (error) {
+        const code = typeof error === "object" && error && "code" in error ? error.code : undefined;
+        if (code === "23505") {
+          throw new ApiException(
+            409,
+            "module_grant_exists",
+            "This module access is already active.",
+          );
+        }
+        throw error;
+      }
     });
   }
 
@@ -735,6 +818,7 @@ export class OrganisationController {
         actorUserAccountId: body.actorUserAccountId,
         scopeType: body.scopeType,
         scopeId: body.scopeId,
+        anchorBusinessScopeId: body.anchorBusinessScopeId ?? null,
       });
     });
   }

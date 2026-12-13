@@ -29,6 +29,7 @@ export function RoleTemplateApplyForm({
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
   const [userId, setUserId] = useState(userOptions[0]?.id ?? "");
   const [businessId, setBusinessId] = useState(businessOptions[0]?.id ?? "");
+  const [anchorBusinessId, setAnchorBusinessId] = useState(businessOptions[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -36,6 +37,9 @@ export function RoleTemplateApplyForm({
     () => templates.find((template) => template.id === templateId),
     [templates, templateId],
   );
+  const needsAnchor =
+    selected?.scopeKind === "tenant" &&
+    selected.permissionCodes.some((code) => code.startsWith("workforce."));
 
   async function apply() {
     if (!templateId || !userId) {
@@ -46,6 +50,10 @@ export function RoleTemplateApplyForm({
     const scopeId = scopeType === "tenant" ? null : businessId;
     if (scopeType === "business" && !scopeId) {
       setMessage("Choose a business for this template.");
+      return;
+    }
+    if (needsAnchor && !anchorBusinessId) {
+      setMessage("Choose the business that workforce permissions should attach to.");
       return;
     }
     setLoading(true);
@@ -59,6 +67,7 @@ export function RoleTemplateApplyForm({
           actorUserAccountId: userId,
           scopeType,
           scopeId,
+          anchorBusinessScopeId: needsAnchor ? anchorBusinessId : null,
         }),
       });
       const result = (await response.json()) as {
@@ -146,6 +155,30 @@ export function RoleTemplateApplyForm({
         ) : (
           <p className="self-end text-sm text-[var(--bomi-muted)]">Tenant-wide scope (no node).</p>
         )}
+        {needsAnchor ? (
+          <div className="sm:col-span-2">
+            <label htmlFor="role-template-anchor" className="block text-sm font-medium">
+              Business for workforce permissions
+            </label>
+            <select
+              id="role-template-anchor"
+              className="bomi-input bomi-focus-ring"
+              value={anchorBusinessId}
+              onChange={(event) => setAnchorBusinessId(event.target.value)}
+            >
+              <option value="">Choose business</option>
+              {businessOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-[var(--bomi-muted)]">
+              Workforce grants are stored at a business. You must administer access at that
+              business.
+            </p>
+          </div>
+        ) : null}
       </div>
       {selected && selected.permissionCodes.length > 0 ? (
         <details className="mt-3 text-sm">

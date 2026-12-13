@@ -300,6 +300,8 @@ export default async function ManagementAccessPage() {
               required: true,
               type: "select",
               options: INDUSTRY_MODULE_OPTIONS.map((m) => m.id),
+              defaultValue: "food_and_beverage",
+              help: "The module whose records are being shared.",
             },
             {
               name: "targetModule",
@@ -307,6 +309,8 @@ export default async function ManagementAccessPage() {
               required: true,
               type: "select",
               options: INDUSTRY_MODULE_OPTIONS.map((m) => m.id),
+              defaultValue: "hospitality",
+              help: "Must differ from the source. Both modules must be active at the selected business.",
             },
             {
               name: "action",
@@ -323,7 +327,7 @@ export default async function ManagementAccessPage() {
         <RoleTemplateApplyForm
           templates={roleTemplates.ok ? roleTemplates.data : []}
           userOptions={userOptions}
-          businessOptions={businessOptions}
+          businessOptions={grantBusinessOptions}
         />
       </RecordPanel>
 

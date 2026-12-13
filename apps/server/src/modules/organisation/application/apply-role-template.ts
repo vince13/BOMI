@@ -84,6 +84,28 @@ export async function applyRoleTemplateGrants(
     throw new ApiException(400, "role_template_not_found", "Role template was not found.");
   }
   assertRoleTemplateInput(template, input);
+  if (
+    template.scopeKind === "tenant" &&
+    template.permissionCodes.some((code) => code.startsWith("workforce.")) &&
+    !input.anchorBusinessScopeId
+  ) {
+    throw new ApiException(
+      400,
+      "anchor_business_required",
+      "Workforce permissions in this template need an anchor business.",
+    );
+  }
+  if (
+    template.scopeKind === "tenant" &&
+    template.permissionCodes.some((code) => code.startsWith("workforce.")) &&
+    !input.anchorBusinessScopeId
+  ) {
+    throw new ApiException(
+      400,
+      "anchor_business_required",
+      "Workforce permissions in this template need an anchor business.",
+    );
+  }
 
   if (template.scopeKind === "business" && input.scopeId) {
     const scopeOk = await client.query(

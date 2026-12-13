@@ -105,6 +105,7 @@ export const roleTemplateApplySchema = z
     actorUserAccountId: uuidSchema,
     scopeType: scopeTypeSchema,
     scopeId: uuidSchema.nullable(),
+    anchorBusinessScopeId: uuidSchema.nullable().optional(),
   })
   .strict();
 

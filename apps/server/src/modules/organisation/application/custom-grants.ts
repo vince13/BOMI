@@ -152,17 +152,63 @@ export async function grantCustomPermissions(
   let inserted = 0;
   let skipped = 0;
   for (const plan of plans) {
-    const created = await insertIdempotentGrant(
-      client,
-      plan.table,
-      input.actorUserAccountId,
-      plan.code,
-      plan.scopeType,
-      plan.scopeId,
-      ownerUserAccountId,
-    );
-    if (created) inserted += 1;
-    else skipped += 1;
+    try {
+      const created = await insertIdempotentGrant(
+        client,
+        plan.table,
+        input.actorUserAccountId,
+        plan.code,
+        plan.scopeType,
+        plan.scopeId,
+        ownerUserAccountId,
+      );
+      if (created) inserted += 1;
+      else skipped += 1;
+    } catch (error) {
+      const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
+      const message = error instanceof Error ? error.message : "";
+      if (code === "23505") {
+        skipped += 1;
+        continue;
+      }
+      if (message.includes("organisation scope")) {
+        throw new ApiException(
+          400,
+          "scope_not_visible",
+          "The selected scope is not available in this tenant.",
+        );
+      }
+      if (message.includes("owner is not an active member")) {
+        throw new ApiException(
+          400,
+          "owner_inactive",
+          "The administrator account is not active in this tenant.",
+        );
+      }
+      if (message.includes("conflicting duties")) {
+        throw new ApiException(
+          400,
+          "conflicting_duties",
+          "These permissions conflict with duties already held by this user.",
+        );
+      }
+      if (message.includes("permission is outside")) {
+        throw new ApiException(
+          400,
+          "permission_not_assignable",
+          "This permission does not belong to the selected module grant table.",
+        );
+      }
+      console.error(
+        JSON.stringify({
+          event: "form_grant_insert_failed",
+          table: plan.table,
+          code,
+          message: message.slice(0, 300),
+        }),
+      );
+      throw error;
+    }
   }
   return {
     inserted,
