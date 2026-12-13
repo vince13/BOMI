@@ -1,7 +1,7 @@
 # BOMI — Forms scope, daily expenses and evidence capture 001
 
 **Date:** 13 December 2026  
-**Status:** Implemented and verified on disposable databases and locally. Migration `0028` and policy `025` are **not applied to hosted** and the code is **not deployed**.
+**Status:** Implemented and verified on disposable databases and locally. Migration `0028` and policy `025` were **applied to hosted on 13 December 2026** after backup `bomi-staging-pre-forms-scope-daily-0028-20261213.dump`. Code `25c0864` is **not deployed yet**.
 
 ## What changed
 
@@ -48,26 +48,26 @@
 
 ## Migration and policy
 
-| File                                                         | Purpose                                                                        |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| File                                                             | Purpose                                                                                               |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `database/migrations/0028_forms_scope_sharing_daily_expense.sql` | exact-scope helper, read-only sharing table, paid-row and fixed-date triggers, daily expense template |
-| `database/policies/025_forms_scope_sharing_rls.sql`          | form select scope, creator/reviewer update split, sharing select/insert/delete |
+| `database/policies/025_forms_scope_sharing_rls.sql`              | form select scope, creator/reviewer update split, sharing select/insert/delete                        |
 
-Apply `0028` first, then `025`. Take a fresh hosted backup first. Do not renumber or edit `0024` or `024`.
+Hosted order: backup, `0028`, then `025`. Applied 13 Dec 2026. Postflight: 6 active templates, 3 form instances, 0 shared members, 4 policies, RLS/FORCE and `bomi_app` privileges all PASS. Do not renumber or edit `0024`, `024`, `0028` or `025`.
 
 ## Verification
 
-| Check                                                | Result                          |
-| ---------------------------------------------------- | ------------------------------- |
-| `pnpm test`                                          | 204 passed, 28 skipped          |
-| Typecheck (all workspaces)                           | Pass                            |
-| Web production build                                 | Pass                            |
-| Server build                                         | Pass                            |
-| `forms-foundation-disposable-test.mjs`               | 22/22 PASS                      |
-| `forms-internal-http-disposable-test.mjs`            | 11/11 PASS                      |
-| `forms-scope-daily-disposable-test.mjs`              | 13/13 PASS                      |
-| Local HTTP daily expense: create, save, mark paid, lock, share, read-only, submit, approve | Pass |
-| Local `/account`, `/forms`, daily draft, `/evidence` upload and annotation pages | 200 and expected controls |
+| Check                                                                                      | Result                    |
+| ------------------------------------------------------------------------------------------ | ------------------------- |
+| `pnpm test`                                                                                | 204 passed, 28 skipped    |
+| Typecheck (all workspaces)                                                                 | Pass                      |
+| Web production build                                                                       | Pass                      |
+| Server build                                                                               | Pass                      |
+| `forms-foundation-disposable-test.mjs`                                                     | 22/22 PASS                |
+| `forms-internal-http-disposable-test.mjs`                                                  | 11/11 PASS                |
+| `forms-scope-daily-disposable-test.mjs`                                                    | 13/13 PASS                |
+| Local HTTP daily expense: create, save, mark paid, lock, share, read-only, submit, approve | Pass                      |
+| Local `/account`, `/forms`, daily draft, `/evidence` upload and annotation pages           | 200 and expected controls |
 
 ## Deployment order
 
@@ -78,4 +78,4 @@ Apply `0028` first, then `025`. Take a fresh hosted backup first. Do not renumbe
 5. Hard-refresh the PWA so the new account menu and forms UI replace cached assets.
 6. In Access, grant `evidence.capture`, `evidence.read` and `evidence.annotate` at the exact evidence nodes.
 
-No hosted SQL was applied and no code was deployed by this work.
+Hosted SQL was applied on 13 Dec 2026 with owner authorisation. No code was deployed by this work. Active templates moved from 5 to 6; tenant, membership, form-instance and audit counts were unchanged by the migration itself.

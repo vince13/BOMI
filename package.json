@@ -70,7 +70,8 @@
     "test:e2e": "pnpm --filter @bomi/web test:e2e",
     "build": "pnpm -r --if-present build",
     "db:validate": "pnpm --filter @bomi/database prisma:validate",
-    "db:apply-grant-update-0023": "node scripts/database/apply-grant-update-fix-0023.mjs"
+    "db:apply-grant-update-0023": "node scripts/database/apply-grant-update-fix-0023.mjs",
+    "db:apply-forms-0028": "node scripts/database/apply-forms-0028-scope-daily.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
