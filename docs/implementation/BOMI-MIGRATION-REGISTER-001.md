@@ -1,6 +1,6 @@
 # BOMI — Migration register 001
 
-**Updated:** 12 December 2026. **Purpose:** human-readable evidence index for applied/prepared migrations. It is **not** a second source of truth.
+**Updated:** 14 December 2026 (Workstream G design-only note; no migration assigned). Prior: 12 December 2026. **Purpose:** human-readable evidence index for applied/prepared migrations. It is **not** a second source of truth.
 
 **Authoritative checks (executable):**
 
@@ -9,6 +9,8 @@
 - `pnpm mvp:standard-deploy-preflight` — env + reconcile + hosted suite (writes `evidence/BOMI-MVP-STANDARD-DEPLOY-PREFLIGHT-*.json`).
 
 Do not renumber migrations or edit applied files. New work is additive and verified on a disposable database first.
+
+**Workstream G — Storefront Commerce (registered 14 Dec 2026):** Phase 1 is approved as **design/contract only**. No migration number is assigned, no migration file exists, and no SQL has been executed or applied. A proposed migration design may be prepared only under a separate Phase 1 implementation authorisation; this register must not list it as applied.
 
 ## Status
 

@@ -1,6 +1,6 @@
 # Phase register
 
-Updated 29 November 2026 from the owner directive. The series ends at P21.
+Updated 14 December 2026 with the Workstream G registration note; P00–P21 remain unchanged. Original update 29 November 2026 from the owner directive. The series ends at P21.
 
 | Phase | Specification                                              | Status                                                         |
 | ----- | ---------------------------------------------------------- | -------------------------------------------------------------- |
@@ -34,3 +34,5 @@ P10 was pending through the end of the planning conversations. The owner approve
 The implementation sequence is the approved P20 stage order, recorded for engineering in `implementation-register.md`. P20 and P21 stay the planning authority. Do not create P22.
 
 On 30 November 2026 the owner decided, as DEC-024, that Food & Beverage, Hospitality, and Construction are designed together from the shared platform onward, and implemented one after another in the P20 order. That decision does not amend the P20 or P21 texts.
+
+On 14 December 2026 the owner registered **Workstream G — Storefront Commerce** as a separate reusable customer-commerce workstream outside STEP-01–16. Phase 1 is approved as design/contract only. This does not amend P00–P21, does not create P22, and does not change the P20/P21 implementation order or existing workstreams A–F.

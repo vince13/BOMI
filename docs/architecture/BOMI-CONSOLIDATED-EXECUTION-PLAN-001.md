@@ -1,6 +1,6 @@
 # BOMI — Consolidated Execution Plan 001
 
-**Date:** 8 December 2026.  
+**Date:** 8 December 2026. Updated 14 December 2026 with Workstream G registration.
 **Type:** Programme delivery plan (post–STEP-01 governance).  
 **Authority:** Owner accelerated execution directive; **does not** authorise hosted SQL, production deploy, infrastructure spend, or IMPL package registration without separate owner approval.  
 **Roadmap source of truth:** `docs/architecture/BOMI-COMPLETION-ROADMAP-001.md` (STEP-01–16 unchanged).  
@@ -10,28 +10,30 @@
 
 ## Executive summary
 
-| Item | Decision |
-| ---- | -------- |
-| **Governance** | **STEP-01** — C-18 + registers + audit/roadmap/plan reconciled in a **documentation-only** local commit; **`git push` awaits owner authorisation**. |
-| **Delivery model** | Six **workstreams** (A–F) group dependency-compatible roadmap STEPs into substantial outcomes. STEP identifiers and acceptance boundaries are **preserved**. |
-| **Serial foundation** | **Workstream A** then **B** (staging gate inside B) must precede trustworthy pilot/production work. **C** overlaps late B once auth/R2 minimum exist. **D** follows C patterns for F&B first. **E** parallelises with late C/D after queues/auth. **F** is last. |
-| **Next substantial implementation** | **Workstream A — Platform integrity and security** (roadmap **STEP-02**, **STEP-05** partial, **STEP-09** spec-only track). **Proposed package label:** *Platform integrity and security* — **not** registered as IMPL-018 until owner approves scope after STEP-01 push. |
-| **Explicitly not started** | Hosted R9 execution, staging provisioning, application code changes, GATE-DSAMS, GATE-PROD. |
+| Item                                | Decision                                                                                                                                                                                                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Governance**                      | **STEP-01** — C-18 + registers + audit/roadmap/plan reconciled in a **documentation-only** local commit; **`git push` awaits owner authorisation**.                                                                                                                       |
+| **Delivery model**                  | Seven **workstreams** (A–G): A–F group dependency-compatible roadmap STEPs; **G — Storefront Commerce** is a separate reusable customer-commerce track outside STEP-01–16. Existing STEP identifiers and acceptance boundaries are **preserved**.                         |
+| **Serial foundation**               | **Workstream A** then **B** (staging gate inside B) must precede trustworthy pilot/production work. **C** overlaps late B once auth/R2 minimum exist. **D** follows C patterns for F&B first. **E** parallelises with late C/D after queues/auth. **F** is last.          |
+| **Next substantial implementation** | **Workstream A — Platform integrity and security** (roadmap **STEP-02**, **STEP-05** partial, **STEP-09** spec-only track). **Proposed package label:** _Platform integrity and security_ — **not** registered as IMPL-018 until owner approves scope after STEP-01 push. |
+| **Storefront Commerce (G)**         | **Registered 14 Dec 2026.** Phase 1 contract/core-foundation scope **approved as design/contract only**. No Phase 1 implementation, migration, deployment or live commerce authorised.                                                                                    |
+| **Explicitly not started**          | Hosted R9 execution, staging provisioning, application code changes, GATE-DSAMS, GATE-PROD, Phase 1 Storefront Commerce implementation.                                                                                                                                   |
 
 ---
 
 ## Workstream map (STEP → workstream)
 
-| Workstream | Name | Roadmap STEPs | Primary outcome |
-| ---------- | ---- | ------------- | ----------------- |
-| **A** | Platform integrity and security | 02, 05, 09 (+ RES/R9 reassessment) | Verifiable multi-tenant security posture: hosted **R9** closure or bounded open record; auth productization path; authority-limits specification; regression harness |
-| **B** | Infrastructure and operational services | 03, 04, 06, 07, 08 | Staging gate + R2 bytes + observability + workers + backup drill |
-| **C** | Core management operations completion | 10 (+ extensions to workforce/workflow/finance/PWA from audit §4) | Full operational PWA/API over **accepted** domain kernel |
-| **D** | Industry operations | 10 (F&B depth), 11, 12 | `P11-FB-OPS-UI`, `P09-HOSP-EXT`, `P10-C4–C12` — reusable modules, not D Sams hardcoding |
-| **E** | Intelligence, offline, integrations | 13, 14 | AI runtime, selective offline sync, integration foundations |
-| **F** | Pilot and production readiness | 15, 16 | GATE-DSAMS (Gate A only unless Gate B approved), GATE-PROD |
+| Workstream | Name                                    | Roadmap STEPs                                                     | Primary outcome                                                                                                                                                      |
+| ---------- | --------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A**      | Platform integrity and security         | 02, 05, 09 (+ RES/R9 reassessment)                                | Verifiable multi-tenant security posture: hosted **R9** closure or bounded open record; auth productization path; authority-limits specification; regression harness |
+| **B**      | Infrastructure and operational services | 03, 04, 06, 07, 08                                                | Staging gate + R2 bytes + observability + workers + backup drill                                                                                                     |
+| **C**      | Core management operations completion   | 10 (+ extensions to workforce/workflow/finance/PWA from audit §4) | Full operational PWA/API over **accepted** domain kernel                                                                                                             |
+| **D**      | Industry operations                     | 10 (F&B depth), 11, 12                                            | `P11-FB-OPS-UI`, `P09-HOSP-EXT`, `P10-C4–C12` — reusable modules, not D Sams hardcoding                                                                              |
+| **E**      | Intelligence, offline, integrations     | 13, 14                                                            | AI runtime, selective offline sync, integration foundations                                                                                                          |
+| **F**      | Pilot and production readiness          | 15, 16                                                            | GATE-DSAMS (Gate A only unless Gate B approved), GATE-PROD                                                                                                           |
+| **G**      | Storefront Commerce                     | **None assigned** (outside STEP-01–16)                            | Reusable customer-commerce contracts, catalogue, delivery, customers, orders, payments, notifications and storefront models                                          |
 
-**Note:** STEP-10 appears in both **C** (minimum core ops for pilots) and **D** (F&B industry depth). Delivery treats **C** as shared shells/workflows and **D** as F&B/Hospitality/Construction product depth; one implementation tranche may span both when dependencies allow.
+**Note:** STEP-10 appears in both **C** (minimum core ops for pilots) and **D** (F&B industry depth). Delivery treats **C** as shared shells/workflows and **D** as F&B/Hospitality/Construction product depth; one implementation tranche may span both when dependencies allow. The **F → G** edge denotes production customer-commerce go-live dependency, not Phase 1 design dependency.
 
 ---
 
@@ -45,6 +47,7 @@ flowchart LR
   D[D Industry ops]
   E[E Intelligence offline]
   F[F Pilot prod gates]
+  G[G Storefront Commerce]
 
   A --> B
   B --> C
@@ -57,15 +60,20 @@ flowchart LR
   B --> F
   A --> F
   E --> F
+  A --> G
+  B --> G
+  C --> G
+  D --> G
+  F -. production go-live .-> G
 ```
 
 **Concurrency rules**
 
-| May run in parallel (after A completes) | Must stay serial |
-| --------------------------------------- | ---------------- |
-| B6 observability vs B4 R2 (different repos/env) once STEP-03 decisions exist | A hosted **R9** verification before claiming staging security |
-| E13 AI design vs D11 hospitality **design** (no shared migrations) | Shared migrations `0017+`, auth session contract, tenant context |
-| C10 PWA workflows per domain (finance vs F&B) if no schema conflict | B before hosted byte uploads; F before production |
+| May run in parallel (after A completes)                                      | Must stay serial                                                 |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| B6 observability vs B4 R2 (different repos/env) once STEP-03 decisions exist | A hosted **R9** verification before claiming staging security    |
+| E13 AI design vs D11 hospitality **design** (no shared migrations)           | Shared migrations `0017+`, auth session contract, tenant context |
+| C10 PWA workflows per domain (finance vs F&B) if no schema conflict          | B before hosted byte uploads; F before production                |
 
 ---
 
@@ -95,12 +103,12 @@ Establish an evidence-backed security and isolation posture so later work does n
 
 ### Acceptance criteria
 
-| Criterion | Evidence |
-| --------- | -------- |
-| R9 | Nine-point matrix PASS **or** owner-signed bounded-open record |
-| Tenant isolation | Disposable + (where authorised) hosted isolation harness PASS |
-| Auth | Staging operator can complete session + mutation without manual JWT paste **or** documented interim procedure with owner acceptance |
-| Authority limits | Approved spec; DB remains `not_enforced` unless activation approved |
+| Criterion        | Evidence                                                                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| R9               | Nine-point matrix PASS **or** owner-signed bounded-open record                                                                      |
+| Tenant isolation | Disposable + (where authorised) hosted isolation harness PASS                                                                       |
+| Auth             | Staging operator can complete session + mutation without manual JWT paste **or** documented interim procedure with owner acceptance |
+| Authority limits | Approved spec; DB remains `not_enforced` unless activation approved                                                                 |
 
 ### Owner decisions required before/during A
 
@@ -141,12 +149,12 @@ Reusable operational infrastructure: staging stack, evidence bytes, async jobs, 
 
 ### Acceptance criteria
 
-| Criterion | Evidence |
-| --------- | -------- |
-| Staging | Synthetic-data operation documented; no production client data |
-| R2 | Round-trip upload + tenant key prefix + no public ACL |
-| Workers | Enqueue/retry/isolation integration test |
-| Recovery | Drill report with metadata/byte reconciliation |
+| Criterion | Evidence                                                       |
+| --------- | -------------------------------------------------------------- |
+| Staging   | Synthetic-data operation documented; no production client data |
+| R2        | Round-trip upload + tenant key prefix + no public ACL          |
+| Workers   | Enqueue/retry/isolation integration test                       |
+| Recovery  | Drill report with metadata/byte reconciliation                 |
 
 ---
 
@@ -189,11 +197,11 @@ Approved industry modules operational on platform foundations, **using the Works
 
 ### Deliverables
 
-| Industry | Scope anchor | Implementation approach |
-| -------- | ------------ | ------------------------ |
-| F&B | `deferred-scope-register.md` P11 | Extend `food-and-beverage.controller.ts` + PWA; reuse IMPL-009/015 |
-| Hospitality | IMPL-012 H2–H10 | Migrations/APIs following IMPL-012 integration pattern |
-| Construction | P10 C4–C12 chain | Phased migrations per deferred register §1.A |
+| Industry     | Scope anchor                     | Implementation approach                                            |
+| ------------ | -------------------------------- | ------------------------------------------------------------------ |
+| F&B          | `deferred-scope-register.md` P11 | Extend `food-and-beverage.controller.ts` + PWA; reuse IMPL-009/015 |
+| Hospitality  | IMPL-012 H2–H10                  | Migrations/APIs following IMPL-012 integration pattern             |
+| Construction | P10 C4–C12 chain                 | Phased migrations per deferred register §1.A                       |
 
 **D Sams** configuration stays in **Workstream F** (pilot gate), not embedded in reusable modules.
 
@@ -252,26 +260,86 @@ Controlled transition to pilot and production **only** with owner gates.
 
 ---
 
+## Workstream G — Storefront Commerce
+
+### Objective
+
+Build reusable, multi-business commerce infrastructure that lets businesses managed through BOMI operate customer-facing storefronts while BOMI remains authoritative for business operations.
+
+### Programme placement
+
+- **Workstream G is distinct from existing `G-C1`–`G-C5`, `G-INDUSTRY` and `GATE-*` labels.** Those remain owned by their existing workstreams.
+- **Separate from Workstreams A–F.**
+- **Outside STEP-01–16; no STEP assigned.**
+- **Independent of Milestone 6 and D Sams internal operational readiness.**
+- Production customer-commerce go-live follows Workstream F readiness and a separate storefront go-live gate.
+
+### Roadmap coverage
+
+No STEP number assigned. The owner approved Workstream G registration and Phase 1 scope on 14 December 2026.
+
+### Approved Phase 1 scope
+
+**Phase 1 — Storefront Commerce Contract and Core Foundation** is approved as **design/contract only**:
+
+- commerce architecture and boundaries;
+- storefront registry/service-auth contracts;
+- catalogue/variants/media/pricing/availability/publication contracts;
+- catalogue authority and permission architecture;
+- Nigerian geography/delivery/collection contracts;
+- guest/registered customer and consent/policy model;
+- quote/order/idempotency/guest-tracking contracts;
+- public commerce API/error taxonomy;
+- rate-limit/audit/abuse architecture;
+- public product-media architecture;
+- threat model and security acceptance;
+- proposed migration design and implementation sequence;
+- package dependency/verification strategy.
+
+Phase 1 does **not** authorise engineering implementation, migrations, hosted changes or deployment.
+
+### Package labels
+
+Storefront Commerce packages use **SC-*** mnemonic labels, not Workstream A–F letters and not `BOMI-IMPL-*` numbers:
+
+`SC-FND`, `SC-REG`, `SC-CAT`, `SC-DEL`, `SC-CUS`, `SC-ORD`, `SC-PAY`, `SC-NOT`, `SC-INT`.
+
+### Boundaries
+
+- BOMI remains authoritative for business operations.
+- D Sams remains a separate frontend; no `apps/web` merge.
+- Customer identity remains separate from operator/workforce identity.
+- F&B kitchen/service orders are not customer orders without an explicit contract.
+- Monnify remains an unapproved candidate.
+- Live payments and real D Sams orders remain outside Phase 1.
+- No P22, STEP, IMPL or migration number is created by this workstream registration.
+
+### Record
+
+`docs/implementation/storefront-commerce/BOMI-WORKSTREAM-G-REGISTRATION-AND-PHASE-1-APPROVAL-001.md`
+
+---
+
 ## STEP status tracker (programme)
 
-| STEP | Title | Status (8 Dec 2026) | Workstream |
-| ---- | ----- | ------------------- | ---------- |
-| 01 | Programme governance | **Owner-accepted** — `origin/main` **a066779** | — |
-| 02 | Hosted R9 closure | **Technically complete (bounded)** — disposable PASS; HTTP PASS; catalog criterion **7 OPEN** | A |
-| 03 | Staging gate | Not started | B |
-| 04 | R2 lifecycle | Not started | B |
-| 05 | Auth productization | **Technically complete** — runbook + middleware + mint script | A |
-| 06 | Observability | Not started | B |
-| 07 | Queue workers | Not started | B |
-| 08 | Backup/recovery | Not started | B |
-| 09 | Authority limits spec | **Technically complete** — specification only; not enforced | A |
-| 10 | F&B / core ops | Not started | C + D |
-| 11 | Hospitality ops | Not started | D |
-| 12 | Construction C4–C12 | Not started (deferred baseline) | D |
-| 13 | AI runtime | Not started | E |
-| 14 | Offline sync | Not started | E |
-| 15 | GATE-DSAMS | Not started | F |
-| 16 | GATE-PROD | Not started | F |
+| STEP | Title                 | Status (8 Dec 2026)                                                                           | Workstream |
+| ---- | --------------------- | --------------------------------------------------------------------------------------------- | ---------- |
+| 01   | Programme governance  | **Owner-accepted** — `origin/main` **a066779**                                                | —          |
+| 02   | Hosted R9 closure     | **Technically complete (bounded)** — disposable PASS; HTTP PASS; catalog criterion **7 OPEN** | A          |
+| 03   | Staging gate          | Not started                                                                                   | B          |
+| 04   | R2 lifecycle          | Not started                                                                                   | B          |
+| 05   | Auth productization   | **Technically complete** — runbook + middleware + mint script                                 | A          |
+| 06   | Observability         | Not started                                                                                   | B          |
+| 07   | Queue workers         | Not started                                                                                   | B          |
+| 08   | Backup/recovery       | Not started                                                                                   | B          |
+| 09   | Authority limits spec | **Technically complete** — specification only; not enforced                                   | A          |
+| 10   | F&B / core ops        | Not started                                                                                   | C + D      |
+| 11   | Hospitality ops       | Not started                                                                                   | D          |
+| 12   | Construction C4–C12   | Not started (deferred baseline)                                                               | D          |
+| 13   | AI runtime            | Not started                                                                                   | E          |
+| 14   | Offline sync          | Not started                                                                                   | E          |
+| 15   | GATE-DSAMS            | Not started                                                                                   | F          |
+| 16   | GATE-PROD             | Not started                                                                                   | F          |
 
 ---
 
@@ -289,13 +357,13 @@ Controlled transition to pilot and production **only** with owner gates.
 
 ### Scope (proposed)
 
-| In scope | Out of scope |
-| -------- | ------------ |
-| Hosted R9 verification execution (owner-authorised) | R2 buckets, workers, deploy |
-| RES classification + fixes that are security/data-integrity | Hospitality/construction features |
-| Auth UX or approved interim runbook + tests | `authority_limits` activation |
-| Authority limits specification document | GATE-DSAMS / GATE-PROD |
-| Consolidated implementation report + acceptance matrix | Registering IMPL-018 without owner approval |
+| In scope                                                    | Out of scope                                |
+| ----------------------------------------------------------- | ------------------------------------------- |
+| Hosted R9 verification execution (owner-authorised)         | R2 buckets, workers, deploy                 |
+| RES classification + fixes that are security/data-integrity | Hospitality/construction features           |
+| Auth UX or approved interim runbook + tests                 | `authority_limits` activation               |
+| Authority limits specification document                     | GATE-DSAMS / GATE-PROD                      |
+| Consolidated implementation report + acceptance matrix      | Registering IMPL-018 without owner approval |
 
 ### Prerequisites
 
@@ -316,6 +384,7 @@ Controlled transition to pilot and production **only** with owner gates.
 - **STEP-xx** remain coordination IDs.
 - Register **one implementation package** per substantial workstream delivery (or per Construction slice inside STEP-12), with owner-approved scope doc.
 - **Next proposed name:** Platform integrity and security — **identifier TBD** (not assumed IMPL-018).
+- **Workstream G:** Phase 1 scope approved as design/contract only; implementation requires separate owner authorisation. Package labels are `SC-*`; no `BOMI-IMPL-*` number is assigned.
 
 ---
 
@@ -327,4 +396,4 @@ Await owner:
 2. **Authorisation to push** STEP-01 documentation commit.
 3. **Authorisation to begin Workstream A** (hosted R9 + implementation scope).
 
-No hosted or production operations until (1)–(3) as applicable.
+No hosted or production operations until (1)–(3) as applicable. Workstream G Phase 1 implementation requires separate authorisation and is not part of this stop condition.

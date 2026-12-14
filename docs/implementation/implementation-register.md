@@ -1,8 +1,10 @@
 # Implementation register
 
-Updated 10 December 2026, after **Milestones 2 & 3 owner acceptance** (D Sams production tenant). Prior: Milestone 1 owner acceptance. Prior snapshot: 8 December 2026 (IMPL-017 C-18). The execution order follows the arrangement in `BOMI-IMPL-STRUCTURE-ARRANGEMENT-001.md`, adopted on 30 November 2026. This register traces P20 and P21. It does not replace those documents. It does not create P22.
+Updated 14 December 2026 with **Workstream G — Storefront Commerce registration and Phase 1 design approval**. Prior: 10 December 2026, after **Milestones 2 & 3 owner acceptance** (D Sams production tenant); prior snapshot 8 December 2026 (IMPL-017 C-18). The execution order follows the arrangement in `BOMI-IMPL-STRUCTURE-ARRANGEMENT-001.md`, adopted on 30 November 2026. This register traces P20 and P21. It does not replace those documents. It does not create P22.
 
 **Current execution pointer (MVP launch):** **BOMI-IMPL-001 through BOMI-IMPL-017 are accepted.** Programme **C→D→B→A** deploy evidence is locked in `docs/implementation/BOMI-MVP-LAUNCH-TRACKER-001.md` §B (baseline COMPLETE). **Active programme:** **Milestone 6 — MVP user-ready release** (`BOMI-MVP-LAUNCH-TRACKER-001.md` §M6); gap mirror `BOMI-MVP-USER-READY-GAP-REGISTER-001.md`; **Milestone 5** deferred until M6. Milestone 4 register hygiene ✅. **Milestones 1–3** owner-accepted on MVP launch track (`BOMI-MVP-MILESTONE-{1,2,3}-OWNER-ACCEPTANCE-001.md`). D Sams tenant `b98b020f-3696-4309-bf8d-30870d0890fa`. **Single progress file:** `docs/implementation/BOMI-MVP-LAUNCH-TRACKER-001.md`. R9 / RES / `authority_limits` remain open unless blueprint notes owner acceptance. D Sams = dedicated tenant in existing Supabase project, not a new infra project, per owner 9 December 2026.
+
+**Workstream G — Storefront Commerce (registered 14 Dec 2026):** owner-approved as a separate reusable customer-commerce workstream outside STEP-01–16. **Phase 1 — Storefront Commerce Contract and Core Foundation** is approved as design/contract only; **no implementation is authorised**, no `BOMI-IMPL-*` number or migration number is assigned. Package labels are `SC-FND`, `SC-REG`, `SC-CAT`, `SC-DEL`, `SC-CUS`, `SC-ORD`, `SC-PAY`, `SC-NOT`, `SC-INT`. See `docs/implementation/storefront-commerce/BOMI-WORKSTREAM-G-REGISTRATION-AND-PHASE-1-APPROVAL-001.md`. D Sams operational readiness remains Workstream F / Milestone 6.
 
 **Addendum 13 December 2026 (local only):** invitation configuration (position, role template, multi-permission grants, review), permission-aware navigation/dashboard, direct-URL guard, membership suspension/revocation, assignment replacement and role-template visibility implemented on the existing IMPL-002/003/004/005 foundation. `0025`, `0026` and `0027` were applied to hosted on 13 Dec 2026 after backup; postflight and read-only preflight passed. Code deploy remains pending. See `BOMI-ACCESS-INVITATION-ASSESSMENT-001.md` and `BOMI-HOSTED-INVITATION-READINESS-001.md`.
 
@@ -52,6 +54,7 @@ Approved by the project owner on 30 November 2026. Design is concurrent. Impleme
 | Accepted | Milestone 2 | D Sams production tenant — `BOMI-MVP-MILESTONE-2-OWNER-ACCEPTANCE-001.md` (10 Dec 2026). |
 | Accepted | Milestone 3 | Pilot hardening programme — `BOMI-MVP-MILESTONE-3-OWNER-ACCEPTANCE-001.md` (10 Dec 2026). |
 | Accepted | Milestone 4 | Register hygiene — `BOMI-MILESTONE-4-REGISTER-HYGIENE-REPORT-001.md` (10 Dec 2026). |
+| Registered (design only) | Workstream G — Storefront Commerce | Separate reusable customer-commerce workstream; Phase 1 approved as design/contract only; no implementation/migration number. `docs/implementation/storefront-commerce/BOMI-WORKSTREAM-G-REGISTRATION-AND-PHASE-1-APPROVAL-001.md`. |
 
 ## Package register
 

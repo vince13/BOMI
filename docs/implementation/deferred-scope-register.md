@@ -1,7 +1,16 @@
 # Canonical Deferred Scope, Residuals, and Gates Register
 
-Updated: 12 December 2026 (IMPL-018 documentation reconciliation). Prior: IMPL-018 hosted execution addendum; 8 December 2026 (Workstream B).
+Updated: 14 December 2026 (Workstream G registration note; no deferred item closed). Prior: 12 December 2026 (IMPL-018 documentation reconciliation); IMPL-018 hosted execution addendum; 8 December 2026 (Workstream B).
 Authority baseline: `P00`–`P21`, `docs/implementation/implementation-register.md`, `docs/implementation/approval-register.md`, `docs/implementation/BOMI-IMPL-013-SCOPE.md`, `docs/implementation/BOMI-IMPL-013.md`, `docs/decisions/README.md`, and `docs/operations/`.
+
+### Workstream G registration — 14 December 2026 (not a deferred-capability closure)
+
+| Ref                                | Status                                  | Detail                                                                                                                                                                                                                                                 |
+| ---------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Workstream G — Storefront Commerce | **Registered; Phase 1 design approved** | Separate reusable customer-commerce workstream outside STEP-01–16. Phase 1 contract/core-foundation scope approved as design/contract only; no implementation, migration, hosted change or live commerce. Does not close or reclassify any item below. |
+| Storefront dependencies            | **Still open**                          | Storefront Commerce depends on Workstream A/B prerequisites and F&B/operations/finance/inventory/evidence contracts; it does not resolve them.                                                                                                         |
+| R9 / RES-1–8 / `authority_limits`  | **Unchanged**                           | Remains open; not waived or reclassified.                                                                                                                                                                                                              |
+| P09/P10/P11 deferred depth         | **Unchanged**                           | No deferred item is closed by Workstream G registration.                                                                                                                                                                                               |
 
 ### Addendum — 13 December 2026 (access and invitation; does not close R9 or RES-1–8)
 
