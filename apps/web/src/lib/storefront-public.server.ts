@@ -130,26 +130,30 @@ export async function loadPublicStorefrontData(slug: string): Promise<Storefront
       id: variant.id,
       name: variant.name,
       priceMinor: variant.amountMinor ?? 0,
+      availability: variant.availabilityStatus ?? "in_stock",
     }));
-    const firstVariant = variants[0];
+    const availableVariant =
+      variants.find((variant) => variant.availability !== "out_of_stock") ?? variants[0];
+    const sourceVariant =
+      product.variants.find((variant) => variant.id === availableVariant?.id) ??
+      product.variants[0];
     const media = product.media.find((item) => item.url)?.url ?? "";
+    const allSoldOut = variants.every((variant) => variant.availability === "out_of_stock");
     return {
       id: product.id,
       slug: product.slug,
       name: product.name,
       description: product.description ?? "",
       categorySlug: product.categorySlug ?? "menu",
-      priceMinor: firstVariant?.priceMinor ?? 0,
-      compareAtMinor: product.variants[0]?.compareAtMinor ?? null,
+      priceMinor: availableVariant?.priceMinor ?? 0,
+      compareAtMinor: sourceVariant?.compareAtMinor ?? null,
       currency: product.currencyCode,
       image: media,
       gallery: product.media.flatMap((item) => (item.url ? [item.url] : [])),
-      badges: product.variants[0]?.availabilityStatus === "preorder" ? ["Pre-order"] : [],
+      badges: sourceVariant?.availabilityStatus === "preorder" ? ["Pre-order"] : [],
       variants,
-      availability: product.variants[0]?.availabilityStatus ?? "in_stock",
-      prepTime: product.variants[0]?.leadTimeMinutes
-        ? `${product.variants[0].leadTimeMinutes} min`
-        : "",
+      availability: allSoldOut ? "out_of_stock" : (availableVariant?.availability ?? "in_stock"),
+      prepTime: sourceVariant?.leadTimeMinutes ? `${sourceVariant.leadTimeMinutes} min` : "",
       tags: [product.productType],
       featured: index < 4,
     };
@@ -174,8 +178,17 @@ export async function loadPublicStorefrontData(slug: string): Promise<Storefront
     catalogue.storefront.publicConfig,
     firstImage,
   );
-  const zone = delivery.zones[0];
-  const freeThreshold = zone?.freeDeliveryThresholdMinor ?? null;
+  const deliveryZone =
+    delivery.zones.find((item) => item.deliveryEnabled) ?? delivery.zones[0] ?? null;
+  const collectionZone =
+    delivery.zones.find((item) => item.collectionEnabled && item.collectionPoints.length > 0) ??
+    delivery.zones.find((item) => item.collectionEnabled) ??
+    null;
+  const collectionPoint =
+    collectionZone?.collectionPoints[0] ??
+    delivery.zones.flatMap((item) => item.collectionPoints)[0] ??
+    null;
+  const freeThreshold = deliveryZone?.freeDeliveryThresholdMinor ?? null;
   return {
     slug,
     storefrontId: catalogue.storefront.id,
@@ -190,14 +203,14 @@ export async function loadPublicStorefrontData(slug: string): Promise<Storefront
     policies,
     geography,
     delivery: {
-      zoneId: zone?.id ?? null,
-      collectionPointId: zone?.collectionPoints[0]?.id ?? null,
-      enabled: Boolean(zone?.deliveryEnabled),
-      collectionEnabled: Boolean(zone?.collectionEnabled),
-      feeMinor: zone?.deliveryFeeMinor ?? 0,
-      minimumOrderMinor: zone?.minimumOrderMinor ?? 0,
+      zoneId: collectionZone?.id ?? deliveryZone?.id ?? null,
+      collectionPointId: collectionPoint?.id ?? null,
+      enabled: Boolean(deliveryZone?.deliveryEnabled),
+      collectionEnabled: Boolean(collectionZone?.collectionEnabled),
+      feeMinor: deliveryZone?.deliveryFeeMinor ?? 0,
+      minimumOrderMinor: deliveryZone?.minimumOrderMinor ?? 0,
       freeDeliveryThresholdMinor: freeThreshold,
-      leadTimeMinutes: zone?.leadTimeMinutes ?? 0,
+      leadTimeMinutes: deliveryZone?.leadTimeMinutes ?? 0,
       areas: delivery.zones.map((item) => item.name),
     },
   };

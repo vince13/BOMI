@@ -102,7 +102,8 @@ SECURITY DEFINER
 SET search_path = pg_catalog
 AS $$
 DECLARE
-  credential record;
+  event_tenant uuid;
+  event_storefront uuid;
 BEGIN
   IF bomi.current_user_account_id() IS NOT NULL THEN
     RAISE EXCEPTION 'storefront auth events are a public request operation' USING ERRCODE = '42501';
@@ -120,19 +121,21 @@ BEGIN
 
   IF target_credential IS NOT NULL THEN
     SELECT tenant_id, storefront_id
-      INTO credential
+      INTO event_tenant, event_storefront
       FROM public.commerce_storefront_credentials
      WHERE id = storefront_record_auth_event.target_credential;
     IF NOT FOUND THEN
       target_credential := NULL;
+      event_tenant := NULL;
+      event_storefront := NULL;
     END IF;
   END IF;
 
   INSERT INTO public.commerce_storefront_auth_events
     (tenant_id, storefront_id, credential_id, outcome, reason, ip, path)
   VALUES (
-    credential.tenant_id,
-    credential.storefront_id,
+    event_tenant,
+    event_storefront,
     target_credential,
     target_outcome,
     target_reason,

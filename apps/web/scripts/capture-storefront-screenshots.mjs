@@ -23,6 +23,13 @@ async function capture(name, viewport, pathName, action) {
   await page.waitForTimeout(1200);
   if (action) await action(page);
   await page.waitForTimeout(400);
+  await page
+    .waitForFunction(
+      () => Array.from(document.images).every((image) => image.complete && image.naturalWidth > 0),
+      undefined,
+      { timeout: 5000 },
+    )
+    .catch(() => undefined);
   await page.screenshot({ path: path.join(outDir, `${name}.png`), fullPage: false });
   if (errors.length > 0) console.error(`${name} page errors: ${errors.join(" | ")}`);
   await context.close();

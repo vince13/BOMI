@@ -1,13 +1,13 @@
 # BOMI Storefront Commerce — acceptance and release matrix (registered)
 
-**Status:** SC-FND OWNER-ACCEPTED (LOCAL FOUNDATION); SC-REG LOCAL HARDENING READY FOR ACCEPTANCE
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
 **Date:** 14 December 2026
-**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
-**Owner acceptance:** SC-FND accepted 14 December 2026 as a local foundation; hosted acceptance not implied
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised on 14 December 2026; production launch not performed
+**Owner acceptance:** SC-FND accepted 14 December 2026 as a local foundation; SC-REG, SC-CAT and SC-DEL accepted as local implementations after bounded acceptance review. Hosted acceptance is not implied by local acceptance; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`.
 
 ---
 
-> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. SC-REG, SC-CAT and SC-DEL passed the bounded acceptance review and are owner-accepted as local implementations; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`. Hosted staging deployment was separately authorised after acceptance; live commerce, payments, notifications and D Sams changes remain gated.
 
 ## 1. Evidence levels
 

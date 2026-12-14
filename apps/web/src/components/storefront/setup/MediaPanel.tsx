@@ -133,13 +133,21 @@ export function MediaPanel({
       if (!metadataResponse.ok || !metadata.id) {
         throw new Error(metadata.message ?? "The uploaded image metadata could not be saved.");
       }
-      await fetch(`/api/bomi/commerce/media/${metadata.id}/approve`, {
+      const approveResponse = await fetch(`/api/bomi/commerce/media/${metadata.id}/approve`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-bomi-request": "1" },
         body: "{}",
       });
-      setUploadMessage("Image uploaded and approved.");
       setFile(null);
+      if (!approveResponse.ok) {
+        setUploadMessage(
+          "Image uploaded and saved as pending. Approve it from the media library below.",
+        );
+        toast.success("Image uploaded; approval is still pending.");
+        router.refresh();
+        return;
+      }
+      setUploadMessage("Image uploaded and approved.");
       toast.success("Image uploaded.");
       router.refresh();
     } catch (uploadError) {

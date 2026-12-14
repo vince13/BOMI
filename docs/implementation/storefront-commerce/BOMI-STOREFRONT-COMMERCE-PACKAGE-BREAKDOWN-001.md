@@ -1,8 +1,8 @@
 # BOMI Storefront Commerce — package breakdown and dependency map (registered)
 
-**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** — DISPOSABLE VERIFICATION PASSED; HOSTED STAGING DEPLOYMENT SEPARATELY AUTHORISED; PRODUCTION LAUNCH NOT PERFORMED
 **Date:** 14 December 2026  
-**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 **Package labels of the form SC-FND, SC-REG, SC-CAT, etc. are planning labels only.** They are not `BOMI-IMPL-*` numbers, STEP numbers, migration numbers or workstream letters. Phase 1 was approved as design/contract only and then implemented locally; no hosted package is registered by a label alone.
 

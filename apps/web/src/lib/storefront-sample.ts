@@ -21,8 +21,18 @@ const products: StorefrontProduct[] = [
     gallery: [image("photo-1547592180-85f173990554"), image("photo-1512058564366-18510be2db19")],
     badges: ["House favourite", "Serves 1–2"],
     variants: [
-      { id: "sample-jollof-chicken", name: "With grilled chicken", priceMinor: 1100000 },
-      { id: "sample-jollof-prawn", name: "With tiger prawns", priceMinor: 1350000 },
+      {
+        id: "sample-jollof-chicken",
+        name: "With grilled chicken",
+        priceMinor: 1100000,
+        availability: "in_stock",
+      },
+      {
+        id: "sample-jollof-prawn",
+        name: "With tiger prawns",
+        priceMinor: 1350000,
+        availability: "in_stock",
+      },
     ],
     availability: "in_stock",
     prepTime: "25–35 min",
@@ -100,8 +110,13 @@ const products: StorefrontProduct[] = [
     gallery: [image("photo-1544145945-f90425340c7e")],
     badges: ["Serves 1"],
     variants: [
-      { id: "sample-chapman-single", name: "Single", priceMinor: 250000 },
-      { id: "sample-chapman-carafe", name: "Carafe (serves 3)", priceMinor: 650000 },
+      { id: "sample-chapman-single", name: "Single", priceMinor: 250000, availability: "in_stock" },
+      {
+        id: "sample-chapman-carafe",
+        name: "Carafe (serves 3)",
+        priceMinor: 650000,
+        availability: "in_stock",
+      },
     ],
     availability: "in_stock",
     prepTime: "5 min",

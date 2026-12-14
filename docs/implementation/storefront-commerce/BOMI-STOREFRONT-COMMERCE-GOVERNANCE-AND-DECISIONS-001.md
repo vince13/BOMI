@@ -2,7 +2,7 @@
 
 **Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
-**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 ---
 
@@ -17,7 +17,7 @@
 | Programme/STEP/IMPL/migration identifier | **G only**; no STEP/IMPL number. Local migration files 0030/004/027 are prepared; none are hosted. |
 | Formal registration                      | **Registered 14 December 2026**                                                                    |
 | Phase 1                                  | **Implemented locally; hosted not applied**                                                        |
-| Authority to implement                   | **Local engineering granted 14 Dec 2026; hosted/deployment not performed**                         |
+| Authority to implement                   | **Local engineering granted 14 Dec 2026; hosted staging deployment separately authorised 14 Dec 2026; production launch not performed**                         |
 | Authority to create accounts/deploy      | **None**                                                                                           |
 
 This document records the registration outcome and the remaining owner decisions. It is reconciled with the authoritative registers listed in §3.
@@ -52,7 +52,7 @@ No names are invented here.
 | First package            | Phase 1 — Storefront Commerce Contract and Core Foundation                                |
 | Dependencies             | Universal Core, Workstream A/B, F&B/operations, finance, inventory/evidence as applicable |
 | Relationship             | Separate from Milestone 6 and D Sams internal operational readiness                       |
-| Implementation authority | **Local engineering granted 14 Dec 2026; hosted/deployment not performed**                |
+| Implementation authority | **Local engineering granted 14 Dec 2026; hosted staging deployment separately authorised 14 Dec 2026; production launch not performed**                |
 
 ### 3.2 `docs/implementation/approval-register.md`
 

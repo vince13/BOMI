@@ -1,8 +1,8 @@
 # BOMI Storefront Commerce — owner decision summary (registered)
 
-**Status:** SC-FND AND SC-REG OWNER-ACCEPTED (LOCAL FOUNDATIONS); SC-CAT AND SC-DEL LOCALLY IMPLEMENTED — READY FOR ACCEPTANCE
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
 **Date:** 14 December 2026  
-**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 ---
 
@@ -45,7 +45,7 @@ Milestone 6 is D Sams internal operational/user-ready work. Storefront Commerce 
 
 ## Approved first package
 
-**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG** operational hardening is owner-accepted locally. Hosted application is not authorised.
+**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG**, **SC-CAT** and **SC-DEL** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** after the bounded acceptance review. Hosted staging deployment of the accepted storefront packages was separately authorised on 14 December 2026; production launch, payments, notifications and real customer commerce remain gated.
 
 It defines the storefront registry/service auth, catalogue/pricing/permissions, geography/delivery, customer/consent, quote/order/idempotency/tracking, public API, rate limits and media architecture. It does not implement live commerce.
 
@@ -59,6 +59,6 @@ It defines the storefront registry/service auth, catalogue/pricing/permissions, 
 
 ## Next owner gate
 
-Workstream G is registered. SC-FND Phase 1 was owner-accepted on 14 December 2026; SC-REG local hardening is ready for acceptance. See `BOMI-STOREFRONT-COMMERCE-SC-REG-OPERATIONS-001.md`.
+Workstream G is registered. SC-FND Phase 1 was owner-accepted on 14 December 2026; SC-REG, SC-CAT and SC-DEL are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** after the bounded acceptance review (see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`).
 
-Phase 1 and SC-REG engineering are complete locally and verified on disposable infrastructure. A separate owner authorisation is required before hosted migration, staging/production deployment, live customer commerce, payments or D Sams integration.
+Local engineering and verification are complete for SC-FND/SC-REG/SC-CAT/SC-DEL. Hosted staging deployment was separately authorised on 14 December 2026 and is recorded in the deployment report; production launch, live customer commerce, payments and D Sams integration remain separately gated.

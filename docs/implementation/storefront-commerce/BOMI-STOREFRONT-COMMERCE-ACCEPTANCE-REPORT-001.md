@@ -1,0 +1,120 @@
+# BOMI Storefront Commerce — bounded acceptance review report 001
+
+**Date:** 14 December 2026
+**Packages reviewed:** SC-REG, SC-CAT, SC-DEL (combined acceptance review)
+**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (owner acceptance recorded 14 December 2026; hosted deployment is tracked separately below and in the deployment report)
+**Authority:** Local engineering acceptance review under the owner instruction of 14 December 2026; staging deployment separately authorised after this review.
+
+---
+
+## 1. Acceptance conclusion
+
+The owner accepted SC-REG, SC-CAT and SC-DEL as **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** on 14 December 2026. Acceptance confirms the locally implemented scope and the verification evidence in this report. It does not claim that hosted migrations, production deployment, live credentials, external providers or real customer commerce have been verified.
+
+The bounded review inspected the supplied desktop/mobile screenshots, exercised real authorised operator APIs rather than only the sample/preview surfaces, verified two independent disposable storefronts, completed delivery and collection customer journeys, proved preview mode cannot create live quotes/orders, checked media and availability boundaries, exercised SC-REG credential lifecycle/security controls and verified tenant/storefront authority boundaries.
+
+Two material defects were found and fixed within package scope:
+
+1. **SC-REG auth-event persistence (005):** pre-credential denied/rate-limited events (`credential_id = NULL`) failed to persist because the PL/pgSQL function read fields from an unassigned `record` variable. The function now uses scalar tenant/storefront variables and records the event. The fix is included in the local `005_storefront_registry_operations.sql` before hosted application.
+2. **Storefront customer availability and multi-zone mapping (SC-CAT/SC-DEL frontend):** the public loader discarded per-variant availability, the product view could retain stale selection when moving between products, and the loader read only the first delivery zone for collection/delivery capability. The loader now preserves option availability, selects the first available option/price, aggregates delivery and collection capability across active zones, disables sold-out options, and resets product state per product. Media upload UI now verifies approval success, and non-external media must bind its object key to the tenant-scoped public path.
+
+No broad redesign or new package scope was introduced.
+
+## 2. Checks performed and evidence
+
+### 2.1 Setup experience and supplied screenshots
+
+All 14 supplied screenshots in `docs/implementation/storefront-commerce/screenshots/` were inspected: studio overview (desktop/mobile), catalogue, delivery, appearance, preview; template home (desktop/mobile), product (desktop/mobile), cart, checkout (desktop/mobile) and confirmation.
+
+- Desktop and mobile layouts were reviewed for the setup workspace and customer template; navigation, pricing, options, empty states, preview banner and checkout disclosure are visible and legible.
+- The template and studio are clearly labelled as sample/design-preview surfaces.
+- Screenshots were recaptured after the review with a wait for image completion; the capture script is `apps/web/scripts/capture-storefront-screenshots.mjs`.
+- Real operator setup pages remain at `/storefront`, `/storefront/[id]`, `/storefront/[id]/catalogue`, `/delivery`, `/appearance` and `/preview`; sample surfaces remain separated at `/storefront-studio` and `/store/demo`.
+
+### 2.2 Actual authorised business setup through operator APIs
+
+Added and ran `apps/server/test/storefront-acceptance-http-database.spec.ts` against a disposable PostgreSQL 16 database through the real NestJS HTTP application, real JWT guard, tenant selection, RLS and operator permission checks. The suite performs setup via the real operator endpoints (no sample/preview records):
+
+- Tenant A (Acceptance Atelier) creates a storefront with branding, category, price list, two products, an option set with `in_stock`, `out_of_stock` and `preorder` variants, prices, availability, approved/pending/private media links, service periods (one withdrawn), delivery zone with locality coverage, slot, collection point, privacy/marketing policies, publication, credential lifecycle and a delivery order.
+- Tenant B (Acceptance Bistro) independently creates its own storefront with different branding, catalogue, two active options, collection-only delivery zone, collection point, service period, publication and a collection order after creating its own privacy policy.
+- An unpublished draft storefront cannot be read publicly.
+
+### 2.3 Two independent disposable storefronts and isolation
+
+- Tenant A and Tenant B use different business/storefront identities, branding (`publicConfig` hero/title/accent), catalogues, prices, delivery configurations and credentials.
+- Tenant B cannot list or read Tenant A storefronts, cannot read Tenant A orders, and cannot create a storefront for Tenant A's business through the API.
+- Tenant A credential cannot read Tenant B's product/order; Tenant B credential cannot read Tenant A's product/order; sibling storefront/public credential scope was also verified by the existing disposable isolation checks.
+- Public catalogue, prices, media, delivery options, service periods and policies are scoped to the credential's storefront/tenant; pending and private media are excluded.
+- Operator order lists show only the selected tenant's orders.
+
+### 2.4 Complete customer journey
+
+Verified through signed storefront public API calls:
+
+- catalogue and product detail with three options and server prices;
+- geography and policies reads;
+- delivery options with slot, collection point and fees;
+- server-authoritative delivery quote: subtotal `850000`, delivery `50000`, total `900000`, slot binding;
+- rejected out-of-stock option quote (`item_unavailable`), rejected out-of-coverage delivery (`delivery_unavailable`) and rejected tampered quote body (`validation_failed`);
+- order placement with server totals, guest access token, privacy/marketing consent evidence and audit events;
+- idempotent retry returns the same order, conflicting retry is rejected (`idempotency_conflict`), reused quote is rejected (`quote_expired`);
+- guest tracking requires the guest token and wrong/missing tokens are not disclosed;
+- operator-confirmed status is reflected in subsequent customer tracking; invalid delivery completion transition is rejected;
+- Tenant B collection-only journey prices the second variant (`Large` × 2 = `1700000`), blocks ordering before a privacy policy exists (`privacy_policy_not_configured`), then succeeds after policy creation, and rejects delivery attempts.
+
+### 2.5 Preview mode boundary
+
+- The reusable demo at `/store/demo` uses only local simulated checkout state. A Playwright test records browser network requests during browse → bag → checkout → preview confirmation and asserts **zero** `/api/store/` calls.
+- Direct BFF calls to `/api/store/demo/quote` and `/api/store/demo/order` return HTTP `409` with `demo_mode`.
+- The sample/preview confirmation is labelled `PREVIEW-*` and states no order/payment was created.
+- Real BFF routes `/api/store/[slug]/quote`, `/order` and `/order/[reference]` are separate and require configured server-side signing credentials.
+
+### 2.6 Media upload, failure handling and approval/publication boundaries
+
+- `media-upload.spec.ts` verifies fail-closed behaviour when no public bucket is configured, refusal to reuse the private evidence bucket, and successful tenant-prefixed public upload intent generation with a separate public bucket.
+- The HTTP acceptance suite rejects use of the private evidence bucket and mismatched tenant/commerce media paths (`media_bucket_not_allowed`), verifies upload-intent failure when public media storage/credentials are unavailable (`public_media_not_configured`), approves a pending media record, hides pending/private media from the public catalogue, and shows only approved public media.
+- The setup media panel now checks the approval response and reports pending status honestly if approval fails instead of claiming approval.
+
+### 2.7 Missing/incomplete geography, delivery configuration and availability
+
+- With the authoritative Nigeria state/LGA/locality dataset still absent, the hosted/staging geography state is expected to contain only the Nigeria country row; the UI displays an explicit pending-dataset message and does not invent coverage.
+- Disposable synthetic geography fixtures exercise coverage matching only in the test database.
+- Public delivery filtering for an unconfigured state returns no zones; out-of-coverage delivery is refused; collection-only storefronts refuse delivery; missing privacy policy blocks order creation; unpublished storefronts return `storefront_not_published`; withdrawn products disappear from catalogue/product reads; withdrawn service periods disappear; out-of-stock variants cannot be quoted.
+- Template checkout disables unavailable delivery/collection methods and explains missing coverage/collection configuration; consent button is disabled without an active privacy policy.
+
+### 2.8 SC-REG credential and security controls
+
+- HTTP acceptance verifies credential expiry (`credential_expired`), revocation (`credential_revoked`), rotation (old credential rejected, rotated credential accepted), wrong signature, stale timestamp, nonce replay rejection, authenticated security posture reporting, and HTTP rate limiting returning `429 rate_limited`.
+- Database auth events are asserted for expired/revoked/signature-invalid/nonce-replay and rate-limit outcomes.
+- Existing unit/integration tests cover credential encryption key versions/re-encryption, trusted proxy client-IP resolution, cleanup retention, auth monitoring and security maintenance scheduling.
+- Storefront-signed headers cannot authenticate to operator `/api/v1/commerce/*` endpoints (401); operator JWT/tenant/grant checks remain authoritative.
+
+### 2.9 Permissions and authority boundaries
+
+- Operator routes require a valid operator JWT, selected authorised tenant and exact commerce permission checks; tenant B cannot read tenant A records or use tenant A's business id.
+- Public routes require a verified storefront credential with HMAC signature, timestamp/nonce and storefront-scoped transaction context; no operator token, service-role key, database credential or signing secret is exposed to browser code.
+- Browser storefront template only calls its own BFF routes; signing secrets remain server-side.
+
+## 3. Verification results
+
+- **Disposable PostgreSQL suite:** `64/64` checks passed, including 36 commerce/geography tables with forced RLS, fresh + existing-baseline migration paths, isolation, media, quote/order, and the application suite (19 Jest tests including 6 new HTTP acceptance tests).
+- **Full Jest suite:** `66` passed suites / `249` passed tests; `11` skipped suites / `47` skipped tests (`296` total).
+- **Browser E2E:** `4/4` passed (`apps/web/tests/storefront-demo.spec.ts`, including preview-network isolation).
+- **Typecheck:** passed for database, validation, permissions/contracts, server and web.
+- **Production web build:** passed.
+- **Lint/format/diff checks:** ESLint changed files, Prettier changed files, `git diff --check` recorded in the closeout report.
+
+## 4. Remaining limitations and deferred scope
+
+- Authoritative Nigeria state/LGA/locality dataset, licence, attribution and import remain owner decisions; no fabricated geography is seeded.
+- Public media bucket/CDN/custom domain provisioning and hosted credentials are infrastructure/owner actions; external HTTPS image URLs remain supported.
+- Hosted/staging migration application, deployment and live verification are recorded separately in the staging deployment report and do not change the local acceptance boundary by themselves.
+- Real payments, registered customer accounts, online-payment capability, notifications and real customer commerce remain separately gated (SC-CUS/SC-ORD/SC-PAY/SC-NOT/SC-INT and production gates).
+- Dedicated menus beyond categories/service periods, inventory/F&B automatic availability sync, role-template UI, media unlink/replace polish, dispatch foundations, map provider decision and branch/location authority remain deferred.
+- D Sams Oven & Table remains independent and untouched at `ef0f3a5`; it is not merged into `apps/web`.
+
+## 5. Acceptance disposition
+
+**Owner decision:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** for SC-REG, SC-CAT and SC-DEL on 14 December 2026.
+
+**Recommended next package:** SC-ORD — Quote, Order, Idempotency, Tracking and Operations, building on the accepted contracts without rebuilding SC-FND/SC-REG/SC-CAT/SC-DEL. Payment integration remains provider-neutral and separately gated; production launch and real customer commerce remain separate approvals.

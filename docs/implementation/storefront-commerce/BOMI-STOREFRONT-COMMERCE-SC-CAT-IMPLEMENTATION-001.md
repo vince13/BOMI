@@ -1,10 +1,10 @@
 # BOMI Storefront Commerce — SC-CAT catalogue, pricing, media and publication
 
-**Status:** IMPLEMENTED LOCALLY — READY FOR OWNER ACCEPTANCE
+**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
 **Date:** 14 December 2026
 **Workstream:** G — Storefront Commerce
 **Package:** SC-CAT — Catalogue, Pricing, Media and Publication
-**Implementation authority:** Local engineering only. Hosted migration, deployment and external media/CDN provisioning remain separately authorised.
+**Implementation authority:** Local implementation accepted 14 December 2026 (engineering commit `00e3cf8b955952320365514e71201b037dd8c462`). Hosted staging deployment separately authorised after acceptance; external media/CDN provisioning and production launch remain separately gated.
 
 ---
 
@@ -61,9 +61,11 @@ Existing SC-FND price, availability, media, publication, permission and RLS cont
 
 - Fresh database migration apply and existing `0029` baseline upgrade include `0032`/`029`; disposable suite **64/64**.
 - SC-CAT integration checks include service-period create/public-read/withdraw, geography listing and partial product import with duplicate-row isolation.
-- Full Jest run: **65 passed suites / 246 passed tests** (41 skipped tests in 10 skipped suites across the repository); standalone `media-upload.spec.ts` fail-closed checks **2/2**.
-- Web unit tests (**8**) cover cart totals, CSV import parsing, BFF request signing parity, signing/type helpers and catalogue client contracts.
-- Browser E2E `apps/web/tests/storefront-demo.spec.ts`: **3/3** passing (desktop journey, phone viewport, setup studio sections).
+- Full Jest run: **66 passed suites / 249 passed tests** (47 skipped tests in 11 skipped suites across the repository); standalone `media-upload.spec.ts` checks **3/3**.
+- Web unit tests cover cart totals, CSV import parsing, BFF request signing parity, signing/type helpers, catalogue client contracts and public loader mapping (variant availability and multi-zone delivery/collection aggregation).
+- Browser E2E `apps/web/tests/storefront-demo.spec.ts`: **4/4** passing (desktop journey, preview-mode network isolation, phone viewport, setup studio sections).
+- Bounded acceptance review verified real operator-API setup, two independent disposable storefronts, variant/availability boundaries, media path/evidence isolation, pending/private hiding and admin approval, and preview no-live-order enforcement; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`.
+- Acceptance review fixes: public loader preserves option availability and selects first available option; product view resets per product and disables sold-out options; multi-zone delivery/collection aggregation; media path/object-key binding; media approval failure is reported honestly in setup UI.
 - Production Next.js build, workspace typecheck, ESLint on changed files (0 errors; one expected `<img>` warning in `StorefrontImage.tsx`), Prettier on changed code and `git diff --check` passed.
 - **14** rendered screenshots captured in `docs/implementation/storefront-commerce/screenshots/` covering studio overview/catalogue/delivery/appearance/preview and template home/product/cart/checkout/confirmation on desktop and mobile.
 
@@ -75,4 +77,4 @@ Existing SC-FND price, availability, media, publication, permission and RLS cont
 - Media replacement/unlinking UI can be added on top of the existing media link records; upload requires public bucket/CDN provisioning.
 - A public CDN/custom media domain remains an owner/infrastructure decision. External HTTPS image URLs work without it.
 - Legal policy wording and media rights review remain owner decisions.
-- No hosted migration, deployment, live storefront or real order is claimed.
+- No production launch, live storefront or real order is claimed; local acceptance and hosted staging evidence are recorded separately.

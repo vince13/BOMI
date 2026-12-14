@@ -1,10 +1,10 @@
 # BOMI Storefront Commerce — SC-DEL geography, delivery and collection
 
-**Status:** IMPLEMENTED LOCALLY — READY FOR OWNER ACCEPTANCE
+**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
 **Date:** 14 December 2026
 **Workstream:** G — Storefront Commerce
 **Package:** SC-DEL — Geography, Delivery and Collection
-**Implementation authority:** Local engineering only. Hosted migration, deployment and external map/geography licensing remain separately authorised.
+**Implementation authority:** Local implementation accepted 14 December 2026 (engineering commit `00e3cf8b955952320365514e71201b037dd8c462`). Hosted staging deployment separately authorised after acceptance; external map/geography licensing, hosted geography import and production launch remain separately gated.
 
 ---
 
@@ -75,8 +75,10 @@ The example names above are illustrative placeholders, not bundled data.
 
 - Disposable schema applies migration `0032` and policies `029` on fresh and existing baselines; **64/64** checks pass.
 - Integration test confirms geography list returns the synthetic state/LGA/locality fixtures used only in the disposable database.
-- Full Jest run: **65 passed suites / 246 passed tests** (41 skipped tests in 10 skipped suites across the repository).
-- Browser E2E `apps/web/tests/storefront-demo.spec.ts`: **3/3** passing, including delivery/collection selection and setup studio delivery section.
+- Full Jest run: **66 passed suites / 249 passed tests** (47 skipped tests in 11 skipped suites across the repository).
+- Browser E2E `apps/web/tests/storefront-demo.spec.ts`: **4/4** passing, including delivery/collection selection, preview-mode isolation and setup studio delivery section.
+- Bounded acceptance review verified delivery and collection journeys on two independent disposable storefronts, server-authoritative fees/minimums/slots, cross-storefront/tenant isolation, collection-only behaviour, out-of-coverage refusal, missing-policy refusal, unconfigured geography filtering and UI pending-dataset/pending-configuration states; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`.
+- Acceptance review fix: public storefront loader now aggregates delivery and collection capabilities across active zones instead of assuming the first zone.
 - Delivery UI and public template captured at desktop and mobile in `docs/implementation/storefront-commerce/screenshots/`; production build, typecheck, ESLint changed files, Prettier on changed code and `git diff --check` passed.
 - Existing SC-FND delivery/fee/slot tests remain green.
 

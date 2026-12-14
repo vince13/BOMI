@@ -2,7 +2,7 @@
 
 **Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
-**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 ---
 

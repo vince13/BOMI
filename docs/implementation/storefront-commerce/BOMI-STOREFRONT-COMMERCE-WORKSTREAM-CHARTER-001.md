@@ -4,7 +4,7 @@
 **Date:** 14 December 2026  
 **Workstream:** G — Storefront Commerce  
 **Programme identifier:** Workstream G  
-**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 ---
 

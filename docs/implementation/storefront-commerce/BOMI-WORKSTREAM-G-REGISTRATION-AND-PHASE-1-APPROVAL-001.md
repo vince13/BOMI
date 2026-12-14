@@ -1,12 +1,12 @@
 # BOMI Workstream G — Storefront Commerce registration and Phase 1 approval
 
-**Status:** REGISTERED BY OWNER — SC-FND OWNER-ACCEPTED LOCALLY; SC-REG READY FOR ACCEPTANCE
+**Status:** REGISTERED BY OWNER — SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
 **Date:** 14 December 2026
 **Workstream identifier:** **G**
 **Workstream name:** **Storefront Commerce**
-**Phase 1 status:** **OWNER-ACCEPTED (LOCAL FOUNDATION) — HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED**
-**Implementation authority:** **LOCAL ENGINEERING GRANTED 14 DEC 2026; HOSTED/DEPLOYMENT NOT PERFORMED**
-**Owner acceptance:** **ACCEPTED 14 DEC 2026** as a local, security-reviewed and disposable-verified foundation (commit `3c0f41b544240d70eb8c48d076aee196721eb38c`)
+**Phase 1 status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-FND foundation; SC-REG/SC-CAT/SC-DEL accepted after bounded review; hosted staging deployment separately authorised)
+**Implementation authority:** **LOCAL ENGINEERING GRANTED 14 DEC 2026; HOSTED STAGING DEPLOYMENT SEPARATELY AUTHORISED 14 DEC 2026; PRODUCTION LAUNCH NOT PERFORMED**
+**Owner acceptance:** **ACCEPTED 14 DEC 2026** — SC-FND local foundation (commit `3c0f41b544240d70eb8c48d076aee196721eb38c`); SC-REG/SC-CAT/SC-DEL local implementations (commits `c07cb3e28a6f5f4a8decc72c16c0b421b72ba777`, `00e3cf8b955952320365514e71201b037dd8c462`); evidence `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`
 
 ---
 

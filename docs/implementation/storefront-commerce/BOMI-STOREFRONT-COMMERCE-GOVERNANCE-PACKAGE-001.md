@@ -1,10 +1,10 @@
 # BOMI Storefront Commerce — governance package 001 (registered)
 
-**Status:** SC-FND OWNER-ACCEPTED (LOCAL FOUNDATION); SC-REG LOCAL HARDENING READY FOR ACCEPTANCE
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
 **Date:** 14 December 2026  
 **Workstream identifier:** G — **Storefront Commerce**  
 **Identifier:** Workstream G  
-**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 This is the consolidated entry point for the registered **Workstream G — Storefront Commerce**. Detailed content is in the companion documents in this folder.
 

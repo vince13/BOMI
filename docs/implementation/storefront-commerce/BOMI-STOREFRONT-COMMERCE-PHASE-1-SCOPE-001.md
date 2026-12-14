@@ -4,7 +4,7 @@
 **Date:** 14 December 2026  
 **Approved phase:** Phase 1 — Storefront Commerce Contract and Core Foundation  
 **Package label:** SC-FND (planning label only)  
-**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 ---
 

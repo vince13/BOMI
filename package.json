@@ -64,6 +64,8 @@
     "test:c-ux-04-disposable": "node scripts/database/run-c-ux-04-disposable.mjs",
     "test:forms-scope-daily": "node scripts/database/forms-scope-daily-disposable-test.mjs",
     "test:storefront-disposable": "node scripts/database/storefront-commerce-disposable-test.mjs",
+    "db:apply-storefront-commerce": "node scripts/database/apply-storefront-commerce-migrations.mjs",
+    "db:verify-storefront-commerce": "STOREFRONT_VERIFY_ONLY=1 node scripts/database/apply-storefront-commerce-migrations.mjs",
     "db:storefront-security-cleanup": "node scripts/database/storefront-security-cleanup.mjs",
     "db:storefront-geography-import": "node scripts/database/import-storefront-geography.mjs",
     "test:construction-c4-disposable": "node scripts/database/construction-c4-disposable-test.mjs",

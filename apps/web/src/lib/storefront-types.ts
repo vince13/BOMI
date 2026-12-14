@@ -2,6 +2,7 @@ export interface StorefrontVariant {
   id: string;
   name: string;
   priceMinor: number;
+  availability: string;
 }
 
 export interface StorefrontProduct {

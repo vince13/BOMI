@@ -1,10 +1,10 @@
 # BOMI Storefront Commerce — registered governance package
 
-**Status:** SC-FND AND SC-REG OWNER-ACCEPTED (LOCAL FOUNDATIONS); SC-CAT AND SC-DEL LOCALLY IMPLEMENTED — READY FOR ACCEPTANCE
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
 **Date:** 14 December 2026  
 **Workstream:** G — Storefront Commerce  
-**Phase 1:** Implemented locally; hosted application/deployment not performed
-**Implementation authority:** Local engineering granted 14 December 2026. Hosted migrations, deployment, external accounts and live commerce require separate authorisation.
+**Phase 1:** Implemented and accepted locally; hosted staging deployment separately authorised 14 December 2026
+**Implementation authority:** Local engineering granted 14 December 2026. Hosted staging deployment separately authorised after bounded acceptance review; production launch, payments, notifications and live customer commerce remain separately gated.
 
 > **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
@@ -29,6 +29,7 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-GOVERNANCE-PACKAGE-001.md`         | Consolidated governance package entry point                                                       |
 | `BOMI-WORKSTREAM-G-REGISTRATION-AND-PHASE-1-APPROVAL-001.md` | Authoritative registration and Phase 1 approval record                                            |
 | `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`     | Phase 1 local implementation, schema, API, security and verification evidence                     |
+| `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`          | Bounded acceptance review evidence, owner acceptance status and remaining limitations              |
 
 ## D Sams application boundary
 
@@ -47,9 +48,9 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 ## Registration status
 
 - **Workstream G — Storefront Commerce** is registered.
-- **SC-FND Phase 1** is owner-accepted as a local foundation; **SC-REG** operational hardening is owner-accepted locally. Hosted application is not authorised.
-- Phase 1 implementation was authorised on 14 December 2026 and completed locally; hosted application/deployment remains separately authorised.
-- No `BOMI-IMPL-*` or STEP number is assigned. Local migration files 0030/004/027 are prepared; no hosted migration is applied.
+- **SC-FND Phase 1** is owner-accepted as a local foundation; **SC-REG**, **SC-CAT** and **SC-DEL** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** after the bounded acceptance review. Hosted staging deployment was separately authorised on 14 December 2026.
+- Phase 1 and the accepted storefront packages were implemented and verified locally; hosted staging is verified in the deployment report and does not imply production launch or live commerce.
+- No `BOMI-IMPL-*` or STEP number is assigned. Local migration files 0030/004/027, 0031/005/028 and 0032/029 are accepted locally; hosted staging application is recorded in `BOMI-MIGRATION-REGISTER-001.md`.
 - No P22 is created.
 - No existing package, milestone, acceptance or residual is reclassified.
 - D Sams remains a separate demonstration frontend; Milestone 6 and Workstream F are unchanged.

@@ -132,7 +132,11 @@ export function StorefrontExperience({
   }
 
   function addToCart(product: StorefrontProduct, variantId?: string, quantity = 1) {
-    const resolvedVariant = variantId ?? product.variants[0]?.id ?? `${product.id}-default`;
+    const resolvedVariant =
+      variantId ??
+      product.variants.find((variant) => variant.availability !== "out_of_stock")?.id ??
+      product.variants[0]?.id ??
+      `${product.id}-default`;
     setLines((current) => {
       const existing = current.find(
         (line) => line.productId === product.id && line.variantId === resolvedVariant,
@@ -197,6 +201,7 @@ export function StorefrontExperience({
         {view === "product" ? (
           selectedProduct ? (
             <ProductView
+              key={selectedProduct.id}
               data={data}
               product={selectedProduct}
               go={go}
@@ -690,6 +695,9 @@ function ProductCard({
   openProduct: (slug: string) => void;
   addToCart: (product: StorefrontProduct) => void;
 }) {
+  const availableVariant = product.variants.find(
+    (variant) => variant.availability !== "out_of_stock",
+  );
   return (
     <article className="sf-product-card group">
       <button
@@ -719,7 +727,7 @@ function ProductCard({
             </p>
           </div>
           <p className="shrink-0 pt-1 text-sm font-semibold">
-            {formatMoney(product.priceMinor, currency)}
+            {formatMoney(availableVariant?.priceMinor ?? product.priceMinor, currency)}
           </p>
         </div>
       </button>
@@ -757,9 +765,15 @@ function ProductView({
   addToCart: (product: StorefrontProduct, variantId?: string, quantity?: number) => void;
   preview: boolean;
 }) {
-  const [variantId, setVariantId] = useState(product.variants[0]?.id ?? `${product.id}-default`);
+  const [variantId, setVariantId] = useState(
+    product.variants.find((variant) => variant.availability !== "out_of_stock")?.id ??
+      product.variants[0]?.id ??
+      `${product.id}-default`,
+  );
   const [quantity, setQuantity] = useState(1);
   const selectedVariant = product.variants.find((variant) => variant.id === variantId);
+  const selectedUnavailable = selectedVariant?.availability === "out_of_stock";
+  const productUnavailable = product.availability === "out_of_stock";
   const price = selectedVariant?.priceMinor ?? product.priceMinor;
   const related = data.products
     .filter((item) => item.id !== product.id && item.categorySlug === product.categorySlug)
@@ -832,21 +846,28 @@ function ProductView({
             <fieldset className="mt-8">
               <legend className="sf-label">Choose an option</legend>
               <div className="mt-2 grid gap-2">
-                {product.variants.map((variant) => (
-                  <button
-                    key={variant.id}
-                    type="button"
-                    onClick={() => setVariantId(variant.id)}
-                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
-                      variantId === variant.id
-                        ? "border-[var(--sf-ink)] bg-[var(--sf-surface)]"
-                        : "border-[var(--sf-line)] bg-transparent hover:border-[var(--sf-line-strong)]"
-                    }`}
-                  >
-                    <span className="font-medium">{variant.name}</span>
-                    <span>{formatMoney(variant.priceMinor, data.currency)}</span>
-                  </button>
-                ))}
+                {product.variants.map((variant) => {
+                  const unavailable = variant.availability === "out_of_stock";
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      disabled={unavailable}
+                      onClick={() => setVariantId(variant.id)}
+                      className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
+                        variantId === variant.id
+                          ? "border-[var(--sf-ink)] bg-[var(--sf-surface)]"
+                          : "border-[var(--sf-line)] bg-transparent hover:border-[var(--sf-line-strong)]"
+                      } ${unavailable ? "cursor-not-allowed opacity-45" : ""}`}
+                    >
+                      <span className="font-medium">
+                        {variant.name}
+                        {unavailable ? " · Sold out" : ""}
+                      </span>
+                      <span>{formatMoney(variant.priceMinor, data.currency)}</span>
+                    </button>
+                  );
+                })}
               </div>
             </fieldset>
           ) : null}
@@ -876,13 +897,13 @@ function ProductView({
             <button
               type="button"
               className="sf-btn sf-btn-primary flex-1 px-6 py-3.5"
-              disabled={product.availability === "out_of_stock"}
+              disabled={productUnavailable || selectedUnavailable}
               onClick={() => {
                 addToCart(product, variantId, quantity);
                 go("cart");
               }}
             >
-              {product.availability === "out_of_stock"
+              {productUnavailable || selectedUnavailable
                 ? "Sold out"
                 : `Add to bag · ${formatMoney(price * quantity, data.currency)}`}
             </button>

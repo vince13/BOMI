@@ -27,6 +27,46 @@ test.describe("reusable storefront template (sample mode)", () => {
     await expect(page.getByText("Preview", { exact: true })).toBeVisible();
   });
 
+  test("preview checkout never calls live commerce APIs or creates real quotes", async ({
+    page,
+    request,
+  }) => {
+    const liveApiCalls: string[] = [];
+    page.on("request", (event) => {
+      if (event.url().includes("/api/store/")) {
+        liveApiCalls.push(`${event.method()} ${event.url()}`);
+      }
+    });
+    await page.goto("/store/demo");
+    await page.getByRole("button", { name: "View Smoked Jollof Rice" }).click();
+    await page.getByRole("button", { name: /Add to bag ·/ }).click();
+    await page.getByRole("button", { name: "Continue to checkout" }).click();
+    await expect(page.getByText(/no real order or payment is created/i)).toBeVisible();
+    await page.getByLabel("Full name").fill("Ada Preview");
+    await page.getByLabel("Phone").fill("08000000009");
+    await page.getByLabel("Street address").fill("12 Market Lane");
+    await page.getByRole("checkbox").first().check();
+    await page.getByRole("button", { name: /Preview order/ }).click();
+    await expect(page.getByText("Preview confirmation", { exact: true })).toBeVisible();
+    expect(liveApiCalls).toEqual([]);
+
+    const quote = await request.post("/api/store/demo/quote", {
+      data: {
+        items: [],
+        fulfilment: { method: "delivery", address: { recipientName: "x" } },
+      },
+    });
+    expect(quote.status()).toBe(409);
+    expect(await quote.json()).toMatchObject({ code: "demo_mode" });
+
+    const order = await request.post("/api/store/demo/order", {
+      data: { quoteId: "00000000-0000-4000-8000-000000000099" },
+      headers: { "idempotency-key": "preview-order-check" },
+    });
+    expect(order.status()).toBe(409);
+    expect(await order.json()).toMatchObject({ code: "demo_mode" });
+  });
+
   test("keeps the template usable on a phone viewport", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/store/demo");

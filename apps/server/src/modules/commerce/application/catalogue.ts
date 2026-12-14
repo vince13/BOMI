@@ -714,9 +714,14 @@ export async function createMedia(client: SessionQueryClient, input: CommerceMed
         "Media must use the approved public product-media bucket.",
       );
     }
+    const safePublicPath =
+      /^commerce\/[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(input.publicPath) &&
+      !input.publicPath.includes("..") &&
+      !input.publicPath.includes("//");
     if (
+      !safePublicPath ||
       !input.objectKey.startsWith(`${tenantId}/commerce/`) ||
-      !input.publicPath.startsWith("commerce/")
+      input.objectKey !== `${tenantId}/${input.publicPath}`
     ) {
       throw new ApiException(
         400,

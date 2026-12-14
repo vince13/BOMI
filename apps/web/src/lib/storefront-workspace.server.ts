@@ -362,13 +362,22 @@ function previewProduct(
     const price = priceListId
       ? variant.prices.find((entry) => entry.priceListId === priceListId)
       : variant.prices[0];
-    return price ? [{ id: variant.id, name: variant.name, priceMinor: price.amountMinor }] : [];
+    const availability = variant.availability[0]?.availabilityStatus ?? "in_stock";
+    return price
+      ? [{ id: variant.id, name: variant.name, priceMinor: price.amountMinor, availability }]
+      : [];
   });
+  const availableVariant =
+    variants.find((variant) => variant.availability !== "out_of_stock") ?? variants[0];
+  const sourceVariant =
+    product.variants.find((variant) => variant.id === availableVariant?.id) ?? product.variants[0];
+  const sourceAvailability = sourceVariant?.availability[0]?.availabilityStatus ?? "in_stock";
+  const allSoldOut = variants.every((variant) => variant.availability === "out_of_stock");
   const image = product.media
     .filter((media) => media.status === "approved" && media.visibility === "public")
     .map((media) => mediaUrl(media.publicPath))
     .find(Boolean);
-  const price = variants[0]?.priceMinor ?? 0;
+  const price = availableVariant?.priceMinor ?? 0;
   return {
     id: product.id,
     slug: product.slug,
@@ -380,12 +389,11 @@ function previewProduct(
     currency: "NGN",
     image: image ?? "",
     gallery: image ? [image] : [],
-    badges:
-      product.variants[0]?.availability[0]?.availabilityStatus === "preorder" ? ["Pre-order"] : [],
+    badges: sourceAvailability === "preorder" ? ["Pre-order"] : [],
     variants,
-    availability: product.variants[0]?.availability[0]?.availabilityStatus ?? "in_stock",
-    prepTime: product.variants[0]?.availability[0]?.leadTimeMinutes
-      ? `${product.variants[0].availability[0]?.leadTimeMinutes} min`
+    availability: allSoldOut ? "out_of_stock" : sourceAvailability,
+    prepTime: sourceVariant?.availability[0]?.leadTimeMinutes
+      ? `${sourceVariant.availability[0]?.leadTimeMinutes} min`
       : "",
     tags: [product.productType],
     featured: index < 4,

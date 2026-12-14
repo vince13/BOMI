@@ -1,11 +1,11 @@
 # BOMI Storefront Commerce — SC-REG registry and service-authentication hardening
 
-**Status:** OWNER-ACCEPTED (LOCAL HARDENING)
+**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
 **Date:** 14 December 2026
 **Workstream:** G — Storefront Commerce
 **Package:** SC-REG — Storefront Registry and Service Authentication
-**Implementation authority:** Local engineering only. Hosted credentials, migrations, deployment and staging activation remain separately authorised.
-**Owner acceptance:** **ACCEPTED** 14 December 2026 as a locally hardened package (commit `c07cb3e28a6f5f4a8decc72c16c0b421b72ba777`). Hosted acceptance is not implied.
+**Implementation authority:** Local implementation accepted 14 December 2026. Hosted staging deployment separately authorised after the bounded acceptance review; production launch not performed.
+**Owner acceptance:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** 14 December 2026 (engineering commit `c07cb3e28a6f5f4a8decc72c16c0b421b72ba777`; acceptance evidence `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`). Hosted application/verification is not implied by local acceptance.
 
 ---
 
@@ -162,11 +162,11 @@ Local run on 14 December 2026:
 
 | Check                | Result                                                                   |
 | -------------------- | ------------------------------------------------------------------------ |
-| `pnpm test`          | 61 suites passed, 10 skipped; **236 tests passed, 40 skipped**           |
+| `pnpm test`          | **66 suites passed, 11 skipped; 249 tests passed, 47 skipped** (14 Dec acceptance run) |
 | `pnpm typecheck`     | All workspace projects passed; Prisma valid                              |
 | `pnpm build`         | Server and web builds passed                                             |
 | ESLint changed files | Passed                                                                   |
-| Disposable suite     | **64/64** database checks, including 12 Jest integration tests           |
+| Disposable suite     | **64/64** checks, including 19 Jest integration/acceptance tests         |
 | Key rotation         | v1 credential re-encrypted to v2; secret unchanged; second run rotates 0 |
 | Cleanup              | old nonce/rate/auth rows deleted; recent rows retained                   |
 | Proxy trust          | forwarded ignored by default/untrusted peers; used for trusted CIDR      |
@@ -186,3 +186,5 @@ Local run on 14 December 2026:
 ## 11. Package handover
 
 SC-REG locally delivers operational hardening for the existing registry/auth foundation. SC-FND remains accepted locally and unchanged. SC-CAT and SC-DEL can proceed concurrently on their reduced, non-overlapping scopes; neither should rebuild SC-FND or SC-REG contracts.
+
+**Acceptance review note (14 December 2026):** The bounded combined acceptance review verified expiry, revocation, rotation, replay, rate limiting, security-event persistence, posture reporting and credential separation over real HTTP. It found and fixed a defect in `database/functions/005_storefront_registry_operations.sql`: auth events with `credential_id = NULL` (for example pre-credential rate limiting) accessed fields on an unassigned PL/pgSQL record and were not persisted. The function now uses scalar tenant/storefront variables; disposable 64/64 and HTTP rate-limit/auth-event checks pass. Hosted staging application of the corrected 005 is recorded in the migration register and acceptance report.

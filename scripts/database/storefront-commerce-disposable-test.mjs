@@ -154,6 +154,7 @@ async function main() {
         "--runInBand",
         "apps/server/src/modules/commerce/application/commerce.integration.spec.ts",
         "apps/server/src/infrastructure/storefront/storefront-http.integration.spec.ts",
+        "apps/server/test/storefront-acceptance-http-database.spec.ts",
       ],
       {
         cwd: root,
