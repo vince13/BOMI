@@ -123,7 +123,14 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
     expect(order.totalMinor).toBe(325_000);
     expect(order.status).toBe("pending");
     expect(order.guestAccessToken).toBeTruthy();
-    createdOrderId = order.id;
+    expect("id" in order).toBe(false);
+    expect("customerId" in order).toBe(false);
+    expect("storefrontId" in order).toBe(false);
+    const createdOrder = await database.query<{ id: string }>(
+      "SELECT id FROM commerce_orders WHERE public_reference = $1",
+      [order.reference],
+    );
+    createdOrderId = createdOrder.rows[0]!.id;
 
     const replay = await publicSession(async () =>
       createOrder(client, orderInput, {
@@ -132,14 +139,17 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
         idempotencyKey: "jest-idem-0001",
       }),
     );
-    expect(replay.id).toBe(order.id);
+    expect(replay.reference).toBe(order.reference);
     expect(replay.idempotentReplay).toBe(true);
     expect(replay.guestAccessToken).toBeUndefined();
 
     const tracked = await publicSession(async () =>
       getGuestOrder(client, order.reference, order.guestAccessToken),
     );
-    expect(tracked.id).toBe(order.id);
+    expect(tracked.reference).toBe(order.reference);
+    expect(tracked.events.length).toBeGreaterThanOrEqual(1);
+    expect("customerId" in tracked).toBe(false);
+    expect("id" in tracked).toBe(false);
 
     await expect(
       publicSession(async () => getGuestOrder(client, order.reference, "wrong-token-value-0000")),
@@ -184,7 +194,11 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
         },
       ),
     );
-    expect(order.deliverySlotId).toBe(slot.rows[0].id);
+    const stored = await database.query<{ delivery_slot_id: string }>(
+      "SELECT delivery_slot_id FROM commerce_orders WHERE public_reference = $1",
+      [order.reference],
+    );
+    expect(stored.rows[0]?.delivery_slot_id).toBe(slot.rows[0].id);
     expect(order.requestedFor).toBe("2026-12-21T09:00:00.000Z");
   });
 

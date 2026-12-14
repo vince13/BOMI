@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — owner decision summary (registered)
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; SC-ORD **LOCALLY IMPLEMENTED — READY FOR OWNER ACCEPTANCE**
 **Date:** 14 December 2026  
 **Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 

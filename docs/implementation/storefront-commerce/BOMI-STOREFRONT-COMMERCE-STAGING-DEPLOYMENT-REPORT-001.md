@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — staging deployment and verification report 001
 
 **Date:** 14 December 2026
-**Status:** **HOSTED STAGING DEPLOYED — PARTIAL LIVE VERIFICATION; LIVE PUBLIC STOREFRONT BLOCKED ON OWNER ENVIRONMENT SETTINGS**
+**Status:** **HOSTED STAGING DEPLOYED — PARTIAL LIVE VERIFICATION; LIVE PUBLIC STOREFRONT BLOCKED ON OWNER ENVIRONMENT SETTINGS AND GEOGRAPHY SOURCE DECISION** (updated 14 December 2026 with SC-ORD staging migration `0033` and geography source assessment)
 **Packages:** SC-REG, SC-CAT, SC-DEL (accepted local implementations)
 **Boundary:** Staging only. Production launch, real payments, real notifications, customer accounts and real customer orders were not enabled or verified. D Sams Oven & Table was not modified.
 
@@ -37,7 +37,8 @@
   - `0032_storefront_service_periods.sql`
   - `database/policies/029_storefront_service_periods_rls.sql`
 - **Postflight (`pnpm db:verify-storefront-commerce`):** `ok:true` — 36 commerce/geography tables with RLS + FORCE RLS, 10 `commerce.*` permissions, required credential/auth-event/security functions present, key policies present, no policies on auth-event table, `bomi_app` has SELECT/INSERT/UPDATE where intended, no DELETE on orders, no direct SELECT on nonce/auth-event tables, only Nigeria country reference geography (0 states/LGAs/localities; no fabricated data).
-- **Current staging counts after smoke:** 1 synthetic smoke storefront, 0 storefront credentials, 1 service period. D Sams tenant data was not modified.
+- **SC-ORD migration 0033 (14 Dec 2026):** backup `.local/backups/bomi-staging-pre-sc-ord-20261214.dump`; `HOSTED_EXECUTION_APPROVED=1 pnpm db:apply-sc-ord` applied `0033_storefront_order_operations.sql`; `pnpm db:verify-sc-ord` postflight `ok:true` (assignment column, 4 indexes, assignment guard trigger, `bomi.commerce_order_operators(uuid)` and `bomi.commerce_variant_committed_quantity(uuid)` with `bomi_app` EXECUTE).
+- **Current staging counts after smoke:** 1 synthetic smoke storefront, 0 storefront credentials, 1 service period, 0 orders, 0 order events. D Sams tenant data was not modified.
 
 ## 3. Deployment and live checks
 
@@ -86,6 +87,7 @@ Configure on the Render service (never in Git; never on Vercel):
 2. `STOREFRONT_CREDENTIAL_KEY_VERSION=1` (or the active version you choose).
 3. `COMMERCE_PUBLIC_MEDIA_BUCKET` and `COMMERCE_PUBLIC_MEDIA_BASE_URL` only after creating a **separate public product-media R2 bucket** distinct from `R2_BUCKET` (private evidence). Without these, external HTTPS image URLs still work and upload-intent fails closed as designed. Do not reuse the private evidence bucket.
 4. Optionally `STOREFRONT_TRUSTED_PROXY_CIDRS` / `STOREFRONT_TRUST_PROXY_HOPS` for Render proxy client-IP handling (see SC-REG runbook; default ignores forwarded headers). Retention/cleanup defaults are already documented and declared in `render.yaml`.
+5. Verify `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` availability for the separate public bucket operation or have the owner create the public bucket and public/CDN base URL; never point `COMMERCE_PUBLIC_MEDIA_*` at `R2_BUCKET`.
 
 After setting Render env, trigger a Render redeploy (env changes require restart) and verify `POST /api/v1/commerce/storefronts/<synthetic-id>/credentials` returns `201` for an authorised operator, then revoke/replace the credential after smoke as appropriate.
 
@@ -107,23 +109,27 @@ Redeploy Vercel after setting them. Running `pnpm`/`git` from owner machine has 
 
 ## 5. Verification evidence summary
 
-- Local acceptance: `64/64` disposable checks (19 application/acceptance tests including 6 real-HTTP operator/public tests); full Jest `66` passed suites / `250` passed tests (`47` skipped tests in `11` skipped suites / `297` total); Playwright `4/4`; typecheck, build, ESLint changed files, Prettier and `git diff --check` passed on the final candidate.
-- Hosted staging DB: migrations applied after backup; postflight `ok:true`.
-- Hosted staging API: health/readiness, OpenAPI surfaces, auth denial boundaries and authorised synthetic operator catalogue/media/delivery/service-period/policy/storefront writes verified.
+- Local acceptance: `65/65` disposable checks (24 application/acceptance tests including 6 acceptance HTTP tests and 5 SC-ORD HTTP tests); full Jest `66` passed suites / `251` passed tests (`52` skipped tests in `12` skipped suites / `303` total); Playwright `7/7`; typecheck, build, ESLint changed files, Prettier and `git diff --check` passed on the final candidate.
+- Hosted staging DB: migrations `0030`/`004`/`027`, `0031`/`005`/`028`, `0032`/`029` and `0033` applied after backups; postflight `ok:true`.
+- Hosted staging API: health/readiness, OpenAPI surfaces, auth denial boundaries and authorised synthetic operator catalogue/media/delivery/service-period/policy/storefront writes verified; SC-ORD order endpoints deployed via the staging branch/main push path after migration 0033.
 - Hosted staging web: sample template/studio routes and demo BFF preview refusal verified; `/store/[slug]` not-configured state verified after `5b77263`; public bundle marker scan clean.
 - Hosted public customer journey and credential issuance: **blocked** on owner Render/Vercel env configuration above; not claimed complete.
 
 ## 6. Rollback
 
-- API: redeploy previous Render commit from dashboard (`4d02073` / prior accepted `2853dbe` if needed).
+- API: redeploy previous Render commit from dashboard (`5b772632f165268abb1c0950c855b61d0f383dea` / prior accepted `2853dbe` if needed).
 - Web: promote previous Vercel deployment.
-- Database: restore `.local/backups/bomi-staging-pre-storefront-commerce-20261214.dump` through owner-controlled Supabase workflow after backing up current staging state; no hosted rollback was executed or rehearsed. Migrations are additive and no production launch occurred.
+- Database: restore `.local/backups/bomi-staging-pre-storefront-commerce-20261214.dump` (or the pre-0033 backup `.local/backups/bomi-staging-pre-sc-ord-20261214.dump` for the SC-ORD step) through owner-controlled Supabase workflow after backing up current staging state; no hosted rollback was executed or rehearsed. Migrations are additive and no production launch occurred.
+
+### 6.1 Staging completion status (14 December 2026 follow-up)
+
+- **Storefront credential infrastructure:** still blocked on owner Render dashboard/API access. No Render API token/session is configured locally; the deployed endpoint still returns `503 storefront_auth_not_configured`. No key was written into Git or exposed.
+- **Public product media:** blocked on owner R2 account access. Local `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` are empty (only `R2_BUCKET` evidence-bucket name is present), so bucket inspection/creation and public access/CDN configuration could not be performed. `POST /api/v1/commerce/media/upload-intent` remains fail-closed `503 public_media_not_configured`. No bucket was made public and no paid service was created.
+- **Vercel storefront configuration:** still blocked on owner Vercel dashboard/API access; template env remains unset and `/store/[slug]` correctly reports not configured.
+- **Geography:** source assessment completed in `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md`; recommended zero-licence-fee combination is OCHA HDX COD-AB (CC BY-IGO) for 37 states/774 LGAs + GRID3 Settlement Names (CC BY 4.0) for towns/communities + owner-approved Ebonyi area/neighbourhood list, with attribution and stable p-codes. **Owner decision required before import**; no data imported.
+- **Hosted synthetic customer journey:** operator-side setup/writes remain verified, but signed credential issuance and therefore public catalogue/quote/order/tracking remain blocked by Render env; delivery remains blocked by geography decision. Journey is **NOT complete** and is not labelled complete.
+- **SC-ORD staging:** migration `0033` applied hosted staging after backup `bomi-staging-pre-sc-ord-20261214.dump`; `pnpm db:verify-sc-ord` postflight `ok:true`. SC-ORD local implementation is verified; hosted code deployment/verification recorded in the follow-up handover.
 
 ## 7. SC-ORD readiness and recommended next scope
 
-SC-ORD can proceed on the accepted contracts and deployed staging surface without rebuilding SC-FND/SC-REG/SC-CAT/SC-DEL. Recommended bounded execution scope (after or in parallel with the owner env action above):
-
-1. Harden and complete operator/order views and lifecycle transitions around the existing SC-FND quote/order/event schema, preserving server-authoritative totals, idempotency, guest-token tracking and tenant/storefront isolation.
-2. Add real HTTP acceptance coverage for concurrent last-slot/order requests, retry after response loss, cancellation/refund-safe transitions, full event history and customer-safe projections; keep payment provider-neutral (`SC-PAY` remains separately gated).
-3. Add explicit operator assignment/fulfilment queues and safe order search/filtering; do not add payment activation, customer accounts, notifications or production launch without separate owner authorisation.
-4. Complete the blocked staging storefront smoke once Render/Vercel env is configured, including signed credential issue/rotation/revocation, public catalogue/quote/order/tracking, media external URL, delivery/collection refusal states and secret-boundary checks. Geography remains pending until an owner-approved dataset is imported.
+SC-ORD is now locally implemented (operator orders workspace, lifecycle controls, assignment, customer-safe tracking, concurrency/idempotency hardening, tests and migration 0033) and ready for owner acceptance; see `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`. Remaining next dependencies: SC-PAY (provider-neutral payment lifecycle; still separately gated), SC-NOT (notifications), SC-INT/D Sams integration on its own server-side BFF, dispatch foundations, customer accounts/history and production launch. Complete the blocked staging storefront smoke once Render/Vercel env and geography are owner-approved; no real payments, notifications, customer orders or production launch occurred.

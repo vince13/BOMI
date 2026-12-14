@@ -590,9 +590,42 @@ export type CommerceSecurityPostureQuery = z.infer<typeof commerceSecurityPostur
 export const commerceOperatorOrderQuerySchema = z
   .object({
     status: z.enum(commerceOrderStatuses).optional(),
+    storefrontId: uuid.optional(),
+    branchId: uuid.optional(),
+    fulfilmentMethod: z.enum(commerceFulfilmentMethods).optional(),
+    q: z.string().trim().min(1).max(120).optional(),
+    fromDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "fromDate must be YYYY-MM-DD")
+      .optional(),
+    toDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "toDate must be YYYY-MM-DD")
+      .optional(),
     limit: z.coerce.number().int().min(1).max(100).default(50),
     offset: z.coerce.number().int().min(0).max(10_000).default(0),
   })
-  .strict();
+  .strict()
+  .refine((value) => !value.fromDate || !value.toDate || value.fromDate <= value.toDate, {
+    message: "fromDate must not be after toDate",
+  });
 
 export type CommerceOperatorOrderQuery = z.infer<typeof commerceOperatorOrderQuerySchema>;
+
+export const commerceOrderAssignSchema = z
+  .object({
+    assignedUserAccountId: uuid.nullable(),
+  })
+  .strict();
+
+export type CommerceOrderAssignInput = z.infer<typeof commerceOrderAssignSchema>;
+
+export const commerceOrderOperatorsQuerySchema = z
+  .object({
+    businessId: uuid.optional(),
+  })
+  .strict();
+
+export type CommerceOrderOperatorsQuery = z.infer<typeof commerceOrderOperatorsQuerySchema>;

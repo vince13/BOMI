@@ -58,7 +58,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "commerce",
     label: "Commerce",
-    items: [{ href: "/storefront", label: "Storefront" }],
+    items: [
+      { href: "/storefront", label: "Storefront" },
+      { href: "/orders", label: "Orders" },
+    ],
   },
   {
     id: "setup",

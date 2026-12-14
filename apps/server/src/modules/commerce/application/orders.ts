@@ -2,11 +2,16 @@ import { ApiException } from "../../../api/api-exception";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import {
   commerceOrderTransitionAllowed,
-  type CommerceOrderResult,
+  commerceOrderTransitions,
+  type CommerceGuestOrderResult,
+  type CommerceOperatorOrderEvent,
+  type CommerceOperatorOrderResult,
   type CommerceOrderStatus,
 } from "@bomi/contracts";
 import type {
   CommerceOperatorOrderQuery,
+  CommerceOrderAssignInput,
+  CommerceOrderOperatorsQuery,
   CommerceOrderStatusUpdateInput,
   CommercePublicOrderCreateInput,
 } from "@bomi/validation";
@@ -104,6 +109,7 @@ interface OrderRow {
   request_fingerprint: string;
   placed_at: unknown;
   cancelled_at: unknown;
+  assigned_user_account_id: string | null;
   created_at: unknown;
   updated_at: unknown;
 }
@@ -128,31 +134,45 @@ const ORDER_SELECT = `
          delivery_zone_id, delivery_slot_id, collection_point_id, delivery_address,
          requested_for, time_zone, contact_name, contact_email, contact_phone,
          guest_access_token_hash, guest_access_token_expires_at, idempotency_key,
-         request_fingerprint, placed_at, cancelled_at, created_at, updated_at
+         request_fingerprint, placed_at, cancelled_at, assigned_user_account_id,
+         created_at, updated_at
     FROM commerce_orders
 `;
 
-export interface OrderView extends CommerceOrderResult {
-  storefrontId: string;
-  businessId: string;
-  customerId: string;
-  contactName: string;
-  contactEmail: string | null;
-  contactPhone: string | null;
-  deliveryAddress: Record<string, unknown> | null;
-  deliveryZoneId: string | null;
-  deliverySlotId: string | null;
-  collectionPointId: string | null;
-  timeZone: string;
-  cancelledAt: string | null;
-  events?: Array<{ eventType: string; actorType: string; occurredAt: string }>;
+export interface OrderView extends CommerceOperatorOrderResult {
+  events?: CommerceOperatorOrderEvent[];
+}
+
+export type GuestOrderView = CommerceGuestOrderResult;
+
+export function allowedOrderTransitions(
+  order: Pick<OrderRow, "status" | "fulfilment_method">,
+): CommerceOrderStatus[] {
+  return [...commerceOrderTransitions[order.status]].filter((next) => {
+    if (next === "out_for_delivery" && order.fulfilment_method !== "delivery") return false;
+    if (
+      next === "completed" &&
+      order.fulfilment_method === "delivery" &&
+      order.status !== "out_for_delivery"
+    ) {
+      return false;
+    }
+    if (
+      next === "completed" &&
+      order.fulfilment_method === "collection" &&
+      order.status !== "ready"
+    ) {
+      return false;
+    }
+    return commerceOrderTransitionAllowed(order.status, next);
+  });
 }
 
 export async function createOrder(
   client: SessionQueryClient,
   input: CommercePublicOrderCreateInput,
   context: QuoteContext & { idempotencyKey: string },
-): Promise<OrderView> {
+): Promise<GuestOrderView> {
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/.test(context.idempotencyKey)) {
     throw new ApiException(
       400,
@@ -167,31 +187,28 @@ export async function createOrder(
     consents: input.consents,
   });
 
-  const existing = await client.query<OrderRow>(
-    `${ORDER_SELECT} WHERE storefront_id = $1::uuid AND idempotency_key = $2 LIMIT 1`,
-    [storefront.id, context.idempotencyKey],
-  );
-  if (existing.rows[0]) {
-    const order = existing.rows[0];
-    if (order.request_fingerprint !== fingerprint) {
-      throw new ApiException(
-        409,
-        "idempotency_conflict",
-        "This idempotency key was already used with a different request.",
-      );
-    }
-    return loadOrderView(client, order, true);
+  const existing = await findOrderByIdempotencyKey(client, storefront.id, context.idempotencyKey);
+  if (existing) {
+    return replayOrder(client, existing, fingerprint);
   }
 
+  await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+    `commerce-quote:${input.quoteId}`,
+  ]);
   const quote = await loadQuote(client, input.quoteId, storefront.id);
-  if (!quote) {
-    throw new ApiException(404, "quote_not_found", "Quote was not found or has expired.");
-  }
-  if (quote.status !== "open") {
-    throw new ApiException(409, "quote_expired", "Quote is no longer open.");
-  }
-  if (new Date(String(quote.expires_at)).getTime() <= Date.now()) {
-    throw new ApiException(409, "quote_expired", "Quote has expired.");
+  const quoteUnavailable =
+    !quote || quote.status !== "open" || new Date(String(quote.expires_at)).getTime() <= Date.now();
+  if (quoteUnavailable) {
+    const raced = await findOrderByIdempotencyKey(client, storefront.id, context.idempotencyKey);
+    if (raced) return replayOrder(client, raced, fingerprint);
+    if (!quote) {
+      throw new ApiException(404, "quote_not_found", "Quote was not found or has expired.");
+    }
+    throw new ApiException(
+      409,
+      "quote_expired",
+      quote.status !== "open" ? "Quote is no longer open." : "Quote has expired.",
+    );
   }
   const quoteLines = await loadQuoteLines(client, quote.id);
   if (quoteLines.length === 0) {
@@ -291,6 +308,7 @@ export async function createOrder(
     businessId: quote.business_id,
     consents: input.consents,
   });
+  await assertOrderItemQuantities(client, priced.lines);
   const customer = await findOrCreateGuestCustomer(client, {
     storefrontId: storefront.id,
     fullName: input.customer.fullName,
@@ -335,6 +353,8 @@ export async function createOrder(
           $6, 'pending', 'not_required', $7, $8, $9, $10, $11, $12, $13,
           $14::uuid, $15::uuid, $16::uuid, $17::jsonb, $18::timestamptz, $19,
           $20, $21, $22, $23, $24::timestamptz, $25, $26)
+       ON CONFLICT (storefront_id, idempotency_key) WHERE idempotency_key IS NOT NULL
+       DO NOTHING
        RETURNING *`,
       [
         storefront.id,
@@ -365,13 +385,26 @@ export async function createOrder(
         fingerprint,
       ],
     );
-    order = inserted.rows[0];
+    order = inserted.rows[0] ?? null;
   } catch (error) {
     const code =
       typeof error === "object" && error !== null && "code" in error
         ? String((error as { code?: unknown }).code)
         : "";
+    const constraint =
+      typeof error === "object" && error !== null && "constraint" in error
+        ? String((error as { constraint?: unknown }).constraint ?? "")
+        : "";
+    if (code === "23505" && constraint === "commerce_orders_one_per_quote") {
+      throw new ApiException(409, "quote_expired", "Quote was already converted by another order.");
+    }
     if (code === "23505") {
+      const existingOrder = await findOrderByIdempotencyKey(
+        client,
+        storefront.id,
+        context.idempotencyKey,
+      );
+      if (existingOrder) return replayOrder(client, existingOrder, fingerprint);
       throw new ApiException(
         409,
         "idempotency_conflict",
@@ -381,6 +414,12 @@ export async function createOrder(
     throw error;
   }
   if (!order) {
+    const existingOrder = await findOrderByIdempotencyKey(
+      client,
+      storefront.id,
+      context.idempotencyKey,
+    );
+    if (existingOrder) return replayOrder(client, existingOrder, fingerprint);
     throw new ApiException(409, "order_conflict", "Order could not be created.");
   }
   await insertOrderLines(client, order.id, priced.lines);
@@ -407,7 +446,7 @@ export async function createOrder(
       source: "storefront",
     },
   });
-  const view = await loadOrderView(client, order, false);
+  const view = await loadGuestOrderView(client, order, false);
   return {
     ...view,
     guestAccessToken: guestToken,
@@ -419,7 +458,7 @@ export async function getGuestOrder(
   client: SessionQueryClient,
   reference: string,
   token: string | undefined,
-): Promise<OrderView> {
+): Promise<GuestOrderView> {
   if (!token || token.length < 16) {
     throw new ApiException(404, "order_not_found", "Order was not found.");
   }
@@ -437,7 +476,7 @@ export async function getGuestOrder(
   ) {
     throw new ApiException(404, "order_not_found", "Order was not found.");
   }
-  return loadOrderView(client, order, false);
+  return loadGuestOrderView(client, order, false);
 }
 
 export async function listOrders(
@@ -445,22 +484,37 @@ export async function listOrders(
   query: CommerceOperatorOrderQuery,
 ): Promise<OrderView[]> {
   const params: unknown[] = [];
-  let filter = "";
-  if (query.status) {
-    params.push(query.status);
-    filter = `WHERE status = $${params.length}`;
+  const filters: string[] = [];
+  const add = (sql: string, value: unknown) => {
+    params.push(value);
+    filters.push(sql.replace("?", `$${params.length}`));
+  };
+  if (query.status) add("status = ?", query.status);
+  if (query.storefrontId) add("storefront_id = ?::uuid", query.storefrontId);
+  if (query.branchId) add("branch_id = ?::uuid", query.branchId);
+  if (query.fulfilmentMethod) add("fulfilment_method = ?", query.fulfilmentMethod);
+  if (query.fromDate) add("placed_at >= ?::date", query.fromDate);
+  if (query.toDate) add("placed_at < (?::date + interval '1 day')", query.toDate);
+  if (query.q) {
+    params.push(`%${query.q}%`);
+    const placeholder = `$${params.length}`;
+    filters.push(
+      `(public_reference ILIKE ${placeholder} OR contact_name ILIKE ${placeholder} OR COALESCE(contact_phone, '') ILIKE ${placeholder} OR COALESCE(contact_email, '') ILIKE ${placeholder})`,
+    );
   }
   params.push(query.limit);
   const limitParam = params.length;
   params.push(query.offset);
   const offsetParam = params.length;
+  const filter = filters.length > 0 ? `WHERE ${filters.join(" AND ")}` : "";
   const result = await client.query<OrderRow>(
     `${ORDER_SELECT} ${filter}
      ORDER BY placed_at DESC, id
      LIMIT $${limitParam} OFFSET $${offsetParam}`,
     params,
   );
-  return Promise.all(result.rows.map((row) => loadOrderView(client, row, false)));
+  const views = await Promise.all(result.rows.map((row) => loadOrderView(client, row, false)));
+  return decorateOrders(client, views);
 }
 
 export async function getOrder(client: SessionQueryClient, orderId: string): Promise<OrderView> {
@@ -470,23 +524,9 @@ export async function getOrder(client: SessionQueryClient, orderId: string): Pro
     throw new ApiException(404, "order_not_found", "Order was not found.");
   }
   const view = await loadOrderView(client, order, false);
-  const events = await client.query<{
-    event_type: string;
-    actor_type: string;
-    occurred_at: unknown;
-  }>(
-    `SELECT event_type, actor_type, occurred_at FROM commerce_order_events
-      WHERE order_id = $1::uuid ORDER BY occurred_at, id`,
-    [orderId],
-  );
-  return {
-    ...view,
-    events: events.rows.map((event) => ({
-      eventType: event.event_type,
-      actorType: event.actor_type,
-      occurredAt: isoRequired(event.occurred_at),
-    })),
-  };
+  const events = await loadOrderEvents(client, orderId);
+  const [decorated] = await decorateOrders(client, [{ ...view, events }]);
+  return decorated!;
 }
 
 export async function updateOrderStatus(
@@ -494,12 +534,21 @@ export async function updateOrderStatus(
   orderId: string,
   input: CommerceOrderStatusUpdateInput,
 ): Promise<OrderView> {
-  const result = await client.query<OrderRow>(`${ORDER_SELECT} WHERE id = $1::uuid`, [orderId]);
-  const order = result.rows[0];
+  const initial = await client.query<OrderRow>(`${ORDER_SELECT} WHERE id = $1::uuid`, [orderId]);
+  const order = initial.rows[0];
   if (!order) {
     throw new ApiException(404, "order_not_found", "Order was not found.");
   }
   await requireCommercePermission(client, "commerce.order.manage", order.business_id);
+  await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+    `commerce-order:${orderId}`,
+  ]);
+  const result = await client.query<OrderRow>(`${ORDER_SELECT} WHERE id = $1::uuid`, [orderId]);
+  const locked = result.rows[0];
+  if (!locked) {
+    throw new ApiException(404, "order_not_found", "Order was not found.");
+  }
+  order.status = locked.status;
   if (!commerceOrderTransitionAllowed(order.status, input.status)) {
     throw new ApiException(
       409,
@@ -526,14 +575,22 @@ export async function updateOrderStatus(
     );
   }
   const actor = await currentActorId(client);
-  await client.query(
+  const updated = await client.query<{ id: string }>(
     `UPDATE commerce_orders
         SET status = $2,
             cancelled_at = CASE WHEN $2 = 'cancelled' THEN now() ELSE cancelled_at END,
             updated_at = now()
-      WHERE id = $1::uuid`,
-    [orderId, input.status],
+      WHERE id = $1::uuid AND status = $3
+      RETURNING id`,
+    [orderId, input.status, order.status],
   );
+  if (!updated.rows[0]) {
+    throw new ApiException(
+      409,
+      "order_status_not_allowed",
+      "Order status changed elsewhere. Reload and retry.",
+    );
+  }
   await client.query(
     `INSERT INTO commerce_order_events (tenant_id, order_id, event_type, actor_type, actor_id, payload)
      VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'operator', $3::uuid, $4::jsonb)`,
@@ -553,6 +610,109 @@ export async function updateOrderStatus(
   return getOrder(client, orderId);
 }
 
+export async function assignOrder(
+  client: SessionQueryClient,
+  orderId: string,
+  input: CommerceOrderAssignInput,
+): Promise<OrderView> {
+  const initial = await client.query<OrderRow>(`${ORDER_SELECT} WHERE id = $1::uuid`, [orderId]);
+  const initialOrder = initial.rows[0];
+  if (!initialOrder) {
+    throw new ApiException(404, "order_not_found", "Order was not found.");
+  }
+  await requireCommercePermission(client, "commerce.order.manage", initialOrder.business_id);
+  await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+    `commerce-order:${orderId}`,
+  ]);
+  const result = await client.query<OrderRow>(`${ORDER_SELECT} WHERE id = $1::uuid`, [orderId]);
+  const order = result.rows[0];
+  if (!order) {
+    throw new ApiException(404, "order_not_found", "Order was not found.");
+  }
+  if (order.assigned_user_account_id === input.assignedUserAccountId) {
+    return getOrder(client, orderId);
+  }
+  let assignedToName: string | null = null;
+  if (input.assignedUserAccountId) {
+    const operators = await listOrderOperators(client, { businessId: order.business_id });
+    const chosen = operators.find((operator) => operator.id === input.assignedUserAccountId);
+    if (!chosen) {
+      throw new ApiException(
+        400,
+        "validation_failed",
+        "The assigned operator does not have order access in this business.",
+      );
+    }
+    assignedToName = chosen.displayName;
+  }
+  const actor = await currentActorId(client);
+  await client.query(
+    `UPDATE commerce_orders
+        SET assigned_user_account_id = $2::uuid, updated_at = now()
+      WHERE id = $1::uuid`,
+    [orderId, input.assignedUserAccountId],
+  );
+  await client.query(
+    `INSERT INTO commerce_order_events (tenant_id, order_id, event_type, actor_type, actor_id, payload)
+     VALUES (bomi.current_tenant_id(), $1::uuid, 'order_assigned', 'operator', $2::uuid, $3::jsonb)`,
+    [
+      orderId,
+      actor,
+      JSON.stringify({
+        previousAssignedUserAccountId: order.assigned_user_account_id,
+        assignedUserAccountId: input.assignedUserAccountId,
+        assignedToName,
+      }),
+    ],
+  );
+  await recordAudit(client, {
+    action: "commerce.order_assigned",
+    objectType: "commerce_order",
+    objectId: orderId,
+    payload: {
+      previousAssignedUserAccountId: order.assigned_user_account_id,
+      assignedUserAccountId: input.assignedUserAccountId,
+    },
+  });
+  return getOrder(client, orderId);
+}
+
+export async function listOrderOperators(
+  client: SessionQueryClient,
+  query: CommerceOrderOperatorsQuery,
+): Promise<Array<{ id: string; displayName: string }>> {
+  const businessId = query.businessId ?? null;
+  const allowed = await client.query<{ allowed: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+         FROM commerce_permission_grants AS grant_row
+         JOIN permissions AS permission ON permission.id = grant_row.permission_id
+        WHERE grant_row.tenant_id = bomi.current_tenant_id()
+          AND grant_row.actor_user_account_id = bomi.current_user_account_id()
+          AND grant_row.status = 'active'
+          AND permission.code = 'commerce.order.manage'
+          AND (
+            (grant_row.scope_type = 'tenant' AND grant_row.scope_id IS NULL)
+            OR ($1::uuid IS NOT NULL AND grant_row.scope_type = 'business' AND grant_row.scope_id = $1::uuid)
+          )
+     ) AS allowed`,
+    [businessId],
+  );
+  if (allowed.rows[0]?.allowed !== true) {
+    throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  }
+  const result = await client.query<{ user_account_id: string; display_name: string }>(
+    `SELECT user_account_id, display_name
+       FROM bomi.commerce_order_operators($1::uuid)
+      ORDER BY display_name, user_account_id`,
+    [businessId],
+  );
+  return result.rows.map((row) => ({
+    id: row.user_account_id,
+    displayName: row.display_name,
+  }));
+}
+
 async function loadQuote(
   client: SessionQueryClient,
   quoteId: string,
@@ -569,6 +729,73 @@ async function loadQuote(
     [quoteId, storefrontId],
   );
   return result.rows[0] ?? null;
+}
+
+async function findOrderByIdempotencyKey(
+  client: SessionQueryClient,
+  storefrontId: string,
+  idempotencyKey: string,
+): Promise<OrderRow | null> {
+  const result = await client.query<OrderRow>(
+    `${ORDER_SELECT} WHERE storefront_id = $1::uuid AND idempotency_key = $2 LIMIT 1`,
+    [storefrontId, idempotencyKey],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function replayOrder(
+  client: SessionQueryClient,
+  order: OrderRow,
+  fingerprint: string,
+): Promise<GuestOrderView> {
+  if (order.request_fingerprint !== fingerprint) {
+    throw new ApiException(
+      409,
+      "idempotency_conflict",
+      "This idempotency key was already used with a different request.",
+    );
+  }
+  return loadGuestOrderView(client, order, true);
+}
+
+async function assertOrderItemQuantities(
+  client: SessionQueryClient,
+  lines: readonly PricedItem[],
+): Promise<void> {
+  const requested = new Map<string, number>();
+  for (const line of lines) {
+    requested.set(line.variantId, (requested.get(line.variantId) ?? 0) + line.quantity);
+  }
+  const variantIds = [...requested.keys()].sort();
+  for (const variantId of variantIds) {
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+      `commerce-variant:${variantId}`,
+    ]);
+  }
+  const availability = await client.query<{ variant_id: string; quantity: number | null }>(
+    `SELECT variant_id, quantity
+       FROM commerce_availability
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND variant_id = ANY($1::uuid[])
+        AND location_id IS NULL
+        AND quantity IS NOT NULL`,
+    [variantIds],
+  );
+  for (const row of availability.rows) {
+    const requestedForVariant = requested.get(row.variant_id) ?? 0;
+    const committed = await client.query<{ quantity: number | string }>(
+      "SELECT bomi.commerce_variant_committed_quantity($1::uuid) AS quantity",
+      [row.variant_id],
+    );
+    const committedQuantity = numberOrZero(committed.rows[0]?.quantity);
+    if (committedQuantity + requestedForVariant > numberOrZero(row.quantity)) {
+      throw new ApiException(
+        409,
+        "item_unavailable",
+        "The requested quantity is no longer available.",
+      );
+    }
+  }
 }
 
 async function loadQuoteLines(
@@ -657,16 +884,187 @@ async function loadOrderView(
     })),
     storefrontId: order.storefront_id,
     businessId: order.business_id,
+    branchId: order.branch_id,
+    storefrontName: "Storefront",
+    storefrontSlug: "",
+    branchName: null,
     customerId: order.customer_id,
     contactName: order.contact_name,
     contactEmail: order.contact_email,
     contactPhone: order.contact_phone,
     deliveryAddress: order.delivery_address ? objectOrEmpty(order.delivery_address) : null,
     deliveryZoneId: order.delivery_zone_id,
+    deliveryZoneName: null,
     deliverySlotId: order.delivery_slot_id,
     collectionPointId: order.collection_point_id,
+    collectionPointName: null,
     timeZone: order.time_zone,
     cancelledAt: iso(order.cancelled_at),
+    assignedUserAccountId: order.assigned_user_account_id,
+    assignedToName: null,
+    allowedTransitions: allowedOrderTransitions(order),
     idempotentReplay: idempotentReplay || undefined,
   };
+}
+
+async function loadOrderEvents(
+  client: SessionQueryClient,
+  orderId: string,
+): Promise<CommerceOperatorOrderEvent[]> {
+  const result = await client.query<{
+    event_type: string;
+    actor_type: "customer" | "operator" | "system" | "storefront";
+    occurred_at: unknown;
+    payload: unknown;
+  }>(
+    `SELECT event_type, actor_type, occurred_at, payload
+       FROM commerce_order_events
+      WHERE order_id = $1::uuid
+      ORDER BY occurred_at, id`,
+    [orderId],
+  );
+  return result.rows.map((event) => {
+    const payload = objectOrEmpty(event.payload);
+    return {
+      eventType: event.event_type,
+      actorType: event.actor_type,
+      occurredAt: isoRequired(event.occurred_at),
+      fromStatus: typeof payload.from === "string" ? payload.from : null,
+      toStatus: typeof payload.to === "string" ? payload.to : null,
+      reason: typeof payload.reason === "string" ? payload.reason : null,
+      assignedToName: typeof payload.assignedToName === "string" ? payload.assignedToName : null,
+    };
+  });
+}
+
+async function loadGuestOrderView(
+  client: SessionQueryClient,
+  order: OrderRow,
+  idempotentReplay: boolean,
+): Promise<GuestOrderView> {
+  const view = await loadOrderView(client, order, idempotentReplay);
+  const events = await loadOrderEvents(client, order.id);
+  return {
+    reference: view.reference,
+    status: view.status,
+    paymentStatus: view.paymentStatus,
+    contactName: view.contactName,
+    currencyCode: view.currencyCode,
+    subtotalMinor: view.subtotalMinor,
+    deliveryFeeMinor: view.deliveryFeeMinor,
+    discountMinor: view.discountMinor,
+    taxMinor: view.taxMinor,
+    totalMinor: view.totalMinor,
+    fulfilmentMethod: view.fulfilmentMethod,
+    requestedFor: view.requestedFor,
+    placedAt: view.placedAt,
+    cancelledAt: view.cancelledAt,
+    lines: view.lines.map((line) => ({
+      productName: line.productName,
+      variantName: line.variantName,
+      optionValues: line.optionValues,
+      quantity: line.quantity,
+      unitPriceMinor: line.unitPriceMinor,
+      lineTotalMinor: line.lineTotalMinor,
+    })),
+    events: events
+      .filter(
+        (event) => event.eventType === "order_placed" || event.eventType.startsWith("status_"),
+      )
+      .map((event) => ({ eventType: event.eventType, occurredAt: event.occurredAt })),
+    idempotentReplay: idempotentReplay || undefined,
+  };
+}
+
+async function decorateOrders(
+  client: SessionQueryClient,
+  orders: readonly OrderView[],
+): Promise<OrderView[]> {
+  if (orders.length === 0) return [];
+  const storefrontIds = [...new Set(orders.map((order) => order.storefrontId))];
+  const branchIds = [
+    ...new Set(
+      orders.map((order) => order.branchId).filter((value): value is string => Boolean(value)),
+    ),
+  ];
+  const zoneIds = [
+    ...new Set(
+      orders
+        .map((order) => order.deliveryZoneId)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+  const pointIds = [
+    ...new Set(
+      orders
+        .map((order) => order.collectionPointId)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+  const [storefronts, branches, zones, collectionPoints] = await Promise.all([
+    client.query<{ id: string; name: string; slug: string }>(
+      "SELECT id, name, slug FROM commerce_storefronts WHERE id = ANY($1::uuid[])",
+      [storefrontIds],
+    ),
+    branchIds.length === 0
+      ? Promise.resolve({ rows: [] as Array<{ id: string; name: string }> })
+      : client.query<{ id: string; name: string }>(
+          "SELECT id, name FROM branches WHERE id = ANY($1::uuid[])",
+          [branchIds],
+        ),
+    zoneIds.length === 0
+      ? Promise.resolve({ rows: [] as Array<{ id: string; name: string }> })
+      : client.query<{ id: string; name: string }>(
+          "SELECT id, name FROM commerce_delivery_zones WHERE id = ANY($1::uuid[])",
+          [zoneIds],
+        ),
+    pointIds.length === 0
+      ? Promise.resolve({ rows: [] as Array<{ id: string; name: string }> })
+      : client.query<{ id: string; name: string }>(
+          "SELECT id, name FROM commerce_collection_points WHERE id = ANY($1::uuid[])",
+          [pointIds],
+        ),
+  ]);
+  const storefrontMap = new Map(storefronts.rows.map((row) => [row.id, row] as const));
+  const branchMap = new Map(branches.rows.map((row) => [row.id, row.name] as const));
+  const zoneMap = new Map(zones.rows.map((row) => [row.id, row.name] as const));
+  const pointMap = new Map(collectionPoints.rows.map((row) => [row.id, row.name] as const));
+  const assignedNames = new Map<string, string>();
+  const assignedByBusiness = new Map<string, Set<string>>();
+  for (const order of orders) {
+    if (!order.assignedUserAccountId) continue;
+    const set = assignedByBusiness.get(order.businessId) ?? new Set<string>();
+    set.add(order.assignedUserAccountId);
+    assignedByBusiness.set(order.businessId, set);
+  }
+  for (const [businessId, ids] of assignedByBusiness) {
+    const rows = await client.query<{ user_account_id: string; display_name: string }>(
+      `SELECT user_account_id, display_name
+         FROM bomi.commerce_order_operators($1::uuid)
+        WHERE user_account_id = ANY($2::uuid[])`,
+      [businessId, [...ids]],
+    );
+    for (const row of rows.rows) {
+      assignedNames.set(`${businessId}:${row.user_account_id}`, row.display_name);
+    }
+  }
+  return orders.map((order) => {
+    const storefront = storefrontMap.get(order.storefrontId);
+    return {
+      ...order,
+      storefrontName: storefront?.name ?? "Storefront",
+      storefrontSlug: storefront?.slug ?? "",
+      branchName: order.branchId ? (branchMap.get(order.branchId) ?? "Branch") : null,
+      deliveryZoneName: order.deliveryZoneId
+        ? (zoneMap.get(order.deliveryZoneId) ?? "Delivery zone")
+        : null,
+      collectionPointName: order.collectionPointId
+        ? (pointMap.get(order.collectionPointId) ?? "Collection point")
+        : null,
+      assignedToName: order.assignedUserAccountId
+        ? (assignedNames.get(`${order.businessId}:${order.assignedUserAccountId}`) ??
+          "Assigned team member")
+        : null,
+    };
+  });
 }

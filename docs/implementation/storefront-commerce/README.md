@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — registered governance package
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; SC-ORD **LOCALLY IMPLEMENTED — READY FOR OWNER ACCEPTANCE**
 **Date:** 14 December 2026  
 **Workstream:** G — Storefront Commerce  
 **Phase 1:** Implemented and accepted locally; hosted staging deployment separately authorised 14 December 2026
@@ -31,6 +31,8 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`     | Phase 1 local implementation, schema, API, security and verification evidence                     |
 | `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`          | Bounded acceptance review evidence, owner acceptance status and remaining limitations              |
 | `BOMI-STOREFRONT-COMMERCE-STAGING-DEPLOYMENT-REPORT-001.md`  | Hosted staging migration/deploy status, live checks, blocked owner env action and SC-ORD readiness |
+| `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`       | SC-ORD operator order workspace, lifecycle, concurrency, tracking security and verification        |
+| `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md` | Nigerian geography source/licence assessment and owner recommendation (no data imported)             |
 
 ## D Sams application boundary
 

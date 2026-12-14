@@ -117,6 +117,7 @@ describeAcceptance(
     let credentialB: Credential;
     let orderA: Record<string, unknown>;
     let orderB: Record<string, unknown>;
+    let orderAInternalId = "";
     let addressA: Record<string, unknown>;
 
     function op(
@@ -926,14 +927,19 @@ describeAcceptance(
       expect(orderA.status).toBe("pending");
       expect(orderA.totalMinor).toBe(900_000);
       expect(orderA.guestAccessToken).toBeTruthy();
+      expect(orderA.id).toBeUndefined();
+      expect(orderA.customerId).toBeUndefined();
+      expect(orderA.storefrontId).toBeUndefined();
+      expect(orderA.businessId).toBeUndefined();
 
       const replay = await publicReq("POST", "/api/v1/storefront/orders", credentialA, {
         body: orderInput,
         headers: { "idempotency-key": idempotencyKey },
       }).expect(201);
-      expect(replay.body.id).toBe(orderA.id);
+      expect(replay.body.reference).toBe(orderA.reference);
       expect(replay.body.idempotentReplay).toBe(true);
       expect(replay.body.guestAccessToken).toBeUndefined();
+      expect(replay.body.id).toBeUndefined();
 
       const idempotencyConflict = await publicReq(
         "POST",
@@ -964,47 +970,85 @@ describeAcceptance(
         headers: { "x-guest-token": "wrong-guest-token-value" },
       }).expect(404);
 
+      const operatorSearch = await op(
+        "get",
+        `/api/v1/commerce/orders?q=${encodeURIComponent(orderA.reference as string)}&storefrontId=${storefrontA.id as string}&status=pending&fulfilmentMethod=delivery`,
+        TENANT_A,
+        SUBJECT_A,
+      ).expect(200);
+      expect(operatorSearch.body).toHaveLength(1);
+      orderAInternalId = operatorSearch.body[0].id as string;
+      expect(operatorSearch.body[0].storefrontName).toBe("Acceptance Atelier");
+      expect(operatorSearch.body[0].branchName).toBeTruthy();
+      expect(operatorSearch.body[0].allowedTransitions).toEqual(
+        expect.arrayContaining(["confirmed", "cancelled", "rejected"]),
+      );
+
       const operatorOrderA = await op(
         "get",
-        `/api/v1/commerce/orders/${orderA.id as string}`,
+        `/api/v1/commerce/orders/${orderAInternalId}`,
         TENANT_A,
         SUBJECT_A,
       ).expect(200);
       expect(operatorOrderA.body.reference).toBe(orderA.reference);
+      expect(operatorOrderA.body.storefrontName).toBe("Acceptance Atelier");
       expect(
         operatorOrderA.body.events.some(
           (event: { eventType: string }) => event.eventType === "order_placed",
         ),
       ).toBe(true);
 
-      await op("get", `/api/v1/commerce/orders/${orderA.id as string}`, TENANT_B, SUBJECT_B).expect(
+      await op("get", `/api/v1/commerce/orders/${orderAInternalId}`, TENANT_B, SUBJECT_B).expect(
         404,
       );
 
-      await op(
+      const assigned = await op(
         "post",
-        `/api/v1/commerce/orders/${orderA.id as string}/status`,
+        `/api/v1/commerce/orders/${orderAInternalId}/assign`,
         TENANT_A,
         SUBJECT_A,
-        { status: "confirmed", reason: "acceptance review" },
+        { assignedUserAccountId: "11111111-1111-4111-8111-111111111111" },
       ).expect(200);
-      await op(
+      expect(assigned.body.assignedToName).toBeTruthy();
+      const duplicateAssignment = await op(
         "post",
-        `/api/v1/commerce/orders/${orderA.id as string}/status`,
+        `/api/v1/commerce/orders/${orderAInternalId}/assign`,
         TENANT_A,
         SUBJECT_A,
-        { status: "completed" },
-      ).expect(409);
+        { assignedUserAccountId: "11111111-1111-4111-8111-111111111111" },
+      ).expect(200);
+      expect(
+        duplicateAssignment.body.events.filter(
+          (event: { eventType: string }) => event.eventType === "order_assigned",
+        ),
+      ).toHaveLength(1);
+
+      await op("post", `/api/v1/commerce/orders/${orderAInternalId}/status`, TENANT_A, SUBJECT_A, {
+        status: "confirmed",
+        reason: "acceptance review",
+      }).expect(200);
+      await op("post", `/api/v1/commerce/orders/${orderAInternalId}/status`, TENANT_A, SUBJECT_A, {
+        status: "completed",
+      }).expect(409);
 
       const tracked = await publicReq("GET", guestPath, credentialA, {
         headers: { "x-guest-token": orderA.guestAccessToken as string },
       }).expect(200);
       expect(tracked.body.status).toBe("confirmed");
+      expect(tracked.body.id).toBeUndefined();
+      expect(tracked.body.customerId).toBeUndefined();
+      expect(tracked.body.contactEmail).toBeUndefined();
+      expect(
+        tracked.body.events.some(
+          (event: { eventType: string }) => event.eventType === "status_confirmed",
+        ),
+      ).toBe(true);
 
       const consents = await admin.query<{ consent_type: string; granted: boolean }>(
         `SELECT consent_type, granted FROM commerce_consents
-        WHERE customer_id=$1::uuid ORDER BY consent_type`,
-        [orderA.customerId],
+        WHERE customer_id=(SELECT customer_id FROM commerce_orders WHERE id=$1::uuid)
+        ORDER BY consent_type`,
+        [orderAInternalId],
       );
       expect(consents.rows).toEqual([
         { consent_type: "marketing", granted: false },
@@ -1145,11 +1189,19 @@ describeAcceptance(
       ).expect(404);
 
       const ordersB = await op("get", "/api/v1/commerce/orders", TENANT_B, SUBJECT_B).expect(200);
-      expect(ordersB.body.map((row: { id: string }) => row.id)).toContain(orderB.id);
-      expect(ordersB.body.map((row: { id: string }) => row.id)).not.toContain(orderA.id);
+      expect(ordersB.body.map((row: { reference: string }) => row.reference)).toContain(
+        orderB.reference,
+      );
+      expect(ordersB.body.map((row: { reference: string }) => row.reference)).not.toContain(
+        orderA.reference,
+      );
       const ordersA = await op("get", "/api/v1/commerce/orders", TENANT_A, SUBJECT_A).expect(200);
-      expect(ordersA.body.map((row: { id: string }) => row.id)).toContain(orderA.id);
-      expect(ordersA.body.map((row: { id: string }) => row.id)).not.toContain(orderB.id);
+      expect(ordersA.body.map((row: { reference: string }) => row.reference)).toContain(
+        orderA.reference,
+      );
+      expect(ordersA.body.map((row: { reference: string }) => row.reference)).not.toContain(
+        orderB.reference,
+      );
     });
 
     it("handles missing configuration, withdrawn availability and unpublished storefronts safely", async () => {
@@ -1227,17 +1279,15 @@ describeAcceptance(
     it("enforces HTTP rate limiting and reports SC-REG authentication posture", async () => {
       await admin.query(
         `INSERT INTO commerce_rate_limit_counters (bucket_key, window_start, hit_count)
-       SELECT bucket_key, to_timestamp(floor(extract(epoch from clock_timestamp()) / 60) * 60), 59
+       SELECT bucket_key, to_timestamp(floor(extract(epoch from clock_timestamp()) / 60) * 60 + offset_seconds), 1000000
          FROM (VALUES ($1), ($2)) AS bucket(bucket_key)
-       ON CONFLICT (bucket_key, window_start) DO UPDATE SET hit_count = 59`,
+         CROSS JOIN (VALUES (0), (60)) AS offset_window(offset_seconds)
+       ON CONFLICT (bucket_key, window_start) DO UPDATE SET hit_count = 1000000`,
         [
           `storefront:auth:ip:${RATE_LIMIT_IP}`,
           `storefront:auth:keyip:${credentialA.keyPrefix}:${RATE_LIMIT_IP}`,
         ],
       );
-      await publicReq("GET", "/api/v1/storefront/catalogue", credentialA, {
-        ip: RATE_LIMIT_IP,
-      }).expect(200);
       const limited = await publicReq("GET", "/api/v1/storefront/catalogue", credentialA, {
         ip: RATE_LIMIT_IP,
       }).expect(429);

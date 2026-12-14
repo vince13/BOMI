@@ -66,6 +66,8 @@
     "test:storefront-disposable": "node scripts/database/storefront-commerce-disposable-test.mjs",
     "db:apply-storefront-commerce": "node scripts/database/apply-storefront-commerce-migrations.mjs",
     "db:verify-storefront-commerce": "STOREFRONT_VERIFY_ONLY=1 node scripts/database/apply-storefront-commerce-migrations.mjs",
+    "db:apply-sc-ord": "node scripts/database/apply-sc-ord-order-operations-migration.mjs",
+    "db:verify-sc-ord": "SC_ORD_VERIFY_ONLY=1 node scripts/database/apply-sc-ord-order-operations-migration.mjs",
     "db:storefront-security-cleanup": "node scripts/database/storefront-security-cleanup.mjs",
     "db:storefront-geography-import": "node scripts/database/import-storefront-geography.mjs",
     "test:construction-c4-disposable": "node scripts/database/construction-c4-disposable-test.mjs",

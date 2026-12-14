@@ -1,4 +1,6 @@
 import {
+  commerceOperatorOrderQuerySchema,
+  commerceOrderAssignSchema,
   commercePublicOrderCreateSchema,
   commercePublicQuoteCreateSchema,
   commerceZoneAreaSchema,
@@ -84,6 +86,29 @@ describe("storefront commerce validation", () => {
       ],
     });
     expect(result.success).toBe(true);
+  });
+
+  it("accepts order operations filters and rejects invalid dates", () => {
+    expect(
+      commerceOperatorOrderQuerySchema.safeParse({
+        status: "pending",
+        fulfilmentMethod: "delivery",
+        q: "ORD-ABCDEF",
+        fromDate: "2026-12-01",
+        toDate: "2026-12-31",
+      }).success,
+    ).toBe(true);
+    expect(
+      commerceOperatorOrderQuerySchema.safeParse({ fromDate: "2026-12-31", toDate: "2026-12-01" })
+        .success,
+    ).toBe(false);
+    expect(commerceOperatorOrderQuerySchema.safeParse({ storefrontId: "not-a-uuid" }).success).toBe(
+      false,
+    );
+    expect(commerceOrderAssignSchema.safeParse({ assignedUserAccountId: null }).success).toBe(true);
+    expect(
+      commerceOrderAssignSchema.safeParse({ assignedUserAccountId: "not-a-uuid" }).success,
+    ).toBe(false);
   });
 
   it("requires a coverage level and matching geography identifier", () => {

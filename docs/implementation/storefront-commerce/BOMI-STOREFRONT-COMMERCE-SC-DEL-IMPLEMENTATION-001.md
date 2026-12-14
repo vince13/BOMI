@@ -75,7 +75,7 @@ The example names above are illustrative placeholders, not bundled data.
 
 - Disposable schema applies migration `0032` and policies `029` on fresh and existing baselines; **64/64** checks pass.
 - Integration test confirms geography list returns the synthetic state/LGA/locality fixtures used only in the disposable database.
-- Full Jest run: **66 passed suites / 250 passed tests** (47 skipped tests in 11 skipped suites across the repository).
+- Full Jest run: **66 passed suites / 251 passed tests** (52 skipped tests in 12 skipped suites across the repository).
 - Browser E2E `apps/web/tests/storefront-demo.spec.ts`: **4/4** passing, including delivery/collection selection, preview-mode isolation and setup studio delivery section.
 - Bounded acceptance review verified delivery and collection journeys on two independent disposable storefronts, server-authoritative fees/minimums/slots, cross-storefront/tenant isolation, collection-only behaviour, out-of-coverage refusal, missing-policy refusal, unconfigured geography filtering and UI pending-dataset/pending-configuration states; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`.
 - Acceptance review fix: public storefront loader now aggregates delivery and collection capabilities across active zones instead of assuming the first zone.

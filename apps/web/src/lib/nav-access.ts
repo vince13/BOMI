@@ -40,6 +40,7 @@ export const MODULE_ACCESS: ReadonlyArray<{
       "commerce.order.read",
     ],
   },
+  { prefix: "/orders", anyOf: ["commerce.order.read", "commerce.order.manage"] },
   { prefix: "/food-and-beverage", anyOf: ["food_and_beverage.read"] },
   { prefix: "/hospitality", anyOf: ["hospitality.read"] },
   { prefix: "/construction", anyOf: ["construction.read"] },

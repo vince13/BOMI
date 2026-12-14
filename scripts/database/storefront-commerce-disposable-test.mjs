@@ -155,6 +155,7 @@ async function main() {
         "apps/server/src/modules/commerce/application/commerce.integration.spec.ts",
         "apps/server/src/infrastructure/storefront/storefront-http.integration.spec.ts",
         "apps/server/test/storefront-acceptance-http-database.spec.ts",
+        "apps/server/test/storefront-orders-http-database.spec.ts",
       ],
       {
         cwd: root,
@@ -516,6 +517,19 @@ async function verifySchema(admin) {
   record(nigeria.count === 1, "Nigeria reference row seeded; no fabricated states");
   const fabricatedStates = await scalar(admin, "SELECT count(*)::int AS count FROM geo_states");
   record(fabricatedStates.count === 1, "only synthetic test geography exists", "test fixture");
+  const scOrdSchema = await scalar(
+    admin,
+    `SELECT
+       EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='commerce_orders'
+                  AND column_name='assigned_user_account_id') AS assignment_column,
+       to_regprocedure('bomi.commerce_order_operators(uuid)') IS NOT NULL AS operators_fn,
+       to_regprocedure('bomi.commerce_variant_committed_quantity(uuid)') IS NOT NULL AS committed_fn`,
+  );
+  record(
+    scOrdSchema.assignment_column && scOrdSchema.operators_fn && scOrdSchema.committed_fn,
+    "SC-ORD order operations schema present",
+  );
 }
 
 async function verifyCredentials(_admin) {

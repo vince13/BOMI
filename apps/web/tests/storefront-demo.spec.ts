@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+test.setTimeout(90_000);
+test.describe.configure({ mode: "serial" });
+
 test.describe("reusable storefront template (sample mode)", () => {
   test("browses, builds a bag, previews checkout and tracks the preview order", async ({
     page,

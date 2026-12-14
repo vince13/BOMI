@@ -22,7 +22,6 @@ interface OrderLineView {
 }
 
 interface OrderView {
-  id?: string;
   reference: string;
   status: string;
   paymentStatus?: string;
@@ -35,6 +34,7 @@ interface OrderView {
   placedAt?: string;
   contactName?: string;
   lines: OrderLineView[];
+  events?: Array<{ eventType: string; occurredAt: string }>;
 }
 
 function shortText(value: string, max = 110): string {

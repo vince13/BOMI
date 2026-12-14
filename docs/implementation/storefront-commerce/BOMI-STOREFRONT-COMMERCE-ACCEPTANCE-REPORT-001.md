@@ -97,9 +97,9 @@ Verified through signed storefront public API calls:
 
 ## 3. Verification results
 
-- **Disposable PostgreSQL suite:** `64/64` checks passed, including 36 commerce/geography tables with forced RLS, fresh + existing-baseline migration paths, isolation, media, quote/order, and the application suite (19 Jest tests including 6 new HTTP acceptance tests).
-- **Full Jest suite:** `66` passed suites / `250` passed tests; `11` skipped suites / `47` skipped tests (`297` total).
-- **Browser E2E:** `4/4` passed (`apps/web/tests/storefront-demo.spec.ts`, including preview-network isolation).
+- **Disposable PostgreSQL suite:** `65/65` checks passed, including fresh schema through `0033` and existing-baseline migration paths, isolation, media, quote/order, SC-ORD order operations/concurrency tests and the application suite (24 Jest tests including 6 acceptance HTTP tests and 5 SC-ORD HTTP tests).
+- **Full Jest suite:** `66` passed suites / `251` passed tests; `12` skipped suites / `52` skipped tests (`303` total).
+- **Browser E2E:** `7/7` passed (`storefront-demo.spec.ts` 4 including preview-network isolation, and `storefront-orders.spec.ts` 3 operator workspace desktop/mobile tests).
 - **Typecheck:** passed for database, validation, permissions/contracts, server and web.
 - **Production web build:** passed.
 - **Lint/format/diff checks:** ESLint changed files, Prettier changed files, `git diff --check` recorded in the closeout report.
@@ -123,4 +123,6 @@ Verified through signed storefront public API calls:
 
 After local acceptance, owner-authorised staging deployment was performed and recorded in `BOMI-STOREFRONT-COMMERCE-STAGING-DEPLOYMENT-REPORT-001.md`: hosted migrations `0030`/`004`/`027`, `0031`/`005`/`028` and `0032`/`029` were applied after backup and postflight passed; the API and web commits were pushed/deployed; health, OpenAPI routes, auth denials, authorised synthetic operator catalogue/media/delivery/service-period/policy/storefront writes, sample template/studio routes and demo BFF preview refusal were verified. A follow-up web fix (`5b77263`) makes unconfigured `/store/[slug]` show the explicit not-configured state instead of “Storefront not found”.
 
-Hosted credential issuance and the live signed public customer journey remain **blocked on owner Render/Vercel environment settings** (`STOREFRONT_CREDENTIAL_KEYS`, `STOREFRONT_CREDENTIAL_KEY_VERSION`, `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX`, `STOREFRONT_TEMPLATE_SIGNING_SECRET`, and optional separate public media bucket/CDN variables) and the authoritative geography dataset. No hosted-complete claim is made for the live public storefront; production launch, payments and real customer commerce remain not enabled.
+Hosted credential issuance and the live signed public customer journey remain **blocked on owner Render/Vercel environment settings** (`STOREFRONT_CREDENTIAL_KEYS`, `STOREFRONT_CREDENTIAL_KEY_VERSION`, `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX`, `STOREFRONT_TEMPLATE_SIGNING_SECRET`, and optional separate public media bucket/CDN variables) and the authoritative geography dataset. Geography source assessment with recommendation is recorded in `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md`; no dataset was imported. No hosted-complete claim is made for the live public storefront; production launch, payments and real customer commerce remain not enabled.
+
+SC-ORD is locally implemented and ready for separate owner acceptance (`BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`); its migration `0033` was applied to hosted staging after backup with postflight PASS. SC-ORD local implementation is not owner-accepted by this addendum.

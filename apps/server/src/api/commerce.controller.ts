@@ -23,6 +23,8 @@ import {
   commerceMediaListQuerySchema,
   commerceMediaUploadIntentSchema,
   commerceOperatorOrderQuerySchema,
+  commerceOrderAssignSchema,
+  commerceOrderOperatorsQuerySchema,
   commerceOrderStatusUpdateSchema,
   commercePolicyVersionCreateSchema,
   commercePriceListCreateSchema,
@@ -54,6 +56,8 @@ import {
   type CommerceMediaListQuery,
   type CommerceMediaUploadIntentInput,
   type CommerceOperatorOrderQuery,
+  type CommerceOrderAssignInput,
+  type CommerceOrderOperatorsQuery,
   type CommerceOrderStatusUpdateInput,
   type CommercePolicyVersionCreateInput,
   type CommercePriceListCreateInput,
@@ -445,6 +449,17 @@ export class CommerceController {
     return this.runner.withSession(request, async ({ client }) => orders.listOrders(client, query));
   }
 
+  @Get("order-operators")
+  async listOrderOperators(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceOrderOperatorsQuerySchema))
+    query: CommerceOrderOperatorsQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      orders.listOrderOperators(client, query),
+    );
+  }
+
   @Get("orders/:id")
   async getOrder(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) => orders.getOrder(client, id));
@@ -460,6 +475,19 @@ export class CommerceController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       orders.updateOrderStatus(client, id, body),
+    );
+  }
+
+  @Post("orders/:id/assign")
+  @HttpCode(200)
+  async assignOrder(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceOrderAssignSchema))
+    body: CommerceOrderAssignInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      orders.assignOrder(client, id, body),
     );
   }
 

@@ -240,6 +240,77 @@ export interface CommerceOrderResult {
   idempotentReplay?: boolean;
 }
 
+export interface CommerceGuestOrderLine {
+  productName: string;
+  variantName: string;
+  optionValues: Record<string, unknown>;
+  quantity: number;
+  unitPriceMinor: number;
+  lineTotalMinor: number;
+}
+
+export interface CommerceGuestOrderEvent {
+  eventType: string;
+  occurredAt: string;
+}
+
+export interface CommerceGuestOrderResult {
+  reference: string;
+  status: CommerceOrderStatus;
+  paymentStatus: string;
+  contactName: string;
+  currencyCode: string;
+  subtotalMinor: number;
+  deliveryFeeMinor: number;
+  discountMinor: number;
+  taxMinor: number;
+  totalMinor: number;
+  fulfilmentMethod: "delivery" | "collection";
+  requestedFor: string | null;
+  placedAt: string;
+  cancelledAt: string | null;
+  lines: CommerceGuestOrderLine[];
+  events: CommerceGuestOrderEvent[];
+  guestAccessToken?: string;
+  guestAccessTokenExpiresAt?: string;
+  idempotentReplay?: boolean;
+}
+
+export interface CommerceOperatorOrderEvent {
+  eventType: string;
+  actorType: "customer" | "operator" | "system" | "storefront";
+  occurredAt: string;
+  fromStatus?: string | null;
+  toStatus?: string | null;
+  reason?: string | null;
+  assignedToName?: string | null;
+}
+
+export interface CommerceOperatorOrderResult extends CommerceOrderResult {
+  storefrontId: string;
+  businessId: string;
+  branchId: string | null;
+  storefrontName: string;
+  storefrontSlug: string;
+  branchName: string | null;
+  customerId: string;
+  contactName: string;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  deliveryAddress: Record<string, unknown> | null;
+  deliveryZoneId: string | null;
+  deliveryZoneName: string | null;
+  deliverySlotId: string | null;
+  collectionPointId: string | null;
+  collectionPointName: string | null;
+  timeZone: string;
+  cancelledAt: string | null;
+  assignedUserAccountId: string | null;
+  assignedToName: string | null;
+  allowedTransitions: CommerceOrderStatus[];
+  events?: CommerceOperatorOrderEvent[];
+}
+
 export interface CommercePublicDeliveryZone {
   id: string;
   name: string;

@@ -398,7 +398,7 @@ Support guest checkout and optional registered customer accounts without mixing 
 
 ## 7. SC-ORD — Quote, Order, Idempotency, Tracking and BOMI Operations
 
-> **SC-FND delivered:** quote/order/line/event schema, server re-pricing, delivery/collection charges, idempotency, quote conversion, guest token hashing/tracking, status lifecycle API and operator status update. **Remaining SC-ORD scope:** order operations UI, notifications, SLA/cancellation/refund policy, F&B/kitchen projection contract, dispatch integration and fulfilment automation. Do not recreate the order schema or guest-token mechanism.
+> **SC-FND delivered:** quote/order/line/event schema, server re-pricing, delivery/collection charges, idempotency, quote conversion, guest token hashing/tracking, status lifecycle API and operator status update. **SC-ORD local delivery:** operator order workspace/filters/detail/timeline/actions, lifecycle enforcement, transaction/advisory concurrency hardening (idempotency, last-item, last-slot, operator races), safe customer tracking projection, operator assignment and migration `0033`. **Remaining SC-ORD scope:** notifications, SLA/cancellation/refund policy with SC-PAY, F&B/kitchen projection contract, dispatch integration and fulfilment automation; hosted public journey blocked on owner env/geography. Do not recreate the order schema or guest-token mechanism.
 
 **Planning label:** F
 
