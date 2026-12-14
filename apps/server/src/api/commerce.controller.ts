@@ -18,7 +18,10 @@ import {
   commerceCollectionPointSchema,
   commerceDeliverySlotSchema,
   commerceDeliveryZoneCreateSchema,
+  commerceGeographyQuerySchema,
   commerceMediaCreateSchema,
+  commerceMediaListQuerySchema,
+  commerceMediaUploadIntentSchema,
   commerceOperatorOrderQuerySchema,
   commerceOrderStatusUpdateSchema,
   commercePolicyVersionCreateSchema,
@@ -26,9 +29,13 @@ import {
   commercePriceSetSchema,
   commerceProductCreateSchema,
   commerceProductMediaSchema,
+  commerceProductImportSchema,
   commerceProductUpdateSchema,
   commercePublishSchema,
   commerceSecurityPostureQuerySchema,
+  commerceServicePeriodCreateSchema,
+  commerceServicePeriodQuerySchema,
+  commerceServicePeriodUpdateSchema,
   commerceWithdrawSchema,
   commerceZoneAreaSchema,
   storefrontCapabilitySchema,
@@ -42,7 +49,10 @@ import {
   type CommerceCollectionPointInput,
   type CommerceDeliverySlotInput,
   type CommerceDeliveryZoneCreateInput,
+  type CommerceGeographyQuery,
   type CommerceMediaCreateInput,
+  type CommerceMediaListQuery,
+  type CommerceMediaUploadIntentInput,
   type CommerceOperatorOrderQuery,
   type CommerceOrderStatusUpdateInput,
   type CommercePolicyVersionCreateInput,
@@ -50,9 +60,13 @@ import {
   type CommercePriceSetInput,
   type CommerceProductCreateInput,
   type CommerceProductMediaInput,
+  type CommerceProductImportInput,
   type CommerceProductUpdateInput,
   type CommercePublishInput,
   type CommerceSecurityPostureQuery,
+  type CommerceServicePeriodCreateInput,
+  type CommerceServicePeriodQuery,
+  type CommerceServicePeriodUpdateInput,
   type CommerceWithdrawInput,
   type CommerceZoneAreaInput,
   type StorefrontCapabilityInput,
@@ -73,6 +87,8 @@ import * as delivery from "../modules/commerce/application/delivery";
 import * as customers from "../modules/commerce/application/customers";
 import * as orders from "../modules/commerce/application/orders";
 import * as security from "../modules/commerce/application/security";
+import * as catalogueOperations from "../modules/commerce/application/catalogue-operations";
+import * as mediaUpload from "../modules/commerce/application/media-upload";
 
 @ApiTags("commerce")
 @ApiBearerAuth()
@@ -210,6 +226,13 @@ export class CommerceController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       catalogue.updateCategory(client, id, body),
+    );
+  }
+
+  @Get("storefronts/:id/catalogue")
+  async listStorefrontCatalogue(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogueOperations.listStorefrontCatalogue(client, id),
     );
   }
 
@@ -437,6 +460,84 @@ export class CommerceController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       orders.updateOrderStatus(client, id, body),
+    );
+  }
+
+  @Get("service-periods")
+  async servicePeriods(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceServicePeriodQuerySchema))
+    query: CommerceServicePeriodQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogueOperations.listServicePeriods(client, query.storefrontId),
+    );
+  }
+
+  @Post("service-periods")
+  @HttpCode(201)
+  async createServicePeriod(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceServicePeriodCreateSchema))
+    body: CommerceServicePeriodCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogueOperations.createServicePeriod(client, body),
+    );
+  }
+
+  @Patch("service-periods/:id")
+  async updateServicePeriod(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceServicePeriodUpdateSchema))
+    body: CommerceServicePeriodUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogueOperations.updateServicePeriod(client, id, body),
+    );
+  }
+
+  @Get("geography")
+  async geography(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceGeographyQuerySchema)) query: CommerceGeographyQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogueOperations.listGeography(client, query),
+    );
+  }
+
+  @Post("products/import")
+  @HttpCode(200)
+  async importProducts(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceProductImportSchema)) body: CommerceProductImportInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogueOperations.importProducts(client, body),
+    );
+  }
+
+  @Get("media")
+  async listMedia(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceMediaListQuerySchema)) query: CommerceMediaListQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogueOperations.listMedia(client, query.businessId),
+    );
+  }
+
+  @Post("media/upload-intent")
+  @HttpCode(200)
+  async mediaUploadIntent(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceMediaUploadIntentSchema))
+    body: CommerceMediaUploadIntentInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      mediaUpload.createCommerceMediaUploadIntent(client, body),
     );
   }
 

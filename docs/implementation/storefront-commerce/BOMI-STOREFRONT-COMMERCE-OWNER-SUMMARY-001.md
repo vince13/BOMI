@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — owner decision summary (registered)
 
-**Status:** SC-FND OWNER-ACCEPTED (LOCAL FOUNDATION); SC-REG LOCAL HARDENING READY FOR ACCEPTANCE
+**Status:** SC-FND AND SC-REG OWNER-ACCEPTED (LOCAL FOUNDATIONS); SC-CAT AND SC-DEL LOCALLY IMPLEMENTED — READY FOR ACCEPTANCE
 **Date:** 14 December 2026  
 **Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
@@ -45,7 +45,7 @@ Milestone 6 is D Sams internal operational/user-ready work. Storefront Commerce 
 
 ## Approved first package
 
-**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG** operational hardening is implemented locally and ready for acceptance. Hosted application is not authorised.
+**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG** operational hardening is owner-accepted locally. Hosted application is not authorised.
 
 It defines the storefront registry/service auth, catalogue/pricing/permissions, geography/delivery, customer/consent, quote/order/idempotency/tracking, public API, rate limits and media architecture. It does not implement live commerce.
 

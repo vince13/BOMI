@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./storefront.css";
+import "./storefront-setup.css";
 import { ToastProvider } from "../components/ToastProvider";
 
 export const metadata: Metadata = {

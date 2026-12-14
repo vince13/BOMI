@@ -132,6 +132,45 @@ export interface CommercePublicMedia {
   contentType: string;
 }
 
+export interface CommerceServicePeriod {
+  id: string;
+  name: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  status: string;
+  position: number;
+}
+
+export interface CommerceGeography {
+  countries: Array<{ code: string; name: string }>;
+  states: Array<{ id: string; countryCode: string; code: string; name: string }>;
+  lgas: Array<{ id: string; stateId: string; code: string; name: string }>;
+  localities: Array<{
+    id: string;
+    lgaId: string;
+    parentId: string | null;
+    level: string;
+    name: string;
+    aliases: string[];
+  }>;
+}
+
+export interface CommerceMediaRecord {
+  id: string;
+  businessId: string;
+  bucket: string;
+  objectKey: string;
+  publicPath: string;
+  contentType: string;
+  byteSize: number | null;
+  altText: string | null;
+  rightsNote: string | null;
+  visibility: string;
+  status: string;
+  createdAt: string;
+}
+
 export interface CommercePublicCatalogue {
   storefront: {
     id: string;
@@ -139,8 +178,11 @@ export interface CommercePublicCatalogue {
     slug: string;
     currencyCode: string;
     timeZone: string;
+    publicConfig: Record<string, unknown>;
   };
   mediaConfigured: boolean;
+  revision: string | null;
+  servicePeriods: CommerceServicePeriod[];
   products: CommerceCatalogueProduct[];
 }
 

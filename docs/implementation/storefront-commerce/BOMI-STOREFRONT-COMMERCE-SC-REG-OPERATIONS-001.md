@@ -1,10 +1,11 @@
 # BOMI Storefront Commerce — SC-REG registry and service-authentication hardening
 
-**Status:** IMPLEMENTED LOCALLY — READY FOR OWNER ACCEPTANCE
+**Status:** OWNER-ACCEPTED (LOCAL HARDENING)
 **Date:** 14 December 2026
 **Workstream:** G — Storefront Commerce
 **Package:** SC-REG — Storefront Registry and Service Authentication
 **Implementation authority:** Local engineering only. Hosted credentials, migrations, deployment and staging activation remain separately authorised.
+**Owner acceptance:** **ACCEPTED** 14 December 2026 as a locally hardened package (commit `c07cb3e28a6f5f4a8decc72c16c0b421b72ba777`). Hosted acceptance is not implied.
 
 ---
 

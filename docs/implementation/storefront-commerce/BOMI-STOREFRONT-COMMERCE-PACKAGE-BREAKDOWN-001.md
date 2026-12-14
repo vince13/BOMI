@@ -193,7 +193,7 @@ Implement the runtime storefront registry and secure service-to-service authenti
 
 ## 4. SC-CAT — Catalogue, Media, Pricing, Publication and Authority
 
-> **SC-FND delivered:** catalogue schema, variants, media metadata/approval/linking, price lists/prices, availability, storefront publication, public catalogue projections and `commerce.*` catalogue/price/media permissions. **Remaining SC-CAT scope:** admin CRUD/UI, media upload/replace/CDN pipeline, bulk import, menus/service periods, revision/cache invalidation, inventory/F&B availability integration, role templates and catalogue UI. Do not recreate the tables or public read contract.
+> **SC-FND delivered:** catalogue schema, variants, media metadata/approval/linking, price lists/prices, availability, storefront publication, public catalogue projections and `commerce.*` catalogue/price/media permissions. **SC-CAT local delivery:** catalogue setup/admin workspace, product/category/quick options, pricing, availability, media library with external/upload abstraction, publication/withdrawal, CSV bulk import, service periods, revision field and storefront appearance integration. **Remaining SC-CAT scope:** dedicated menus beyond categories/service periods, inventory/F&B availability sync contract, role-template UI, media unlink/replace polish and hosted CDN provisioning. Do not recreate the tables or public read contract.
 
 **Planning label:** C
 
@@ -264,7 +264,7 @@ Make BOMI the authoritative commerce catalogue and give authorised administrator
 
 ## 5. SC-DEL — Geography, Delivery and Collection Configuration
 
-> **SC-FND delivered:** geography reference model, zones/areas, fees/minimums/free thresholds, lead time, slots/cut-offs/capacity, collection points, public delivery options and server fee/minimum logic. **Remaining SC-DEL scope:** authoritative geography import/licence, Ebonyi configuration, admin UI, dispatch, advanced capacity management and branch-specific configuration UI. Do not recreate the delivery schema or fee calculation.
+> **SC-FND delivered:** geography reference model, zones/areas, fees/minimums/free thresholds, lead time, slots/cut-offs/capacity, collection points, public delivery options and server fee/minimum logic. **SC-DEL local delivery:** geography read APIs, source-independent import script/assessment, delivery admin workspace, zones/fees/minimums/free thresholds, slots/capacity, collection points, customer checkout integration and illustrative coverage visual. **Remaining SC-DEL scope:** authoritative dataset/licence import, Ebonyi production configuration, hosted configuration, dispatch foundations, map-provider decision and branch/location authority if approved. Do not recreate the delivery schema or fee calculation.
 
 **Planning label:** D
 

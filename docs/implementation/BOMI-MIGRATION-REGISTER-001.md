@@ -1,6 +1,6 @@
 # BOMI — Migration register 001
 
-**Updated:** 14 December 2026 (Workstream G SC-FND accepted locally; SC-REG hardening 0031/005/028 prepared and disposable-verified; **not hosted**). Prior: 12 December 2026. **Purpose:** human-readable evidence index for applied/prepared migrations. It is **not** a second source of truth.
+**Updated:** 14 December 2026 (Workstream G SC-FND and SC-REG accepted locally; SC-CAT/SC-DEL 0032/029 prepared and disposable-verified; **not hosted**). Prior: 12 December 2026. **Purpose:** human-readable evidence index for applied/prepared migrations. It is **not** a second source of truth.
 
 **Authoritative checks (executable):**
 
@@ -10,7 +10,7 @@
 
 Do not renumber migrations or edit applied files. New work is additive and verified on a disposable database first.
 
-**Workstream G — Storefront Commerce (Phase 1 implemented locally, 14 Dec 2026):** local migrations `0030_storefront_commerce_foundation.sql` / `0031_storefront_registry_operational_hardening.sql`, functions `004_storefront_commerce.sql` / `005_storefront_registry_operations.sql` and policies `027_storefront_commerce_rls.sql` / `028_storefront_registry_operations_rls.sql` are prepared. They were applied to a fresh disposable PostgreSQL 16 container and to a separate existing 0029 baseline; both paths passed 64/64 verification checks. **No hosted SQL has been executed or applied.** Phase 1 engineering does not create a `BOMI-IMPL-*` number or a STEP number. See `docs/implementation/storefront-commerce/BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md` §3.1 for rollback/recovery. No hosted rollback has been executed; the migration is additive and a hosted apply requires a verified backup and separate authorisation.
+**Workstream G — Storefront Commerce (Phase 1 implemented locally, 14 Dec 2026):** local migrations `0030_storefront_commerce_foundation.sql` / `0031_storefront_registry_operational_hardening.sql` / `0032_storefront_service_periods.sql`, functions `004_storefront_commerce.sql` / `005_storefront_registry_operations.sql` and policies `027_storefront_commerce_rls.sql` / `028_storefront_registry_operations_rls.sql` / `029_storefront_service_periods_rls.sql` are prepared. They were applied to a fresh disposable PostgreSQL 16 container and to a separate existing 0029 baseline; both paths passed 64/64 verification checks. **No hosted SQL has been executed or applied.** Phase 1 engineering does not create a `BOMI-IMPL-*` number or a STEP number. See `docs/implementation/storefront-commerce/BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md` §3.1 for rollback/recovery. No hosted rollback has been executed; the migration is additive and a hosted apply requires a verified backup and separate authorisation.
 
 ## Status
 
@@ -43,6 +43,8 @@ Do not renumber migrations or edit applied files. New work is additive and verif
 | 0031      | `0031_storefront_registry_operational_hardening.sql` | **Prepared locally; not hosted** | Disposable PostgreSQL 16; 14 Dec 2026                                    | `BOMI-STOREFRONT-COMMERCE-SC-REG-OPERATIONS-001.md`      | auth-event table, RLS/FORCE, function-only writes PASS                                                        |
 | 005       | `005_storefront_registry_operations.sql`             | **Prepared locally; not hosted** | Disposable PostgreSQL 16; 14 Dec 2026                                    | same                                                     | controlled re-encryption, auth events, posture, cleanup PASS                                                  |
 | 028       | `028_storefront_registry_operations_rls.sql`         | **Prepared locally; not hosted** | Disposable PostgreSQL 16; 14 Dec 2026                                    | same                                                     | no direct auth-event grant; function-only monitoring PASS                                                     |
+| 0032      | `0032_storefront_service_periods.sql`                | **Prepared locally; not hosted** | Disposable PostgreSQL 16; 14 Dec 2026                                    | `BOMI-STOREFRONT-COMMERCE-SC-CAT-IMPLEMENTATION-001.md`  | service-period table PASS                                                                                     |
+| 029       | `029_storefront_service_periods_rls.sql`             | **Prepared locally; not hosted** | Disposable PostgreSQL 16; 14 Dec 2026                                    | same                                                     | operator/public RLS PASS                                                                                      |
 
 **Daily expense past dates and vendors (13 Dec 2026):** `0029` and `026` were applied to hosted after the backup above. Postflight verified the vendor table, generated name key, trigger and audit, one-form-per-day index, three policies, RLS/FORCE and `bomi_app` privileges. Disposable: past date PASS, duplicate date rejected PASS, another person same date PASS, vendor upsert/reuse PASS. Code `fa9aee4` remains undeployed.
 

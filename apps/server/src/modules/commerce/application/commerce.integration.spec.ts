@@ -9,6 +9,7 @@ import { createOrder, getGuestOrder, updateOrderStatus } from "./orders";
 import * as storefronts from "./storefronts";
 import * as catalogue from "./catalogue";
 import * as security from "./security";
+import * as catalogueOperations from "./catalogue-operations";
 import {
   decryptSigningSecret,
   encryptSigningSecret,
@@ -419,6 +420,68 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
         ),
       ),
     ).rejects.toMatchObject({ code: "privacy_consent_required" });
+  });
+
+  it("lists geography, configures service periods and imports products with per-row isolation", async () => {
+    const geography = await operatorSession(async () =>
+      catalogueOperations.listGeography(client, {}),
+    );
+    expect(geography.states.length).toBeGreaterThanOrEqual(1);
+    expect(geography.lgas.length).toBeGreaterThanOrEqual(1);
+    expect(geography.localities.length).toBeGreaterThanOrEqual(1);
+
+    const period = await operatorSession(async () =>
+      catalogueOperations.createServicePeriod(client, {
+        storefrontId: STOREFRONT,
+        name: "Integration lunch",
+        dayOfWeek: 3,
+        startTime: "12:00",
+        endTime: "14:00",
+        position: 5,
+      }),
+    );
+    expect(period.id).toBeTruthy();
+    const publicPeriods = await publicSession(async () =>
+      catalogueOperations.publicServicePeriods(client),
+    );
+    expect(publicPeriods.some((item) => item.id === period.id)).toBe(true);
+    const updated = await operatorSession(async () =>
+      catalogueOperations.updateServicePeriod(client, period.id, { status: "withdrawn" }),
+    );
+    expect(updated.status).toBe("withdrawn");
+
+    const imported = await operatorSession(async () =>
+      catalogueOperations.importProducts(client, {
+        products: [
+          {
+            businessId: BUSINESS,
+            slug: "import-test-dish",
+            name: "Import Test Dish",
+            description: "First import row",
+            productType: "menu_item",
+            status: "active",
+            attributes: {},
+            variants: [
+              { sku: "IMP-001", name: "Standard", optionValues: {}, position: 0, status: "active" },
+            ],
+          },
+          {
+            businessId: BUSINESS,
+            slug: "import-test-dish",
+            name: "Duplicate Import Dish",
+            productType: "menu_item",
+            status: "active",
+            attributes: {},
+            variants: [
+              { sku: "IMP-002", name: "Standard", optionValues: {}, position: 0, status: "active" },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(imported.created).toHaveLength(1);
+    expect(imported.failed).toHaveLength(1);
+    expect(imported.failed[0]?.index).toBe(1);
   });
 
   it("writes public quote and order audit events through the storefront audit function", async () => {

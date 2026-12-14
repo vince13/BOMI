@@ -22,6 +22,7 @@ import type {
 import {
   commerceDatabaseError,
   currentActorId,
+  currentTenantId,
   isoRequired,
   numberOrZero,
   objectOrEmpty,
@@ -695,6 +696,35 @@ export async function createMedia(client: SessionQueryClient, input: CommerceMed
       "Private evidence prefixes cannot be used for customer product media.",
     );
   }
+  if (input.bucket === "external") {
+    if (!/^https:\/\//i.test(input.publicPath) || input.visibility !== "public") {
+      throw new ApiException(
+        400,
+        "validation_failed",
+        "External media requires an HTTPS public URL and public visibility.",
+      );
+    }
+  } else {
+    const publicBucket = process.env.COMMERCE_PUBLIC_MEDIA_BUCKET?.trim();
+    const tenantId = await currentTenantId(client);
+    if (!publicBucket || input.bucket !== publicBucket) {
+      throw new ApiException(
+        400,
+        "media_bucket_not_allowed",
+        "Media must use the approved public product-media bucket.",
+      );
+    }
+    if (
+      !input.objectKey.startsWith(`${tenantId}/commerce/`) ||
+      !input.publicPath.startsWith("commerce/")
+    ) {
+      throw new ApiException(
+        400,
+        "media_bucket_not_allowed",
+        "Media must stay inside the tenant commerce media prefix.",
+      );
+    }
+  }
   const actor = await currentActorId(client);
   try {
     const result = await client.query<{ id: string }>(
@@ -1025,6 +1055,30 @@ export async function publicCatalogue(
       media: mediaByProduct.get(row.id) ?? [],
     });
   }
+  const [revision, servicePeriods] = await Promise.all([
+    client.query<{ revision: unknown }>(
+      `SELECT max(catalogue.updated_at) AS revision
+         FROM commerce_storefront_catalogue AS catalogue
+        WHERE catalogue.storefront_id = bomi.current_storefront_id()
+          AND catalogue.tenant_id = bomi.current_tenant_id()`,
+    ),
+    client.query<{
+      id: string;
+      name: string;
+      day_of_week: number;
+      start_time: string;
+      end_time: string;
+      status: string;
+      position: number;
+    }>(
+      `SELECT id, name, day_of_week, start_time, end_time, status, position
+         FROM commerce_service_periods
+        WHERE storefront_id = bomi.current_storefront_id()
+          AND tenant_id = bomi.current_tenant_id()
+          AND status = 'active'
+        ORDER BY position, day_of_week, start_time`,
+    ),
+  ]);
   return {
     storefront: {
       id: storefront.id,
@@ -1032,8 +1086,19 @@ export async function publicCatalogue(
       slug: storefront.slug,
       currencyCode: storefront.default_currency.trim(),
       timeZone: storefront.time_zone,
+      publicConfig: objectOrEmpty(storefront.public_config),
     },
     mediaConfigured: Boolean(process.env.COMMERCE_PUBLIC_MEDIA_BASE_URL?.trim()),
+    revision: revision.rows[0]?.revision ? isoRequired(revision.rows[0].revision) : null,
+    servicePeriods: servicePeriods.rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      dayOfWeek: row.day_of_week,
+      startTime: row.start_time,
+      endTime: row.end_time,
+      status: row.status,
+      position: row.position,
+    })),
     products: productsOut,
   };
 }
@@ -1230,6 +1295,7 @@ async function loadPublicMedia(
 }
 
 function publicMediaUrl(publicPath: string): string | null {
+  if (/^https:\/\//i.test(publicPath)) return publicPath;
   const base = process.env.COMMERCE_PUBLIC_MEDIA_BASE_URL?.trim();
   if (!base) return null;
   return `${base.replace(/\/+$/, "")}/${publicPath.replace(/^\/+/, "")}`;
@@ -1244,6 +1310,7 @@ export async function loadPublishedStorefront(
   slug: string;
   default_currency: string;
   time_zone: string;
+  public_config: unknown;
 }> {
   const result = await client.query<{
     id: string;
@@ -1251,10 +1318,11 @@ export async function loadPublishedStorefront(
     slug: string;
     default_currency: string;
     time_zone: string;
+    public_config: unknown;
     status: string;
     publication_state: string;
   }>(
-    `SELECT id, name, slug, default_currency, time_zone, status, publication_state
+    `SELECT id, name, slug, default_currency, time_zone, public_config, status, publication_state
        FROM commerce_storefronts
       WHERE id = bomi.current_storefront_id()
         AND tenant_id = bomi.current_tenant_id()

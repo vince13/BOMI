@@ -31,6 +31,15 @@ export const MODULE_ACCESS: ReadonlyArray<{
   { prefix: "/procurement", anyOf: ["procurement.read"] },
   { prefix: "/inventory", anyOf: ["inventory.read"] },
   { prefix: "/assets", anyOf: ["asset.read"] },
+  {
+    prefix: "/storefront",
+    anyOf: [
+      "commerce.storefront.write",
+      "commerce.catalogue.read",
+      "commerce.delivery.write",
+      "commerce.order.read",
+    ],
+  },
   { prefix: "/food-and-beverage", anyOf: ["food_and_beverage.read"] },
   { prefix: "/hospitality", anyOf: ["hospitality.read"] },
   { prefix: "/construction", anyOf: ["construction.read"] },

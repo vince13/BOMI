@@ -1,0 +1,179 @@
+@layer components {
+  /* BOMI Storefront setup experience — shares the storefront's warm editorial language. */
+  .bs-shell {
+    --bs-ink: var(--bomi-ink);
+    --bs-paper: #f7f3ec;
+    --bs-surface: #fffdf9;
+    --bs-accent: var(--bomi-copper);
+    --bs-accent-soft: #f2e4da;
+    --bs-line: #e4ddd2;
+    --bs-muted: #6c675f;
+    color: var(--bs-ink);
+  }
+
+  .bs-kicker {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--bs-accent);
+  }
+
+  .bs-display {
+    font-family: var(--bomi-font-display);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.02;
+  }
+
+  .bs-card {
+    background: var(--bs-surface);
+    border: 1px solid var(--bs-line);
+    border-radius: 1.2rem;
+    box-shadow: 0 1px 2px rgba(14, 26, 36, 0.04);
+  }
+
+  .bs-card-raised {
+    background: var(--bs-surface);
+    border: 1px solid var(--bs-line);
+    border-radius: 1.4rem;
+    box-shadow: 0 18px 50px rgba(14, 26, 36, 0.08);
+  }
+
+  .bs-input,
+  .bs-select,
+  .bs-textarea {
+    width: 100%;
+    border: 1px solid #d8cfc2;
+    background: #fffdf9;
+    color: var(--bs-ink);
+    border-radius: 0.7rem;
+    padding: 0.68rem 0.8rem;
+    font-size: 0.875rem;
+  }
+
+  .bs-textarea {
+    min-height: 5.5rem;
+    resize: vertical;
+  }
+
+  .bs-label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--bs-muted);
+  }
+
+  .bs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 999px;
+    padding: 0.65rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 650;
+    line-height: 1;
+    border: 1px solid transparent;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .bs-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .bs-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .bs-btn-primary {
+    background: var(--bs-ink);
+    color: #fffdf9;
+  }
+
+  .bs-btn-accent {
+    background: var(--bs-accent);
+    color: #fffaf4;
+  }
+
+  .bs-btn-light {
+    background: #fffdf9;
+    border-color: #d8cfc2;
+    color: var(--bs-ink);
+  }
+
+  .bs-btn-ghost {
+    background: transparent;
+    color: var(--bs-ink);
+  }
+
+  .bs-input:focus-visible,
+  .bs-select:focus-visible,
+  .bs-textarea:focus-visible,
+  .bs-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bs-accent) 35%, transparent);
+  }
+
+  .bs-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    padding: 0.52rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--bs-muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .bs-tab-active {
+    background: var(--bs-ink);
+    color: #fffdf9;
+  }
+
+  .bs-step {
+    display: flex;
+    gap: 0.75rem;
+    border-radius: 0.9rem;
+    padding: 0.75rem;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .bs-step:hover {
+    background: #f5efe6;
+  }
+
+  .bs-preview-frame {
+    overflow: hidden;
+    border: 1px solid var(--bs-line);
+    border-radius: 1.25rem;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(14, 26, 36, 0.12);
+  }
+
+  @media (max-width: 767px) {
+    .bs-btn {
+      min-height: 2.75rem;
+    }
+
+    .bs-input,
+    .bs-select,
+    .bs-textarea {
+      min-height: 2.75rem;
+      font-size: 1rem;
+    }
+  }
+}

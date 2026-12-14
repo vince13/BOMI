@@ -440,6 +440,96 @@ export const commerceConsentInputSchema = z
 
 export type CommerceConsentInput = z.infer<typeof commerceConsentInputSchema>;
 
+export const commerceServicePeriodCreateSchema = z
+  .object({
+    storefrontId: uuid,
+    name: z.string().trim().min(1).max(80),
+    dayOfWeek: z.number().int().min(0).max(6),
+    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    position: position.default(0),
+  })
+  .strict()
+  .refine((value) => value.startTime < value.endTime, {
+    message: "startTime must precede endTime",
+  });
+
+export type CommerceServicePeriodCreateInput = z.infer<typeof commerceServicePeriodCreateSchema>;
+
+export const commerceServicePeriodUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    dayOfWeek: z.number().int().min(0).max(6).optional(),
+    startTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
+    endTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
+    position: position.optional(),
+    status: z.enum(["active", "withdrawn"]).optional(),
+  })
+  .strict();
+
+export type CommerceServicePeriodUpdateInput = z.infer<typeof commerceServicePeriodUpdateSchema>;
+
+export const commerceServicePeriodQuerySchema = z
+  .object({
+    storefrontId: uuid,
+  })
+  .strict();
+
+export type CommerceServicePeriodQuery = z.infer<typeof commerceServicePeriodQuerySchema>;
+
+export const commerceGeographyQuerySchema = z
+  .object({
+    stateId: uuid.optional(),
+    lgaId: uuid.optional(),
+  })
+  .strict();
+
+export type CommerceGeographyQuery = z.infer<typeof commerceGeographyQuerySchema>;
+
+export const commerceProductImportSchema = z
+  .object({
+    products: z.array(commerceProductCreateSchema).min(1).max(100),
+  })
+  .strict();
+
+export type CommerceProductImportInput = z.infer<typeof commerceProductImportSchema>;
+
+export const commerceMediaListQuerySchema = z
+  .object({
+    businessId: uuid.optional(),
+  })
+  .strict();
+
+export type CommerceMediaListQuery = z.infer<typeof commerceMediaListQuerySchema>;
+
+export const commerceMediaUploadIntentSchema = z
+  .object({
+    businessId: uuid,
+    fileName: z.string().trim().min(1).max(180),
+    contentType: z
+      .string()
+      .trim()
+      .regex(/^image\//),
+    byteSize: z
+      .number()
+      .int()
+      .min(1)
+      .max(25 * 1024 * 1024),
+    checksumSha256: z
+      .string()
+      .trim()
+      .regex(/^[a-f0-9]{64}$/i),
+  })
+  .strict();
+
+export type CommerceMediaUploadIntentInput = z.infer<typeof commerceMediaUploadIntentSchema>;
+
 export const commercePublicOrderCreateSchema = z
   .object({
     quoteId: uuid,
