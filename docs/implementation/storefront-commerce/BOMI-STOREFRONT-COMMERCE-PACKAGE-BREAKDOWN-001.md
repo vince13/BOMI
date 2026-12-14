@@ -1,12 +1,14 @@
 # BOMI Storefront Commerce — package breakdown and dependency map (registered)
 
-**Status:** REGISTERED — PHASE 1 APPROVED (DESIGN/CONTRACT ONLY)  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
-**Implementation authority:** NOT GRANTED
+**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
-**Package labels of the form SC-FND, SC-REG, SC-CAT, etc. are planning labels only.** They are not `BOMI-IMPL-*` numbers, STEP numbers, migration numbers or workstream letters. Phase 1 is approved as design/contract only; no implementation package is registered by a label alone.
+**Package labels of the form SC-FND, SC-REG, SC-CAT, etc. are planning labels only.** They are not `BOMI-IMPL-*` numbers, STEP numbers, migration numbers or workstream letters. Phase 1 was approved as design/contract only and then implemented locally; no hosted package is registered by a label alone.
 
 ---
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## 1. Package overview
 
@@ -22,6 +24,21 @@
 | **SC-NOT — Notifications**                                              | Email/SMS, outbox, tracking links                           | SC-ORD; provider; Workstream B queue if used                                                                    | SC-PAY                                           |
 | **SC-INT — Shared Storefront Template and Custom Frontend Integration** | Shared template, D Sams BFF, onboarding                     | SC-FND–SC-NOT; D Sams frontend; design system; synthetic multi-storefront fixtures (real second business later) | Final integration only                           |
 
+## 1.1 SC-FND delivery reconciliation (14 December 2026)
+
+SC-FND is implemented locally and disposable-verified. The following foundation is **already delivered** and must not be re-implemented by later packages:
+
+| Area                  | Delivered by SC-FND                                                                                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registry/service auth | Storefront tables, domains, capabilities, credential issue/revoke/rotate, hashed + encrypted secrets, HMAC verifier, request runner, nonce replay, rate-limit hooks, audit                |
+| Catalogue             | Categories/products/variants, media metadata/approval/linking, price lists/prices, availability, storefront publication, public catalogue projections, catalogue/price/media permissions  |
+| Delivery              | Country/state/LGA/locality reference model, zones/areas, fees/minimums/free thresholds, lead time, slots/cut-offs/capacity, collection points, public delivery options, fee/minimum logic |
+| Customer/consent      | Guest customer, customer-storefront link, policy versions, privacy requirement, separate marketing consent, consent evidence                                                              |
+| Orders                | Quote/order/line/event schema, server re-pricing, delivery/collection charges, idempotency, quote conversion, guest token hashing/tracking, status lifecycle API, operator status update  |
+| Public API/security   | `/api/v1/storefront` routes, strict DTOs, error taxonomy, storefront-bound RLS, rate limits, audit, public media access rules, threat tests                                               |
+
+**Remaining work is listed below by owning package.** Later packages consume these contracts; they do not recreate the schema, credential path or public API.
+
 ## 2. SC-FND — Commerce Foundation and Contracts (Phase 1)
 
 **Planning label:** SC-FND  
@@ -30,7 +47,7 @@
 
 ### Objective
 
-Lock the reusable commerce data model, API contracts, permission model, customer/consent model, geography/delivery model, quote/order/token model and security boundaries before implementation.
+Lock and implement the reusable commerce data model, API contracts, permission model, customer/consent model, geography/delivery model, quote/order/token model and security boundaries.
 
 ### Scope
 
@@ -45,11 +62,11 @@ Lock the reusable commerce data model, API contracts, permission model, customer
 - Rate-limit, abuse-protection and audit design.
 - Public media architecture.
 - Threat model and test matrix.
-- Proposed migration/ER design review; no disposable schema proof or executable migration unless separately authorised.
+- Executable local migration/functions/policies `0030`/`004`/`027`; disposable fresh and existing-baseline verification; hosted application not performed.
 
 ### Dependencies
 
-- Workstream G and Phase 1 design scope approved (14 Dec 2026); Phase 1 engineering requires separate authorisation.
+- Workstream G and Phase 1 design scope approved (14 Dec 2026); Phase 1 engineering was authorised on 14 December 2026 and completed locally.
 - Existing tenancy, permissions and RLS are understood and accepted as dependencies.
 - Owner decisions on business identity, currency, media, customer privacy and delivery are available at the level needed for schema design.
 - No dependency on Monnify implementation.
@@ -66,7 +83,7 @@ Lock the reusable commerce data model, API contracts, permission model, customer
 8. Public media decision.
 9. Rate-limit/abuse design.
 10. Threat model and test matrix.
-11. Proposed migration set and rollback plan (not applied).
+11. Executable local migration set with rollback/recovery considerations; not hosted.
 12. SC-REG–I dependency/acceptance map.
 
 ### API/database/security implications
@@ -87,7 +104,7 @@ Lock the reusable commerce data model, API contracts, permission model, customer
 - Price/quote/fee/slot tamper cases.
 - Idempotency and guest-token design review.
 - Permission/role matrix review.
-- No hosted SQL in Phase 1 unless separately authorised.
+- No hosted SQL in Phase 1; local fresh and existing-baseline apply tests are recorded.
 
 ### Acceptance criteria
 
@@ -96,7 +113,7 @@ Lock the reusable commerce data model, API contracts, permission model, customer
 - Permissions use existing authority architecture.
 - Geography/delivery and consent models are explicit.
 - No unresolved blocker for SC-REG.
-- No code/migration/hosted change is claimed as Phase 1 completion unless separately authorised.
+- Local code/migrations are implemented for SC-FND; no hosted change is claimed and no live commerce is authorised.
 
 ### Exclusions
 
@@ -106,6 +123,8 @@ Lock the reusable commerce data model, API contracts, permission model, customer
 - Production migration.
 
 ## 3. SC-REG — Storefront Registry and Service Authentication
+
+> **SC-FND delivered:** registry tables, credential issuance/revocation/rotation, hashed + encrypted secrets, HMAC verifier, request runner, nonce replay prevention, rate-limit hooks and audit. **Remaining SC-REG scope:** hosted credential ownership/runbooks, encryption-key rotation/versioning, monitoring/alerting, finer node-scope resolution if approved, and staging verification. Do not rebuild the verifier or registry schema.
 
 **Planning label:** B
 
@@ -165,6 +184,8 @@ Implement the runtime storefront registry and secure service-to-service authenti
 - Catalogue/admin UI, orders, payments.
 
 ## 4. SC-CAT — Catalogue, Media, Pricing, Publication and Authority
+
+> **SC-FND delivered:** catalogue schema, variants, media metadata/approval/linking, price lists/prices, availability, storefront publication, public catalogue projections and `commerce.*` catalogue/price/media permissions. **Remaining SC-CAT scope:** admin CRUD/UI, media upload/replace/CDN pipeline, bulk import, menus/service periods, revision/cache invalidation, inventory/F&B availability integration, role templates and catalogue UI. Do not recreate the tables or public read contract.
 
 **Planning label:** C
 
@@ -235,6 +256,8 @@ Make BOMI the authoritative commerce catalogue and give authorised administrator
 
 ## 5. SC-DEL — Geography, Delivery and Collection Configuration
 
+> **SC-FND delivered:** geography reference model, zones/areas, fees/minimums/free thresholds, lead time, slots/cut-offs/capacity, collection points, public delivery options and server fee/minimum logic. **Remaining SC-DEL scope:** authoritative geography import/licence, Ebonyi configuration, admin UI, dispatch, advanced capacity management and branch-specific configuration UI. Do not recreate the delivery schema or fee calculation.
+
 **Planning label:** D
 
 ### Objective
@@ -295,6 +318,8 @@ Configure Nigerian service coverage and fulfilment rules dynamically, beginning 
 - Live order/payment.
 
 ## 6. SC-CUS — Customer Identity, Consent and Accounts
+
+> **SC-FND delivered:** guest customer, customer-storefront link, policy versions, privacy requirement, separate marketing consent and consent evidence. **Remaining SC-CUS scope:** registered customer accounts/Auth enablement, account UI, retention/anonymisation jobs, customer order history and account-level consent withdrawal. Do not recreate guest checkout or consent evidence.
 
 **Planning label:** E
 
@@ -364,6 +389,8 @@ Support guest checkout and optional registered customer accounts without mixing 
 - Operator/workforce identity changes.
 
 ## 7. SC-ORD — Quote, Order, Idempotency, Tracking and BOMI Operations
+
+> **SC-FND delivered:** quote/order/line/event schema, server re-pricing, delivery/collection charges, idempotency, quote conversion, guest token hashing/tracking, status lifecycle API and operator status update. **Remaining SC-ORD scope:** order operations UI, notifications, SLA/cancellation/refund policy, F&B/kitchen projection contract, dispatch integration and fulfilment automation. Do not recreate the order schema or guest-token mechanism.
 
 **Planning label:** F
 
@@ -437,6 +464,8 @@ Turn a validated storefront cart into a canonical BOMI order and give customers 
 
 ## 8. SC-PAY — Payment Provider Abstraction, Monnify and Reconciliation
 
+> **SC-FND delivered:** provider-neutral order/payment-status fields only. **No payment provider, webhook, reconciliation or refund capability is implemented.** SC-PAY owns the entire payment scope below.
+
 **Planning label:** G
 
 ### Objective
@@ -508,6 +537,8 @@ Add a provider-neutral payment lifecycle and a Monnify/Moniepoint adapter withou
 
 ## 9. SC-NOT — Notifications
 
+> **SC-FND delivered:** no notification capability. SC-NOT owns the entire notification scope below.
+
 **Planning label:** H
 
 ### Objective
@@ -562,6 +593,8 @@ Notify customers about order/payment/fulfilment events through approved channels
 - Third-party dispatch messaging.
 
 ## 10. SC-INT — Shared Storefront Template and Custom Frontend Integration
+
+> **SC-FND delivered:** the public commerce API and contracts only. **No shared template, D Sams BFF or frontend integration is implemented.** SC-INT owns the entire integration scope below.
 
 **Planning label:** I
 
@@ -670,7 +703,7 @@ flowchart TD
 
 ## 12. Suggested owner-visible sequence
 
-1. Workstream G registered; Phase 1 approved as design/contract only.
+1. Workstream G registered; Phase 1 implemented locally with disposable verification; hosted application not performed.
 2. Phase 1 contract lock.
 3. SC-REG registry/service auth.
 4. SC-CAT catalogue/authority and SC-DEL delivery in parallel.

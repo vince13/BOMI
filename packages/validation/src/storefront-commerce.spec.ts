@@ -1,0 +1,110 @@
+import {
+  commercePublicOrderCreateSchema,
+  commercePublicQuoteCreateSchema,
+  commerceZoneAreaSchema,
+} from "./storefront-commerce";
+
+const uuid = "11111111-1111-4111-8111-111111111111";
+
+describe("storefront commerce validation", () => {
+  it("rejects browser-submitted prices and totals on quote items", () => {
+    const result = commercePublicQuoteCreateSchema.safeParse({
+      items: [
+        {
+          productId: uuid,
+          variantId: uuid,
+          quantity: 1,
+          unitPriceMinor: 1,
+          lineTotalMinor: 1,
+        },
+      ],
+      fulfilment: {
+        method: "collection",
+        collectionPointId: uuid,
+      },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects browser-submitted totals on an order", () => {
+    const result = commercePublicOrderCreateSchema.safeParse({
+      quoteId: uuid,
+      customer: { fullName: "Ada", phone: "08000000000" },
+      consents: [{ policyVersionId: uuid, consentType: "privacy", granted: true }],
+      totalMinor: 1,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("requires an address for delivery and a collection point or zone for collection", () => {
+    expect(
+      commercePublicQuoteCreateSchema.safeParse({
+        items: [{ productId: uuid, variantId: uuid, quantity: 1 }],
+        fulfilment: { method: "delivery" },
+      }).success,
+    ).toBe(false);
+    expect(
+      commercePublicQuoteCreateSchema.safeParse({
+        items: [{ productId: uuid, variantId: uuid, quantity: 1 }],
+        fulfilment: { method: "collection" },
+      }).success,
+    ).toBe(false);
+    expect(
+      commercePublicQuoteCreateSchema.safeParse({
+        items: [{ productId: uuid, variantId: uuid, quantity: 1 }],
+        fulfilment: { method: "collection", collectionPointId: uuid },
+      }).success,
+    ).toBe(true);
+  });
+
+  it("requires an email or phone on a guest order and at least one consent", () => {
+    expect(
+      commercePublicOrderCreateSchema.safeParse({
+        quoteId: uuid,
+        customer: { fullName: "Ada" },
+        consents: [{ policyVersionId: uuid, consentType: "privacy", granted: true }],
+      }).success,
+    ).toBe(false);
+    expect(
+      commercePublicOrderCreateSchema.safeParse({
+        quoteId: uuid,
+        customer: { fullName: "Ada", phone: "08000000000" },
+        consents: [],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("keeps marketing consent separate from privacy consent", () => {
+    const result = commercePublicOrderCreateSchema.safeParse({
+      quoteId: uuid,
+      customer: { fullName: "Ada", phone: "08000000000" },
+      consents: [
+        { policyVersionId: uuid, consentType: "privacy", granted: true },
+        { policyVersionId: uuid, consentType: "marketing", granted: false },
+      ],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("requires a coverage level and matching geography identifier", () => {
+    expect(
+      commerceZoneAreaSchema.safeParse({
+        coverageLevel: "state",
+        stateId: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      commerceZoneAreaSchema.safeParse({
+        coverageLevel: "lga",
+        stateId: uuid,
+        lgaId: uuid,
+      }).success,
+    ).toBe(true);
+    expect(
+      commerceZoneAreaSchema.safeParse({
+        coverageLevel: "locality",
+        lgaId: uuid,
+      }).success,
+    ).toBe(false);
+  });
+});

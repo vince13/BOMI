@@ -1,16 +1,18 @@
 # BOMI Storefront Commerce — registered governance package
 
-**Status:** REGISTERED — PHASE 1 APPROVED (DESIGN/CONTRACT ONLY)  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
 **Workstream:** G — Storefront Commerce  
-**Phase 1:** Approved — design/contract only  
-**Implementation authority:** NOT GRANTED. Phase 1 implementation, code, migrations, SQL, hosted changes, external accounts and deployment require separate authorisation.
+**Phase 1:** Implemented locally; hosted application/deployment not performed
+**Implementation authority:** Local engineering granted 14 December 2026. Hosted migrations, deployment, external accounts and live commerce require separate authorisation.
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## Purpose of this folder
 
-This folder contains the registered definition of the reusable **Workstream G — Storefront Commerce** capability. Phase 1 is approved as design/contract only.
+This folder contains the registered definition of the reusable **Workstream G — Storefront Commerce** capability. Phase 1 was approved as design/contract only and then authorised for local implementation on 14 December 2026.
 
-It does not modify the permanent P00–P21 baseline, the STEP-01–16 roadmap, the A–F workstream scopes, accepted implementation packages, deferred-scope records, acceptance residuals or migrations. Workstream G is added as a separate track with no STEP number.
+It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, the A–F workstream scopes, accepted implementation packages, deferred-scope records or acceptance residuals. Workstream G is added as a separate track with no STEP number. Local migration/functions/policies `0030`/`004`/`027` were added and disposable-verified; no hosted migration was applied.
 
 ## Documents
 
@@ -19,13 +21,14 @@ It does not modify the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-WORKSTREAM-CHARTER-001.md`         | Formal charter: purpose, outcomes, principles, ownership and relationship to BOMI                 |
 | `BOMI-STOREFRONT-COMMERCE-SCOPE-AND-BOUNDARIES-001.md`       | What is in and out of scope; boundaries with Universal Core, F&B, D Sams and existing workstreams |
 | `BOMI-STOREFRONT-COMMERCE-PACKAGE-BREAKDOWN-001.md`          | Registered package structure (SC-*), dependencies, sequencing and parallelisation                 |
-| `BOMI-STOREFRONT-COMMERCE-PHASE-1-SCOPE-001.md`              | Detailed Phase 1 foundation package; not implemented                                              |
+| `BOMI-STOREFRONT-COMMERCE-PHASE-1-SCOPE-001.md`              | Detailed Phase 1 foundation package; implemented locally, hosted not applied                      |
 | `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-MATRIX-001.md`          | Acceptance criteria, evidence levels and release gates                                            |
 | `BOMI-STOREFRONT-COMMERCE-GOVERNANCE-AND-DECISIONS-001.md`   | Applied governance register entries and owner-decision register                                   |
 | `BOMI-STOREFRONT-COMMERCE-RISKS-CONFLICTS-GAPS-001.md`       | Risks, architectural conflicts and gaps discovered in the repository                              |
 | `BOMI-STOREFRONT-COMMERCE-OWNER-SUMMARY-001.md`              | One-page owner decision summary                                                                   |
 | `BOMI-STOREFRONT-COMMERCE-GOVERNANCE-PACKAGE-001.md`         | Consolidated governance package entry point                                                       |
 | `BOMI-WORKSTREAM-G-REGISTRATION-AND-PHASE-1-APPROVAL-001.md` | Authoritative registration and Phase 1 approval record                                            |
+| `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`     | Phase 1 local implementation, schema, API, security and verification evidence                     |
 
 ## D Sams application boundary
 
@@ -44,9 +47,9 @@ It does not modify the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 ## Registration status
 
 - **Workstream G — Storefront Commerce** is registered.
-- **Phase 1 — Storefront Commerce Contract and Core Foundation** is approved as design/contract only.
-- Phase 1 implementation is **not authorised**.
-- No `BOMI-IMPL-*`, STEP or migration number is assigned.
+- **Phase 1 — Storefront Commerce Contract and Core Foundation** is implemented locally and disposable-verified; hosted application is not authorised.
+- Phase 1 implementation was authorised on 14 December 2026 and completed locally; hosted application/deployment remains separately authorised.
+- No `BOMI-IMPL-*` or STEP number is assigned. Local migration files 0030/004/027 are prepared; no hosted migration is applied.
 - No P22 is created.
 - No existing package, milestone, acceptance or residual is reclassified.
 - D Sams remains a separate demonstration frontend; Milestone 6 and Workstream F are unchanged.

@@ -1,22 +1,24 @@
 # BOMI Storefront Commerce — governance and owner-decision register (registered)
 
-**Status:** REGISTERED — PHASE 1 APPROVED (DESIGN/CONTRACT ONLY)  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
-**Implementation authority:** NOT GRANTED
+**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
 ---
 
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
+
 ## 1. Governance status
 
-| Item                                     | Status                                    |
-| ---------------------------------------- | ----------------------------------------- |
-| Workstream name                          | **Storefront Commerce**                   |
-| Workstream identifier                    | **G**                                     |
-| Programme/STEP/IMPL/migration identifier | **G only**; no STEP/IMPL/migration number |
-| Formal registration                      | **Registered 14 December 2026**           |
-| Phase 1                                  | **Approved — design/contract only**       |
-| Authority to implement                   | **Not granted**                           |
-| Authority to create accounts/deploy      | **None**                                  |
+| Item                                     | Status                                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Workstream name                          | **Storefront Commerce**                                                                            |
+| Workstream identifier                    | **G**                                                                                              |
+| Programme/STEP/IMPL/migration identifier | **G only**; no STEP/IMPL number. Local migration files 0030/004/027 are prepared; none are hosted. |
+| Formal registration                      | **Registered 14 December 2026**                                                                    |
+| Phase 1                                  | **Implemented locally; hosted not applied**                                                        |
+| Authority to implement                   | **Local engineering granted 14 Dec 2026; hosted/deployment not performed**                         |
+| Authority to create accounts/deploy      | **None**                                                                                           |
 
 This document records the registration outcome and the remaining owner decisions. It is reconciled with the authoritative registers listed in §3.
 
@@ -44,17 +46,17 @@ No names are invented here.
 | Field                    | Content                                                                                   |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
 | Name                     | Storefront Commerce                                                                       |
-| Status                   | **Registered — Phase 1 approved as design/contract only**                                 |
+| Status                   | **Registered — Phase 1 implemented locally; hosted not applied**                          |
 | Identifier               | **Workstream G**                                                                          |
 | Scope document           | `docs/implementation/storefront-commerce/`                                                |
 | First package            | Phase 1 — Storefront Commerce Contract and Core Foundation                                |
 | Dependencies             | Universal Core, Workstream A/B, F&B/operations, finance, inventory/evidence as applicable |
 | Relationship             | Separate from Milestone 6 and D Sams internal operational readiness                       |
-| Implementation authority | **Not granted**; separate authorisation required                                          |
+| Implementation authority | **Local engineering granted 14 Dec 2026; hosted/deployment not performed**                |
 
 ### 3.2 `docs/implementation/approval-register.md`
 
-**Applied:** owner approval row for Workstream G registration and Phase 1 scope (governance/design only).
+**Applied:** owner approval row for Workstream G registration and Phase 1 scope (governance/design), followed by local Phase 1 engineering and disposable verification.
 
 ### 3.3 `docs/architecture/BOMI-COMPLETION-ROADMAP-001.md`
 
@@ -70,19 +72,19 @@ No names are invented here.
 
 ### 3.6 `docs/implementation/BOMI-MIGRATION-REGISTER-001.md`
 
-**Applied note:** No migration number is assigned; Phase 1 is design/contract only. No migration is applied or claimed.
+**Applied note:** Migrations 0030, functions 004 and policies 027 are prepared locally and disposable-verified; no hosted migration is applied or claimed.
 
 ### 3.7 Workstream map
 
-Existing workstreams A–F remain unchanged. **Workstream G — Storefront Commerce** is registered separately, outside STEP-01–16, with no STEP/IMPL/migration number.
+Existing workstreams A–F remain unchanged. **Workstream G — Storefront Commerce** is registered separately, outside STEP-01–16, with no STEP/IMPL number. Local migration files 0030/004/027 are prepared and disposable-verified; none are hosted.
 
 ## 4. Registration outcome
 
 The owner approved formal registration and Phase 1 on 14 December 2026.
 
 - Workstream G is registered.
-- Phase 1 is approved as design/contract only.
-- Phase 1 implementation requires separate authorisation.
+- Phase 1 was approved as design/contract only and then authorised for local implementation on 14 December 2026.
+- Phase 1 implementation was authorised on 14 December 2026 and completed locally; hosted application/deployment requires separate authorisation.
 - Role assignments remain owner decisions.
 - No technical detail requires a separate approval; the approved Phase 1 scope covers routine Phase 1 technical decisions.
 

@@ -3,6 +3,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ApiExceptionFilter } from "../api/api-exception.filter";
 import { AuditController } from "../api/audit.controller";
 import { BusinessControlController } from "../api/business-control.controller";
+import { CommerceController } from "../api/commerce.controller";
 import { AuthController } from "../api/auth.controller";
 import { EvidenceController } from "../api/evidence.controller";
 import { FoodAndBeverageController } from "../api/food-and-beverage.controller";
@@ -15,12 +16,14 @@ import { HealthController } from "../api/health.controller";
 import { OnboardingController } from "../api/onboarding.controller";
 import { OperationalReadController } from "../api/operational-read.controller";
 import { ReportingOperationalController } from "../api/reporting-operational.controller";
+import { StorefrontPublicController } from "../api/storefront-public.controller";
 import { OrganisationController } from "../api/organisation.controller";
 import { WorkflowController } from "../api/workflow.controller";
 import { WorkforceController } from "../api/workforce.controller";
 import { AuthorisedRequestRunner } from "../infrastructure/database/authorised-request-runner";
 import { DatabasePool } from "../infrastructure/database/database-pool";
 import { PublicRequestRunner } from "../infrastructure/database/public-request-runner";
+import { StorefrontRequestRunner } from "../infrastructure/storefront/storefront-request-runner";
 import { EvidenceR2Service } from "../modules/evidence/application/evidence-r2.service";
 import { HttpLoggingInterceptor } from "../infrastructure/observability/http-logging.interceptor";
 @Module({
@@ -42,11 +45,14 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     OnboardingController,
     FormsController,
     FormsPublicController,
+    CommerceController,
+    StorefrontPublicController,
   ],
   providers: [
     DatabasePool,
     AuthorisedRequestRunner,
     PublicRequestRunner,
+    StorefrontRequestRunner,
     EvidenceR2Service,
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: HttpLoggingInterceptor },

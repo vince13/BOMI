@@ -63,6 +63,7 @@
     "test:onboarding-wp04": "node scripts/database/run-onboarding-wp04-verification.mjs",
     "test:c-ux-04-disposable": "node scripts/database/run-c-ux-04-disposable.mjs",
     "test:forms-scope-daily": "node scripts/database/forms-scope-daily-disposable-test.mjs",
+    "test:storefront-disposable": "node scripts/database/storefront-commerce-disposable-test.mjs",
     "test:construction-c4-disposable": "node scripts/database/construction-c4-disposable-test.mjs",
     "test:g-c4-postflight": "node --test scripts/database/g-c4-postflight.test.mjs",
     "test:g-industry-postflight": "node --test scripts/database/g-industry-postflight.test.mjs",

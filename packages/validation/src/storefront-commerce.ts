@@ -1,0 +1,500 @@
+import { z } from "zod";
+
+const uuid = z.string().uuid();
+const slug = z
+  .string()
+  .trim()
+  .min(2)
+  .max(63)
+  .regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters, digits and dashes only");
+const code = z
+  .string()
+  .trim()
+  .min(2)
+  .max(64)
+  .regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters, digits and dashes only");
+const currency = z
+  .string()
+  .trim()
+  .regex(/^[A-Z]{3}$/, "ISO 4217 uppercase code");
+const minor = z.number().int().min(0).max(2_000_000_000);
+const position = z.number().int().min(0).max(100_000);
+const record = z.record(z.unknown());
+
+export const commerceStorefrontCapabilities = [
+  "catalogue",
+  "delivery",
+  "collection",
+  "guest_checkout",
+  "registered_accounts",
+  "online_payment",
+  "order_tracking",
+  "consent",
+] as const;
+
+export const commercePolicyTypes = ["privacy", "terms", "marketing", "cookies", "returns"] as const;
+export const commerceConsentTypes = ["privacy", "terms", "marketing", "cookies"] as const;
+export const commerceProductTypes = ["goods", "service", "menu_item"] as const;
+export const commerceAvailabilityStatuses = [
+  "in_stock",
+  "out_of_stock",
+  "preorder",
+  "made_to_order",
+] as const;
+export const commerceFulfilmentMethods = ["delivery", "collection"] as const;
+export const commerceOrderStatuses = [
+  "pending",
+  "confirmed",
+  "preparing",
+  "ready",
+  "out_for_delivery",
+  "completed",
+  "cancelled",
+  "rejected",
+] as const;
+export const commercePaymentStatuses = [
+  "not_required",
+  "pending",
+  "paid",
+  "refunded",
+  "failed",
+] as const;
+export const commerceDeliveryCoverageLevels = ["state", "lga", "locality"] as const;
+
+export type CommerceOrderStatus = (typeof commerceOrderStatuses)[number];
+
+export const storefrontCreateSchema = z
+  .object({
+    businessId: uuid,
+    branchId: uuid.nullable().optional(),
+    name: z.string().trim().min(1).max(120),
+    slug,
+    defaultCurrency: currency.default("NGN"),
+    timeZone: z.string().trim().min(1).max(64).default("Africa/Lagos"),
+    publicConfig: record.default({}),
+    domain: z.string().trim().min(3).max(253).toLowerCase().optional(),
+  })
+  .strict();
+
+export type StorefrontCreateInput = z.infer<typeof storefrontCreateSchema>;
+
+export const storefrontUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    branchId: uuid.nullable().optional(),
+    status: z.enum(["draft", "active", "suspended", "archived"]).optional(),
+    publicationState: z.enum(["unpublished", "published", "withdrawn"]).optional(),
+    defaultCurrency: currency.optional(),
+    timeZone: z.string().trim().min(1).max(64).optional(),
+    publicConfig: record.optional(),
+  })
+  .strict();
+
+export type StorefrontUpdateInput = z.infer<typeof storefrontUpdateSchema>;
+
+export const storefrontDomainSchema = z
+  .object({
+    hostname: z
+      .string()
+      .trim()
+      .min(3)
+      .max(253)
+      .toLowerCase()
+      .regex(/^[a-z0-9.-]+$/, "a hostname is required"),
+    isPrimary: z.boolean().default(false),
+  })
+  .strict();
+
+export type StorefrontDomainInput = z.infer<typeof storefrontDomainSchema>;
+
+export const storefrontCapabilitySchema = z
+  .object({
+    capability: z.enum(commerceStorefrontCapabilities),
+    enabled: z.boolean(),
+    config: record.default({}),
+  })
+  .strict();
+
+export type StorefrontCapabilityInput = z.infer<typeof storefrontCapabilitySchema>;
+
+export const storefrontCredentialCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    expiresAt: z.string().datetime({ offset: true }).optional(),
+  })
+  .strict();
+
+export type StorefrontCredentialCreateInput = z.infer<typeof storefrontCredentialCreateSchema>;
+
+export const commerceCategoryCreateSchema = z
+  .object({
+    businessId: uuid,
+    parentId: uuid.nullable().optional(),
+    slug,
+    name: z.string().trim().min(1).max(160),
+    description: z.string().trim().max(4000).nullable().optional(),
+    position: position.default(0),
+    status: z.enum(["draft", "active", "archived"]).default("active"),
+  })
+  .strict();
+
+export type CommerceCategoryCreateInput = z.infer<typeof commerceCategoryCreateSchema>;
+
+export const commerceCategoryUpdateSchema = z
+  .object({
+    parentId: uuid.nullable().optional(),
+    slug: slug.optional(),
+    name: z.string().trim().min(1).max(160).optional(),
+    description: z.string().trim().max(4000).nullable().optional(),
+    position: position.optional(),
+    status: z.enum(["draft", "active", "archived"]).optional(),
+  })
+  .strict();
+
+export type CommerceCategoryUpdateInput = z.infer<typeof commerceCategoryUpdateSchema>;
+
+export const commerceVariantInputSchema = z
+  .object({
+    id: uuid.optional(),
+    sku: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1).max(160),
+    optionValues: record.default({}),
+    position: position.default(0),
+    status: z.enum(["draft", "active", "archived"]).default("active"),
+  })
+  .strict();
+
+export type CommerceVariantInput = z.infer<typeof commerceVariantInputSchema>;
+
+export const commerceProductCreateSchema = z
+  .object({
+    businessId: uuid,
+    categoryId: uuid.nullable().optional(),
+    fbProductId: uuid.nullable().optional(),
+    slug,
+    name: z.string().trim().min(1).max(200),
+    description: z.string().trim().max(20_000).nullable().optional(),
+    productType: z.enum(commerceProductTypes).default("goods"),
+    status: z.enum(["draft", "active", "archived"]).default("draft"),
+    attributes: record.default({}),
+    variants: z.array(commerceVariantInputSchema).min(1).max(50),
+  })
+  .strict();
+
+export type CommerceProductCreateInput = z.infer<typeof commerceProductCreateSchema>;
+
+export const commerceProductUpdateSchema = z
+  .object({
+    categoryId: uuid.nullable().optional(),
+    fbProductId: uuid.nullable().optional(),
+    slug: slug.optional(),
+    name: z.string().trim().min(1).max(200).optional(),
+    description: z.string().trim().max(20_000).nullable().optional(),
+    productType: z.enum(commerceProductTypes).optional(),
+    status: z.enum(["draft", "active", "archived"]).optional(),
+    attributes: record.optional(),
+    variants: z.array(commerceVariantInputSchema).max(50).optional(),
+  })
+  .strict();
+
+export type CommerceProductUpdateInput = z.infer<typeof commerceProductUpdateSchema>;
+
+export const commercePriceListCreateSchema = z
+  .object({
+    businessId: uuid,
+    code,
+    name: z.string().trim().min(1).max(160),
+    currencyCode: currency.default("NGN"),
+    isDefault: z.boolean().default(false),
+  })
+  .strict();
+
+export type CommercePriceListCreateInput = z.infer<typeof commercePriceListCreateSchema>;
+
+export const commercePriceSetSchema = z
+  .object({
+    variantId: uuid,
+    amountMinor: minor,
+    compareAtMinor: minor.nullable().optional(),
+    taxBehavior: z.enum(["unspecified", "inclusive", "exclusive"]).default("unspecified"),
+  })
+  .strict();
+
+export type CommercePriceSetInput = z.infer<typeof commercePriceSetSchema>;
+
+export const commerceAvailabilitySchema = z
+  .object({
+    variantId: uuid,
+    locationId: uuid.nullable().optional(),
+    availabilityStatus: z.enum(commerceAvailabilityStatuses).default("in_stock"),
+    quantity: z.number().int().min(0).max(1_000_000).nullable().optional(),
+    leadTimeMinutes: z.number().int().min(0).max(100_000).nullable().optional(),
+  })
+  .strict();
+
+export type CommerceAvailabilityInput = z.infer<typeof commerceAvailabilitySchema>;
+
+export const commerceMediaCreateSchema = z
+  .object({
+    businessId: uuid,
+    bucket: z.string().trim().min(1).max(120),
+    objectKey: z.string().trim().min(1).max(1024),
+    publicPath: z.string().trim().min(1).max(1024),
+    contentType: z
+      .string()
+      .trim()
+      .regex(/^image\//),
+    byteSize: z.number().int().min(0).optional(),
+    altText: z.string().trim().max(500).nullable().optional(),
+    rightsNote: z.string().trim().max(1000).nullable().optional(),
+    visibility: z.enum(["public", "private"]).default("public"),
+    status: z.enum(["pending", "approved", "withdrawn"]).default("pending"),
+  })
+  .strict();
+
+export type CommerceMediaCreateInput = z.infer<typeof commerceMediaCreateSchema>;
+
+export const commerceProductMediaSchema = z
+  .object({
+    mediaId: uuid,
+    variantId: uuid.nullable().optional(),
+    position: position.default(0),
+  })
+  .strict();
+
+export type CommerceProductMediaInput = z.infer<typeof commerceProductMediaSchema>;
+
+export const commercePublishSchema = z
+  .object({
+    storefrontId: uuid,
+    priceListId: uuid,
+  })
+  .strict();
+
+export type CommercePublishInput = z.infer<typeof commercePublishSchema>;
+
+export const commerceWithdrawSchema = z
+  .object({
+    storefrontId: uuid,
+  })
+  .strict();
+
+export type CommerceWithdrawInput = z.infer<typeof commerceWithdrawSchema>;
+
+export const commerceDeliveryZoneCreateSchema = z
+  .object({
+    storefrontId: uuid,
+    branchId: uuid.nullable().optional(),
+    name: z.string().trim().min(1).max(160),
+    status: z.enum(["draft", "active", "withdrawn"]).default("draft"),
+    currencyCode: currency.default("NGN"),
+    deliveryEnabled: z.boolean().default(true),
+    collectionEnabled: z.boolean().default(false),
+    deliveryFeeMinor: minor.default(0),
+    minimumOrderMinor: minor.default(0),
+    freeDeliveryThresholdMinor: minor.nullable().optional(),
+    leadTimeMinutes: z.number().int().min(0).max(100_000).default(0),
+    capacityPerSlot: z.number().int().min(1).max(100_000).nullable().optional(),
+    metadata: record.default({}),
+  })
+  .strict();
+
+export type CommerceDeliveryZoneCreateInput = z.infer<typeof commerceDeliveryZoneCreateSchema>;
+
+export const commerceZoneAreaSchema = z
+  .object({
+    coverageLevel: z.enum(commerceDeliveryCoverageLevels),
+    countryCode: z
+      .string()
+      .trim()
+      .length(2)
+      .transform((value) => value.toUpperCase())
+      .default("NG"),
+    stateId: uuid.nullable().optional(),
+    lgaId: uuid.nullable().optional(),
+    localityId: uuid.nullable().optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      (value.coverageLevel === "state" && value.stateId && !value.lgaId && !value.localityId) ||
+      (value.coverageLevel === "lga" && value.lgaId && !value.localityId) ||
+      (value.coverageLevel === "locality" && value.localityId),
+    { message: "coverage level and geography identifiers do not match" },
+  );
+
+export type CommerceZoneAreaInput = z.infer<typeof commerceZoneAreaSchema>;
+
+export const commerceDeliverySlotSchema = z
+  .object({
+    dayOfWeek: z.number().int().min(0).max(6),
+    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    cutoffMinutes: z.number().int().min(0).max(1440).default(0),
+    capacity: z.number().int().min(1).max(100_000).nullable().optional(),
+  })
+  .strict()
+  .refine((value) => value.startTime < value.endTime, {
+    message: "startTime must precede endTime",
+  });
+
+export type CommerceDeliverySlotInput = z.infer<typeof commerceDeliverySlotSchema>;
+
+export const commerceCollectionPointSchema = z
+  .object({
+    storefrontId: uuid,
+    branchId: uuid.nullable().optional(),
+    locationId: uuid.nullable().optional(),
+    name: z.string().trim().min(1).max(160),
+    addressLine: z.string().trim().min(1).max(500),
+    instructions: z.string().trim().max(2000).nullable().optional(),
+  })
+  .strict();
+
+export type CommerceCollectionPointInput = z.infer<typeof commerceCollectionPointSchema>;
+
+export const commercePolicyVersionCreateSchema = z
+  .object({
+    businessId: uuid.nullable().optional(),
+    policyType: z.enum(commercePolicyTypes),
+    version: z.string().trim().min(1).max(80),
+    effectiveAt: z.string().datetime({ offset: true }),
+    status: z.enum(["draft", "active", "retired"]).default("draft"),
+    contentHash: z.string().trim().min(8).max(256),
+    documentUrl: z.string().trim().url().max(2048),
+  })
+  .strict();
+
+export type CommercePolicyVersionCreateInput = z.infer<typeof commercePolicyVersionCreateSchema>;
+
+export const commerceAddressSchema = z
+  .object({
+    recipientName: z.string().trim().min(1).max(160),
+    phone: z.string().trim().min(5).max(32),
+    line1: z.string().trim().min(3).max(300),
+    line2: z.string().trim().max(300).nullable().optional(),
+    stateId: uuid,
+    lgaId: uuid.nullable().optional(),
+    localityId: uuid.nullable().optional(),
+    landmark: z.string().trim().max(300).nullable().optional(),
+    instructions: z.string().trim().max(1000).nullable().optional(),
+  })
+  .strict();
+
+export type CommerceAddressInput = z.infer<typeof commerceAddressSchema>;
+
+export const commerceQuoteItemSchema = z
+  .object({
+    productId: uuid,
+    variantId: uuid,
+    quantity: z.number().int().min(1).max(100),
+  })
+  .strict();
+
+export type CommerceQuoteItemInput = z.infer<typeof commerceQuoteItemSchema>;
+
+export const commerceFulfilmentSchema = z
+  .object({
+    method: z.enum(commerceFulfilmentMethods),
+    zoneId: uuid.optional(),
+    slotId: uuid.optional(),
+    collectionPointId: uuid.optional(),
+    address: commerceAddressSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      (value.method === "delivery" && value.address !== undefined) ||
+      (value.method === "collection" &&
+        (value.collectionPointId !== undefined || value.zoneId !== undefined)),
+    { message: "delivery address or collection point is required" },
+  );
+
+export type CommerceFulfilmentInput = z.infer<typeof commerceFulfilmentSchema>;
+
+export const commercePublicQuoteCreateSchema = z
+  .object({
+    items: z.array(commerceQuoteItemSchema).min(1).max(50),
+    fulfilment: commerceFulfilmentSchema,
+    requestedFor: z.string().datetime({ offset: true }).optional(),
+    customer: z
+      .object({
+        fullName: z.string().trim().min(1).max(160).optional(),
+        email: z.string().trim().email().max(254).optional(),
+        phone: z.string().trim().min(5).max(32).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export type CommercePublicQuoteCreateInput = z.infer<typeof commercePublicQuoteCreateSchema>;
+
+export const commerceConsentInputSchema = z
+  .object({
+    policyVersionId: uuid,
+    consentType: z.enum(commerceConsentTypes),
+    granted: z.boolean(),
+  })
+  .strict();
+
+export type CommerceConsentInput = z.infer<typeof commerceConsentInputSchema>;
+
+export const commercePublicOrderCreateSchema = z
+  .object({
+    quoteId: uuid,
+    customer: z
+      .object({
+        fullName: z.string().trim().min(1).max(160),
+        email: z.string().trim().email().max(254).optional(),
+        phone: z.string().trim().min(5).max(32).optional(),
+      })
+      .strict()
+      .refine((value) => value.email !== undefined || value.phone !== undefined, {
+        message: "email or phone is required",
+      }),
+    consents: z.array(commerceConsentInputSchema).min(1).max(10),
+  })
+  .strict();
+
+export type CommercePublicOrderCreateInput = z.infer<typeof commercePublicOrderCreateSchema>;
+
+export const commerceOrderStatusUpdateSchema = z
+  .object({
+    status: z.enum(commerceOrderStatuses),
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+export type CommerceOrderStatusUpdateInput = z.infer<typeof commerceOrderStatusUpdateSchema>;
+
+export const commercePublicDeliveryQuerySchema = z
+  .object({
+    stateId: uuid.optional(),
+    lgaId: uuid.optional(),
+    localityId: uuid.optional(),
+  })
+  .strict();
+
+export type CommercePublicDeliveryQuery = z.infer<typeof commercePublicDeliveryQuerySchema>;
+
+export const commercePublicCatalogueQuerySchema = z
+  .object({
+    category: z.string().trim().min(1).max(80).optional(),
+    q: z.string().trim().min(1).max(120).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).max(10_000).default(0),
+  })
+  .strict();
+
+export type CommercePublicCatalogueQuery = z.infer<typeof commercePublicCatalogueQuerySchema>;
+
+export const commerceOperatorOrderQuerySchema = z
+  .object({
+    status: z.enum(commerceOrderStatuses).optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).max(10_000).default(0),
+  })
+  .strict();
+
+export type CommerceOperatorOrderQuery = z.infer<typeof commerceOperatorOrderQuerySchema>;

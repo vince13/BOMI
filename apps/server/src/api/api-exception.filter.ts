@@ -87,7 +87,15 @@ export class ApiExceptionFilter implements ExceptionFilter {
 }
 
 function normalizeStatus(status: number): ApiErrorStatus | 503 {
-  if (status === 400 || status === 401 || status === 403 || status === 409 || status === 503) {
+  if (
+    status === 400 ||
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    status === 409 ||
+    status === 429 ||
+    status === 503
+  ) {
     return status;
   }
   return 503;
@@ -97,7 +105,9 @@ function httpCode(status: number): string {
   if (status === 400) return "validation_failed";
   if (status === 401) return "unauthenticated";
   if (status === 403) return "permission_denied";
+  if (status === 404) return "not_found";
   if (status === 409) return "conflict";
+  if (status === 429) return "rate_limited";
   return "service_unavailable";
 }
 

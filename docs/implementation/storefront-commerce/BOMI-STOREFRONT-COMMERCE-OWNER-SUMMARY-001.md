@@ -1,10 +1,12 @@
 # BOMI Storefront Commerce — owner decision summary (registered)
 
-**Status:** REGISTERED — PHASE 1 APPROVED (DESIGN/CONTRACT ONLY)  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
-**Implementation authority:** NOT GRANTED
+**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
 ---
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## What is registered
 
@@ -29,7 +31,7 @@ Milestone 6 is D Sams internal operational/user-ready work. Storefront Commerce 
 
 ## What is not settled
 
-- Phase 1 implementation authorisation (design is approved; engineering is not).
+- Hosted application/deployment authorisation (Phase 1 engineering is complete locally).
 - Monnify vs another provider, contract entity, merchant account, fees and refund constraints.
 - Customer self-registration/Auth enablement.
 - Privacy/retention/legal policy.
@@ -43,20 +45,20 @@ Milestone 6 is D Sams internal operational/user-ready work. Storefront Commerce 
 
 ## Approved first package
 
-**Phase 1 — Storefront Commerce Contract and Core Foundation** is approved as design/contract only.
+**Phase 1 — Storefront Commerce Contract and Core Foundation** is implemented locally and disposable-verified; hosted application is not authorised.
 
 It defines the storefront registry/service auth, catalogue/pricing/permissions, geography/delivery, customer/consent, quote/order/idempotency/tracking, public API, rate limits and media architecture. It does not implement live commerce.
 
 ## What this package does not do
 
-- No code, migrations, SQL, hosted changes or deployments.
+- The original design approval added no code, migrations, SQL, hosted changes or deployments. The subsequent local implementation added code/migrations and disposable verification only; hosted changes and deployments were not performed.
 - No Monnify/Moniepoint account or commercial commitment.
 - No D Sams live orders/payments.
-- No P22/STEP/IMPL/migration number; Workstream G is the registered workstream identifier.
+- No P22/STEP/IMPL number; Workstream G is the registered workstream identifier. Local migration files 0030/004/027 exist but are not hosted.
 - No reopening of accepted packages, R9, RES or deferred scope.
 
 ## Next owner gate
 
-Workstream G is registered and Phase 1 is approved as design/contract only.
+Workstream G is registered and Phase 1 was approved as design/contract only and then authorised for local implementation on 14 December 2026.
 
-A separate owner authorisation is required before Phase 1 engineering implementation begins. Routine technical details are covered by the approved Phase 1 scope; they do not need individual owner decisions.
+Phase 1 engineering is complete locally and verified on disposable infrastructure. A separate owner authorisation is required before hosted migration, staging/production deployment, live customer commerce, payments or D Sams integration. Routine technical details are covered by the approved Phase 1 scope.

@@ -1,0 +1,439 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import {
+  commerceAvailabilitySchema,
+  commerceCategoryCreateSchema,
+  commerceCategoryUpdateSchema,
+  commerceCollectionPointSchema,
+  commerceDeliverySlotSchema,
+  commerceDeliveryZoneCreateSchema,
+  commerceMediaCreateSchema,
+  commerceOperatorOrderQuerySchema,
+  commerceOrderStatusUpdateSchema,
+  commercePolicyVersionCreateSchema,
+  commercePriceListCreateSchema,
+  commercePriceSetSchema,
+  commerceProductCreateSchema,
+  commerceProductMediaSchema,
+  commerceProductUpdateSchema,
+  commercePublishSchema,
+  commerceWithdrawSchema,
+  commerceZoneAreaSchema,
+  storefrontCapabilitySchema,
+  storefrontCreateSchema,
+  storefrontCredentialCreateSchema,
+  storefrontDomainSchema,
+  storefrontUpdateSchema,
+  type CommerceAvailabilityInput,
+  type CommerceCategoryCreateInput,
+  type CommerceCategoryUpdateInput,
+  type CommerceCollectionPointInput,
+  type CommerceDeliverySlotInput,
+  type CommerceDeliveryZoneCreateInput,
+  type CommerceMediaCreateInput,
+  type CommerceOperatorOrderQuery,
+  type CommerceOrderStatusUpdateInput,
+  type CommercePolicyVersionCreateInput,
+  type CommercePriceListCreateInput,
+  type CommercePriceSetInput,
+  type CommerceProductCreateInput,
+  type CommerceProductMediaInput,
+  type CommerceProductUpdateInput,
+  type CommercePublishInput,
+  type CommerceWithdrawInput,
+  type CommerceZoneAreaInput,
+  type StorefrontCapabilityInput,
+  type StorefrontCreateInput,
+  type StorefrontCredentialCreateInput,
+  type StorefrontDomainInput,
+  type StorefrontUpdateInput,
+} from "@bomi/validation";
+import { AuthGuard } from "../infrastructure/authentication/auth.guard";
+import {
+  AuthorisedRequestRunner,
+  type RequestLike,
+} from "../infrastructure/database/authorised-request-runner";
+import { ZodValidationPipe } from "./zod-validation.pipe";
+import * as storefronts from "../modules/commerce/application/storefronts";
+import * as catalogue from "../modules/commerce/application/catalogue";
+import * as delivery from "../modules/commerce/application/delivery";
+import * as customers from "../modules/commerce/application/customers";
+import * as orders from "../modules/commerce/application/orders";
+
+@ApiTags("commerce")
+@ApiBearerAuth()
+@Controller("api/v1/commerce")
+@UseGuards(AuthGuard)
+export class CommerceController {
+  constructor(private readonly runner: AuthorisedRequestRunner) {}
+
+  @Get("storefronts")
+  async listStorefronts(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.listStorefronts(client),
+    );
+  }
+
+  @Post("storefronts")
+  @HttpCode(201)
+  async createStorefront(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(storefrontCreateSchema)) body: StorefrontCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.createStorefront(client, body),
+    );
+  }
+
+  @Get("storefronts/:id")
+  async getStorefront(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.getStorefront(client, id),
+    );
+  }
+
+  @Patch("storefronts/:id")
+  async updateStorefront(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(storefrontUpdateSchema)) body: StorefrontUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.updateStorefront(client, id, body),
+    );
+  }
+
+  @Post("storefronts/:id/domains")
+  @HttpCode(201)
+  async addDomain(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(storefrontDomainSchema)) body: StorefrontDomainInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.addStorefrontDomain(client, id, body),
+    );
+  }
+
+  @Post("storefronts/:id/capabilities")
+  @HttpCode(200)
+  async setCapability(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(storefrontCapabilitySchema)) body: StorefrontCapabilityInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.setStorefrontCapability(client, id, body),
+    );
+  }
+
+  @Get("storefronts/:id/credentials")
+  async listCredentials(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.listStorefrontCredentials(client, id),
+    );
+  }
+
+  @Post("storefronts/:id/credentials")
+  @HttpCode(201)
+  async issueCredential(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(storefrontCredentialCreateSchema))
+    body: StorefrontCredentialCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.issueStorefrontCredential(client, id, body),
+    );
+  }
+
+  @Post("storefronts/:id/credentials/:credentialId/revoke")
+  @HttpCode(200)
+  async revokeCredential(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Param("credentialId") credentialId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.revokeStorefrontCredential(client, id, credentialId),
+    );
+  }
+
+  @Post("storefronts/:id/credentials/rotate")
+  @HttpCode(201)
+  async rotateCredential(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(storefrontCredentialCreateSchema))
+    body: StorefrontCredentialCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      storefronts.rotateStorefrontCredential(client, id, body),
+    );
+  }
+
+  @Get("categories")
+  async listCategories(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => catalogue.listCategories(client));
+  }
+
+  @Post("categories")
+  @HttpCode(201)
+  async createCategory(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceCategoryCreateSchema)) body: CommerceCategoryCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.createCategory(client, body),
+    );
+  }
+
+  @Patch("categories/:id")
+  async updateCategory(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceCategoryUpdateSchema)) body: CommerceCategoryUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.updateCategory(client, id, body),
+    );
+  }
+
+  @Get("products")
+  async listProducts(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => catalogue.listProducts(client));
+  }
+
+  @Post("products")
+  @HttpCode(201)
+  async createProduct(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceProductCreateSchema)) body: CommerceProductCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.createProduct(client, body),
+    );
+  }
+
+  @Get("products/:id")
+  async getProduct(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => catalogue.getProduct(client, id));
+  }
+
+  @Patch("products/:id")
+  async updateProduct(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceProductUpdateSchema)) body: CommerceProductUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.updateProduct(client, id, body),
+    );
+  }
+
+  @Post("products/:id/publish")
+  @HttpCode(200)
+  async publishProduct(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commercePublishSchema)) body: CommercePublishInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.publishProduct(client, id, body),
+    );
+  }
+
+  @Post("products/:id/withdraw")
+  @HttpCode(200)
+  async withdrawProduct(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceWithdrawSchema)) body: CommerceWithdrawInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.withdrawProduct(client, id, body),
+    );
+  }
+
+  @Get("price-lists")
+  async listPriceLists(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => catalogue.listPriceLists(client));
+  }
+
+  @Post("price-lists")
+  @HttpCode(201)
+  async createPriceList(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commercePriceListCreateSchema)) body: CommercePriceListCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.createPriceList(client, body),
+    );
+  }
+
+  @Post("price-lists/:id/prices")
+  @HttpCode(200)
+  async setPrice(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commercePriceSetSchema)) body: CommercePriceSetInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.setPrice(client, id, body),
+    );
+  }
+
+  @Post("availability")
+  @HttpCode(200)
+  async setAvailability(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceAvailabilitySchema)) body: CommerceAvailabilityInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.setAvailability(client, body),
+    );
+  }
+
+  @Post("media")
+  @HttpCode(201)
+  async createMedia(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceMediaCreateSchema)) body: CommerceMediaCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.createMedia(client, body),
+    );
+  }
+
+  @Post("media/:id/approve")
+  @HttpCode(200)
+  async approveMedia(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.approveMedia(client, id),
+    );
+  }
+
+  @Post("products/:id/media")
+  @HttpCode(201)
+  async linkMedia(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceProductMediaSchema)) body: CommerceProductMediaInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      catalogue.linkProductMedia(client, id, body),
+    );
+  }
+
+  @Get("delivery-zones")
+  async listDeliveryZones(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      delivery.listDeliveryZones(client),
+    );
+  }
+
+  @Post("delivery-zones")
+  @HttpCode(201)
+  async createDeliveryZone(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceDeliveryZoneCreateSchema))
+    body: CommerceDeliveryZoneCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      delivery.createDeliveryZone(client, body),
+    );
+  }
+
+  @Post("delivery-zones/:id/areas")
+  @HttpCode(201)
+  async addZoneArea(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceZoneAreaSchema)) body: CommerceZoneAreaInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      delivery.addDeliveryZoneArea(client, id, body),
+    );
+  }
+
+  @Post("delivery-zones/:id/slots")
+  @HttpCode(201)
+  async createSlot(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceDeliverySlotSchema)) body: CommerceDeliverySlotInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      delivery.createDeliverySlot(client, id, body),
+    );
+  }
+
+  @Post("collection-points")
+  @HttpCode(201)
+  async createCollectionPoint(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceCollectionPointSchema))
+    body: CommerceCollectionPointInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      delivery.createCollectionPoint(client, body),
+    );
+  }
+
+  @Get("policy-versions")
+  async listPolicyVersions(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      customers.listPolicyVersions(client),
+    );
+  }
+
+  @Post("policy-versions")
+  @HttpCode(201)
+  async createPolicyVersion(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commercePolicyVersionCreateSchema))
+    body: CommercePolicyVersionCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      customers.createPolicyVersion(client, body),
+    );
+  }
+
+  @Get("orders")
+  async listOrders(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceOperatorOrderQuerySchema))
+    query: CommerceOperatorOrderQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => orders.listOrders(client, query));
+  }
+
+  @Get("orders/:id")
+  async getOrder(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => orders.getOrder(client, id));
+  }
+
+  @Post("orders/:id/status")
+  @HttpCode(200)
+  async updateOrderStatus(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceOrderStatusUpdateSchema))
+    body: CommerceOrderStatusUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      orders.updateOrderStatus(client, id, body),
+    );
+  }
+}

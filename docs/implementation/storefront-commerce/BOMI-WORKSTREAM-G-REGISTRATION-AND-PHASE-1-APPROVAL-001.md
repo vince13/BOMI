@@ -1,13 +1,15 @@
 # BOMI Workstream G — Storefront Commerce registration and Phase 1 approval
 
-**Status:** REGISTERED BY OWNER — GOVERNANCE ONLY  
+**Status:** REGISTERED BY OWNER — PHASE 1 IMPLEMENTED LOCALLY; HOSTED NOT APPLIED
 **Date:** 14 December 2026  
 **Workstream identifier:** **G**  
 **Workstream name:** **Storefront Commerce**  
-**Phase 1 status:** **APPROVED — DESIGN/CONTRACT ONLY**  
-**Implementation authority:** **NOT GRANTED**
+**Phase 1 status:** **IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED**
+**Implementation authority:** **LOCAL ENGINEERING GRANTED 14 DEC 2026; HOSTED/DEPLOYMENT NOT PERFORMED**
 
 ---
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## 1. Owner decision recorded
 
@@ -34,7 +36,7 @@ This is governance registration and documentation approval only. It does not aut
 | Relationship to D Sams          | D Sams remains a separate custom frontend and first demonstration integration, not the reusable module     |
 | Production placement            | Customer-commerce production go-live follows Workstream F readiness and a separate storefront go-live gate |
 | Implementation numbers          | **None assigned**                                                                                          |
-| Migration numbers               | **None assigned**                                                                                          |
+| Migration numbers               | **Local 0030/004/027 prepared; none hosted**                                                               |
 
 ## 3. Phase 1 approval record
 
@@ -124,7 +126,7 @@ A second real business may be required later for a production rollout or commerc
 
 ### Correction B — Phase 1 versus implementation
 
-- Phase 1 is design/contract/threat-model/migration-design only.
+- Phase 1 originally covered design/contract/threat model/migration design; engineering was subsequently authorised and completed locally.
 - Later packages implement the approved specifications.
 - No deliverable is claimed both as Phase 1 design and as executable capability.
 - Phase 1 does not implement SC-REG–SC-INT.
@@ -191,7 +193,7 @@ BOMI internal operations (F&B, inventory, finance and other authorised modules)
 | `docs/implementation/implementation-register.md`            | Workstream G registration/Phase 1 approval note                                         |
 | `docs/implementation/approval-register.md`                  | Owner approval row for Workstream G and Phase 1                                         |
 | `docs/implementation/deferred-scope-register.md`            | Note that G is registered, not a deferred capability; existing deferred items unchanged |
-| `docs/implementation/BOMI-MIGRATION-REGISTER-001.md`        | No migration assigned/applied; Phase 1 design only                                      |
+| `docs/implementation/BOMI-MIGRATION-REGISTER-001.md`        | 0030/004/027 prepared locally; no hosted migration applied                              |
 | `docs/implementation/storefront-commerce/`                  | Status, identifier and SC-* package labels reconciled                                   |
 
 ## 10. Explicit non-authorisations
@@ -204,7 +206,7 @@ BOMI internal operations (F&B, inventory, finance and other authorised modules)
 - No payment activation.
 - No deployment, push, merge or commit.
 - No Phase 1 implementation.
-- No P22, STEP, IMPL or migration number.
+- No P22, STEP or IMPL number. Local migration files 0030/004/027 exist; no hosted migration.
 - No closure of R9, RES-1–8, `authority_limits`, P09/P10/P11 deferred scope or D Sams gates.
 
 ## 11. Validation record
@@ -214,6 +216,6 @@ BOMI internal operations (F&B, inventory, finance and other authorised modules)
 - P00–P21 unchanged; no P22.
 - Workstreams A–F meanings preserved.
 - Milestone 6 remains separate.
-- Phase 1 approval is recorded as design/contract only.
+- Phase 1 approval was recorded as design/contract only; engineering was subsequently authorised and completed locally.
 - Implementation status is not conflated with approval.
 - Deferred items remain open.

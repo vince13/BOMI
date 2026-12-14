@@ -1,10 +1,12 @@
 # BOMI Storefront Commerce — risks, conflicts and gaps (registered)
 
-**Status:** REGISTERED — PHASE 1 APPROVED (DESIGN/CONTRACT ONLY)  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
-**Implementation authority:** NOT GRANTED
+**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
 ---
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## 1. Architectural conflicts and gaps discovered
 

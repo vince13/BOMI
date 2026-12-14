@@ -1,10 +1,12 @@
 # BOMI Storefront Commerce — acceptance and release matrix (registered)
 
-**Status:** REGISTERED — PHASE 1 APPROVED (DESIGN/CONTRACT ONLY)  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
-**Implementation authority:** NOT GRANTED
+**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
 ---
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## 1. Evidence levels
 
@@ -23,16 +25,16 @@ A package may be L1 but not L2/L3. A workstream is not complete until its requir
 
 ## 2. Workstream gates
 
-| Gate label | Name                                         | Purpose                                             | Status / cannot pass without                            |
-| ---------- | -------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------- |
-| **WG-0**   | Workstream registration and Phase 1 approval | Register Workstream G; approve Phase 1 design scope | **COMPLETE 14 Dec 2026** — governance/design only       |
-| **WG-1**   | Contract lock                                | Approve data/API/security contracts                 | Phase 1 design review                                   |
-| **WG-2**   | Staging readiness                            | Synthetic-data environment ready                    | Workstream A/B prerequisites                            |
-| **WG-3**   | D Sams integration                           | D Sams reads/orders on staging                      | Catalogue/delivery/customer/order packages              |
-| **WG-4**   | Payment verification                         | Provider sandbox/webhook/reconciliation             | SC-PAY + provider decisions                             |
-| **WG-5**   | Production readiness                         | Real D Sams storefront go-live                      | L4 + owner acceptance + legal/content/payment readiness |
+| Gate label | Name                                         | Purpose                                             | Status / cannot pass without                                               |
+| ---------- | -------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
+| **WG-0**   | Workstream registration and Phase 1 approval | Register Workstream G; approve Phase 1 design scope | **COMPLETE 14 Dec 2026** — governance/design; local implementation follows |
+| **WG-1**   | Contract lock                                | Approve data/API/security contracts                 | Phase 1 design review                                                      |
+| **WG-2**   | Staging readiness                            | Synthetic-data environment ready                    | Workstream A/B prerequisites                                               |
+| **WG-3**   | D Sams integration                           | D Sams reads/orders on staging                      | Catalogue/delivery/customer/order packages                                 |
+| **WG-4**   | Payment verification                         | Provider sandbox/webhook/reconciliation             | SC-PAY + provider decisions                                                |
+| **WG-5**   | Production readiness                         | Real D Sams storefront go-live                      | L4 + owner acceptance + legal/content/payment readiness                    |
 
-**WG-0–WG-5 are proposed planning labels**, not existing programme gate identifiers. Phase 1 implementation requires separate authorisation despite WG-0 completion.
+**WG-0–WG-5 are proposed planning labels**, not existing programme gate identifiers. Phase 1 implementation was authorised on 14 December 2026 and completed locally; hosted application remains separately authorised.
 
 ## 3. Cross-package acceptance criteria
 
@@ -199,17 +201,17 @@ A package may be L1 but not L2/L3. A workstream is not complete until its requir
 
 ## 4. Package completion rules
 
-| Package                     | Minimum before owner acceptance                                                                                 |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| SC-FND Foundation (Phase 1) | **L0 design/contract only**; no executable capability claim. L1+ requires separate implementation authorisation |
-| SC-REG Registry/auth        | L2 local/disposable + security review; L3 staging before production                                             |
-| SC-CAT Catalogue            | L2 + L3 D Sams read integration                                                                                 |
-| SC-DEL Delivery             | L2 + L3 Ebonyi config/quote                                                                                     |
-| SC-CUS Customer             | L2 + L3 guest/optional account/consent                                                                          |
-| SC-ORD Orders/ops           | L2 + L3 D Sams guest order + BOMI operations                                                                    |
-| SC-PAY Payments             | L2 + provider sandbox + L3 reconciliation; L4 only after owner go-live                                          |
-| SC-NOT Notifications        | L2 + L3 provider/template/retry                                                                                 |
-| SC-INT Storefront models    | L3 D Sams + synthetic multi-storefront + L4 release evidence; real second business later                        |
+| Package                     | Minimum before owner acceptance                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SC-FND Foundation (Phase 1) | **L1 local/disposable**; implemented locally and verified on a disposable PostgreSQL container. L2+ hosted/staging/production requires separate authorisation |
+| SC-REG Registry/auth        | L2 local/disposable + security review; L3 staging before production                                                                                           |
+| SC-CAT Catalogue            | L2 + L3 D Sams read integration                                                                                                                               |
+| SC-DEL Delivery             | L2 + L3 Ebonyi config/quote                                                                                                                                   |
+| SC-CUS Customer             | L2 + L3 guest/optional account/consent                                                                                                                        |
+| SC-ORD Orders/ops           | L2 + L3 D Sams guest order + BOMI operations                                                                                                                  |
+| SC-PAY Payments             | L2 + provider sandbox + L3 reconciliation; L4 only after owner go-live                                                                                        |
+| SC-NOT Notifications        | L2 + L3 provider/template/retry                                                                                                                               |
+| SC-INT Storefront models    | L3 D Sams + synthetic multi-storefront + L4 release evidence; real second business later                                                                      |
 
 ## 5. Release gates
 

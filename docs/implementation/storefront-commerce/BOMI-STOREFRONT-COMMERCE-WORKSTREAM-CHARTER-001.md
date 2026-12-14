@@ -1,12 +1,14 @@
 # BOMI Storefront Commerce — workstream charter (registered)
 
-**Status:** REGISTERED — PHASE 1 APPROVED (DESIGN/CONTRACT ONLY)  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
 **Workstream:** G — Storefront Commerce  
 **Programme identifier:** Workstream G  
-**Implementation authority:** NOT GRANTED
+**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
 ---
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## 1. Purpose
 
@@ -75,11 +77,11 @@ Commerce is not a second management system. It is a customer-facing layer over B
 
 - Workstream name: **Storefront Commerce**.
 - Workstream identifier: **G**.
-- Programme/STEP/IMPL/migration identifiers: **no STEP/IMPL/migration number**; Workstream G only.
+- Programme/STEP/IMPL identifiers: **no STEP/IMPL number**; Workstream G only. Local migration files 0030/004/027 are prepared; none hosted.
 - Status: **registered 14 December 2026**.
 - Owner direction: **separate workstream registered as Workstream G**; Phase 1 design approved.
-- First package: **Phase 1 — Storefront Commerce Contract and Core Foundation** (approved design/contract only).
-- Phase 1 implementation requires separate authorisation.
+- First package: **Phase 1 — Storefront Commerce Contract and Core Foundation** (implemented locally; disposable-verified; hosted not applied).
+- Phase 1 implementation was authorised on 14 December 2026 and completed locally; hosted application/deployment requires separate authorisation.
 - Existing P00–P21 and Workstreams A–F remain unchanged; Workstream G is added separately.
 
 ## 7. What success looks like
@@ -88,7 +90,7 @@ A business other than D Sams can be configured with a storefront, published cata
 
 ## 8. What this charter does not authorise
 
-- No implementation, migrations, SQL, hosted changes, external accounts or deployment.
+- The original charter did not authorise implementation, migrations, SQL, hosted changes, external accounts or deployment. The subsequent local implementation is recorded separately; hosted changes and deployment were not performed.
 - No formal workstream registration.
 - No acceptance of Monnify or any payment provider.
 - No change to D Sams from demonstration to live commerce.

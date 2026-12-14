@@ -1,14 +1,16 @@
 # BOMI Storefront Commerce — governance package 001 (registered)
 
-**Status:** REGISTERED — PHASE 1 APPROVED (DESIGN/CONTRACT ONLY)  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
 **Workstream identifier:** G — **Storefront Commerce**  
 **Identifier:** Workstream G  
-**Implementation authority:** NOT GRANTED
+**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
 This is the consolidated entry point for the registered **Workstream G — Storefront Commerce**. Detailed content is in the companion documents in this folder.
 
 ---
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## 1. What was inspected
 
@@ -91,11 +93,11 @@ It does **not** implement live catalogue, orders, payments, notifications or sha
 ## 6. Governance outcome
 
 - **Workstream G — Storefront Commerce** is formally registered.
-- Package labels use the SC-FND…SC-INT mnemonic set; no `BOMI-IMPL`, STEP or migration number.
-- Phase 1 is approved as **design/contract only**.
+- Package labels use the SC-FND…SC-INT mnemonic set; no `BOMI-IMPL` or STEP number. Local migration files 0030/004/027 are prepared; none hosted.
+- Phase 1 was approved as design/contract only and then authorised for local implementation on 14 December 2026.
 - The authoritative register entries are recorded in the implementation/approval/roadmap/deferred/migration records.
 - Existing registers, milestones, accepted packages, deferred items and residuals remain unchanged.
-- Phase 1 implementation requires separate authorisation.
+- Phase 1 implementation was authorised on 14 December 2026 and completed locally; hosted application/deployment requires separate authorisation.
 
 ## 7. Acceptance and release
 
@@ -137,6 +139,6 @@ No application code, migration, SQL, environment, account, deployment or Git com
 
 ## 10. Registration outcome
 
-Workstream G is registered and Phase 1 is approved as design/contract only.
+Workstream G is registered and Phase 1 was approved as design/contract only and then authorised for local implementation on 14 December 2026.
 
 No further governance decision is required for routine Phase 1 technical details. A separate owner authorisation is required before Phase 1 engineering implementation, migrations, hosted changes, deployment or payment/provider work.

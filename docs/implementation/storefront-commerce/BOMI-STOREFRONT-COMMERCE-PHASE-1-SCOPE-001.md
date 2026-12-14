@@ -1,12 +1,14 @@
-# BOMI Storefront Commerce — Phase 1 scope (approved, not implemented)
+# BOMI Storefront Commerce — Phase 1 scope (implemented locally; hosted not applied)
 
-**Status:** PHASE 1 APPROVED — DESIGN/CONTRACT ONLY; IMPLEMENTATION NOT AUTHORISED  
+**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
 **Date:** 14 December 2026  
 **Approved phase:** Phase 1 — Storefront Commerce Contract and Core Foundation  
 **Package label:** SC-FND (planning label only)  
-**Implementation authority:** NOT GRANTED
+**Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
 ---
+
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
 
 ## 1. Objective
 
@@ -173,23 +175,23 @@ Phase 1 may define contracts for these, but must not implement them.
 
 ## 6. Design validation requirements
 
-Phase 1 is design-only. These are review artefacts, not claims that executable tests were run.
+The original Phase 1 review was design-only. Phase 1 engineering was subsequently authorised and verified on disposable infrastructure. The tables below record the original review requirements; executable evidence is in `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`.
 
-| Area         | Required evidence                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------- |
-| Contract     | DTO fixtures/error taxonomy/API versioning review                                                       |
-| Schema       | Logical/ER model and proposed migration design review; no disposable proof unless separately authorised |
-| Tenancy      | Cross-tenant/cross-storefront scenario matrix and RLS design review                                     |
-| Service auth | Valid/invalid/expired/replayed credential design review                                                 |
-| Permissions  | API + RLS allow/deny matrix; no self-grant design                                                       |
-| Price        | Client price/fee/slot tamper scenario review                                                            |
-| Customer     | Guest/operator identity separation and consent design review                                            |
-| Geography    | Nigeria/Ebonyi configurability and no-hardcode review                                                   |
-| Delivery     | Coverage/fee/minimum/capacity calculation design review                                                 |
-| Order        | Quote revision, idempotency and guest-token design review                                               |
-| Audit        | Required events/retention design                                                                        |
-| Media        | Public/private separation and rights metadata design                                                    |
-| Regression   | No code changes; no regression claim is made in Phase 1                                                 |
+| Area         | Required evidence                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Contract     | DTO fixtures/error taxonomy/API versioning review                                                                            |
+| Schema       | Logical/ER model and proposed migration design review; no disposable proof unless separately authorised                      |
+| Tenancy      | Cross-tenant/cross-storefront scenario matrix and RLS design review                                                          |
+| Service auth | Valid/invalid/expired/replayed credential design review                                                                      |
+| Permissions  | API + RLS allow/deny matrix; no self-grant design                                                                            |
+| Price        | Client price/fee/slot tamper scenario review                                                                                 |
+| Customer     | Guest/operator identity separation and consent design review                                                                 |
+| Geography    | Nigeria/Ebonyi configurability and no-hardcode review                                                                        |
+| Delivery     | Coverage/fee/minimum/capacity calculation design review                                                                      |
+| Order        | Quote revision, idempotency and guest-token design review                                                                    |
+| Audit        | Required events/retention design                                                                                             |
+| Media        | Public/private separation and rights metadata design                                                                         |
+| Regression   | Original design phase made no code changes; the local implementation records regression results in the implementation record |
 
 ## 7. Acceptance criteria
 
@@ -204,7 +206,7 @@ Phase 1 is complete only when:
 7. Public media and rate-limit decisions are recorded.
 8. The threat model and isolation matrix are accepted.
 9. No SC-* package has an unresolved contract blocker.
-10. No code, migration, hosted change or live commerce is claimed as Phase 1 completion.
+10. Local code/migrations are implemented and disposable-verified; no hosted change or live commerce is claimed.
 
 ## 8. Exclusions
 
@@ -213,7 +215,7 @@ Phase 1 is complete only when:
 - No notifications.
 - No shared template rollout.
 - No production D Sams change.
-- No P22/STEP/IMPL/migration number is assigned by this document; Workstream G is the registered workstream identifier.
+- No P22/STEP/IMPL number is assigned by this document; Workstream G is the registered workstream identifier. Local migration files 0030/004/027 were prepared during implementation.
 
 ## 9. Phase 1 approval and next gate
 

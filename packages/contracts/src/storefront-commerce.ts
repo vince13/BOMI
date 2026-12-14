@@ -1,0 +1,277 @@
+export const commercePermissionCodes = [
+  "commerce.catalogue.read",
+  "commerce.catalogue.write",
+  "commerce.catalogue.publish",
+  "commerce.price.write",
+  "commerce.availability.write",
+  "commerce.media.write",
+  "commerce.delivery.write",
+  "commerce.storefront.write",
+  "commerce.order.read",
+  "commerce.order.manage",
+] as const;
+
+export type CommercePermissionCode = (typeof commercePermissionCodes)[number];
+
+export type CommerceOrderStatus =
+  | "pending"
+  | "confirmed"
+  | "preparing"
+  | "ready"
+  | "out_for_delivery"
+  | "completed"
+  | "cancelled"
+  | "rejected";
+
+export const commerceOrderTransitions: Record<CommerceOrderStatus, readonly CommerceOrderStatus[]> =
+  {
+    pending: ["confirmed", "cancelled", "rejected"],
+    confirmed: ["preparing", "cancelled"],
+    preparing: ["ready", "cancelled"],
+    ready: ["out_for_delivery", "completed", "cancelled"],
+    out_for_delivery: ["completed", "cancelled"],
+    completed: [],
+    cancelled: [],
+    rejected: [],
+  };
+
+export function commerceOrderTransitionAllowed(
+  from: CommerceOrderStatus,
+  to: CommerceOrderStatus,
+): boolean {
+  return commerceOrderTransitions[from].includes(to);
+}
+
+export interface StorefrontSummary {
+  id: string;
+  businessId: string;
+  businessName: string;
+  legalEntityName: string;
+  branchId: string | null;
+  name: string;
+  slug: string;
+  status: string;
+  publicationState: string;
+  defaultCurrency: string;
+  timeZone: string;
+  publicConfig: Record<string, unknown>;
+  capabilities: StorefrontCapability[];
+  domains: StorefrontDomain[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StorefrontCapability {
+  capability: string;
+  enabled: boolean;
+  config: Record<string, unknown>;
+}
+
+export interface StorefrontDomain {
+  id: string;
+  hostname: string;
+  isPrimary: boolean;
+  status: string;
+}
+
+export interface StorefrontCredentialSummary {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  status: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface StorefrontCredentialIssued {
+  credential: StorefrontCredentialSummary;
+  secret: string;
+  algorithm: "HMAC-SHA256";
+  canonicalRequest: string;
+  usage: string;
+}
+
+export interface CommerceCatalogueVariant {
+  id: string;
+  sku: string;
+  name: string;
+  optionValues: Record<string, unknown>;
+  position: number;
+  status: string;
+  amountMinor: number | null;
+  compareAtMinor: number | null;
+  taxBehavior: string | null;
+  availabilityStatus: string;
+  quantity: number | null;
+  leadTimeMinutes: number | null;
+}
+
+export interface CommerceCatalogueProduct {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  productType: string;
+  status: string;
+  attributes: Record<string, unknown>;
+  categoryId: string | null;
+  categorySlug: string | null;
+  categoryName: string | null;
+  currencyCode: string;
+  priceListId: string;
+  variants: CommerceCatalogueVariant[];
+  media: CommercePublicMedia[];
+}
+
+export interface CommercePublicMedia {
+  id: string;
+  url: string | null;
+  altText: string | null;
+  contentType: string;
+}
+
+export interface CommercePublicCatalogue {
+  storefront: {
+    id: string;
+    name: string;
+    slug: string;
+    currencyCode: string;
+    timeZone: string;
+  };
+  mediaConfigured: boolean;
+  products: CommerceCatalogueProduct[];
+}
+
+export interface CommerceQuoteLine {
+  productId: string;
+  variantId: string;
+  quantity: number;
+  unitPriceMinor: number;
+  lineTotalMinor: number;
+  productName: string;
+  variantName: string;
+  optionValues: Record<string, unknown>;
+}
+
+export interface CommerceQuoteResult {
+  id: string;
+  storefrontId: string;
+  status: string;
+  currencyCode: string;
+  subtotalMinor: number;
+  deliveryFeeMinor: number;
+  discountMinor: number;
+  taxMinor: number;
+  totalMinor: number;
+  fulfilmentMethod: "delivery" | "collection";
+  deliveryZoneId: string | null;
+  deliverySlotId: string | null;
+  collectionPointId: string | null;
+  requestedFor: string | null;
+  expiresAt: string;
+  lines: CommerceQuoteLine[];
+}
+
+export interface CommerceOrderLineSnapshot extends CommerceQuoteLine {
+  sku: string;
+}
+
+export interface CommerceOrderResult {
+  id: string;
+  reference: string;
+  status: CommerceOrderStatus;
+  paymentStatus: string;
+  currencyCode: string;
+  subtotalMinor: number;
+  deliveryFeeMinor: number;
+  discountMinor: number;
+  taxMinor: number;
+  totalMinor: number;
+  fulfilmentMethod: "delivery" | "collection";
+  requestedFor: string | null;
+  placedAt: string;
+  lines: CommerceOrderLineSnapshot[];
+  guestAccessToken?: string;
+  guestAccessTokenExpiresAt?: string;
+  idempotentReplay?: boolean;
+}
+
+export interface CommercePublicDeliveryZone {
+  id: string;
+  name: string;
+  currencyCode: string;
+  deliveryEnabled: boolean;
+  collectionEnabled: boolean;
+  deliveryFeeMinor: number;
+  minimumOrderMinor: number;
+  freeDeliveryThresholdMinor: number | null;
+  leadTimeMinutes: number;
+  capacityPerSlot: number | null;
+  slots: Array<{
+    id: string;
+    dayOfWeek: number;
+    startTime: string;
+    endTime: string;
+    cutoffMinutes: number;
+    capacity: number | null;
+  }>;
+  collectionPoints: Array<{
+    id: string;
+    name: string;
+    addressLine: string;
+    instructions: string | null;
+  }>;
+}
+
+export interface CommercePublicDeliveryOptions {
+  storefrontId: string;
+  timeZone: string;
+  zones: CommercePublicDeliveryZone[];
+}
+
+export interface CommercePublicPolicy {
+  id: string;
+  policyType: string;
+  version: string;
+  effectiveAt: string;
+  contentHash: string;
+  documentUrl: string;
+}
+
+export const commerceErrorCodes = [
+  "validation_failed",
+  "storefront_unauthorized",
+  "storefront_auth_not_configured",
+  "rate_limited",
+  "permission_denied",
+  "storefront_not_published",
+  "capability_not_enabled",
+  "item_unavailable",
+  "minimum_order_not_met",
+  "delivery_unavailable",
+  "collection_unavailable",
+  "slot_unavailable",
+  "slot_full",
+  "quote_expired",
+  "quote_changed",
+  "privacy_policy_not_configured",
+  "privacy_consent_required",
+  "consent_policy_invalid",
+  "idempotency_conflict",
+  "order_not_found",
+  "order_status_not_allowed",
+  "credential_not_found",
+  "credential_revoked",
+  "media_bucket_not_allowed",
+  "variant_price_missing",
+] as const;
+
+export type CommerceErrorCode = (typeof commerceErrorCodes)[number];
+
+export interface CommerceErrorBody {
+  code: CommerceErrorCode | string;
+  message: string;
+  status: number;
+}
