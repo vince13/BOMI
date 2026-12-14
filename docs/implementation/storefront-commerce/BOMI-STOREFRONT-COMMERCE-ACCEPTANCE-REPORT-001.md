@@ -118,3 +118,9 @@ Verified through signed storefront public API calls:
 **Owner decision:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** for SC-REG, SC-CAT and SC-DEL on 14 December 2026.
 
 **Recommended next package:** SC-ORD — Quote, Order, Idempotency, Tracking and Operations, building on the accepted contracts without rebuilding SC-FND/SC-REG/SC-CAT/SC-DEL. Payment integration remains provider-neutral and separately gated; production launch and real customer commerce remain separate approvals.
+
+## 6. Staging deployment addendum (14 December 2026)
+
+After local acceptance, owner-authorised staging deployment was performed and recorded in `BOMI-STOREFRONT-COMMERCE-STAGING-DEPLOYMENT-REPORT-001.md`: hosted migrations `0030`/`004`/`027`, `0031`/`005`/`028` and `0032`/`029` were applied after backup and postflight passed; the API and web commits were pushed/deployed; health, OpenAPI routes, auth denials, authorised synthetic operator catalogue/media/delivery/service-period/policy/storefront writes, sample template/studio routes and demo BFF preview refusal were verified. A follow-up web fix (`5b77263`) makes unconfigured `/store/[slug]` show the explicit not-configured state instead of “Storefront not found”.
+
+Hosted credential issuance and the live signed public customer journey remain **blocked on owner Render/Vercel environment settings** (`STOREFRONT_CREDENTIAL_KEYS`, `STOREFRONT_CREDENTIAL_KEY_VERSION`, `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX`, `STOREFRONT_TEMPLATE_SIGNING_SECRET`, and optional separate public media bucket/CDN variables) and the authoritative geography dataset. No hosted-complete claim is made for the live public storefront; production launch, payments and real customer commerce remain not enabled.

@@ -30,6 +30,7 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-WORKSTREAM-G-REGISTRATION-AND-PHASE-1-APPROVAL-001.md` | Authoritative registration and Phase 1 approval record                                            |
 | `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`     | Phase 1 local implementation, schema, API, security and verification evidence                     |
 | `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`          | Bounded acceptance review evidence, owner acceptance status and remaining limitations              |
+| `BOMI-STOREFRONT-COMMERCE-STAGING-DEPLOYMENT-REPORT-001.md`  | Hosted staging migration/deploy status, live checks, blocked owner env action and SC-ORD readiness |
 
 ## D Sams application boundary
 
@@ -49,7 +50,7 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 
 - **Workstream G — Storefront Commerce** is registered.
 - **SC-FND Phase 1** is owner-accepted as a local foundation; **SC-REG**, **SC-CAT** and **SC-DEL** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** after the bounded acceptance review. Hosted staging deployment was separately authorised on 14 December 2026.
-- Phase 1 and the accepted storefront packages were implemented and verified locally; hosted staging is verified in the deployment report and does not imply production launch or live commerce.
+- Phase 1 and the accepted storefront packages were implemented and verified locally; hosted staging migrations, operator API writes and web sample/not-configured surfaces were verified in the deployment report. Live signed public storefront verification remains blocked on owner Render/Vercel environment settings; neither staging deployment nor local acceptance implies production launch or live commerce.
 - No `BOMI-IMPL-*` or STEP number is assigned. Local migration files 0030/004/027, 0031/005/028 and 0032/029 are accepted locally; hosted staging application is recorded in `BOMI-MIGRATION-REGISTER-001.md`.
 - No P22 is created.
 - No existing package, milestone, acceptance or residual is reclassified.

@@ -1,0 +1,129 @@
+# BOMI Storefront Commerce — staging deployment and verification report 001
+
+**Date:** 14 December 2026
+**Status:** **HOSTED STAGING DEPLOYED — PARTIAL LIVE VERIFICATION; LIVE PUBLIC STOREFRONT BLOCKED ON OWNER ENVIRONMENT SETTINGS**
+**Packages:** SC-REG, SC-CAT, SC-DEL (accepted local implementations)
+**Boundary:** Staging only. Production launch, real payments, real notifications, customer accounts and real customer orders were not enabled or verified. D Sams Oven & Table was not modified.
+
+---
+
+## 1. Git reconciliation and deployed commits
+
+| Item | Value |
+| ---- | ----- |
+| Accepted base on `origin/main` before reconciliation | `2853dbecc369059bddc42743c09b1daadaea3b80` |
+| SC-FND accepted engineering commit | `3c0f41b544240d70eb8c48d076aee196721eb38c` |
+| SC-REG accepted engineering commit | `c07cb3e28a6f5f4a8decc72c16c0b421b72ba777` |
+| SC-CAT / SC-DEL accepted engineering commit | `00e3cf8b955952320365514e71201b037dd8c462` |
+| Bounded acceptance review / register commit | `4d020733d5d807f1f0a6b96bd1a71a2294e86f0d` |
+| Deployed `main` head | `5b772632f165268abb1c0950c855b61d0f383dea` |
+| Branch reconciliation | `main` fast-forwarded to the accepted package chain; pushed `origin/main` (`2853dbe..5b77263`). Package branches preserved. |
+| D Sams check | `DSams Oven & Table/` remains independent at `ef0f3a5` and untracked/unmodified. |
+
+`5b77263` contains the template not-configured state fix, environment contract / Render blueprint declarations and updated evidence counts; API runtime code is unchanged from `4d02073`. The API public `/docs-json` and behaviour match the accepted API commit; Render does not expose a commit SHA from its public health route.
+
+## 2. Hosted migrations
+
+- **Target:** existing hosted Supabase staging project (`wadhuazwjgyvdcfceunu`), the same project as the BOMI staging API/web arrangement.
+- **Pre-apply backup:** `.local/backups/bomi-staging-pre-storefront-commerce-20261214.dump` (gitignored; Supabase Free has no PITR).
+- **Reviewed apply command:** `HOSTED_EXECUTION_APPROVED=1 pnpm db:apply-storefront-commerce`.
+- **Applied in order (transactional):**
+  - `0030_storefront_commerce_foundation.sql`
+  - `database/functions/004_storefront_commerce.sql`
+  - `database/policies/027_storefront_commerce_rls.sql`
+  - `0031_storefront_registry_operational_hardening.sql`
+  - `database/functions/005_storefront_registry_operations.sql` (including the acceptance review null-credential auth-event fix)
+  - `database/policies/028_storefront_registry_operations_rls.sql`
+  - `0032_storefront_service_periods.sql`
+  - `database/policies/029_storefront_service_periods_rls.sql`
+- **Postflight (`pnpm db:verify-storefront-commerce`):** `ok:true` — 36 commerce/geography tables with RLS + FORCE RLS, 10 `commerce.*` permissions, required credential/auth-event/security functions present, key policies present, no policies on auth-event table, `bomi_app` has SELECT/INSERT/UPDATE where intended, no DELETE on orders, no direct SELECT on nonce/auth-event tables, only Nigeria country reference geography (0 states/LGAs/localities; no fabricated data).
+- **Current staging counts after smoke:** 1 synthetic smoke storefront, 0 storefront credentials, 1 service period. D Sams tenant data was not modified.
+
+## 3. Deployment and live checks
+
+| Surface | Result |
+| ------- | ------ |
+| Render API `GET /health` | `200` `{"status":"ok","service":"bomi-server","packageId":"BOMI-IMPL-001"}` |
+| Render API `GET /health/ready` | `200` `database_url: ok`, `r2_credentials: ok` (private evidence R2); `otel_exporter: not_configured` |
+| Render API OpenAPI | `200`; 240 paths, 35 `/api/v1/commerce/*` paths, all storefront public paths present including `/api/v1/storefront/catalogue`, `/quotes`, `/orders`, `/orders/{reference}`, `/delivery/options`, `/geography`, `/policies`, `/api/v1/commerce/products/import`, `/media/upload-intent`, `/service-periods` |
+| Render API unauth guard | `POST /api/v1/storefront/quotes` with valid body and no credential returns `401 storefront_unauthorized`; `GET /api/v1/commerce/storefronts` returns `401 unauthenticated` |
+| Vercel web `/store/demo` | `200`; sample storefront renders and is labelled `Sample storefront` |
+| Vercel web `/storefront-studio` | `200` |
+| Vercel web `/store/[slug]` without template env | `200`; now shows `This storefront is not connected yet.` (template not-configured state fixed in `5b77263`) |
+| Vercel BFF `/api/store/demo/quote` and `/order` | `409 demo_mode`; no live quote/order created |
+| Public bundle/server-marker scan | 3 pages + 15 JS assets checked; no `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL_APP`, `DATABASE_ADMIN_URL`, `R2_SECRET_ACCESS_KEY`, `STOREFRONT_TEMPLATE_SIGNING_SECRET`, `STOREFRONT_CREDENTIAL_KEY`, `service_role` or `SUPABASE_JWT_SECRET` markers in delivered HTML/JS |
+
+### 3.1 Hosted operator API verification (real deployed API)
+
+Using a synthetic assurance tenant (`aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa`, **not** D Sams) and a minted operator JWT for the existing synthetic assurance account, the deployed API was exercised through authorised operator endpoints after inserting the ten `commerce.*` tenant-scope grants for that synthetic actor. Verified on hosted staging:
+
+- `POST /api/v1/commerce/storefronts` → `201` (synthetic storefront `82a0aa37-cbb4-4a6c-97ce-f2be7a6efae3`, slug `staging-smoke-mxnoso8g`);
+- `POST /api/v1/commerce/categories` → `201` (`c81db1f7-e74e-4ffe-9d4a-6e0f92eae003`);
+- `POST /api/v1/commerce/products` → `201` (`97d17989-8f09-4836-95c1-b2f2c08a9735`);
+- `POST /api/v1/commerce/price-lists` → `201`; `POST .../prices` → `200` amount `500000`; `POST /api/v1/commerce/availability` → `200 in_stock`;
+- `POST /api/v1/commerce/media` (external public URL, pending) → `201` (`1b67d507-9040-4e98-be27-a2f1a63a77b0`); approve → `200 approved`; link → `201`; public media upload-intent correctly failed closed `503 public_media_not_configured`;
+- `POST /api/v1/commerce/delivery-zones` → `201` (`4d0eff71-b3c4-4422-9962-599db2555831`); `GET /api/v1/commerce/delivery-zones` → `200`;
+- `POST /api/v1/commerce/service-periods` → `201` (`027951e7-dede-4e25-94d1-0976056a9474`); `GET` → `200`;
+- `POST /api/v1/commerce/policy-versions` → `201` (`6ce949df-076d-4545-868b-f8fa57a71c44`);
+- `POST /api/v1/commerce/products/:id/publish` → `200 published`; `GET /storefronts/:id/catalogue` → `200` with published product;
+- `PATCH /api/v1/commerce/storefronts/:id` publish → `200 published`;
+- `GET /api/v1/commerce/geography` → `200` with `countries: 1`, `states: 0`, `lgas: 0` (no authoritative dataset bundled, correctly pending).
+
+### 3.2 Blocked live customer-facing step
+
+`POST /api/v1/commerce/storefronts/:id/credentials` returned `503 storefront_auth_not_configured` on hosted Render because `STOREFRONT_CREDENTIAL_KEYS` / `STOREFRONT_CREDENTIAL_KEY_VERSION` are not configured on the Render service. Without an encryption key the API correctly fails closed; no signing secret is invented. The Vercel template also lacks `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX` and `STOREFRONT_TEMPLATE_SIGNING_SECRET`, so `/store/[slug]` correctly reports not configured.
+
+Accordingly, the synthetic hosted storefront is created/published through operator APIs but has **no storefront credential and no public read/quote/order verification** yet. No real order/payment was created. The live public customer journey remains **BLOCKED on owner-controlled Render/Vercel environment variables**; it must not be described as hosted-complete until those are set and the signed smoke runs.
+
+## 4. Outstanding owner actions (exact)
+
+### Render API service (`bomi-api-staging` / `bomi-gtxf.onrender.com`)
+
+Configure on the Render service (never in Git; never on Vercel):
+
+1. `STOREFRONT_CREDENTIAL_KEYS` — JSON map of key version to a 32-byte base64 or 64-character hex key. Generate e.g. `openssl rand -base64 32`, then set:
+   `{"1":"<the-32-byte-base64-key>"}`
+2. `STOREFRONT_CREDENTIAL_KEY_VERSION=1` (or the active version you choose).
+3. `COMMERCE_PUBLIC_MEDIA_BUCKET` and `COMMERCE_PUBLIC_MEDIA_BASE_URL` only after creating a **separate public product-media R2 bucket** distinct from `R2_BUCKET` (private evidence). Without these, external HTTPS image URLs still work and upload-intent fails closed as designed. Do not reuse the private evidence bucket.
+4. Optionally `STOREFRONT_TRUSTED_PROXY_CIDRS` / `STOREFRONT_TRUST_PROXY_HOPS` for Render proxy client-IP handling (see SC-REG runbook; default ignores forwarded headers). Retention/cleanup defaults are already documented and declared in `render.yaml`.
+
+After setting Render env, trigger a Render redeploy (env changes require restart) and verify `POST /api/v1/commerce/storefronts/<synthetic-id>/credentials` returns `201` for an authorised operator, then revoke/replace the credential after smoke as appropriate.
+
+### Vercel web project (`bomi`, `bomi-murex.vercel.app`)
+
+Configure server-side only (not `NEXT_PUBLIC_*`):
+
+1. `STOREFRONT_TEMPLATE_SLUG=staging-smoke-mxnoso8g` (or another staging storefront slug you choose);
+2. `STOREFRONT_TEMPLATE_KEY_PREFIX=<keyPrefix returned once when issuing the storefront credential>`;
+3. `STOREFRONT_TEMPLATE_SIGNING_SECRET=<secret returned once when issuing the storefront credential>`;
+4. Optional `BOMI_STOREFRONT_API_URL=https://bomi-gtxf.onrender.com` (defaults to `BOMI_API_URL`); optional `BOMI_STOREFRONT_DEMO_MODE=1` only if sample exposure at `/store/<sample-slug>` is desired.
+
+Redeploy Vercel after setting them. Running `pnpm`/`git` from owner machine has no Vercel/Render API tokens configured in this environment, so the agent did not alter dashboard environment variables or credentials. No paid infrastructure, CDN, domain, R2 billing change or provider agreement was initiated.
+
+### Geography and media data
+
+- Authoritative Nigeria state/LGA/locality source, licence, attribution and import remain owner decisions. Until imported, hosted geography has only the Nigeria country row; delivery coverage setup cannot add areas and customer delivery remains unavailable by design.
+- Public media bucket/CDN is not provisioned; external HTTPS image URLs work, upload intent remains fail-closed.
+
+## 5. Verification evidence summary
+
+- Local acceptance: `64/64` disposable checks (19 application/acceptance tests including 6 real-HTTP operator/public tests); full Jest `66` passed suites / `250` passed tests (`47` skipped tests in `11` skipped suites / `297` total); Playwright `4/4`; typecheck, build, ESLint changed files, Prettier and `git diff --check` passed on the final candidate.
+- Hosted staging DB: migrations applied after backup; postflight `ok:true`.
+- Hosted staging API: health/readiness, OpenAPI surfaces, auth denial boundaries and authorised synthetic operator catalogue/media/delivery/service-period/policy/storefront writes verified.
+- Hosted staging web: sample template/studio routes and demo BFF preview refusal verified; `/store/[slug]` not-configured state verified after `5b77263`; public bundle marker scan clean.
+- Hosted public customer journey and credential issuance: **blocked** on owner Render/Vercel env configuration above; not claimed complete.
+
+## 6. Rollback
+
+- API: redeploy previous Render commit from dashboard (`4d02073` / prior accepted `2853dbe` if needed).
+- Web: promote previous Vercel deployment.
+- Database: restore `.local/backups/bomi-staging-pre-storefront-commerce-20261214.dump` through owner-controlled Supabase workflow after backing up current staging state; no hosted rollback was executed or rehearsed. Migrations are additive and no production launch occurred.
+
+## 7. SC-ORD readiness and recommended next scope
+
+SC-ORD can proceed on the accepted contracts and deployed staging surface without rebuilding SC-FND/SC-REG/SC-CAT/SC-DEL. Recommended bounded execution scope (after or in parallel with the owner env action above):
+
+1. Harden and complete operator/order views and lifecycle transitions around the existing SC-FND quote/order/event schema, preserving server-authoritative totals, idempotency, guest-token tracking and tenant/storefront isolation.
+2. Add real HTTP acceptance coverage for concurrent last-slot/order requests, retry after response loss, cancellation/refund-safe transitions, full event history and customer-safe projections; keep payment provider-neutral (`SC-PAY` remains separately gated).
+3. Add explicit operator assignment/fulfilment queues and safe order search/filtering; do not add payment activation, customer accounts, notifications or production launch without separate owner authorisation.
+4. Complete the blocked staging storefront smoke once Render/Vercel env is configured, including signed credential issue/rotation/revocation, public catalogue/quote/order/tracking, media external URL, delivery/collection refusal states and secret-boundary checks. Geography remains pending until an owner-approved dataset is imported.
