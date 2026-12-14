@@ -98,7 +98,7 @@ Verified through signed storefront public API calls:
 ## 3. Verification results
 
 - **Disposable PostgreSQL suite:** `64/64` checks passed, including 36 commerce/geography tables with forced RLS, fresh + existing-baseline migration paths, isolation, media, quote/order, and the application suite (19 Jest tests including 6 new HTTP acceptance tests).
-- **Full Jest suite:** `66` passed suites / `249` passed tests; `11` skipped suites / `47` skipped tests (`296` total).
+- **Full Jest suite:** `66` passed suites / `250` passed tests; `11` skipped suites / `47` skipped tests (`297` total).
 - **Browser E2E:** `4/4` passed (`apps/web/tests/storefront-demo.spec.ts`, including preview-network isolation).
 - **Typecheck:** passed for database, validation, permissions/contracts, server and web.
 - **Production web build:** passed.

@@ -116,7 +116,8 @@ export async function loadPublicStorefrontData(slug: string): Promise<Storefront
     return { ...SAMPLE_STOREFRONT, slug };
   }
   const config = templateConfig();
-  if (!config || slug !== config.slug) return null;
+  if (!config) throw new StorefrontTemplateNotConfiguredError();
+  if (slug !== config.slug) return null;
 
   const [catalogue, delivery, policies, geography] = await Promise.all([
     requestStorefrontPublic<CommercePublicCatalogue>("/api/v1/storefront/catalogue"),

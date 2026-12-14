@@ -61,7 +61,7 @@ Existing SC-FND price, availability, media, publication, permission and RLS cont
 
 - Fresh database migration apply and existing `0029` baseline upgrade include `0032`/`029`; disposable suite **64/64**.
 - SC-CAT integration checks include service-period create/public-read/withdraw, geography listing and partial product import with duplicate-row isolation.
-- Full Jest run: **66 passed suites / 249 passed tests** (47 skipped tests in 11 skipped suites across the repository); standalone `media-upload.spec.ts` checks **3/3**.
+- Full Jest run: **66 passed suites / 250 passed tests** (47 skipped tests in 11 skipped suites across the repository); standalone `media-upload.spec.ts` checks **3/3**.
 - Web unit tests cover cart totals, CSV import parsing, BFF request signing parity, signing/type helpers, catalogue client contracts and public loader mapping (variant availability and multi-zone delivery/collection aggregation).
 - Browser E2E `apps/web/tests/storefront-demo.spec.ts`: **4/4** passing (desktop journey, preview-mode network isolation, phone viewport, setup studio sections).
 - Bounded acceptance review verified real operator-API setup, two independent disposable storefronts, variant/availability boundaries, media path/evidence isolation, pending/private hiding and admin approval, and preview no-live-order enforcement; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`.

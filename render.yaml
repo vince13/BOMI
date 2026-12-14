@@ -46,5 +46,19 @@ services:
         sync: false
       - key: R2_BUCKET
         sync: false
+      - key: STOREFRONT_CREDENTIAL_KEYS
+        sync: false
+      - key: STOREFRONT_CREDENTIAL_KEY_VERSION
+        value: "1"
+      - key: COMMERCE_PUBLIC_MEDIA_BUCKET
+        sync: false
+      - key: COMMERCE_PUBLIC_MEDIA_BASE_URL
+        sync: false
+      - key: STOREFRONT_NONCE_RETENTION_HOURS
+        value: "24"
+      - key: STOREFRONT_RATE_LIMIT_RETENTION_HOURS
+        value: "48"
+      - key: STOREFRONT_AUTH_EVENT_RETENTION_DAYS
+        value: "30"
       - key: DATABASE_POOL_MAX
         value: "5"

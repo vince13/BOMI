@@ -1,4 +1,7 @@
-import { loadPublicStorefrontData } from "./storefront-public.server";
+import {
+  StorefrontTemplateNotConfiguredError,
+  loadPublicStorefrontData,
+} from "./storefront-public.server";
 
 const env = {
   STOREFRONT_TEMPLATE_SLUG: "acceptance-store",
@@ -194,5 +197,13 @@ describe("public storefront data mapping", () => {
     expect(data!.brand.heroTitle).toBe("Cooked over fire");
     expect(data!.brand.accent).toBe("#123456");
     expect(data!.servicePeriods).toHaveLength(1);
+  });
+
+  it("reports a not-configured state instead of a missing storefront when template env is absent", async () => {
+    delete process.env.STOREFRONT_TEMPLATE_SLUG;
+    await expect(loadPublicStorefrontData("acceptance-store")).rejects.toBeInstanceOf(
+      StorefrontTemplateNotConfiguredError,
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });

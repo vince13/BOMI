@@ -162,7 +162,7 @@ Local run on 14 December 2026:
 
 | Check                | Result                                                                   |
 | -------------------- | ------------------------------------------------------------------------ |
-| `pnpm test`          | **66 suites passed, 11 skipped; 249 tests passed, 47 skipped** (14 Dec acceptance run) |
+| `pnpm test`          | **66 suites passed, 11 skipped; 250 tests passed, 47 skipped** (14 Dec acceptance run) |
 | `pnpm typecheck`     | All workspace projects passed; Prisma valid                              |
 | `pnpm build`         | Server and web builds passed                                             |
 | ESLint changed files | Passed                                                                   |

@@ -57,7 +57,13 @@ Authoritative Blueprint: [`render.yaml`](../../render.yaml) (sync with `infrastr
 | `SUPABASE_ANON_KEY`          | yes    | Customer login    |
 | `BOMI_CUSTOMER_AUTH_ENABLED` | no     | `true` production |
 
-**Must not set on Vercel:** `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_*`, `R2_*`.
+**Must not set on Vercel:** `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_*`, `R2_*`, `STOREFRONT_CREDENTIAL_KEYS`, `STOREFRONT_CREDENTIAL_KEY`, `COMMERCE_PUBLIC_MEDIA_BUCKET`.
+
+**Workstream G storefront additions (14 December 2026):**
+
+- Render API (server only): `STOREFRONT_CREDENTIAL_KEYS` (JSON version→32-byte base64/hex key), `STOREFRONT_CREDENTIAL_KEY_VERSION` (default/highest configured version), optional `STOREFRONT_TRUSTED_PROXY_CIDRS`/`STOREFRONT_TRUST_PROXY_HOPS`, retention/cleanup settings, and — only when a separate public media bucket/CDN exists — `COMMERCE_PUBLIC_MEDIA_BUCKET` and `COMMERCE_PUBLIC_MEDIA_BASE_URL`.
+- Vercel web (server-side only, no public prefix): `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX`, `STOREFRONT_TEMPLATE_SIGNING_SECRET`, optional `BOMI_STOREFRONT_API_URL` (defaults to `BOMI_API_URL`) and `BOMI_STOREFRONT_DEMO_MODE=1` for sample exposure. Keep storefront signing secrets server-side; browser code only calls `/api/store/*` BFF routes.
+- Blueprint files (`render.yaml`, `infrastructure/render.yaml`) declare the new API keys with `sync: false` so values remain owner/dashboard-managed and are never committed.
 
 ### Local / CI (post-deploy verification)
 
