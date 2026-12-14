@@ -128,7 +128,17 @@ Redeploy Vercel after setting them. Running `pnpm`/`git` from owner machine has 
 - **Vercel storefront configuration:** still blocked on owner Vercel dashboard/API access; template env remains unset and `/store/[slug]` correctly reports not configured.
 - **Geography:** source assessment completed in `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md`; recommended zero-licence-fee combination is OCHA HDX COD-AB (CC BY-IGO) for 37 states/774 LGAs + GRID3 Settlement Names (CC BY 4.0) for towns/communities + owner-approved Ebonyi area/neighbourhood list, with attribution and stable p-codes. **Owner decision required before import**; no data imported.
 - **Hosted synthetic customer journey:** operator-side setup/writes remain verified, but signed credential issuance and therefore public catalogue/quote/order/tracking remain blocked by Render env; delivery remains blocked by geography decision. Journey is **NOT complete** and is not labelled complete.
-- **SC-ORD staging:** migration `0033` applied hosted staging after backup `bomi-staging-pre-sc-ord-20261214.dump`; `pnpm db:verify-sc-ord` postflight `ok:true`. SC-ORD local implementation is verified; hosted code deployment/verification recorded in the follow-up handover.
+- **SC-ORD staging:** migration `0033` applied hosted staging after backup `bomi-staging-pre-sc-ord-20261214.dump`; `pnpm db:verify-sc-ord` postflight `ok:true`. SC-ORD code commit `af7349c6b3d402add7b84ceae10497dc03d4292c` was pushed to `origin/main` and deployed; see §6.2.
+
+### 6.2 SC-ORD staging deployment verification (14 December 2026)
+
+- **Commit pushed/deployed:** `af7349c6b3d402add7b84ceae10497dc03d4292c` (`Implement SC-ORD order workspace, lifecycle and tracking hardening`), on top of accepted storefront commits.
+- **Hosted API:** `/health` `200`; `/health/ready` `200` (`database_url: ok`, `r2_credentials: ok`); OpenAPI `242` paths including `/api/v1/commerce/order-operators` and `/api/v1/commerce/orders/{id}/assign`.
+- **Authenticated synthetic staging operator:** `GET /api/v1/commerce/orders?status=pending` → `200` `[]`; `GET /api/v1/commerce/order-operators?businessId=<assurance business>` → `200` with 1 eligible operator; `POST /api/v1/commerce/orders/<missing-id>/assign` → `404 order_not_found` (route/migration/RLS active, no mutation).
+- **Unauthenticated guards:** orders list, operator list and assign all `401`.
+- **Hosted web:** `/store/demo` `200`; `/orders` redirects `307` to `/login?next=%2Forders` (operator auth guard) consistent with BOMI workspace security.
+- **Hosted DB postflight:** `pnpm db:verify-sc-ord` `ok:true`; `0` orders/events in staging (no real or synthetic customer orders placed).
+- **Not complete:** hosted signed public storefront journey remains blocked on owner Render/Vercel env and geography decision; SC-ORD operator workspace is locally verified and hosted endpoints are healthy/guarded, not live public-commerce verified.
 
 ## 7. SC-ORD readiness and recommended next scope
 

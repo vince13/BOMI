@@ -96,7 +96,8 @@ The accepted SC-FND transition map remains authoritative in `@bomi/contracts` an
 - **New SC-ORD screenshots:** `orders-list-desktop.png`, `orders-detail-desktop.png`, `orders-detail-mobile.png`.
 - **Typecheck, production build, ESLint changed files, Prettier, `git diff --check`:** passed.
 - **Hosted staging migration 0033:** applied after backup `.local/backups/bomi-staging-pre-sc-ord-20261214.dump`; `pnpm db:verify-sc-ord` postflight `ok:true` (assignment column, 4 indexes, trigger, both functions and `bomi_app` EXECUTE).
-- **Local acceptance status:** SC-ORD is locally implemented and ready for owner acceptance; not yet owner-accepted. Hosted staging code deployment/verification is recorded in the staging deployment report; full hosted public storefront remains blocked on the owner Render/Vercel environment settings and geography decision.
+- **Hosted staging code deployment:** commit `af7349c6b3d402add7b84ceae10497dc03d4292c` pushed to `origin/main` and deployed; OpenAPI exposes `/order-operators` and `/orders/{id}/assign`, authenticated list/operator checks return `200`, missing assign returns `404`, unauthenticated routes return `401`; `/orders` web redirects to login. Full hosted public storefront remains blocked on owner Render/Vercel env and geography decision.
+- **Local acceptance status:** SC-ORD is locally implemented and ready for owner acceptance; not yet owner-accepted.
 
 ## 3. Defects fixed during implementation
 
