@@ -25,6 +25,7 @@ describeHttp("storefront service authentication over HTTP", () => {
   let database: pg.Client;
   let keyPrefix: string;
   let signingSecret: string;
+  let credentialId: string;
 
   beforeAll(async () => {
     process.env.DATABASE_URL_APP = appConnectionString;
@@ -37,10 +38,12 @@ describeHttp("storefront service authentication over HTTP", () => {
     keyPrefix = generateCredentialKeyPrefix();
     signingSecret = randomBytes(32).toString("base64url");
     const encrypted = encryptSigningSecret(signingSecret);
-    await database.query(
+    const inserted = await database.query<{ id: string }>(
       `INSERT INTO commerce_storefront_credentials
-         (tenant_id, storefront_id, name, key_prefix, secret_hash, signing_ciphertext, signing_iv, signing_tag, created_by)
-       VALUES ($1,$2,'http-test',$3,$4,$5,$6,$7,$8)`,
+         (tenant_id, storefront_id, name, key_prefix, secret_hash, signing_ciphertext,
+          signing_iv, signing_tag, key_version, created_by)
+       VALUES ($1,$2,'http-test',$3,$4,$5,$6,$7,$8,$9)
+       RETURNING id`,
       [
         TENANT,
         STOREFRONT,
@@ -49,9 +52,11 @@ describeHttp("storefront service authentication over HTTP", () => {
         encrypted.ciphertext,
         encrypted.iv,
         encrypted.tag,
+        encrypted.keyVersion,
         OPERATOR,
       ],
     );
+    credentialId = inserted.rows[0].id;
   });
 
   afterAll(async () => {
@@ -87,6 +92,16 @@ describeHttp("storefront service authentication over HTTP", () => {
     const replay = await request(app.getHttpServer()).get(path).set(headers);
     expect(replay.status).toBe(401);
     expect(replay.body.code).toBe("storefront_unauthorized");
+
+    const events = await database.query<{ outcome: string; reason: string }>(
+      `SELECT outcome, reason FROM commerce_storefront_auth_events
+        WHERE credential_id=$1::uuid ORDER BY occurred_at DESC`,
+      [credentialId],
+    );
+    expect(events.rows.some((event) => event.outcome === "allowed")).toBe(true);
+    expect(
+      events.rows.some((event) => event.outcome === "denied" && event.reason === "nonce_replay"),
+    ).toBe(true);
   });
 
   it("rejects a changed signature and stale timestamp", async () => {
@@ -116,5 +131,15 @@ describeHttp("storefront service authentication over HTTP", () => {
     const replay = await request(app.getHttpServer()).get(path).set(headers);
     expect(replay.status).toBe(401);
     expect(replay.body.code).toBe("storefront_unauthorized");
+
+    const events = await database.query<{ outcome: string; reason: string }>(
+      `SELECT outcome, reason FROM commerce_storefront_auth_events
+        WHERE credential_id=$1::uuid ORDER BY occurred_at DESC`,
+      [credentialId],
+    );
+    expect(events.rows.some((event) => event.outcome === "allowed")).toBe(true);
+    expect(
+      events.rows.some((event) => event.outcome === "denied" && event.reason === "nonce_replay"),
+    ).toBe(true);
   });
 });

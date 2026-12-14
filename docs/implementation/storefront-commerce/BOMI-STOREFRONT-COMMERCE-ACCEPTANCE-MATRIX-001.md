@@ -1,8 +1,9 @@
 # BOMI Storefront Commerce — acceptance and release matrix (registered)
 
-**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
-**Date:** 14 December 2026  
+**Status:** SC-FND OWNER-ACCEPTED (LOCAL FOUNDATION); SC-REG LOCAL HARDENING READY FOR ACCEPTANCE
+**Date:** 14 December 2026
 **Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
+**Owner acceptance:** SC-FND accepted 14 December 2026 as a local foundation; hosted acceptance not implied
 
 ---
 

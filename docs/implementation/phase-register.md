@@ -1,6 +1,6 @@
 # Phase register
 
-Updated 14 December 2026 with the Workstream G registration and local Phase 1 implementation note; P00–P21 remain unchanged. Original update 29 November 2026 from the owner directive. The series ends at P21.
+Updated 14 December 2026 with SC-FND owner acceptance and SC-REG local hardening; P00–P21 remain unchanged. Original update 29 November 2026 from the owner directive. The series ends at P21.
 
 | Phase | Specification                                              | Status                                                         |
 | ----- | ---------------------------------------------------------- | -------------------------------------------------------------- |
@@ -35,4 +35,4 @@ The implementation sequence is the approved P20 stage order, recorded for engine
 
 On 30 November 2026 the owner decided, as DEC-024, that Food & Beverage, Hospitality, and Construction are designed together from the shared platform onward, and implemented one after another in the P20 order. That decision does not amend the P20 or P21 texts.
 
-On 14 December 2026 the owner registered **Workstream G — Storefront Commerce** as a separate reusable customer-commerce workstream outside STEP-01–16. Phase 1 was approved as design/contract and subsequently implemented locally with disposable verification. This does not amend P00–P21, does not create P22, and does not change the P20/P21 implementation order or existing workstreams A–F. Hosted migration/deployment is not authorised.
+On 14 December 2026 the owner registered **Workstream G — Storefront Commerce** as a separate reusable customer-commerce workstream outside STEP-01–16. SC-FND Phase 1 was owner-accepted as a local, security-reviewed foundation; SC-REG local operational hardening is ready for acceptance. This does not amend P00–P21, does not create P22, and does not change the P20/P21 implementation order or existing workstreams A–F. Hosted migration/deployment is not authorised.

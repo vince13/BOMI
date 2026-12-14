@@ -15,6 +15,7 @@ const port = 54348;
 const database = "bomi_storefront_commerce";
 const url = `postgresql://postgres:postgres@127.0.0.1:${port}/${database}`;
 const credentialKey = Buffer.alloc(32, 9);
+const credentialKeyV2 = Buffer.alloc(32, 11);
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -162,6 +163,11 @@ async function main() {
           BOMI_STOREFRONT_TEST_URL: url,
           BOMI_STOREFRONT_TEST_APP_URL: appUrl,
           STOREFRONT_CREDENTIAL_KEY: credentialKey.toString("base64"),
+          STOREFRONT_CREDENTIAL_KEYS: JSON.stringify({
+            1: credentialKey.toString("base64"),
+            2: credentialKeyV2.toString("base64"),
+          }),
+          STOREFRONT_CREDENTIAL_KEY_VERSION: "2",
         },
       },
     );
@@ -1060,6 +1066,22 @@ async function verifyRateLimitsAndNonces(admin) {
     record(
       first.allowed === true && second.allowed === true && third.allowed === false,
       "fixed-window rate limit allows then denies",
+    );
+    const isolatedA = await scalar(
+      app,
+      "SELECT bomi.storefront_rate_limit_hit('isolation-a',1,60) AS allowed",
+    );
+    const isolatedB = await scalar(
+      app,
+      "SELECT bomi.storefront_rate_limit_hit('isolation-b',1,60) AS allowed",
+    );
+    const isolatedA2 = await scalar(
+      app,
+      "SELECT bomi.storefront_rate_limit_hit('isolation-a',1,60) AS allowed",
+    );
+    record(
+      isolatedA.allowed === true && isolatedB.allowed === true && isolatedA2.allowed === false,
+      "rate-limit buckets are isolated",
     );
     const nonce1 = await scalar(
       app,

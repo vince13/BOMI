@@ -489,6 +489,14 @@ export const commercePublicCatalogueQuerySchema = z
 
 export type CommercePublicCatalogueQuery = z.infer<typeof commercePublicCatalogueQuerySchema>;
 
+export const commerceSecurityPostureQuerySchema = z
+  .object({
+    windowMinutes: z.coerce.number().int().min(5).max(1440).default(60),
+  })
+  .strict();
+
+export type CommerceSecurityPostureQuery = z.infer<typeof commerceSecurityPostureQuerySchema>;
+
 export const commerceOperatorOrderQuerySchema = z
   .object({
     status: z.enum(commerceOrderStatuses).optional(),

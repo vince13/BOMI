@@ -8,6 +8,12 @@ import { createQuote } from "./quotes";
 import { createOrder, getGuestOrder, updateOrderStatus } from "./orders";
 import * as storefronts from "./storefronts";
 import * as catalogue from "./catalogue";
+import * as security from "./security";
+import {
+  decryptSigningSecret,
+  encryptSigningSecret,
+  hashSecret,
+} from "../../../infrastructure/storefront/credential-crypto";
 
 const connectionString = process.env.BOMI_STOREFRONT_TEST_URL;
 const TENANT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -29,6 +35,7 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
   let database: pg.Client;
   let client: SessionQueryClient;
   let createdOrderId = "";
+  let rotationCredentialId = "";
 
   beforeAll(async () => {
     database = new pg.Client({ connectionString });
@@ -178,6 +185,127 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
     );
     expect(order.deliverySlotId).toBe(slot.rows[0].id);
     expect(order.requestedFor).toBe("2026-12-21T09:00:00.000Z");
+  });
+
+  it("rotates credential encryption and reports authentication posture", async () => {
+    const secret = "rotation-test-secret-v1";
+    const encrypted = encryptSigningSecret(secret, 1);
+    const inserted = await database.query<{ id: string }>(
+      `INSERT INTO commerce_storefront_credentials
+         (tenant_id,storefront_id,name,key_prefix,secret_hash,signing_ciphertext,
+          signing_iv,signing_tag,key_version,created_by)
+       VALUES ($1,$2,'rotation-test','sf_00000000000000ac',$3,$4,$5,$6,1,$7)
+       RETURNING id`,
+      [
+        TENANT,
+        STOREFRONT,
+        hashSecret(secret),
+        encrypted.ciphertext,
+        encrypted.iv,
+        encrypted.tag,
+        OPERATOR,
+      ],
+    );
+    rotationCredentialId = inserted.rows[0].id;
+
+    const rotated = await operatorSession(async () =>
+      security.rotateCredentialEncryption(client, STOREFRONT),
+    );
+    expect(rotated.currentKeyVersion).toBe(2);
+    expect(rotated.rotated).toBeGreaterThanOrEqual(1);
+    const row = await database.query<{
+      key_version: number;
+      signing_ciphertext: string;
+      signing_iv: string;
+      signing_tag: string;
+    }>(
+      "SELECT key_version, signing_ciphertext, signing_iv, signing_tag FROM commerce_storefront_credentials WHERE id=$1::uuid",
+      [rotationCredentialId],
+    );
+    expect(row.rows[0].key_version).toBe(2);
+    expect(
+      decryptSigningSecret({
+        ciphertext: row.rows[0].signing_ciphertext,
+        iv: row.rows[0].signing_iv,
+        tag: row.rows[0].signing_tag,
+        keyVersion: row.rows[0].key_version,
+      }),
+    ).toBe(secret);
+
+    const idempotent = await operatorSession(async () =>
+      security.rotateCredentialEncryption(client, STOREFRONT),
+    );
+    expect(idempotent.rotated).toBe(0);
+
+    await publicSession(async () => {
+      await client.query(
+        "SELECT bomi.storefront_record_auth_event($1::uuid,'denied','signature_invalid','127.0.0.1','/api/v1/storefront/catalogue')",
+        [rotationCredentialId],
+      );
+    });
+    const posture = await operatorSession(async () => security.authenticationPosture(client, 60));
+    expect(posture.credentials.active).toBeGreaterThanOrEqual(1);
+    expect(
+      posture.authEvents.some((event) => event.reason === "signature_invalid" && event.count >= 1),
+    ).toBe(true);
+  });
+
+  it("cleans expired nonces, rate counters and authentication events", async () => {
+    const credentialId = rotationCredentialId;
+    await database.query(
+      `INSERT INTO commerce_storefront_request_nonces (credential_id,nonce,expires_at)
+       VALUES ($1::uuid,'cleanup-old-nonce',now()-interval '3 days'),
+              ($1::uuid,'cleanup-recent-nonce',now()+interval '1 day')`,
+      [credentialId],
+    );
+    await database.query(
+      `INSERT INTO commerce_rate_limit_counters (bucket_key,window_start,hit_count)
+       VALUES ('cleanup-old-bucket',now()-interval '4 days',1),
+              ('cleanup-recent-bucket',now(),1)`,
+    );
+    await database.query(
+      `INSERT INTO commerce_storefront_auth_events
+         (tenant_id,storefront_id,credential_id,outcome,reason,ip,path,occurred_at)
+       VALUES ($1,$2,$3,'denied','cleanup_old','127.0.0.1','/cleanup',now()-interval '40 days'),
+              ($1,$2,$3,'denied','cleanup_recent','127.0.0.1','/cleanup',now())`,
+      [TENANT, STOREFRONT, credentialId],
+    );
+
+    const cleaned = await publicSession(async () =>
+      security.cleanupStorefrontSecurityState(client, {
+        nonceRetentionHours: 24,
+        rateLimitRetentionHours: 48,
+        authEventRetentionDays: 30,
+      }),
+    );
+    expect(cleaned.deletedNonces).toBeGreaterThanOrEqual(1);
+    expect(cleaned.deletedRateLimits).toBeGreaterThanOrEqual(1);
+    expect(cleaned.deletedAuthEvents).toBeGreaterThanOrEqual(1);
+
+    const remaining = await database.query<{
+      old_nonce: number;
+      recent_nonce: number;
+      old_rate: number;
+      recent_rate: number;
+      old_auth: number;
+      recent_auth: number;
+    }>(
+      `SELECT
+         (SELECT count(*)::int FROM commerce_storefront_request_nonces WHERE nonce='cleanup-old-nonce') AS old_nonce,
+         (SELECT count(*)::int FROM commerce_storefront_request_nonces WHERE nonce='cleanup-recent-nonce') AS recent_nonce,
+         (SELECT count(*)::int FROM commerce_rate_limit_counters WHERE bucket_key='cleanup-old-bucket') AS old_rate,
+         (SELECT count(*)::int FROM commerce_rate_limit_counters WHERE bucket_key='cleanup-recent-bucket') AS recent_rate,
+         (SELECT count(*)::int FROM commerce_storefront_auth_events WHERE reason='cleanup_old') AS old_auth,
+         (SELECT count(*)::int FROM commerce_storefront_auth_events WHERE reason='cleanup_recent') AS recent_auth`,
+    );
+    expect(remaining.rows[0]).toEqual({
+      old_nonce: 0,
+      recent_nonce: 1,
+      old_rate: 0,
+      recent_rate: 1,
+      old_auth: 0,
+      recent_auth: 1,
+    });
   });
 
   it("supports operator storefront, product and order updates", async () => {

@@ -30,23 +30,86 @@ export interface EncryptedSigningSecret {
   keyVersion: number;
 }
 
-export function readCredentialKey(): { key: Buffer; version: number } {
+function decodeCredentialKey(raw: string): Buffer {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new StorefrontCredentialKeyNotConfiguredError();
+  }
+  const key = /^[0-9a-f]{64}$/i.test(trimmed)
+    ? Buffer.from(trimmed, "hex")
+    : Buffer.from(trimmed, "base64");
+  if (key.length !== 32) {
+    throw new StorefrontCredentialKeyNotConfiguredError();
+  }
+  return key;
+}
+
+function readActiveVersion(keys: Map<number, Buffer>, fallback: number): number {
+  const configured = process.env.STOREFRONT_CREDENTIAL_KEY_VERSION?.trim();
+  const version = configured ? Number.parseInt(configured, 10) : fallback;
+  if (!Number.isFinite(version) || version <= 0 || !keys.has(version)) {
+    throw new StorefrontCredentialKeyVersionError();
+  }
+  return version;
+}
+
+/**
+ * Multiple keys allow encrypted signing secrets to survive a key roll.
+ * `STOREFRONT_CREDENTIAL_KEYS` is a JSON object of version -> base64/hex key.
+ * The single-key form remains supported for local/back-compatible deployments.
+ */
+export function readCredentialKeys(): {
+  keys: Map<number, Buffer>;
+  activeVersion: number;
+} {
+  const multi = process.env.STOREFRONT_CREDENTIAL_KEYS?.trim();
+  if (multi) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(multi);
+    } catch {
+      throw new StorefrontCredentialKeyNotConfiguredError();
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      throw new StorefrontCredentialKeyNotConfiguredError();
+    }
+    const keys = new Map<number, Buffer>();
+    for (const [rawVersion, rawKey] of Object.entries(parsed as Record<string, unknown>)) {
+      const version = Number.parseInt(rawVersion, 10);
+      if (!Number.isFinite(version) || version <= 0 || typeof rawKey !== "string") {
+        throw new StorefrontCredentialKeyNotConfiguredError();
+      }
+      keys.set(version, decodeCredentialKey(rawKey));
+    }
+    if (keys.size === 0) {
+      throw new StorefrontCredentialKeyNotConfiguredError();
+    }
+    const highest = Math.max(...keys.keys());
+    return { keys, activeVersion: readActiveVersion(keys, highest) };
+  }
+
   const raw = process.env.STOREFRONT_CREDENTIAL_KEY?.trim();
   if (!raw) {
     throw new StorefrontCredentialKeyNotConfiguredError();
   }
-  let key: Buffer;
-  if (/^[0-9a-f]{64}$/i.test(raw)) {
-    key = Buffer.from(raw, "hex");
-  } else {
-    key = Buffer.from(raw, "base64");
+  const key = decodeCredentialKey(raw);
+  const keys = new Map([[1, key]]);
+  const version = readActiveVersion(keys, 1);
+  return { keys, activeVersion: version };
+}
+
+export function readCredentialKey(version?: number): { key: Buffer; version: number } {
+  const { keys, activeVersion } = readCredentialKeys();
+  const selected = version ?? activeVersion;
+  const key = keys.get(selected);
+  if (!key) {
+    throw new StorefrontCredentialKeyVersionError();
   }
-  if (key.length !== 32) {
-    throw new StorefrontCredentialKeyNotConfiguredError();
-  }
-  const versionValue = process.env.STOREFRONT_CREDENTIAL_KEY_VERSION?.trim();
-  const version = versionValue ? Number.parseInt(versionValue, 10) : 1;
-  return { key, version: Number.isFinite(version) && version > 0 ? version : 1 };
+  return { key, version: selected };
+}
+
+export function currentCredentialKeyVersion(): number {
+  return readCredentialKeys().activeVersion;
 }
 
 export function hashSecret(secret: string): string {
@@ -73,8 +136,8 @@ export function generateOrderReference(): string {
   return `ORD-${randomBytes(6).toString("hex").toUpperCase()}`;
 }
 
-export function encryptSigningSecret(secret: string): EncryptedSigningSecret {
-  const { key, version } = readCredentialKey();
+export function encryptSigningSecret(secret: string, version?: number): EncryptedSigningSecret {
+  const { key, version: selectedVersion } = readCredentialKey(version);
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const ciphertext = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
@@ -82,15 +145,12 @@ export function encryptSigningSecret(secret: string): EncryptedSigningSecret {
     ciphertext: ciphertext.toString("base64"),
     iv: iv.toString("base64"),
     tag: cipher.getAuthTag().toString("base64"),
-    keyVersion: version,
+    keyVersion: selectedVersion,
   };
 }
 
 export function decryptSigningSecret(value: EncryptedSigningSecret): string {
-  const { key, version } = readCredentialKey();
-  if (value.keyVersion !== version) {
-    throw new StorefrontCredentialKeyVersionError();
-  }
+  const { key } = readCredentialKey(value.keyVersion);
   const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(value.iv, "base64"));
   decipher.setAuthTag(Buffer.from(value.tag, "base64"));
   const plaintext = Buffer.concat([

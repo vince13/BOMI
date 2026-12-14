@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — governance package 001 (registered)
 
-**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
+**Status:** SC-FND OWNER-ACCEPTED (LOCAL FOUNDATION); SC-REG LOCAL HARDENING READY FOR ACCEPTANCE
 **Date:** 14 December 2026  
 **Workstream identifier:** G — **Storefront Commerce**  
 **Identifier:** Workstream G  

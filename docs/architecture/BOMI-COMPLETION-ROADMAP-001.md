@@ -1,6 +1,6 @@
 # BOMI — Controlled Completion Roadmap 001
 
-**Date:** 7 December 2026. Updated 14 December 2026 with Workstream G registration and local Phase 1 implementation.
+**Date:** 7 December 2026. Updated 14 December 2026 with SC-FND owner acceptance and SC-REG local hardening.
 **Type:** Programme coordination roadmap (post–IMPL-017 C-18).  
 **Authority:** Read-only investigation output — **not** implementation authorisation.  
 **Evidence audit:** `docs/architecture/BOMI-POST-IMPL-017-COMPLETION-AUDIT-001.md`.
@@ -33,7 +33,7 @@
 | F Pilot & production            | 15, 16                        | same                                       |
 | G Storefront Commerce           | **None — outside STEP-01–16** | `docs/implementation/storefront-commerce/` |
 
-**Workstream G — Storefront Commerce** was registered by the owner on 14 December 2026 as a separate reusable customer-commerce workstream. It does not alter STEP-01–16, P00–P21, Workstreams A–F or Milestone 6. Phase 1 is implemented locally with disposable verification; hosted migration, deployment and live commerce require separate authorisation.
+**Workstream G — Storefront Commerce** was registered by the owner on 14 December 2026 as a separate reusable customer-commerce workstream. It does not alter STEP-01–16, P00–P21, Workstreams A–F or Milestone 6. SC-FND Phase 1 is owner-accepted as a local foundation; SC-REG operational hardening is implemented locally and ready for acceptance. Hosted migration, deployment and live commerce require separate authorisation.
 
 ---
 

@@ -55,4 +55,7 @@ export const STOREFRONT_COMMERCE_SCHEMA_FILES = [
   "database/migrations/0030_storefront_commerce_foundation.sql",
   "database/functions/004_storefront_commerce.sql",
   "database/policies/027_storefront_commerce_rls.sql",
+  "database/migrations/0031_storefront_registry_operational_hardening.sql",
+  "database/functions/005_storefront_registry_operations.sql",
+  "database/policies/028_storefront_registry_operations_rls.sql",
 ];

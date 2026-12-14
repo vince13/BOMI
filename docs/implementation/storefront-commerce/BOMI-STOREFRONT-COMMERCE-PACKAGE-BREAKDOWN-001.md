@@ -39,6 +39,14 @@ SC-FND is implemented locally and disposable-verified. The following foundation 
 
 **Remaining work is listed below by owning package.** Later packages consume these contracts; they do not recreate the schema, credential path or public API.
 
+### Parallel SC-CAT / SC-DEL ownership
+
+- **SC-CAT** owns catalogue/price/media/publication administration, import and cache/revision concerns.
+- **SC-DEL** owns geography authority/import, zone/coverage/slot/capacity configuration, collection and dispatch concerns.
+- Both consume the SC-FND public catalogue/delivery contracts and existing commerce permissions; neither duplicates the other’s schema or fee/minimum logic.
+- New migrations are additive and must not redefine SC-FND tables. Public DTO changes are coordinated through the shared contract to avoid incompatible clients.
+- D Sams BFF integration remains SC-INT.
+
 ## 2. SC-FND — Commerce Foundation and Contracts (Phase 1)
 
 **Planning label:** SC-FND  
@@ -124,7 +132,7 @@ Lock and implement the reusable commerce data model, API contracts, permission m
 
 ## 3. SC-REG — Storefront Registry and Service Authentication
 
-> **SC-FND delivered:** registry tables, credential issuance/revocation/rotation, hashed + encrypted secrets, HMAC verifier, request runner, nonce replay prevention, rate-limit hooks and audit. **Remaining SC-REG scope:** hosted credential ownership/runbooks, encryption-key rotation/versioning, monitoring/alerting, finer node-scope resolution if approved, and staging verification. Do not rebuild the verifier or registry schema.
+> **SC-FND delivered:** registry tables, credential issuance/revocation/rotation, hashed + encrypted secrets, HMAC verifier, request runner, nonce replay prevention, rate-limit hooks and audit. **SC-REG local delivery:** encryption-key versioning/re-encryption, credential lifecycle runbook, cleanup jobs, auth-event monitoring/posture, trusted-proxy resolution and staging procedure. **Remaining SC-REG scope:** hosted execution, proxy CIDR/alert routing, hosted key provisioning and staging evidence, plus finer node-scope resolution if approved. Do not rebuild the verifier, registry schema or SC-REG operational controls.
 
 **Planning label:** B
 

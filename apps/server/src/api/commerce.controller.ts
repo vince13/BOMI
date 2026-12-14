@@ -28,6 +28,7 @@ import {
   commerceProductMediaSchema,
   commerceProductUpdateSchema,
   commercePublishSchema,
+  commerceSecurityPostureQuerySchema,
   commerceWithdrawSchema,
   commerceZoneAreaSchema,
   storefrontCapabilitySchema,
@@ -51,6 +52,7 @@ import {
   type CommerceProductMediaInput,
   type CommerceProductUpdateInput,
   type CommercePublishInput,
+  type CommerceSecurityPostureQuery,
   type CommerceWithdrawInput,
   type CommerceZoneAreaInput,
   type StorefrontCapabilityInput,
@@ -70,6 +72,7 @@ import * as catalogue from "../modules/commerce/application/catalogue";
 import * as delivery from "../modules/commerce/application/delivery";
 import * as customers from "../modules/commerce/application/customers";
 import * as orders from "../modules/commerce/application/orders";
+import * as security from "../modules/commerce/application/security";
 
 @ApiTags("commerce")
 @ApiBearerAuth()
@@ -434,6 +437,25 @@ export class CommerceController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       orders.updateOrderStatus(client, id, body),
+    );
+  }
+
+  @Post("storefronts/:id/credentials/rotate-encryption")
+  @HttpCode(200)
+  async rotateCredentialEncryption(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      security.rotateCredentialEncryption(client, id),
+    );
+  }
+
+  @Get("security/posture")
+  async securityPosture(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceSecurityPostureQuerySchema))
+    query: CommerceSecurityPostureQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      security.authenticationPosture(client, query.windowMinutes),
     );
   }
 }

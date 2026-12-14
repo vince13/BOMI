@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — registered governance package
 
-**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
+**Status:** SC-FND OWNER-ACCEPTED (LOCAL FOUNDATION); SC-REG LOCAL HARDENING READY FOR ACCEPTANCE
 **Date:** 14 December 2026  
 **Workstream:** G — Storefront Commerce  
 **Phase 1:** Implemented locally; hosted application/deployment not performed
@@ -47,7 +47,7 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 ## Registration status
 
 - **Workstream G — Storefront Commerce** is registered.
-- **Phase 1 — Storefront Commerce Contract and Core Foundation** is implemented locally and disposable-verified; hosted application is not authorised.
+- **SC-FND Phase 1** is owner-accepted as a local foundation; **SC-REG** operational hardening is implemented locally and ready for acceptance. Hosted application is not authorised.
 - Phase 1 implementation was authorised on 14 December 2026 and completed locally; hosted application/deployment remains separately authorised.
 - No `BOMI-IMPL-*` or STEP number is assigned. Local migration files 0030/004/027 are prepared; no hosted migration is applied.
 - No P22 is created.

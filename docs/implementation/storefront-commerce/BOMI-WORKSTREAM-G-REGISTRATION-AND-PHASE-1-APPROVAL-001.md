@@ -1,11 +1,12 @@
 # BOMI Workstream G — Storefront Commerce registration and Phase 1 approval
 
-**Status:** REGISTERED BY OWNER — PHASE 1 IMPLEMENTED LOCALLY; HOSTED NOT APPLIED
-**Date:** 14 December 2026  
-**Workstream identifier:** **G**  
-**Workstream name:** **Storefront Commerce**  
-**Phase 1 status:** **IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED**
+**Status:** REGISTERED BY OWNER — SC-FND OWNER-ACCEPTED LOCALLY; SC-REG READY FOR ACCEPTANCE
+**Date:** 14 December 2026
+**Workstream identifier:** **G**
+**Workstream name:** **Storefront Commerce**
+**Phase 1 status:** **OWNER-ACCEPTED (LOCAL FOUNDATION) — HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED**
 **Implementation authority:** **LOCAL ENGINEERING GRANTED 14 DEC 2026; HOSTED/DEPLOYMENT NOT PERFORMED**
+**Owner acceptance:** **ACCEPTED 14 DEC 2026** as a local, security-reviewed and disposable-verified foundation (commit `3c0f41b544240d70eb8c48d076aee196721eb38c`)
 
 ---
 

@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — owner decision summary (registered)
 
-**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
+**Status:** SC-FND OWNER-ACCEPTED (LOCAL FOUNDATION); SC-REG LOCAL HARDENING READY FOR ACCEPTANCE
 **Date:** 14 December 2026  
 **Implementation authority:** Local engineering granted 14 December 2026; hosted/deployment not performed
 
@@ -45,7 +45,7 @@ Milestone 6 is D Sams internal operational/user-ready work. Storefront Commerce 
 
 ## Approved first package
 
-**Phase 1 — Storefront Commerce Contract and Core Foundation** is implemented locally and disposable-verified; hosted application is not authorised.
+**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG** operational hardening is implemented locally and ready for acceptance. Hosted application is not authorised.
 
 It defines the storefront registry/service auth, catalogue/pricing/permissions, geography/delivery, customer/consent, quote/order/idempotency/tracking, public API, rate limits and media architecture. It does not implement live commerce.
 
@@ -59,6 +59,6 @@ It defines the storefront registry/service auth, catalogue/pricing/permissions, 
 
 ## Next owner gate
 
-Workstream G is registered and Phase 1 was approved as design/contract only and then authorised for local implementation on 14 December 2026.
+Workstream G is registered. SC-FND Phase 1 was owner-accepted on 14 December 2026; SC-REG local hardening is ready for acceptance. See `BOMI-STOREFRONT-COMMERCE-SC-REG-OPERATIONS-001.md`.
 
-Phase 1 engineering is complete locally and verified on disposable infrastructure. A separate owner authorisation is required before hosted migration, staging/production deployment, live customer commerce, payments or D Sams integration. Routine technical details are covered by the approved Phase 1 scope.
+Phase 1 and SC-REG engineering are complete locally and verified on disposable infrastructure. A separate owner authorisation is required before hosted migration, staging/production deployment, live customer commerce, payments or D Sams integration.

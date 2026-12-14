@@ -5,6 +5,7 @@
 **Workstream:** G — Storefront Commerce
 **Package:** SC-FND — Commerce Foundation and Contracts
 **Implementation authority:** Granted 14 December 2026 for local engineering only. Hosted migrations, staging/production deployment, live customer commerce, payments and D Sams changes remain separately authorised.
+**Owner acceptance:** **ACCEPTED 14 December 2026** as a local, security-reviewed and disposable-verified foundation (commit `3c0f41b544240d70eb8c48d076aee196721eb38c`). Hosted acceptance is not implied.
 
 ---
 

@@ -1,6 +1,6 @@
 # BOMI — Consolidated Execution Plan 001
 
-**Date:** 8 December 2026. Updated 14 December 2026 with Workstream G registration and local Phase 1 implementation.
+**Date:** 8 December 2026. Updated 14 December 2026 with SC-FND owner acceptance and SC-REG local hardening.
 **Type:** Programme delivery plan (post–STEP-01 governance).  
 **Authority:** Owner accelerated execution directive; **does not** authorise hosted SQL, production deploy, infrastructure spend, or IMPL package registration without separate owner approval.  
 **Roadmap source of truth:** `docs/architecture/BOMI-COMPLETION-ROADMAP-001.md` (STEP-01–16 unchanged).  
@@ -16,7 +16,7 @@
 | **Delivery model**                  | Seven **workstreams** (A–G): A–F group dependency-compatible roadmap STEPs; **G — Storefront Commerce** is a separate reusable customer-commerce track outside STEP-01–16. Existing STEP identifiers and acceptance boundaries are **preserved**.                         |
 | **Serial foundation**               | **Workstream A** then **B** (staging gate inside B) must precede trustworthy pilot/production work. **C** overlaps late B once auth/R2 minimum exist. **D** follows C patterns for F&B first. **E** parallelises with late C/D after queues/auth. **F** is last.          |
 | **Next substantial implementation** | **Workstream A — Platform integrity and security** (roadmap **STEP-02**, **STEP-05** partial, **STEP-09** spec-only track). **Proposed package label:** _Platform integrity and security_ — **not** registered as IMPL-018 until owner approves scope after STEP-01 push. |
-| **Storefront Commerce (G)**         | **Registered 14 Dec 2026.** Phase 1 contract/core-foundation scope approved and **implemented locally** with disposable verification. No hosted migration, deployment or live commerce performed.                                                                         |
+| **Storefront Commerce (G)**         | **Registered 14 Dec 2026.** SC-FND Phase 1 **owner-accepted locally**; SC-REG operational hardening implemented locally and ready for acceptance. No hosted migration, deployment or live commerce performed.                                                             |
 | **Explicitly not started**          | Hosted R9 execution, staging provisioning, hosted Storefront Commerce migration/deployment, GATE-DSAMS, GATE-PROD, live customer commerce.                                                                                                                                |
 
 ---
@@ -384,7 +384,7 @@ Storefront Commerce packages use **SC-*** mnemonic labels, not Workstream A–F 
 - **STEP-xx** remain coordination IDs.
 - Register **one implementation package** per substantial workstream delivery (or per Construction slice inside STEP-12), with owner-approved scope doc.
 - **Next proposed name:** Platform integrity and security — **identifier TBD** (not assumed IMPL-018).
-- **Workstream G:** Phase 1 implemented locally with disposable verification; hosted migration/deployment/live commerce requires separate owner authorisation. Package labels are `SC-*`; no `BOMI-IMPL-*` number is assigned. Local migration/functions/policies are `0030`/`004`/`027`.
+- **Workstream G:** SC-FND Phase 1 owner-accepted locally; SC-REG local hardening ready for acceptance. Hosted migration/deployment/live commerce requires separate owner authorisation. Package labels are `SC-*`; no `BOMI-IMPL-*` number. Local SC-FND `0030`/`004`/`027`; SC-REG `0031`/`005`/`028`.
 
 ---
 

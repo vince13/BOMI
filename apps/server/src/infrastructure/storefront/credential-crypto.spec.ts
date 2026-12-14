@@ -2,6 +2,7 @@ import {
   canonicalJson,
   canonicalRequest,
   constantTimeEqualHex,
+  currentCredentialKeyVersion,
   decryptSigningSecret,
   encryptSigningSecret,
   generateCredentialKeyPrefix,
@@ -18,8 +19,10 @@ const TEST_KEY = Buffer.alloc(32, 7).toString("base64");
 describe("storefront credential crypto", () => {
   const originalKey = process.env.STOREFRONT_CREDENTIAL_KEY;
   const originalVersion = process.env.STOREFRONT_CREDENTIAL_KEY_VERSION;
+  const originalKeys = process.env.STOREFRONT_CREDENTIAL_KEYS;
 
   beforeEach(() => {
+    delete process.env.STOREFRONT_CREDENTIAL_KEYS;
     process.env.STOREFRONT_CREDENTIAL_KEY = TEST_KEY;
     process.env.STOREFRONT_CREDENTIAL_KEY_VERSION = "1";
   });
@@ -29,6 +32,8 @@ describe("storefront credential crypto", () => {
     else process.env.STOREFRONT_CREDENTIAL_KEY = originalKey;
     if (originalVersion === undefined) delete process.env.STOREFRONT_CREDENTIAL_KEY_VERSION;
     else process.env.STOREFRONT_CREDENTIAL_KEY_VERSION = originalVersion;
+    if (originalKeys === undefined) delete process.env.STOREFRONT_CREDENTIAL_KEYS;
+    else process.env.STOREFRONT_CREDENTIAL_KEYS = originalKeys;
   });
 
   it("produces a stable canonical JSON independent of key order", () => {
@@ -88,6 +93,34 @@ describe("storefront credential crypto", () => {
     const encrypted = encryptSigningSecret(secret);
     expect(encrypted.ciphertext).not.toContain(secret);
     expect(decryptSigningSecret(encrypted)).toBe(secret);
+  });
+
+  it("decrypts credentials from an older key version after the active version advances", () => {
+    const keyV1 = Buffer.alloc(32, 1).toString("base64");
+    const keyV2 = Buffer.alloc(32, 2).toString("base64");
+    process.env.STOREFRONT_CREDENTIAL_KEYS = JSON.stringify({ "1": keyV1, "2": keyV2 });
+    process.env.STOREFRONT_CREDENTIAL_KEY_VERSION = "2";
+
+    expect(currentCredentialKeyVersion()).toBe(2);
+    const oldEncrypted = encryptSigningSecret("old-secret", 1);
+    expect(oldEncrypted.keyVersion).toBe(1);
+    expect(decryptSigningSecret(oldEncrypted)).toBe("old-secret");
+    expect(encryptSigningSecret("new-secret").keyVersion).toBe(2);
+
+    process.env.STOREFRONT_CREDENTIAL_KEYS = JSON.stringify({ "2": keyV2 });
+    expect(() => decryptSigningSecret(oldEncrypted)).toThrow(
+      "Storefront credential encryption key version is not available.",
+    );
+  });
+
+  it("fails closed when the active key version is not present in the key set", () => {
+    process.env.STOREFRONT_CREDENTIAL_KEYS = JSON.stringify({
+      "1": Buffer.alloc(32, 1).toString("base64"),
+    });
+    process.env.STOREFRONT_CREDENTIAL_KEY_VERSION = "2";
+    expect(() => currentCredentialKeyVersion()).toThrow(
+      "Storefront credential encryption key version is not available.",
+    );
   });
 
   it("compares hashes in constant time and rejects malformed values", () => {

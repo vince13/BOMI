@@ -24,6 +24,7 @@ import { AuthorisedRequestRunner } from "../infrastructure/database/authorised-r
 import { DatabasePool } from "../infrastructure/database/database-pool";
 import { PublicRequestRunner } from "../infrastructure/database/public-request-runner";
 import { StorefrontRequestRunner } from "../infrastructure/storefront/storefront-request-runner";
+import { StorefrontSecurityMaintenanceService } from "../infrastructure/storefront/storefront-security-maintenance.service";
 import { EvidenceR2Service } from "../modules/evidence/application/evidence-r2.service";
 import { HttpLoggingInterceptor } from "../infrastructure/observability/http-logging.interceptor";
 @Module({
@@ -53,6 +54,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     AuthorisedRequestRunner,
     PublicRequestRunner,
     StorefrontRequestRunner,
+    StorefrontSecurityMaintenanceService,
     EvidenceR2Service,
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: HttpLoggingInterceptor },

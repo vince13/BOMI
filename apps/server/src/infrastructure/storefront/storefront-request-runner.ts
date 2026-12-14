@@ -2,6 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { ApiException, DatabaseNotConfiguredError } from "../../api/api-exception";
 import type { SessionQueryClient } from "../database/authorised-session";
 import { DatabasePool } from "../database/database-pool";
+import { structuredLog } from "../observability/structured-log";
+import { resolveClientIp } from "./client-ip";
 import {
   canonicalRequest,
   constantTimeEqualHex,
@@ -66,29 +68,32 @@ export class StorefrontRequestRunner {
     const timestamp = headerValue(request.headers["x-storefront-timestamp"])?.trim() ?? "";
     const nonce = headerValue(request.headers["x-storefront-nonce"])?.trim() ?? "";
     const signature = headerValue(request.headers["x-storefront-signature"])?.trim() ?? "";
-    const ip = clientIp(request);
+    const ip = resolveClientIp(request);
     const userAgent = headerValue(request.headers["user-agent"]) ?? null;
+    const requestPath =
+      (request.originalUrl ?? request.url ?? "/").split("?")[0].slice(0, 512) || "/";
+
+    const deny = (reason: string): never => {
+      structuredLog("error", "storefront_auth_denied", {
+        reason,
+        ip,
+        path: requestPath,
+      });
+      throw new ApiException(
+        401,
+        "storefront_unauthorized",
+        "Storefront authentication is required.",
+      );
+    };
 
     if (!keyPrefix || !timestamp || !nonce || !signature) {
-      throw new ApiException(
-        401,
-        "storefront_unauthorized",
-        "Storefront authentication is required.",
-      );
+      return deny("missing_headers");
     }
     if (!/^sf_[a-f0-9]{16}$/.test(keyPrefix) || !/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) {
-      throw new ApiException(
-        401,
-        "storefront_unauthorized",
-        "Storefront authentication is required.",
-      );
+      return deny("invalid_header_format");
     }
     if (!isFreshTimestamp(timestamp)) {
-      throw new ApiException(
-        401,
-        "storefront_unauthorized",
-        "Storefront authentication is required.",
-      );
+      return deny("stale_timestamp");
     }
 
     let connection: Awaited<ReturnType<DatabasePool["acquire"]>> | null = null;
@@ -111,37 +116,68 @@ export class StorefrontRequestRunner {
         AUTH_WINDOW_SECONDS,
       );
       if (!ipAllowed || !keyAllowed) {
+        await recordAuthEvent(client, null, "rate_limited", "auth_rate_limit", ip, requestPath);
+        structuredLog("error", "storefront_auth_rate_limited", {
+          reason: "auth_rate_limit",
+          ip,
+          path: requestPath,
+        });
         throw new ApiException(429, "rate_limited", "Too many requests. Try again later.");
       }
 
       const credential = await lookupCredential(client, keyPrefix);
       if (!credential || credential.status !== "active") {
-        throw new ApiException(
-          401,
-          "storefront_unauthorized",
-          "Storefront authentication is required.",
+        await recordAuthEvent(
+          client,
+          credential?.id ?? null,
+          "denied",
+          credential ? "credential_revoked" : "unknown_credential",
+          ip,
+          requestPath,
         );
+        return deny(credential ? "credential_revoked" : "unknown_credential");
       }
       if (credential.expires_at && new Date(credential.expires_at).getTime() <= Date.now()) {
-        throw new ApiException(
-          401,
-          "storefront_unauthorized",
-          "Storefront authentication is required.",
+        await recordAuthEvent(
+          client,
+          credential.id,
+          "denied",
+          "credential_expired",
+          ip,
+          requestPath,
         );
+        return deny("credential_expired");
       }
 
-      const secret = decryptSigningSecret({
-        ciphertext: credential.signing_ciphertext,
-        iv: credential.signing_iv,
-        tag: credential.signing_tag,
-        keyVersion: credential.key_version,
-      });
-      if (!constantTimeEqualHex(hashSecret(secret), credential.secret_hash)) {
-        throw new ApiException(
-          401,
-          "storefront_unauthorized",
-          "Storefront authentication is required.",
+      let secret: string;
+      try {
+        secret = decryptSigningSecret({
+          ciphertext: credential.signing_ciphertext,
+          iv: credential.signing_iv,
+          tag: credential.signing_tag,
+          keyVersion: credential.key_version,
+        });
+      } catch (error) {
+        await recordAuthEvent(
+          client,
+          credential.id,
+          "denied",
+          "credential_key_unavailable",
+          ip,
+          requestPath,
         );
+        throw error;
+      }
+      if (!constantTimeEqualHex(hashSecret(secret), credential.secret_hash)) {
+        await recordAuthEvent(
+          client,
+          credential.id,
+          "denied",
+          "credential_integrity_failed",
+          ip,
+          requestPath,
+        );
+        return deny("credential_integrity_failed");
       }
       const canonical = canonicalRequest({
         method: request.method ?? "GET",
@@ -151,11 +187,15 @@ export class StorefrontRequestRunner {
         body: request.body,
       });
       if (!verifySignature(secret, canonical, signature)) {
-        throw new ApiException(
-          401,
-          "storefront_unauthorized",
-          "Storefront authentication is required.",
+        await recordAuthEvent(
+          client,
+          credential.id,
+          "denied",
+          "signature_invalid",
+          ip,
+          requestPath,
         );
+        return deny("signature_invalid");
       }
 
       const credentialAllowed = await commitRateLimit(
@@ -171,16 +211,27 @@ export class StorefrontRequestRunner {
         AUTH_WINDOW_SECONDS,
       );
       if (!credentialAllowed || !workAllowed) {
+        await recordAuthEvent(
+          client,
+          credential.id,
+          "rate_limited",
+          "credential_rate_limit",
+          ip,
+          requestPath,
+        );
+        structuredLog("error", "storefront_auth_rate_limited", {
+          reason: "credential_rate_limit",
+          ip,
+          path: requestPath,
+          credential_id: credential.id,
+        });
         throw new ApiException(429, "rate_limited", "Too many requests. Try again later.");
       }
 
       const nonceAccepted = await commitNonce(client, credential.id, nonce);
       if (!nonceAccepted) {
-        throw new ApiException(
-          401,
-          "storefront_unauthorized",
-          "Storefront authentication is required.",
-        );
+        await recordAuthEvent(client, credential.id, "denied", "nonce_replay", ip, requestPath);
+        return deny("nonce_replay");
       }
 
       await client.query("BEGIN");
@@ -202,6 +253,7 @@ export class StorefrontRequestRunner {
         request,
       });
       await client.query("COMMIT");
+      await recordAuthEvent(client, credential.id, "allowed", "ok", ip, requestPath);
       return result;
     } catch (error) {
       destroy = true;
@@ -307,13 +359,33 @@ export function headerValue(value: string | string[] | undefined): string | unde
   return value;
 }
 
-function clientIp(request: StorefrontRequestLike): string {
-  const forwarded = headerValue(request.headers["x-forwarded-for"]);
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) {
-      return first;
+async function recordAuthEvent(
+  client: SessionQueryClient,
+  credentialId: string | null,
+  outcome: "allowed" | "denied" | "rate_limited",
+  reason: string,
+  ip: string,
+  path: string,
+): Promise<void> {
+  try {
+    await client.query("BEGIN");
+    await client.query("SET LOCAL ROLE bomi_app");
+    await client.query("SELECT bomi.storefront_record_auth_event($1::uuid, $2, $3, $4, $5)", [
+      credentialId,
+      outcome,
+      reason,
+      ip,
+      path,
+    ]);
+    await client.query("COMMIT");
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // The connection may already be aborted.
     }
+    structuredLog("error", "storefront_auth_event_record_failed", {
+      message: error instanceof Error ? error.message : String(error),
+    });
   }
-  return request.ip ?? request.socket?.remoteAddress ?? "unknown";
 }
