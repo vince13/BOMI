@@ -145,6 +145,16 @@ Redeploy Vercel after setting them. Running `pnpm`/`git` from owner machine has 
 - **Hosted DB postflight:** `pnpm db:verify-sc-ord` `ok:true`; `0` orders/events in staging (no real or synthetic customer orders placed).
 - **Not complete:** hosted signed public storefront journey remains blocked on unavailable owner Render/Vercel/R2 environment configuration/access (approved geography is now present in staging); SC-ORD operator workspace is locally verified and hosted endpoints are healthy/guarded, not live public-commerce verified.
 
+### 6.2a Documentation and setup runbooks (15 December 2026 — documentation only)
+
+Owner-requested guides added and linked from the storefront-commerce README and handover records:
+
+- `BOMI-STOREFRONT-COMMERCE-STAGING-INFRASTRUCTURE-SETUP-001.md` — Render encryption/env, separate public R2 product-media provisioning/CORS/verification, Vercel server-side template env/redeploy and ordered owner checklist. **Documentation only; no infrastructure was configured or claimed configured by writing these guides.**
+- `BOMI-STOREFRONT-ADMIN-OPERATIONS-GUIDE-001.md` — platform vs business administration boundaries, ten commerce permissions and scope rules, storefront/branch/domain/capability/publication setup, catalogue/prices/availability/media, delivery/collection/geography, policies, orders, credentials API-only gaps and troubleshooting.
+- `BOMI-BUSINESS-STOREFRONT-USER-GUIDE-001.md` — plain-English 13-step business representative workflow with actual application screenshots and permission distinctions.
+
+UI inspection evidence: actual workspace pages captured through `apps/web/tests/storefront-workspace-docs.spec.ts` (2/2 passing) with synthetic acceptance data; screenshots under `docs/implementation/storefront-commerce/screenshots/workspace-storefront-*.png`. Existing orders screenshots, sample studio/template screenshots and live hosted route/API checks were also inspected. Documentation remains consistent with the current UI (including missing edit/credential/domain screens reported as gaps); infrastructure status in this report is unchanged: credential/public-media/template configuration still blocked on unavailable owner Render/Vercel/R2 access and hosted public journey remains **not verified**.
+
 ### 6.3 Geography import and SC-ORD acceptance staging verification (15 December 2026)
 
 - **Repository commit pushed:** `4fe3ac633b32f6a9cce3d3b28fbd168467e6837c` (`Import approved Nigerian geography and record SC-ORD acceptance`) on `origin/main`; runtime API/web application code was unchanged in this increment (last runtime code change `af7349c6b3d402add7b84ceae10497dc03d4292c`; hosting platforms do not expose a public deployed SHA).

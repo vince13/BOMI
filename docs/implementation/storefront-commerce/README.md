@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — registered governance package
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography imported to hosted staging; complete hosted public customer journey **not verified**
-**Date:** 14 December 2026; SC-ORD acceptance and geography import recorded 15 December 2026
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography imported to hosted staging; complete hosted public customer journey **not verified**; infrastructure setup and user guides added 15 December 2026 (documentation only, infrastructure not configured by docs)
+**Date:** 14 December 2026; SC-ORD acceptance, geography import and documentation guides recorded 15 December 2026
 **Workstream:** G — Storefront Commerce  
 **Phase 1:** Implemented and accepted locally; hosted staging deployment separately authorised 14 December 2026
 **Implementation authority:** Local engineering granted 14 December 2026. Hosted staging deployment separately authorised after bounded acceptance review; production launch, payments, notifications and live customer commerce remain separately gated.
@@ -35,6 +35,9 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md` | Nigerian geography source/licence assessment and owner recommendation (approved 15 December 2026)     |
 | `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`            | Approved geography import evidence, provenance, coverage, exceptions and verification                 |
 | `geography/BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.json`| Machine-readable import report including withheld duplicate-name groups                              |
+| `BOMI-STOREFRONT-COMMERCE-STAGING-INFRASTRUCTURE-SETUP-001.md`| Owner-facing Render/R2/Vercel setup runbook, verification commands and ordered owner checklist       |
+| `BOMI-STOREFRONT-ADMIN-OPERATIONS-GUIDE-001.md`               | Administrator guide: permissions, storefront setup, catalogue, delivery, policies, orders, credentials |
+| `BOMI-BUSINESS-STOREFRONT-USER-GUIDE-001.md`                   | Plain-English business owner/representative workflow with actual application screenshots             |
 
 ## D Sams application boundary
 

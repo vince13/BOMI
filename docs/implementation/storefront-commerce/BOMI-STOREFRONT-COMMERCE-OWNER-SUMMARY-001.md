@@ -57,6 +57,13 @@ It defines the storefront registry/service auth, catalogue/pricing/permissions, 
 - No P22/STEP/IMPL number; Workstream G is the registered workstream identifier.
 - No reopening of accepted packages, R9, RES or deferred scope.
 
+## Setup and operating guides (added 15 December 2026)
+
+- Owner `Render` / `Cloudflare R2` / `Vercel` setup runbook and ordered checklist: `BOMI-STOREFRONT-COMMERCE-STAGING-INFRASTRUCTURE-SETUP-001.md`.
+- Administrator guide (permissions, storefront/catalogue/delivery/policy/order/credential operations and boundaries): `BOMI-STOREFRONT-ADMIN-OPERATIONS-GUIDE-001.md`.
+- Plain-English business owner/representative guide (steps 1–13 with actual application screenshots): `BOMI-BUSINESS-STOREFRONT-USER-GUIDE-001.md`.
+- These are documentation only; they do **not** configure Render/R2/Vercel or complete the hosted public journey.
+
 ## Next owner gate
 
 Workstream G is registered. SC-FND Phase 1 was owner-accepted on 14 December 2026; SC-REG, SC-CAT, SC-DEL and SC-ORD are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-ORD accepted 15 December 2026; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md` and `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`).
