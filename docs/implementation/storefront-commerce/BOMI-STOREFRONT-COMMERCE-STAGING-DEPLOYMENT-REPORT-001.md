@@ -16,7 +16,9 @@
 | SC-REG accepted engineering commit | `c07cb3e28a6f5f4a8decc72c16c0b421b72ba777` |
 | SC-CAT / SC-DEL accepted engineering commit | `00e3cf8b955952320365514e71201b037dd8c462` |
 | Bounded acceptance review / register commit | `4d020733d5d807f1f0a6b96bd1a71a2294e86f0d` |
-| Deployed `main` head | `5b772632f165268abb1c0950c855b61d0f383dea` |
+| Deployed `main` head at first storefront staging deployment | `5b772632f165268abb1c0950c855b61d0f383dea` |
+| SC-ORD runtime-code commit | `af7349c6b3d402add7b84ceae10497dc03d4292c` (migration `0033` + operator endpoints verified) |
+| Geography/SC-ORD acceptance evidence commit | `4fe3ac633b32f6a9cce3d3b28fbd168467e6837c` (migration `0034`/`030`, import, scripts/tests/docs; runtime API/web code unchanged) |
 | Branch reconciliation | `main` fast-forwarded to the accepted package chain; pushed `origin/main` (`2853dbe..5b77263`). Package branches preserved. |
 | D Sams check | `DSams Oven & Table/` remains independent at `ef0f3a5` and untracked/unmodified. |
 
@@ -142,6 +144,14 @@ Redeploy Vercel after setting them. Running `pnpm`/`git` from owner machine has 
 - **Hosted web:** `/store/demo` `200`; `/orders` redirects `307` to `/login?next=%2Forders` (operator auth guard) consistent with BOMI workspace security.
 - **Hosted DB postflight:** `pnpm db:verify-sc-ord` `ok:true`; `0` orders/events in staging (no real or synthetic customer orders placed).
 - **Not complete:** hosted signed public storefront journey remains blocked on unavailable owner Render/Vercel/R2 environment configuration/access (approved geography is now present in staging); SC-ORD operator workspace is locally verified and hosted endpoints are healthy/guarded, not live public-commerce verified.
+
+### 6.3 Geography import and SC-ORD acceptance staging verification (15 December 2026)
+
+- **Repository commit pushed:** `4fe3ac633b32f6a9cce3d3b28fbd168467e6837c` (`Import approved Nigerian geography and record SC-ORD acceptance`) on `origin/main`; runtime API/web application code was unchanged in this increment (last runtime code change `af7349c6b3d402add7b84ceae10497dc03d4292c`; hosting platforms do not expose a public deployed SHA).
+- **Hosted API checks after push:** `/health` `200`; `/health/ready` `200` (`database_url: ok`, `r2_credentials: ok`, `otel_exporter: not_configured`); OpenAPI `242` paths including `/api/v1/commerce/order-operators` and `/api/v1/commerce/orders/{id}/assign`; authenticated synthetic-tenant `GET /api/v1/commerce/geography` → `200` with `countries: 1`, `states: 37`, `lgas: 774`, `localities: 7,449`, Ebonyi state code `NGA.011`, Abakaliki LGA code `NGA.011.001`, `Okposi` present; unauthenticated public `/api/v1/storefront/geography` → `401`.
+- **Hosted web checks after push:** `/store/demo` `200`; `/storefront-studio` `200`; `/store/staging-smoke-mxnoso8g` `200` (not-configured state; template env not set); `/orders` `307` to `/login?next=%2Forders`.
+- **Hosted DB postflight:** `pnpm db:verify-geography-provenance` `ok:true` (2 sources / 1 country / 37 states / 774 LGAs / 7,449 localities); `pnpm db:verify-storefront-commerce` `ok:true` (37 commerce/geography tables, RLS forced, geography rows sourced); `pnpm db:verify-sc-ord` `ok:true`; geography import `--verify-only` `ok:true`; second idempotent import rerun produced identical counts with no duplicates; 0 orders/events.
+- **Infrastructure status unchanged:** no Render/Vercel/Cloudflare API token, CLI session, dashboard login or R2 account/access keys available; no env variables or buckets were changed by the agent; credential issuance/public media/template signed flow remain blocked; no paid service, CDN, domain or provider agreement created.
 
 ## 7. SC-ORD readiness and recommended next scope
 
