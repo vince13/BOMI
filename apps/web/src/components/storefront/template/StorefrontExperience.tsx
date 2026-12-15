@@ -4,6 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { StorefrontImage } from "./StorefrontImage";
 import {
+  collectionAvailabilityMessage,
+  deliveryAvailabilityMessage,
+  eligibleCoverageGeography,
+  formatDeliverySlots,
+} from "../../../lib/storefront-delivery";
+import {
   cartTotals,
   formatMoney,
   type StorefrontCartLine,
@@ -320,19 +326,26 @@ function Header({
     { label: "Our story", action: () => go("home") },
     { label: "Visit", action: () => go("home") },
   ];
+  const announcement = data.delivery.available
+    ? data.brand.deliveryNote
+    : data.delivery.serviceEnabled
+      ? deliveryAvailabilityMessage(data.delivery)
+      : data.delivery.collectionEnabled
+        ? data.brand.collectionNote
+        : "Ordering details are shown at checkout";
   return (
     <>
-      <div className="sf-announcement flex items-center justify-center gap-2 px-4 py-2 text-center">
-        <span className="hidden sm:inline">◆</span>
-        <span>{data.brand.deliveryNote}</span>
-        <span className="hidden sm:inline">◆</span>
+      <div className="sf-announcement flex min-w-0 items-center justify-center gap-2 px-4 py-2 text-center">
+        <span className="hidden shrink-0 sm:inline">◆</span>
+        <span className="min-w-0 truncate">{announcement}</span>
+        <span className="hidden shrink-0 sm:inline">◆</span>
       </div>
       <header className="sf-header">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
-              className="sf-icon-btn md:hidden"
+              className="sf-icon-btn shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-accent)] md:hidden"
               aria-label={mobileNav ? "Close menu" : "Open menu"}
               aria-expanded={mobileNav}
               onClick={() => setMobileNav(!mobileNav)}
@@ -346,52 +359,52 @@ function Header({
             <button
               type="button"
               onClick={() => go("home")}
-              className="sf-link flex items-center gap-3 text-left"
+              className="sf-link flex min-w-0 items-center gap-2.5 rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-accent)] sm:gap-3"
               aria-label={`${data.brand.name} home`}
+              title={data.brand.name}
             >
-              <span className="grid h-10 w-10 place-items-center rounded-full border border-[var(--sf-ink)] text-[0.68rem] font-semibold tracking-[0.06em]">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--sf-ink)] text-[0.68rem] font-semibold tracking-[0.06em]">
                 {data.brand.logoMark}
               </span>
-              <span>
-                <span className="sf-serif block whitespace-nowrap text-lg leading-none sm:text-xl">
+              <span className="min-w-0">
+                <span className="sf-serif block truncate text-base leading-tight sm:text-xl">
                   {data.brand.name}
                 </span>
-                <span className="mt-1 hidden text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[var(--sf-muted)] sm:block">
+                <span className="mt-1 hidden truncate text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-[var(--sf-muted)] sm:block">
                   Kitchen & table
                 </span>
               </span>
             </button>
           </div>
 
-          <nav aria-label="Storefront" className="hidden items-center gap-8 md:flex">
+          <nav aria-label="Storefront" className="hidden shrink-0 items-center gap-8 md:flex">
             {links.map((link) => (
               <button
                 key={link.label}
                 type="button"
                 onClick={link.action}
-                className="sf-link text-sm font-medium text-[var(--sf-ink)]/80"
+                className="sf-link rounded-sm text-sm font-medium text-[var(--sf-ink)]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-accent)]"
               >
                 {link.label}
               </button>
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              className="sf-btn sf-btn-light hidden px-4 py-2.5 sm:inline-flex"
+              className="sf-btn sf-btn-light hidden px-4 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-accent)] sm:inline-flex"
               onClick={() => go("home")}
             >
               View menu
             </button>
             <button
               type="button"
-              className="sf-btn sf-btn-primary relative px-4 py-2.5"
+              className="sf-btn sf-btn-primary relative px-3 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-accent)] sm:px-4"
               onClick={() => go("cart")}
               aria-label={`Open bag, ${count} item${count === 1 ? "" : "s"}`}
             >
-              <span className="hidden sm:inline">Bag</span>
-              <span className="sm:hidden">Bag</span>
+              <span>Bag</span>
               <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--sf-surface)]/15 px-1 text-[0.68rem]">
                 {count}
               </span>
@@ -407,7 +420,7 @@ function Header({
                   key={link.label}
                   type="button"
                   onClick={link.action}
-                  className="rounded-lg px-3 py-3 text-left text-base font-medium hover:bg-[var(--sf-accent-soft)]"
+                  className="rounded-lg px-3 py-3 text-left text-base font-medium hover:bg-[var(--sf-accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sf-accent)]"
                 >
                   {link.label}
                 </button>
@@ -485,7 +498,10 @@ function HomeView({
               </span>
               <span>
                 <strong className="block font-semibold text-[var(--sf-ink)]">Delivery</strong>
-                {data.delivery.enabled ? data.brand.deliveryNote : data.brand.collectionNote}
+                {data.delivery.available
+                  ? data.brand.deliveryNote
+                  : deliveryAvailabilityMessage(data.delivery) ||
+                    "Delivery availability is shown at checkout."}
               </span>
             </div>
           </div>
@@ -526,7 +542,19 @@ function HomeView({
               "Every plate is cooked to order, never held under a lamp.",
             ],
             ["02", "From the fire", "Our grill and clay oven do the heavy lifting."],
-            ["03", "Delivered warm", data.brand.deliveryNote],
+            [
+              "03",
+              data.delivery.available
+                ? "Delivered warm"
+                : data.delivery.collectionEnabled
+                  ? "Ready to collect"
+                  : "Ordering options",
+              data.delivery.available
+                ? data.brand.deliveryNote
+                : data.delivery.collectionEnabled
+                  ? data.brand.collectionNote
+                  : "Checkout shows the current delivery and collection options.",
+            ],
           ].map(([number, title, body]) => (
             <div key={number} className="flex gap-4">
               <span className="sf-serif text-lg text-[var(--sf-accent)]">{number}</span>
@@ -641,19 +669,35 @@ function HomeView({
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sf-muted)]">
                   Delivery
                 </p>
-                <p className="mt-1 text-sm">{data.brand.deliveryNote}</p>
-                <p className="text-xs text-[var(--sf-muted)]">
-                  {data.delivery.areas.length > 0
-                    ? data.delivery.areas.join(" · ")
-                    : "Coverage shown at checkout"}
+                <p className="mt-1 text-sm">
+                  {data.delivery.available
+                    ? data.brand.deliveryNote
+                    : data.delivery.serviceEnabled
+                      ? deliveryAvailabilityMessage(data.delivery)
+                      : "Delivery is not enabled for this storefront."}
                 </p>
+                {data.delivery.available ? (
+                  <p className="text-xs text-[var(--sf-muted)]">
+                    {data.delivery.coverageLabels.length > 0
+                      ? data.delivery.coverageLabels.slice(0, 4).join(" · ")
+                      : "Coverage is confirmed at checkout"}
+                  </p>
+                ) : null}
               </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sf-muted)]">
-                  Collection
-                </p>
-                <p className="mt-1 text-sm">{data.brand.collectionNote}</p>
-              </div>
+              {data.delivery.collectionEnabled ? (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sf-muted)]">
+                    Collection
+                  </p>
+                  <p className="mt-1 text-sm">{data.brand.collectionNote}</p>
+                  {data.delivery.collectionPoints[0] ? (
+                    <p className="text-xs text-[var(--sf-muted)]">
+                      {data.delivery.collectionPoints[0].name} ·{" "}
+                      {data.delivery.collectionPoints[0].addressLine}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </div>
           <div className="rounded-[1.25rem] bg-[var(--sf-bg)] p-5">
@@ -910,18 +954,26 @@ function ProductView({
           </div>
 
           <div className="mt-8 grid gap-3 rounded-2xl border border-[var(--sf-line)] bg-[var(--sf-surface)] p-4 text-sm">
-            <p className="flex items-start gap-3">
-              <span aria-hidden className="text-[var(--sf-accent)]">
-                ●
-              </span>
-              <span>{data.brand.deliveryNote}</span>
-            </p>
-            <p className="flex items-start gap-3">
-              <span aria-hidden className="text-[var(--sf-accent)]">
-                ●
-              </span>
-              <span>{data.brand.collectionNote}</span>
-            </p>
+            {data.delivery.serviceEnabled ? (
+              <p className="flex items-start gap-3">
+                <span aria-hidden className="text-[var(--sf-accent)]">
+                  ●
+                </span>
+                <span>
+                  {data.delivery.available
+                    ? data.brand.deliveryNote
+                    : deliveryAvailabilityMessage(data.delivery)}
+                </span>
+              </p>
+            ) : null}
+            {data.delivery.collectionEnabled ? (
+              <p className="flex items-start gap-3">
+                <span aria-hidden className="text-[var(--sf-accent)]">
+                  ●
+                </span>
+                <span>{data.brand.collectionNote}</span>
+              </p>
+            ) : null}
             <p className="text-xs leading-relaxed text-[var(--sf-muted)]">
               Allergens and ingredients can be confirmed with the kitchen before ordering.
             </p>
@@ -1068,7 +1120,15 @@ function CartView({
             })}
           </div>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--sf-muted)]">
-            <span>{data.brand.deliveryNote}</span>
+            <span>
+              {data.delivery.available
+                ? data.brand.deliveryNote
+                : data.delivery.serviceEnabled
+                  ? deliveryAvailabilityMessage(data.delivery)
+                  : data.delivery.collectionEnabled
+                    ? collectionAvailabilityMessage(data.delivery)
+                    : "Ordering details are shown at checkout."}
+            </span>
             <button
               type="button"
               className="sf-link font-medium text-[var(--sf-ink)]"
@@ -1081,7 +1141,7 @@ function CartView({
 
         <aside className="sf-card h-fit p-5 sm:p-6">
           <h2 className="sf-serif text-2xl">Order summary</h2>
-          {data.delivery.enabled && data.delivery.freeDeliveryThresholdMinor !== null ? (
+          {data.delivery.available && data.delivery.freeDeliveryThresholdMinor !== null ? (
             <div className="mt-4 rounded-xl bg-[var(--sf-accent-soft)] p-3">
               <div className="h-1.5 overflow-hidden rounded-full bg-white/70">
                 <div
@@ -1111,11 +1171,13 @@ function CartView({
             <div className="flex justify-between">
               <dt className="text-[var(--sf-muted)]">Delivery</dt>
               <dd>
-                {data.delivery.enabled
+                {data.delivery.available
                   ? totals.deliveryFeeMinor === 0
                     ? "Free"
                     : formatMoney(totals.deliveryFeeMinor, data.currency)
-                  : "Collection"}
+                  : data.delivery.collectionEnabled
+                    ? "Collection"
+                    : "Unavailable"}
               </dd>
             </div>
             <div className="sf-rule my-3" />
@@ -1131,9 +1193,11 @@ function CartView({
           >
             Continue to checkout
           </button>
-          <p className="mt-3 text-center text-xs leading-relaxed text-[var(--sf-muted)]">
-            {data.brand.collectionNote}
-          </p>
+          {data.delivery.collectionEnabled ? (
+            <p className="mt-3 text-center text-xs leading-relaxed text-[var(--sf-muted)]">
+              {data.brand.collectionNote}
+            </p>
+          ) : null}
         </aside>
       </div>
     </div>
@@ -1157,18 +1221,21 @@ function CheckoutView({
 }) {
   const privacyPolicy = data.policies.find((policy) => policy.policyType === "privacy");
   const termsPolicy = data.policies.find((policy) => policy.policyType === "terms");
-  const canDeliver = data.delivery.enabled && (checkoutMode || data.geography.states.length > 0);
-  const canCollect = Boolean(
-    data.delivery.collectionEnabled && (data.delivery.collectionPointId || data.delivery.zoneId),
-  );
+  const initialCoverageStateId = checkoutMode
+    ? (data.geography.states[0]?.id ?? "")
+    : (data.delivery.coverageAreas.find((area) => area.stateId)?.stateId ?? "");
   const [method, setMethod] = useState<"delivery" | "collection">(
-    canDeliver ? "delivery" : canCollect ? "collection" : "delivery",
+    checkoutMode || data.delivery.available
+      ? "delivery"
+      : data.delivery.collectionEnabled && data.delivery.collectionPointId
+        ? "collection"
+        : "delivery",
   );
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [line1, setLine1] = useState("");
-  const [stateId, setStateId] = useState(data.geography.states[0]?.id ?? "");
+  const [stateId, setStateId] = useState(initialCoverageStateId);
   const [lgaId, setLgaId] = useState("");
   const [localityId, setLocalityId] = useState("");
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
@@ -1176,8 +1243,27 @@ function CheckoutView({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const lgas = data.geography.lgas.filter((item) => item.stateId === stateId);
-  const localities = data.geography.localities.filter((item) => item.lgaId === lgaId);
+  const coverage = eligibleCoverageGeography(
+    data.geography,
+    data.delivery.coverageAreas,
+    { stateId, lgaId, localityId },
+    checkoutMode,
+  );
+  const canDeliver = checkoutMode ? true : data.delivery.available && coverage.states.length > 0;
+  const canCollect = Boolean(data.delivery.collectionEnabled && data.delivery.collectionPointId);
+  const deliveryMessage =
+    data.delivery.available && coverage.states.length === 0
+      ? "Delivery coverage geography is not loaded."
+      : deliveryAvailabilityMessage(data.delivery);
+  const collectionMessage = collectionAvailabilityMessage(data.delivery);
+  const deliverySlotLabels = formatDeliverySlots(data.delivery.slots);
+  const collectionPoint =
+    data.delivery.collectionPoints.find((point) => point.id === data.delivery.collectionPointId) ??
+    data.delivery.collectionPoints[0] ??
+    null;
+  const addressCovered = checkoutMode || coverage.covered;
+  const lgas = coverage.lgas;
+  const localities = coverage.localities;
 
   if (lines.length === 0) {
     return (
@@ -1201,8 +1287,23 @@ function CheckoutView({
       setError("Please accept the privacy notice to place an order.");
       return;
     }
-    if (method === "delivery" && (!line1.trim() || !stateId)) {
-      setError("Please add a delivery address.");
+    if (method === "delivery") {
+      if (!canDeliver) {
+        setError(deliveryMessage || "Delivery is not available.");
+        return;
+      }
+      if (!line1.trim() || !stateId) {
+        setError("Please add a delivery address.");
+        return;
+      }
+      if (!checkoutMode && !addressCovered) {
+        setError(
+          coverage.coverageHint || "This address is outside the configured delivery coverage.",
+        );
+        return;
+      }
+    } else if (!canCollect) {
+      setError(collectionMessage || "Collection is not available.");
       return;
     }
     const consents = [
@@ -1265,9 +1366,7 @@ function CheckoutView({
             }
           : {
               method: "collection",
-              ...(data.delivery.collectionPointId
-                ? { collectionPointId: data.delivery.collectionPointId }
-                : { zoneId: data.delivery.zoneId ?? undefined }),
+              collectionPointId: data.delivery.collectionPointId,
             };
       const quoteResponse = await fetch(`/api/store/${encodeURIComponent(data.slug)}/quote`, {
         method: "POST",
@@ -1326,6 +1425,13 @@ function CheckoutView({
                 This is a {data.demo ? "sample" : "preview"} checkout. Placing the order shows the
                 confirmation journey only; no real order or payment is created.
               </p>
+            ) : !canDeliver && !canCollect ? (
+              <p
+                role="status"
+                className="mt-4 rounded-xl border border-[var(--sf-line-strong)] bg-[var(--sf-surface)] p-3 text-sm text-[var(--sf-ink)]"
+              >
+                Online ordering is not open yet. {deliveryMessage} {collectionMessage}
+              </p>
             ) : null}
           </div>
 
@@ -1346,7 +1452,7 @@ function CheckoutView({
                 <span className="mt-1 block text-xs text-[var(--sf-muted)]">
                   {canDeliver
                     ? `${formatMoney(data.delivery.feeMinor, data.currency)} · ${data.delivery.leadTimeMinutes || 35} min`
-                    : "Delivery coverage is not configured yet"}
+                    : deliveryMessage || "Delivery is not available."}
                 </span>
               </button>
               <button
@@ -1361,10 +1467,33 @@ function CheckoutView({
               >
                 <span className="block text-sm font-semibold">Collection</span>
                 <span className="mt-1 block text-xs text-[var(--sf-muted)]">
-                  {canCollect ? data.brand.collectionNote : "Collection is not configured yet"}
+                  {canCollect ? data.brand.collectionNote : collectionMessage}
                 </span>
               </button>
             </div>
+            {method === "collection" && canCollect ? (
+              <div className="mt-3 rounded-xl border border-[var(--sf-line)] bg-[var(--sf-surface)] p-3 text-xs leading-relaxed text-[var(--sf-ink)]">
+                {collectionPoint ? (
+                  <>
+                    <strong className="block text-sm">Collect from {collectionPoint.name}</strong>
+                    <span>{collectionPoint.addressLine}</span>
+                    {collectionPoint.instructions ? (
+                      <span className="mt-1 block text-[var(--sf-muted)]">
+                        {collectionPoint.instructions}
+                      </span>
+                    ) : null}
+                  </>
+                ) : (
+                  <span>{data.brand.collectionNote}</span>
+                )}
+              </div>
+            ) : null}
+            {method === "delivery" && canDeliver && deliverySlotLabels.length > 0 ? (
+              <p className="mt-3 rounded-xl border border-[var(--sf-line)] bg-[var(--sf-surface)] p-3 text-xs leading-relaxed text-[var(--sf-muted)]">
+                Available delivery slots: {deliverySlotLabels.slice(0, 4).join(" · ")}
+                {deliverySlotLabels.length > 4 ? ` +${deliverySlotLabels.length - 4} more` : ""}
+              </p>
+            ) : null}
           </fieldset>
 
           <fieldset className="grid gap-4 sm:grid-cols-2">
@@ -1411,10 +1540,13 @@ function CheckoutView({
             </div>
           </fieldset>
 
-          {method === "delivery" ? (
+          {method === "delivery" && canDeliver ? (
             <fieldset className="grid gap-4 sm:grid-cols-2">
               <legend className="sf-label col-span-full">Delivery address</legend>
-              {data.geography.states.length > 0 ? (
+              <p className="sm:col-span-2 text-xs text-[var(--sf-muted)]">
+                Only states, LGAs and areas with configured delivery coverage are listed.
+              </p>
+              {coverage.states.length > 0 ? (
                 <>
                   <div>
                     <label htmlFor="sf-state" className="sf-label">
@@ -1430,7 +1562,7 @@ function CheckoutView({
                         setLocalityId("");
                       }}
                     >
-                      {data.geography.states.map((state) => (
+                      {coverage.states.map((state) => (
                         <option key={state.id} value={state.id}>
                           {state.name}
                         </option>
@@ -1440,6 +1572,12 @@ function CheckoutView({
                   <div>
                     <label htmlFor="sf-lga" className="sf-label">
                       Local government area
+                      {coverage.requiresLga ? (
+                        <span className="normal-case tracking-normal">
+                          {" "}
+                          (required for coverage)
+                        </span>
+                      ) : null}
                     </label>
                     <select
                       id="sf-lga"
@@ -1449,6 +1587,7 @@ function CheckoutView({
                         setLgaId(event.target.value);
                         setLocalityId("");
                       }}
+                      required={coverage.requiresLga}
                     >
                       <option value="">Select LGA</option>
                       {lgas.map((lga) => (
@@ -1462,12 +1601,19 @@ function CheckoutView({
                     <div className="sm:col-span-2">
                       <label htmlFor="sf-locality" className="sf-label">
                         Town / area
+                        {coverage.requiresLocality ? (
+                          <span className="normal-case tracking-normal">
+                            {" "}
+                            (required for coverage)
+                          </span>
+                        ) : null}
                       </label>
                       <select
                         id="sf-locality"
                         className="sf-select"
                         value={localityId}
                         onChange={(event) => setLocalityId(event.target.value)}
+                        required={coverage.requiresLocality}
                       >
                         <option value="">Select area</option>
                         {localities.map((locality) => (
@@ -1485,6 +1631,15 @@ function CheckoutView({
                   available, or ask the business to complete coverage.
                 </p>
               )}
+              {!checkoutMode && !addressCovered ? (
+                <p
+                  role="status"
+                  className="sm:col-span-2 rounded-xl border border-[var(--sf-line-strong)] bg-[var(--sf-surface)] p-3 text-xs text-[var(--sf-ink)]"
+                >
+                  {coverage.coverageHint ||
+                    "This address is outside the configured delivery coverage."}
+                </p>
+              ) : null}
               <div className="sm:col-span-2">
                 <label htmlFor="sf-line1" className="sf-label">
                   Street address
@@ -1560,7 +1715,7 @@ function CheckoutView({
               !privacyPolicy ||
               !privacyAccepted ||
               lines.length === 0 ||
-              (method === "delivery" ? !canDeliver : !canCollect)
+              (method === "delivery" ? !canDeliver || !addressCovered : !canCollect)
             }
           >
             {loading
@@ -1611,9 +1766,11 @@ function CheckoutView({
               <dd>
                 {method === "collection"
                   ? "Collection"
-                  : totals.deliveryFeeMinor === 0
-                    ? "Free"
-                    : formatMoney(totals.deliveryFeeMinor, data.currency)}
+                  : !canDeliver
+                    ? "Unavailable"
+                    : totals.deliveryFeeMinor === 0
+                      ? "Free"
+                      : formatMoney(totals.deliveryFeeMinor, data.currency)}
               </dd>
             </div>
             <div className="sf-rule my-2" />
@@ -1628,7 +1785,14 @@ function CheckoutView({
             </div>
           </dl>
           <p className="mt-5 text-xs leading-relaxed text-[var(--sf-muted)]">
-            {data.brand.deliveryNote}. Times are estimates and may vary during peak service.
+            {method === "collection"
+              ? data.brand.collectionNote
+              : data.delivery.available
+                ? data.brand.deliveryNote
+                : deliveryAvailabilityMessage(data.delivery)}
+            {method === "delivery" && data.delivery.available
+              ? ". Times are estimates and may vary during peak service."
+              : "."}
           </p>
         </aside>
       </div>

@@ -280,8 +280,8 @@ export function ProductCreateForm({
             placeholder="https://…"
           />
           <p className="mt-1 text-xs text-[var(--bs-muted)]">
-            Use an approved public image URL, or upload to the public media bucket from the Media
-            library below.
+            Use a public HTTPS image URL, or upload an image from the Media library below. Images
+            are saved as pending media and must be approved before customers can see them.
           </p>
         </div>
       </div>

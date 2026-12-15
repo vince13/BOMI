@@ -63,4 +63,5 @@ export const STOREFRONT_COMMERCE_SCHEMA_FILES = [
   "database/migrations/0033_storefront_order_operations.sql",
   "database/migrations/0034_storefront_geography_provenance.sql",
   "database/policies/030_storefront_geography_provenance_rls.sql",
+  "database/migrations/0035_storefront_media_quarantine_cleanup.sql",
 ];

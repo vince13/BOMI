@@ -86,6 +86,35 @@ export interface StorefrontGeography {
   }>;
 }
 
+export interface StorefrontDeliveryCoverageArea {
+  coverageLevel: "state" | "lga" | "locality";
+  stateId: string | null;
+  lgaId: string | null;
+  localityId: string | null;
+}
+
+export interface StorefrontDeliverySlot {
+  id: string;
+  zoneId: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  cutoffMinutes: number;
+  capacity: number | null;
+}
+
+export interface StorefrontCollectionPoint {
+  id: string;
+  name: string;
+  addressLine: string;
+  instructions: string | null;
+}
+
+export type StorefrontDeliveryReason =
+  "capability_disabled" | "no_delivery_zone" | "no_coverage" | "no_slots" | null;
+
+export type StorefrontCollectionReason = "capability_disabled" | "no_collection_point" | null;
+
 export interface StorefrontData {
   slug: string;
   storefrontId: string;
@@ -102,13 +131,26 @@ export interface StorefrontData {
   delivery: {
     zoneId: string | null;
     collectionPointId: string | null;
+    /** General delivery service state for the storefront (capability + active zone). */
+    serviceEnabled: boolean;
+    /** Delivery can be offered once a covered address is selected and active slots exist. */
+    available: boolean;
+    reason: StorefrontDeliveryReason;
+    coverageConfigured: boolean;
+    hasActiveSlots: boolean;
+    /** Legacy effective flag kept for compatibility: equals delivery.available. */
     enabled: boolean;
     collectionEnabled: boolean;
+    collectionReason: StorefrontCollectionReason;
     feeMinor: number;
     minimumOrderMinor: number;
     freeDeliveryThresholdMinor: number | null;
     leadTimeMinutes: number;
     areas: string[];
+    coverageAreas: StorefrontDeliveryCoverageArea[];
+    coverageLabels: string[];
+    slots: StorefrontDeliverySlot[];
+    collectionPoints: StorefrontCollectionPoint[];
   };
 }
 
@@ -144,7 +186,7 @@ export function cartTotals(
   }, 0);
   const freeThreshold = delivery.freeDeliveryThresholdMinor;
   const deliveryFeeMinor =
-    !delivery.enabled || subtotalMinor === 0
+    !delivery.available || subtotalMinor === 0
       ? 0
       : freeThreshold !== null && subtotalMinor >= freeThreshold
         ? 0

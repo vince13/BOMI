@@ -93,6 +93,7 @@ import * as orders from "../modules/commerce/application/orders";
 import * as security from "../modules/commerce/application/security";
 import * as catalogueOperations from "../modules/commerce/application/catalogue-operations";
 import * as mediaUpload from "../modules/commerce/application/media-upload";
+import * as mediaLifecycle from "../modules/commerce/application/media-lifecycle";
 
 @ApiTags("commerce")
 @ApiBearerAuth()
@@ -351,6 +352,38 @@ export class CommerceController {
   async approveMedia(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) =>
       catalogue.approveMedia(client, id),
+    );
+  }
+
+  @Post("media/:id/reject")
+  @HttpCode(200)
+  async rejectMedia(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      mediaLifecycle.rejectMedia(client, id),
+    );
+  }
+
+  @Post("media/:id/withdraw")
+  @HttpCode(200)
+  async withdrawMedia(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      mediaLifecycle.withdrawMedia(client, id),
+    );
+  }
+
+  @Post("media/:id/preview")
+  @HttpCode(200)
+  async previewMedia(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      mediaLifecycle.previewMedia(client, id),
+    );
+  }
+
+  @Post("media/cleanup-quarantine")
+  @HttpCode(200)
+  async cleanupMediaQuarantine(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      mediaLifecycle.cleanupAbandonedMedia(client),
     );
   }
 

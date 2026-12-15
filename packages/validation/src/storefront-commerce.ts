@@ -60,6 +60,13 @@ export const commercePaymentStatuses = [
   "failed",
 ] as const;
 export const commerceDeliveryCoverageLevels = ["state", "lga", "locality"] as const;
+export const commerceMediaContentTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+] as const;
 
 export type CommerceOrderStatus = (typeof commerceOrderStatuses)[number];
 
@@ -240,15 +247,11 @@ export const commerceMediaCreateSchema = z
     bucket: z.string().trim().min(1).max(120),
     objectKey: z.string().trim().min(1).max(1024),
     publicPath: z.string().trim().min(1).max(1024),
-    contentType: z
-      .string()
-      .trim()
-      .regex(/^image\//),
+    contentType: z.enum(commerceMediaContentTypes),
     byteSize: z.number().int().min(0).optional(),
     altText: z.string().trim().max(500).nullable().optional(),
     rightsNote: z.string().trim().max(1000).nullable().optional(),
     visibility: z.enum(["public", "private"]).default("public"),
-    status: z.enum(["pending", "approved", "withdrawn"]).default("pending"),
   })
   .strict();
 
@@ -512,10 +515,7 @@ export const commerceMediaUploadIntentSchema = z
   .object({
     businessId: uuid,
     fileName: z.string().trim().min(1).max(180),
-    contentType: z
-      .string()
-      .trim()
-      .regex(/^image\//),
+    contentType: z.enum(commerceMediaContentTypes),
     byteSize: z
       .number()
       .int()

@@ -74,6 +74,10 @@ test.describe("reusable storefront template (sample mode)", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/store/demo");
     await expect(page.getByRole("button", { name: "Open bag, 0 items" })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
     await page.getByRole("button", { name: "Open menu" }).click();
     await expect(page.getByRole("navigation", { name: "Mobile storefront" })).toBeVisible();
     await page.getByRole("button", { name: "View Smoked Jollof Rice" }).click();

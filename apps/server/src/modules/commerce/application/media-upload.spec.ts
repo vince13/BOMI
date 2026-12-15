@@ -1,4 +1,6 @@
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
+import { R2MediaStorage } from "../../../infrastructure/storage/r2-media-storage";
+import type { CommerceMediaUploadIntentInput } from "@bomi/validation";
 import { createCommerceMediaUploadIntent } from "./media-upload";
 
 const TENANT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -21,7 +23,24 @@ function client(): SessionQueryClient {
   };
 }
 
-const input = {
+function fakeStorage(quarantineBucket = "bomi-evidence-dev", publicBucket = "bomi-public-media") {
+  const calls: Array<{ bucket: string; key: string }> = [];
+  const storage = new R2MediaStorage({
+    quarantineBucket,
+    publicBucket,
+    presignPut: async (bucket, parameters) => {
+      calls.push({ bucket, key: parameters.key });
+      return `https://example.r2.cloudflarestorage.com/${bucket}/${parameters.key}?signed=put`;
+    },
+    presignGet: async () => "signed-get",
+    headObject: async () => ({ contentType: "image/jpeg", contentLength: 1200 }),
+    copyObject: async () => undefined,
+    deleteObject: async () => undefined,
+  });
+  return { storage, calls };
+}
+
+const input: CommerceMediaUploadIntentInput = {
   businessId: BUSINESS,
   fileName: "dish.jpg",
   contentType: "image/jpeg",
@@ -31,6 +50,7 @@ const input = {
 
 describe("public commerce media upload intent", () => {
   const originalPublic = process.env.COMMERCE_PUBLIC_MEDIA_BUCKET;
+  const originalQuarantine = process.env.COMMERCE_MEDIA_QUARANTINE_BUCKET;
   const originalEvidence = process.env.R2_BUCKET;
   const originalAccount = process.env.R2_ACCOUNT_ID;
   const originalAccess = process.env.R2_ACCESS_KEY_ID;
@@ -42,6 +62,7 @@ describe("public commerce media upload intent", () => {
 
   afterEach(() => {
     restore("COMMERCE_PUBLIC_MEDIA_BUCKET", originalPublic);
+    restore("COMMERCE_MEDIA_QUARANTINE_BUCKET", originalQuarantine);
     restore("R2_BUCKET", originalEvidence);
     restore("R2_ACCOUNT_ID", originalAccount);
     restore("R2_ACCESS_KEY_ID", originalAccess);
@@ -56,7 +77,7 @@ describe("public commerce media upload intent", () => {
     });
   });
 
-  it("refuses to reuse the private evidence bucket", async () => {
+  it("refuses to reuse the private evidence bucket as the public bucket", async () => {
     process.env.COMMERCE_PUBLIC_MEDIA_BUCKET = "bomi-evidence-dev";
     process.env.R2_BUCKET = "bomi-evidence-dev";
     await expect(createCommerceMediaUploadIntent(client(), input)).rejects.toMatchObject({
@@ -64,7 +85,7 @@ describe("public commerce media upload intent", () => {
     });
   });
 
-  it("creates a tenant-prefixed public upload intent without touching evidence storage", async () => {
+  it("creates a tenant-prefixed private quarantine upload intent, never the public bucket", async () => {
     process.env.COMMERCE_PUBLIC_MEDIA_BUCKET = "bomi-public-media";
     process.env.R2_BUCKET = "bomi-evidence-dev";
     process.env.R2_ACCOUNT_ID = "test-account";
@@ -75,15 +96,38 @@ describe("public commerce media upload intent", () => {
       fileName: "dish.png",
       contentType: "image/png",
     });
-    expect(result.metadata.bucket).toBe("bomi-public-media");
+    expect(result.metadata.bucket).toBe("bomi-evidence-dev");
     expect(result.metadata.objectKey).toMatch(
-      new RegExp(`^${TENANT}/commerce/[0-9a-f-]{36}\\.png$`),
+      new RegExp(`^${TENANT}/commerce-quarantine/[0-9a-f-]{36}\\.png$`),
     );
     expect(result.metadata.publicPath).toMatch(/^commerce\/[0-9a-f-]{36}\.png$/);
-    expect(`${TENANT}/${result.metadata.publicPath}`).toBe(result.metadata.objectKey);
+    expect(result.metadata.quarantine).toBe(true);
+    expect(result.metadata.approvalRequired).toBe(true);
     expect(result.upload.method).toBe("PUT");
-    expect(result.upload.bucket).toBe("bomi-public-media");
-    expect(result.upload.url).toContain("bomi-public-media");
-    expect(result.upload.url).not.toContain("bomi-evidence-dev");
+    expect(result.upload.bucket).toBe("bomi-evidence-dev");
+    expect(result.upload.url).toContain("bomi-evidence-dev");
+    expect(result.upload.url).not.toContain("bomi-public-media");
+  });
+
+  it("supports a dedicated private quarantine bucket distinct from the public bucket", async () => {
+    process.env.COMMERCE_PUBLIC_MEDIA_BUCKET = "bomi-public-media";
+    process.env.R2_BUCKET = "bomi-evidence-dev";
+    process.env.COMMERCE_MEDIA_QUARANTINE_BUCKET = "bomi-media-quarantine";
+    process.env.R2_ACCOUNT_ID = "test-account";
+    process.env.R2_ACCESS_KEY_ID = "test-access";
+    process.env.R2_SECRET_ACCESS_KEY = "test-secret";
+    const result = await createCommerceMediaUploadIntent(client(), input);
+    expect(result.metadata.bucket).toBe("bomi-media-quarantine");
+    expect(result.upload.bucket).toBe("bomi-media-quarantine");
+    expect(result.upload.url).not.toContain("bomi-public-media");
+  });
+
+  it("never presigns into the public media bucket", async () => {
+    const { storage, calls } = fakeStorage();
+    const result = await createCommerceMediaUploadIntent(client(), input, storage);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].bucket).toBe("bomi-evidence-dev");
+    expect(result.upload.bucket).toBe("bomi-evidence-dev");
+    expect(result.metadata.publicPath).toMatch(/^commerce\//);
   });
 });

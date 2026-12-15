@@ -80,7 +80,8 @@ export function BulkImportPanel({
           <h2 className="bs-display mt-1 text-2xl">Bring your menu in one go.</h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--bs-muted)]">
             Upload a simple CSV with name, price and optional category, description and image URL.
-            Each imported product is priced and published to this storefront.
+            Each imported product is priced and published to this storefront. Imported image URLs
+            start as pending media and need approval in the Media library before customers see them.
           </p>
         </div>
         <button type="button" className="bs-btn bs-btn-light" onClick={() => setOpen(!open)}>

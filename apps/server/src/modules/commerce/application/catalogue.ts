@@ -4,7 +4,6 @@ import type {
   CommerceAvailabilityInput,
   CommerceCategoryCreateInput,
   CommerceCategoryUpdateInput,
-  CommerceMediaCreateInput,
   CommercePriceListCreateInput,
   CommercePriceSetInput,
   CommerceProductCreateInput,
@@ -22,7 +21,6 @@ import type {
 import {
   commerceDatabaseError,
   currentActorId,
-  currentTenantId,
   isoRequired,
   numberOrZero,
   objectOrEmpty,
@@ -679,116 +677,7 @@ export async function setAvailability(
   }
 }
 
-export async function createMedia(client: SessionQueryClient, input: CommerceMediaCreateInput) {
-  await requireCommercePermission(client, "commerce.media.write", input.businessId);
-  const evidenceBucket = process.env.R2_BUCKET?.trim();
-  if (evidenceBucket && evidenceBucket === input.bucket) {
-    throw new ApiException(
-      400,
-      "media_bucket_not_allowed",
-      "Private evidence storage cannot be used for customer product media.",
-    );
-  }
-  if (input.objectKey.startsWith("evidence/")) {
-    throw new ApiException(
-      400,
-      "media_bucket_not_allowed",
-      "Private evidence prefixes cannot be used for customer product media.",
-    );
-  }
-  if (input.bucket === "external") {
-    if (!/^https:\/\//i.test(input.publicPath) || input.visibility !== "public") {
-      throw new ApiException(
-        400,
-        "validation_failed",
-        "External media requires an HTTPS public URL and public visibility.",
-      );
-    }
-  } else {
-    const publicBucket = process.env.COMMERCE_PUBLIC_MEDIA_BUCKET?.trim();
-    const tenantId = await currentTenantId(client);
-    if (!publicBucket || input.bucket !== publicBucket) {
-      throw new ApiException(
-        400,
-        "media_bucket_not_allowed",
-        "Media must use the approved public product-media bucket.",
-      );
-    }
-    const safePublicPath =
-      /^commerce\/[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(input.publicPath) &&
-      !input.publicPath.includes("..") &&
-      !input.publicPath.includes("//");
-    if (
-      !safePublicPath ||
-      !input.objectKey.startsWith(`${tenantId}/commerce/`) ||
-      input.objectKey !== `${tenantId}/${input.publicPath}`
-    ) {
-      throw new ApiException(
-        400,
-        "media_bucket_not_allowed",
-        "Media must stay inside the tenant commerce media prefix.",
-      );
-    }
-  }
-  const actor = await currentActorId(client);
-  try {
-    const result = await client.query<{ id: string }>(
-      `INSERT INTO commerce_media
-         (tenant_id, business_id, bucket, object_key, public_path, content_type, byte_size,
-          alt_text, rights_note, visibility, status, created_by)
-       VALUES
-         (bomi.current_tenant_id(), $1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::uuid)
-       RETURNING id, business_id, bucket, object_key, public_path, content_type, byte_size,
-                 alt_text, rights_note, visibility, status, created_at`,
-      [
-        input.businessId,
-        input.bucket,
-        input.objectKey,
-        input.publicPath,
-        input.contentType,
-        input.byteSize ?? null,
-        input.altText ?? null,
-        input.rightsNote ?? null,
-        input.visibility,
-        input.status,
-        actor,
-      ],
-    );
-    await recordAudit(client, {
-      action: "commerce.media_created",
-      objectType: "commerce_media",
-      objectId: result.rows[0].id,
-      payload: { businessId: input.businessId, visibility: input.visibility },
-    });
-    return result.rows[0];
-  } catch (error) {
-    commerceDatabaseError(error, "Media request is not valid.");
-  }
-}
-
-export async function approveMedia(client: SessionQueryClient, mediaId: string) {
-  const media = await client.query<{ business_id: string }>(
-    "SELECT business_id FROM commerce_media WHERE id = $1::uuid",
-    [mediaId],
-  );
-  if (!media.rows[0]) {
-    throw new ApiException(404, "media_not_found", "Media was not found.");
-  }
-  await requireCommercePermission(client, "commerce.media.write", media.rows[0].business_id);
-  const result = await client.query<{ id: string }>(
-    `UPDATE commerce_media SET status = 'approved', updated_at = now()
-      WHERE id = $1::uuid
-      RETURNING id, business_id, bucket, object_key, public_path, content_type, alt_text,
-                rights_note, visibility, status, created_at, updated_at`,
-    [mediaId],
-  );
-  await recordAudit(client, {
-    action: "commerce.media_approved",
-    objectType: "commerce_media",
-    objectId: mediaId,
-  });
-  return result.rows[0];
-}
+export { createMedia, approveMedia } from "./media-lifecycle";
 
 export async function linkProductMedia(
   client: SessionQueryClient,

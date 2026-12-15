@@ -1,4 +1,5 @@
 import {
+  commerceMediaCreateSchema,
   commerceOperatorOrderQuerySchema,
   commerceOrderAssignSchema,
   commercePublicOrderCreateSchema,
@@ -109,6 +110,21 @@ describe("storefront commerce validation", () => {
     expect(
       commerceOrderAssignSchema.safeParse({ assignedUserAccountId: "not-a-uuid" }).success,
     ).toBe(false);
+  });
+
+  it("does not accept caller-supplied media approval status", () => {
+    const base = {
+      businessId: uuid,
+      bucket: "external",
+      objectKey: "external/image",
+      publicPath: "https://images.example.test/dish.jpg",
+      contentType: "image/jpeg",
+    };
+    expect(commerceMediaCreateSchema.safeParse(base).success).toBe(true);
+    expect(commerceMediaCreateSchema.safeParse({ ...base, status: "approved" }).success).toBe(
+      false,
+    );
+    expect(commerceMediaCreateSchema.safeParse({ ...base, status: "pending" }).success).toBe(false);
   });
 
   it("requires a coverage level and matching geography identifier", () => {

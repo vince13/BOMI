@@ -224,6 +224,13 @@ describeAcceptance(
         },
       }).expect(201);
       storefrontA = createdA.body;
+      await op(
+        "post",
+        `/api/v1/commerce/storefronts/${storefrontA.id as string}/capabilities`,
+        TENANT_A,
+        SUBJECT_A,
+        { capability: "collection", enabled: true, config: {} },
+      ).expect(200);
 
       const createdB = await op("post", "/api/v1/commerce/storefronts", TENANT_B, SUBJECT_B, {
         businessId: BUSINESS_B,
@@ -246,6 +253,13 @@ describeAcceptance(
       }).expect(201);
       storefrontB = createdB.body;
       expect(storefrontB.id).not.toBe(storefrontA.id);
+      await op(
+        "post",
+        `/api/v1/commerce/storefronts/${storefrontB.id as string}/capabilities`,
+        TENANT_B,
+        SUBJECT_B,
+        { capability: "collection", enabled: true, config: {} },
+      ).expect(200);
 
       const categoriesA = await op("post", "/api/v1/commerce/categories", TENANT_A, SUBJECT_A, {
         businessId: BUSINESS_A,
@@ -340,8 +354,8 @@ describeAcceptance(
         altText: "Smoked jollof",
         rightsNote: "Acceptance fixture rights",
         visibility: "public",
-        status: "pending",
       }).expect(201);
+      expect(pendingMedia.body.status).toBe("pending");
       await op(
         "post",
         `/api/v1/commerce/products/${productA1.id as string}/media`,
@@ -360,7 +374,6 @@ describeAcceptance(
         publicPath: "https://cdn.example.test/hidden.jpg",
         contentType: "image/jpeg",
         visibility: "public",
-        status: "pending",
       }).expect(201);
       await op(
         "post",
@@ -373,22 +386,21 @@ describeAcceptance(
         },
       ).expect(201);
 
-      const privateMedia = await op("post", "/api/v1/commerce/media", TENANT_A, SUBJECT_A, {
-        businessId: BUSINESS_A,
-        bucket: "bomi-public-acceptance",
-        objectKey: `${TENANT_A}/commerce/private-hidden.jpg`,
-        publicPath: "commerce/private-hidden.jpg",
-        contentType: "image/jpeg",
-        visibility: "private",
-        status: "approved",
-      }).expect(201);
+      const privateMediaInserted = await admin.query<{ id: string }>(
+        `INSERT INTO commerce_media
+           (tenant_id, business_id, bucket, object_key, public_path, content_type, visibility, status, created_by)
+         VALUES ($1::uuid, $2::uuid, 'external', 'external/acceptance/private.jpg',
+                 'https://cdn.example.test/private.jpg', 'image/jpeg', 'private', 'approved', $3::uuid)
+         RETURNING id`,
+        [TENANT_A, BUSINESS_A, USER_ACCOUNT_A],
+      );
       await op(
         "post",
         `/api/v1/commerce/products/${productA1.id as string}/media`,
         TENANT_A,
         SUBJECT_A,
         {
-          mediaId: privateMedia.body.id,
+          mediaId: privateMediaInserted.rows[0]!.id,
           position: 2,
         },
       ).expect(201);
@@ -400,9 +412,19 @@ describeAcceptance(
         publicPath: "commerce/different-file.jpg",
         contentType: "image/jpeg",
         visibility: "public",
-        status: "approved",
       }).expect(400);
       expect(mismatchedMediaPath.body.code).toBe("media_bucket_not_allowed");
+
+      const bypassMediaStatus = await op("post", "/api/v1/commerce/media", TENANT_A, SUBJECT_A, {
+        businessId: BUSINESS_A,
+        bucket: "external",
+        objectKey: "external/acceptance/bypass.jpg",
+        publicPath: "https://cdn.example.test/bypass.jpg",
+        contentType: "image/jpeg",
+        visibility: "public",
+        status: "approved",
+      }).expect(400);
+      expect(bypassMediaStatus.body.code).toBe("validation_failed");
 
       await op("post", "/api/v1/commerce/media", TENANT_A, SUBJECT_A, {
         businessId: BUSINESS_A,
@@ -411,7 +433,6 @@ describeAcceptance(
         publicPath: "https://cdn.example.test/forbidden.jpg",
         contentType: "image/jpeg",
         visibility: "public",
-        status: "approved",
       })
         .expect(400)
         .expect(({ body }: { body: { code?: string } }) => {
@@ -846,8 +867,24 @@ describeAcceptance(
       ).expect(200);
       const zoneOptionA = optionsA.body.zones.find((row: { id: string }) => row.id === zoneA);
       expect(zoneOptionA).toBeTruthy();
+      expect(optionsA.body.capabilities).toEqual({ delivery: true, collection: true });
+      expect(optionsA.body.delivery).toMatchObject({
+        serviceEnabled: true,
+        available: true,
+        coverageConfigured: true,
+        hasActiveSlots: true,
+        reason: null,
+      });
+      expect(optionsA.body.collection).toMatchObject({
+        available: true,
+        reason: null,
+      });
       expect(zoneOptionA.deliveryEnabled).toBe(true);
+      expect(zoneOptionA.deliveryAvailable).toBe(true);
       expect(zoneOptionA.collectionEnabled).toBe(true);
+      expect(zoneOptionA.coverageAreas).toEqual([
+        { coverageLevel: "locality", stateId: STATE, lgaId: LGA, localityId: LOCALITY },
+      ]);
       expect(zoneOptionA.slots.some((row: { id: string }) => row.id === slotA)).toBe(true);
       expect(
         zoneOptionA.collectionPoints.some((row: { id: string }) => row.id === collectionPointA),
@@ -1080,8 +1117,14 @@ describeAcceptance(
         credentialB,
       ).expect(200);
       const zoneOptionB = optionsB.body.zones.find((row: { id: string }) => row.id === zoneB);
+      expect(optionsB.body.delivery).toMatchObject({
+        serviceEnabled: false,
+        available: false,
+      });
+      expect(optionsB.body.collection).toMatchObject({ available: true, reason: null });
       expect(zoneOptionB).toMatchObject({
         deliveryEnabled: false,
+        deliveryAvailable: false,
         collectionEnabled: true,
         deliveryFeeMinor: 0,
       });

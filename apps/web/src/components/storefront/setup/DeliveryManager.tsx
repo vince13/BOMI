@@ -198,8 +198,10 @@ export function DeliveryManager({
         <p className="bs-kicker">New delivery zone</p>
         <h2 className="bs-display mt-1 text-2xl">Where do you deliver?</h2>
         <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-          A zone groups the areas you serve with one set of fees and timing. You can add more zones
-          later for different parts of town.
+          A zone groups the areas you serve with one set of fees and timing. Customers only see
+          delivery as available when the storefront delivery capability is enabled and a zone has
+          both a coverage area and at least one active slot. You can add more zones later for
+          different parts of town.
         </p>
         <form onSubmit={createZone} className="mt-5 grid gap-4 sm:grid-cols-3">
           <div className="sm:col-span-3">
@@ -575,7 +577,9 @@ export function DeliveryManager({
         <p className="bs-kicker">Collection</p>
         <h2 className="bs-display mt-1 text-2xl">A place to pick up.</h2>
         <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-          Add the kitchen or counter where customers can collect orders.
+          Add the kitchen or counter where customers can collect orders. Collection also requires
+          the storefront-level collection capability to be enabled by a BOMI administrator or
+          platform operator; adding a point alone does not switch collection on.
         </p>
         <form onSubmit={addCollectionPoint} className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>

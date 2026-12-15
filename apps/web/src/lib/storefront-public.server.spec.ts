@@ -99,19 +99,59 @@ function payload(path: string) {
     return {
       storefrontId: "sf-1",
       timeZone: "Africa/Lagos",
+      capabilities: { delivery: true, collection: true },
+      delivery: {
+        serviceEnabled: true,
+        available: true,
+        coverageConfigured: true,
+        hasActiveSlots: true,
+        reason: null,
+      },
+      collection: {
+        available: true,
+        reason: null,
+        points: [
+          {
+            id: "point-2",
+            name: "Kitchen counter",
+            addressLine: "12 Market Lane",
+            instructions: null,
+          },
+        ],
+      },
       zones: [
         {
           id: "z-1",
           name: "Delivery zone",
           currencyCode: "NGN",
           deliveryEnabled: true,
+          deliveryAvailable: true,
+          coverageConfigured: true,
+          hasActiveSlots: true,
           collectionEnabled: false,
           deliveryFeeMinor: 50000,
           minimumOrderMinor: 300000,
           freeDeliveryThresholdMinor: 1500000,
           leadTimeMinutes: 35,
           capacityPerSlot: 4,
-          slots: [],
+          coverageAreas: [
+            {
+              coverageLevel: "locality",
+              stateId: "state-1",
+              lgaId: "lga-1",
+              localityId: "locality-1",
+            },
+          ],
+          slots: [
+            {
+              id: "slot-1",
+              dayOfWeek: 1,
+              startTime: "09:00",
+              endTime: "12:00",
+              cutoffMinutes: 30,
+              capacity: 4,
+            },
+          ],
           collectionPoints: [],
         },
         {
@@ -119,12 +159,16 @@ function payload(path: string) {
           name: "Pickup zone",
           currencyCode: "NGN",
           deliveryEnabled: false,
+          deliveryAvailable: false,
+          coverageConfigured: false,
+          hasActiveSlots: false,
           collectionEnabled: true,
           deliveryFeeMinor: 0,
           minimumOrderMinor: 0,
           freeDeliveryThresholdMinor: null,
           leadTimeMinutes: 0,
           capacityPerSlot: null,
+          coverageAreas: [],
           slots: [],
           collectionPoints: [
             {
@@ -150,7 +194,21 @@ function payload(path: string) {
       },
     ];
   }
-  return { countries: [{ code: "NG", name: "Nigeria" }], states: [], lgas: [], localities: [] };
+  return {
+    countries: [{ code: "NG", name: "Nigeria" }],
+    states: [{ id: "state-1", countryCode: "NG", code: "EB", name: "Ebonyi" }],
+    lgas: [{ id: "lga-1", stateId: "state-1", code: "EB-01", name: "Abakaliki" }],
+    localities: [
+      {
+        id: "locality-1",
+        lgaId: "lga-1",
+        parentId: null,
+        level: "town",
+        name: "Central",
+        aliases: [],
+      },
+    ],
+  };
 }
 
 describe("public storefront data mapping", () => {
@@ -186,22 +244,121 @@ describe("public storefront data mapping", () => {
     expect(product.badges).toContain("Pre-order");
   });
 
-  it("aggregates delivery and collection across active zones and keeps public config", async () => {
+  it("maps capability-driven delivery coverage, slots and collection points from the public API", async () => {
     const data = await loadPublicStorefrontData("acceptance-store");
     expect(data!.delivery).toMatchObject({
+      serviceEnabled: true,
+      available: true,
+      reason: null,
       enabled: true,
       collectionEnabled: true,
       collectionPointId: "point-2",
-      zoneId: "z-2",
+      zoneId: "z-1",
       feeMinor: 50000,
       minimumOrderMinor: 300000,
       freeDeliveryThresholdMinor: 1500000,
       leadTimeMinutes: 35,
     });
     expect(data!.delivery.areas).toEqual(["Delivery zone", "Pickup zone"]);
+    expect(data!.delivery.coverageAreas).toEqual([
+      {
+        coverageLevel: "locality",
+        stateId: "state-1",
+        lgaId: "lga-1",
+        localityId: "locality-1",
+      },
+    ]);
+    expect(data!.delivery.coverageLabels).toEqual(["Central, Abakaliki, Ebonyi"]);
+    expect(data!.delivery.slots).toHaveLength(1);
+    expect(data!.delivery.collectionPoints).toEqual([
+      {
+        id: "point-2",
+        name: "Kitchen counter",
+        addressLine: "12 Market Lane",
+        instructions: null,
+      },
+    ]);
     expect(data!.brand.heroTitle).toBe("Cooked over fire");
     expect(data!.brand.accent).toBe("#123456");
     expect(data!.servicePeriods).toHaveLength(1);
+  });
+
+  it("does not expose collection when capability is disabled even if a zone flag is true", async () => {
+    jest.spyOn(global, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const body = payload(url);
+      if (url.includes("/delivery/options")) {
+        const deliveryBody = body as { zones: Array<{ id: string }> };
+        return new Response(
+          JSON.stringify({
+            ...(body as Record<string, unknown>),
+            capabilities: { delivery: true, collection: false },
+            collection: { available: false, reason: "capability_disabled", points: [] },
+            zones: deliveryBody.zones.map((zone) => ({
+              ...zone,
+              collectionEnabled: false,
+              collectionPoints: [],
+            })),
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    const data = await loadPublicStorefrontData("acceptance-store");
+    expect(data!.delivery.collectionEnabled).toBe(false);
+    expect(data!.delivery.collectionPointId).toBeNull();
+    expect(data!.delivery.collectionPoints).toEqual([]);
+    expect(data!.delivery.collectionReason).toBe("capability_disabled");
+  });
+
+  it("reports delivery as unavailable when no coverage areas exist, even if a zone is enabled", async () => {
+    jest.spyOn(global, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const body = payload(url);
+      if (url.includes("/delivery/options")) {
+        const deliveryBody = body as { zones: Array<{ id: string }> };
+        return new Response(
+          JSON.stringify({
+            ...(body as Record<string, unknown>),
+            delivery: {
+              serviceEnabled: true,
+              available: false,
+              coverageConfigured: false,
+              hasActiveSlots: false,
+              reason: "no_coverage",
+            },
+            zones: deliveryBody.zones.map((zone) => ({
+              ...zone,
+              deliveryAvailable: false,
+              coverageConfigured: false,
+              hasActiveSlots: false,
+              coverageAreas: [],
+              slots: [],
+            })),
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    const data = await loadPublicStorefrontData("acceptance-store");
+    expect(data!.delivery).toMatchObject({
+      serviceEnabled: true,
+      available: false,
+      enabled: false,
+      reason: "no_coverage",
+      coverageConfigured: false,
+      hasActiveSlots: false,
+      coverageAreas: [],
+      slots: [],
+    });
   });
 
   it("reports a not-configured state instead of a missing storefront when template env is absent", async () => {

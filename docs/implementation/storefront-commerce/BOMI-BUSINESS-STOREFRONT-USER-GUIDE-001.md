@@ -26,7 +26,7 @@
 - **Notifications are not sent by BOMI yet.** BOMI does not send customer emails or text messages. Any customer follow-up or tracking link sharing is a manual/operational process for now.
 - **Registered customer accounts are not enabled.** Guest checkout is the default; customer self-registration/sign-in is a separate future decision.
 - **Preview is not a live public shop.** `/store/demo` is a sample design preview. The **Preview** tab inside your workspace renders your real setup data with simulated checkout. A public address `/store/<your-slug>` only works after BOMI platform staff configure hosting, credentials and template settings. In staging those platform settings are still pending.
-- **Staging status:** the approved geography is loaded in staging (37 states, 774 LGAs and 7,449 Ebonyi communities), but photo uploads to BOMI storage are not switched on yet (use a public HTTPS image link as described below), and credential/public-storefront connection is still waiting on platform-owner configuration. No production launch, payments, notifications or real customer orders have been enabled.
+- **Staging status:** the approved geography is loaded in staging (37 states, 774 LGAs and 7,449 Ebonyi communities). Product photo uploads use a private quarantine flow in the current codebase and require platform-owner R2 configuration/deployment before uploads work on hosted staging; a public HTTPS image link works as an alternative and also starts **pending approval**. No production launch, payments, notifications or real customer orders have been enabled.
 - **D Sams** remains a separate application and is not managed in this workspace.
 
 ---
@@ -42,7 +42,7 @@ BOMI uses fine-grained permissions. You may have all, some or none of these depe
 | Add categories, products, options and service periods | `commerce.catalogue.write` |
 | Set prices / price lists | `commerce.price.write` |
 | Set availability and prep time | `commerce.availability.write` |
-| Add/approve product photographs | `commerce.media.write` |
+| Upload/add, preview, approve, reject or withdraw product photographs | `commerce.media.write` |
 | Publish or withdraw a product on the storefront | `commerce.catalogue.publish` |
 | Configure zones, delivery areas, slots and collection points | `commerce.delivery.write` |
 | See the Orders workspace and read orders | `commerce.order.read` |
@@ -133,7 +133,7 @@ In **Add a product → Something new on the menu.**:
 6. **Second option (optional)** — for example, “With grilled chicken”. If you enter this, also enter **Option price (₦)**.
 7. **Availability** — choose **In stock**, **Made to order**, **Pre-order**, or **Out of stock**.
 8. **Prep time (minutes)** — estimated preparation time (default shows 25).
-9. **Image URL (optional)** — paste a public `https://` image address if you want a photo with the product. You can also add photos in the Media library (Step 5).
+9. **Image URL (optional)** — paste a public `https://` image address if you want a photo with the product. It is attached as **pending** media and is not shown to customers until you approve it in the Media library (Step 5).
 10. Select **Add & publish**.
 
 The screen adds the product, saves its price and availability, attaches the image if provided, and publishes it to this storefront. You should see the product appear in the **Products → What is on the menu.** list with an **On storefront** pill and a **Withdraw** button.
@@ -146,33 +146,41 @@ The screen adds the product, saves its price and availability, attaches the imag
 
 1. Open **Bulk import → Bring your menu in one go.** and select **Open CSV importer**.
 2. Choose a `.csv` file or paste rows into the box. The required columns are `name` and `price`; optional columns are `category`, `description`, `image` and `slug`. **Load example format** shows the layout.
-3. Select **Import & publish**. The screen reports how many products were imported and listed rows need attention. Note that the importer splits on commas; avoid commas inside field values.
+3. Select **Import & publish**. The screen reports how many products were imported and listed rows need attention. Imported image URLs start as **pending** media and need approval in the Media library before customers see them. Note that the importer splits on commas; avoid commas inside field values.
 
 ![Catalogue workspace](screenshots/workspace-storefront-catalogue-desktop.png)
 
 *Actual BOMI Catalogue workspace with synthetic data. The image tile is a synthetic placeholder in this capture.*
 
-### Step 5 — Add product photographs
+### Step 5 — Add and approve product photographs
 
 Open the **Catalogue** tab and scroll to **Media library → Photography that sells the plate.**
 
-**Option A — Add an image by URL (works now)**
+**Every new photograph starts as `pending`.** Customers never see pending, private or withdrawn images. You need the `commerce.media.write` permission to add, preview, approve, reject or withdraw photographs.
+
+**Option A — Add an image by URL**
+
+> External URLs are stored as references only: BOMI does not download or copy them. Use a public `https://` image address on a normal public hostname with a JPEG/PNG/WebP/GIF/AVIF image; URLs with credentials, IP addresses, localhost/private hostnames, unusual ports or SVG are rejected. Check that the image loads and that you have rights to use it — if the remote site later removes the image, the storefront shows a fallback.
 
 1. In **Add an image by URL**, paste a **public `https://` image address**.
 2. Add **Alt text** (a short description for accessibility, e.g. “Smoked jollof rice”) and **Rights note** (e.g. “Owned / licensed”).
-3. Select **Add image**. The image appears in the library with an **approved** status, and it can be used by products.
+3. Select **Add image**. The image appears in the library with a **pending** badge.
+4. Select **Preview** if you want to check it, then select **Approve** when you are happy for customers to see it. After approval the card shows **approved** and the image can appear on the storefront when linked to a published product.
 
-**Option B — Upload a file to BOMI storage (requires platform setup)**
+**Option B — Upload a file to BOMI storage**
 
-1. In **Upload to public media storage**, select **Choose an image** (supported image types; up to 25 MiB).
-2. Add alt text/rights note if needed and select **Upload & approve**.
-3. If public product-media storage has not yet been configured by the platform owner, the screen shows an error explaining this. In that case, use **Option A** with a public HTTPS link or ask your BOMI platform administrator; do not try to use the private evidence storage.
-4. If the upload succeeds but automatic approval does not, the image is saved as **pending** with an **Approve** button in the library. Select **Approve** to approve it. Pending/private images do not appear on the public storefront menu.
+1. In **Upload to private quarantine**, select **Choose an image** (supported image types; up to 25 MiB), add **Alt text** and **Rights note** if needed, then select **Upload to quarantine**.
+2. Your file is uploaded to a **private quarantine area**, not directly to the public shop. If product-media storage has not yet been configured by the platform owner, the screen shows an error explaining this; in that case use **Option A** with a public HTTPS link or ask your BOMI platform administrator. Do not try to use the private evidence storage.
+3. The image is saved as **pending**. Select **Preview** to view it using a short-lived private preview link. When ready, select **Approve**. Approval copies the image to the separate public product-media location and makes it eligible to appear on the storefront.
+4. If approval fails, the card stays **pending** and you can retry **Approve**. If you do not want the image, select **Reject** to remove it from quarantine; the card becomes **withdrawn**.
+5. To remove an already approved image from public display, select **Withdraw** (where available). For images added by external URL, BOMI can hide the image from the shop but cannot delete the original file on the other website.
+
+**What happens to abandoned uploads?** Pending uploads that are never approved are cleaned up automatically after the platform's quarantine retention window (default 24 hours) when the platform owner has enabled scheduled cleanup, or by an administrator running cleanup. You can also reject them yourself.
 
 **Photography rules**
 - Only use photographs you own or have permission/licence to use.
-- Do not use the private BOMI evidence bucket for product photos. BOMI rejects that.
-- On the product creation form, the **Image URL** field creates and attaches an external image to the new product. The media library currently lets you add/approve images, but there is **no screen control to link an existing library image to an existing product**, and no media delete/withdraw control. If you need to change a product's photo later, ask your BOMI administrator/operator.
+- Do not use the private BOMI evidence storage for product photos. BOMI rejects that.
+- On the product creation form, the **Image URL** field creates and attaches external media as **pending**; you must approve it in the Media library before customers can see it. The media library currently still has **no screen control to link an existing library image to an existing product**. If you need to change a product's photo later, ask your BOMI administrator/operator.
 
 ### Step 6 — Configure product options, prices and availability
 
@@ -203,6 +211,8 @@ Under **New delivery zone → Where do you deliver?** fill:
 7. Tick **Delivery** and/or **Collection** depending on how customers can get orders.
 8. Select **Create zone**.
 
+> **Important:** ticking Delivery on a zone is not enough by itself. Customers only see delivery as available when the storefront-level **delivery capability** is enabled and the zone has at least one **coverage area** and at least one **active delivery slot**. If no coverage or no active slot exists, checkout explains that delivery is unavailable instead of promising delivery.
+
 ![Delivery workspace](screenshots/workspace-storefront-delivery-desktop.png)
 
 #### 7b. Add coverage areas
@@ -217,11 +227,13 @@ In **Zones and slots**, make sure your new zone is selected in **Select delivery
 
 #### 7c. Add delivery slots
 
-In **Delivery slots** choose **Day**, **Capacity**, **Start**, **End**, **Cut-off (minutes before)** and select **Add slot**. Existing slots are listed below the heading.
+In **Delivery slots** choose **Day**, **Capacity**, **Start**, **End**, **Cut-off (minutes before)** and select **Add slot**. Existing slots are listed below the heading. At least one active slot is required before customers can use delivery; available slot times are shown at checkout.
+
+**Coverage rules:** choosing State covers the whole state; choosing LGA covers that LGA; choosing Town / area (locality) covers only that locality. Customers only see covered places in the checkout selector, and an address outside the configured coverage is refused with a clear delivery-unavailable message.
 
 #### 7d. Add a collection point
 
-Under **Collection → A place to pick up.** enter **Collection point name** and **Address**, then select **Add collection point**. Also tick **Collection** when creating/using the zone so customers can choose collection.
+Under **Collection → A place to pick up.** enter **Collection point name** and **Address**, then select **Add collection point**. **Collection is only shown to customers when a BOMI administrator/platform operator has also enabled the storefront-level collection capability and at least one active collection point exists.** Ticking Collection on a zone alone does not enable it. New storefronts start with collection disabled; ask your BOMI administrator to enable the collection capability after your active point exists. Until then, collection is hidden and checkout explains that collection is not enabled.
 
 **Please note:** current screens let you create zones, coverage areas, slots and collection points, but there is no edit/delete screen for them. Ask your BOMI administrator/operator if you need to change or remove existing delivery setup. The setup checklist counts delivery as complete when you have an active zone with at least one coverage area and delivery or collection enabled.
 
@@ -324,9 +336,10 @@ Only valid transitions are shown; if an order changed in the meantime, a message
 | “No business is available to your account.” when creating a storefront | Your account has no visible business or no `commerce.storefront.write` at that business | Ask your administrator for access to the right business and the storefront write permission. |
 | **Publish storefront** is disabled | One or more setup checks are incomplete (details, appearance/hero image, a published product, an active delivery/collection zone with an area, active privacy policy) or you lack `commerce.storefront.write` | Read the missing-steps list on the Publication card and finish each item; preview at any time. Ask your administrator if the button still fails. |
 | Adding a product shows an error, or product is “Not published” | You may lack one of the required permissions (product/price/availability/photo/publish), or a detail such as price/name/slug is invalid | Check the error message, ask your administrator for the needed permission or ask an operator to finish it. Existing products cannot be edited from the current screen. |
-| Photo upload says public media storage is not configured | Platform photo storage has not been switched on yet | Use **Add an image by URL** with a public `https://` image address, or ask your BOMI platform administrator. Do not try to use private evidence storage. |
-| A photo stays **pending** after upload | Approval may not have completed, or your account lacks media permission | Select **Approve** on the photo card if visible; ask admin if approval fails. Pending/private photos do not show on the public menu. |
-| Delivery says no coverage / delivery unavailable | Zone has no coverage area, delivery is not enabled, the address is outside loaded geography, or collection point missing | Check **Delivery** tab: add coverage (Ebonyi → LGA/community) to the active zone and enable the right method. Ask admin if you cannot change existing setup. |
+| Photo upload says product-media storage is not configured / unavailable | Platform quarantine/public photo storage has not been configured on the server yet | Use **Add an image by URL** with a public `https://` image address (then approve it), or ask your BOMI platform administrator. Do not try to use private evidence storage. |
+| A photo stays **pending** after upload | Approval is required for every new image; approval may have failed, or your account lacks `commerce.media.write` | Select **Preview** then **Approve** on the photo card; retry if publication failed; ask admin if approval is denied. Pending/private photos do not show on the public menu. |
+| Collection is hidden or checkout says collection is not enabled | Storefront collection capability is disabled or no active collection point exists; a zone's Collection checkbox alone is not enough | Ask your BOMI administrator/platform operator to confirm an active collection point exists and enable the storefront collection capability. |
+| Delivery says no coverage / no slots / delivery unavailable | Delivery capability disabled, no active zone, no coverage area, no active slot, or address outside covered state/LGA/locality | Check **Delivery** tab: add coverage (Ebonyi → LGA/community), add at least one active delivery slot, and ensure delivery is enabled; ask admin if you cannot change existing setup. Checkout lists only covered places. |
 | Checkout says privacy policy is missing / order button disabled | No active privacy policy version has been activated | Go to **Overview → Policies & consent**, add and activate a Privacy policy version with a public document URL and content reference. |
 | Public `/store/<slug>` says “This storefront is not connected yet.” | BOMI platform template/credential settings are not configured yet (staging current state) | Inform your BOMI platform administrator/owner; business users cannot fix this from the workspace. |
 | Public `/store/<slug>` says “Storefront not found.” | Wrong slug/address or the configured template is connected to a different slug | Double-check the exact address with your BOMI administrator; verify the storefront is published. |

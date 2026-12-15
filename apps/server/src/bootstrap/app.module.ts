@@ -22,6 +22,7 @@ import { WorkflowController } from "../api/workflow.controller";
 import { WorkforceController } from "../api/workforce.controller";
 import { AuthorisedRequestRunner } from "../infrastructure/database/authorised-request-runner";
 import { DatabasePool } from "../infrastructure/database/database-pool";
+import { MediaMaintenanceDatabasePool } from "../infrastructure/database/media-maintenance-database-pool";
 import { PublicRequestRunner } from "../infrastructure/database/public-request-runner";
 import { StorefrontRequestRunner } from "../infrastructure/storefront/storefront-request-runner";
 import { StorefrontSecurityMaintenanceService } from "../infrastructure/storefront/storefront-security-maintenance.service";
@@ -51,6 +52,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
   ],
   providers: [
     DatabasePool,
+    MediaMaintenanceDatabasePool,
     AuthorisedRequestRunner,
     PublicRequestRunner,
     StorefrontRequestRunner,

@@ -124,17 +124,43 @@ async function main() {
   if (!admin) throw new Error("database did not become ready");
 
   try {
+    // Disposable stand-ins for common hosted application roles, created before the
+    // schema so migration 0035 can be checked against their actual catalog ACLs.
+    for (const role of ["anon", "authenticated", "service_role"]) {
+      await admin.query(
+        `DO $role$ BEGIN
+           IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN
+             CREATE ROLE ${role} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
+           END IF;
+         END $role$`,
+      );
+    }
     for (const file of STOREFRONT_COMMERCE_SCHEMA_FILES) {
       await admin.query(readFileSync(path.join(root, file), "utf8"));
     }
     record(true, "fresh schema apply", `${STOREFRONT_COMMERCE_SCHEMA_FILES.length} files`);
     await verifyUpgradePath(admin);
 
+    // Owner-created maintenance login (not created by migration), used only through
+    // SET LOCAL ROLE bomi_media_maintenance in the disposable assertions below.
+    await admin.query("DROP ROLE IF EXISTS bomi_hardening_maintenance_login");
+    await admin.query(
+      "CREATE ROLE bomi_hardening_maintenance_login LOGIN PASSWORD 'test' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS",
+    );
+    await admin.query(
+      "GRANT bomi_media_maintenance TO bomi_hardening_maintenance_login",
+    );
+
     await seed(admin);
+    await verifyMaintenanceHardeningState(admin, url, "fresh migration");
     await verifySchema(admin);
     await verifyCredentials(admin);
     await verifyTenantAndStorefrontIsolation(admin);
     await verifyCatalogueAndMedia(admin);
+    await verifyMediaQuarantineCleanup(admin);
+    await verifyMigrationAclReconciliation(admin);
+    await verifyMaintenanceHardeningState(admin, url, "fresh migration rerun");
+    await verifyMigrationAdminOwnershipTransfer(admin);
     await verifyDelivery(admin);
     await verifyPermissionEnforcement(admin);
     await verifyQuotesOrdersAndConsent(admin);
@@ -676,6 +702,822 @@ async function verifyCatalogueAndMedia(_admin) {
     await finish(app, false);
   } finally {
     await app.end().catch(() => {});
+  }
+}
+
+async function verifyMediaQuarantineCleanup(admin) {
+  const A2 = "aa000000-0000-4000-8000-0000000000a1";
+  const B2 = "bb000000-0000-4000-8000-0000000000b1";
+  const APPROVED = "aa000000-0000-4000-8000-0000000000a3";
+  const EXTERNAL = "aa000000-0000-4000-8000-0000000000a4";
+  const RECENT = "aa000000-0000-4000-8000-0000000000a5";
+  const appLogin = "bomi_adversarial_login";
+  const anonymousLogin = "bomi_anonymous_login";
+  const maintenanceLogin = "bomi_media_maintenance_test_login";
+  const adversarialUrl = url.replace("postgres:postgres@", `${appLogin}:test@`);
+  const anonymousUrl = url.replace("postgres:postgres@", `${anonymousLogin}:test@`);
+  const maintenanceUrl = url.replace("postgres:postgres@", `${maintenanceLogin}:test@`);
+  const adversarial = new pg.Client({ connectionString: adversarialUrl });
+  const anonymous = new pg.Client({ connectionString: anonymousUrl });
+  const maintenance = new pg.Client({ connectionString: maintenanceUrl });
+  let connected = false;
+  try {
+    for (const role of [appLogin, anonymousLogin, maintenanceLogin]) {
+      await admin.query(
+        `DO $role$ BEGIN
+           IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN
+             EXECUTE 'DROP ROLE ${role}';
+           END IF;
+         END $role$`,
+      );
+    }
+    await admin.query(
+      `CREATE ROLE ${appLogin} LOGIN PASSWORD 'test' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`,
+    );
+    await admin.query(`GRANT bomi_app TO ${appLogin}`);
+    await admin.query(
+      `CREATE ROLE ${anonymousLogin} LOGIN PASSWORD 'test' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`,
+    );
+    await admin.query(
+      `CREATE ROLE ${maintenanceLogin} LOGIN PASSWORD 'test' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`,
+    );
+    await admin.query(`GRANT bomi_media_maintenance TO ${maintenanceLogin}`);
+
+    const grants = await scalar(
+      admin,
+      `SELECT
+         has_function_privilege('bomi_media_maintenance','bomi.storefront_media_quarantine_candidates(integer)','EXECUTE') AS maintenance_candidates,
+         has_function_privilege('bomi_media_maintenance','bomi.storefront_media_quarantine_expire(uuid,integer)','EXECUTE') AS maintenance_expire,
+         has_function_privilege('bomi_app','bomi.storefront_media_quarantine_candidates(integer)','EXECUTE') AS app_candidates,
+         has_function_privilege('bomi_app','bomi.storefront_media_quarantine_expire(uuid,integer)','EXECUTE') AS app_expire,
+         has_function_privilege('bomi_login','bomi.storefront_media_quarantine_candidates(integer)','EXECUTE') AS login_candidates,
+         has_function_privilege('bomi_login','bomi.storefront_media_quarantine_expire(uuid,integer)','EXECUTE') AS login_expire,
+         EXISTS (
+           SELECT 1 FROM pg_proc p,
+             LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) AS acl
+            WHERE p.oid = 'bomi.storefront_media_quarantine_candidates(integer)'::regprocedure
+              AND acl.grantee = 0
+         ) AS candidates_public,
+         EXISTS (
+           SELECT 1 FROM pg_proc p,
+             LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) AS acl
+            WHERE p.oid = 'bomi.storefront_media_quarantine_expire(uuid,integer)'::regprocedure
+              AND acl.grantee = 0
+         ) AS expire_public,
+         has_table_privilege('bomi_media_maintenance','commerce_media','SELECT') AS maintenance_table_select,
+         has_table_privilege('bomi_media_maintenance','commerce_media','UPDATE') AS maintenance_table_update,
+         has_table_privilege('bomi_media_maintenance','commerce_media','DELETE') AS maintenance_table_delete,
+         has_table_privilege('bomi_media_maintenance_owner','commerce_media','SELECT') AS owner_table_select,
+         has_table_privilege('bomi_media_maintenance_owner','commerce_media','UPDATE') AS owner_table_update,
+         has_table_privilege('bomi_media_maintenance_owner','commerce_media','DELETE') AS owner_table_delete,
+         (SELECT rolcanlogin FROM pg_roles WHERE rolname='bomi_media_maintenance_owner') AS owner_login,
+         (SELECT rolsuper FROM pg_roles WHERE rolname='bomi_media_maintenance_owner') AS owner_super,
+         (SELECT rolbypassrls FROM pg_roles WHERE rolname='bomi_media_maintenance_owner') AS owner_bypassrls,
+         (SELECT rolcanlogin FROM pg_roles WHERE rolname='bomi_media_maintenance') AS maintenance_login,
+         pg_has_role('bomi_media_maintenance','bomi_media_maintenance_owner','MEMBER') AS maintenance_owner_membership,
+         pg_has_role('bomi_app','bomi_media_maintenance','MEMBER') AS app_maintenance_membership,
+         pg_has_role('bomi_app','bomi_media_maintenance_owner','MEMBER') AS app_owner_membership,
+         pg_has_role('bomi_login','bomi_media_maintenance','MEMBER') AS login_maintenance_membership,
+         (SELECT p.proowner::regrole::text FROM pg_proc p WHERE p.oid='bomi.storefront_media_quarantine_candidates(integer)'::regprocedure) AS candidates_owner,
+         (SELECT p.proowner::regrole::text FROM pg_proc p WHERE p.oid='bomi.storefront_media_quarantine_expire(uuid,integer)'::regprocedure) AS expire_owner,
+         (SELECT p.prosecdef FROM pg_proc p WHERE p.oid='bomi.storefront_media_quarantine_candidates(integer)'::regprocedure) AS candidates_secdef,
+         (SELECT p.prosecdef FROM pg_proc p WHERE p.oid='bomi.storefront_media_quarantine_expire(uuid,integer)'::regprocedure) AS expire_secdef,
+         (SELECT p.proconfig::text FROM pg_proc p WHERE p.oid='bomi.storefront_media_quarantine_expire(uuid,integer)'::regprocedure) AS expire_config`,
+    );
+    record(
+      grants.maintenance_candidates === true &&
+        grants.maintenance_expire === true &&
+        grants.app_candidates === false &&
+        grants.app_expire === false &&
+        grants.login_candidates === false &&
+        grants.login_expire === false &&
+        grants.candidates_public === false &&
+        grants.expire_public === false,
+      "cleanup functions are granted only to bomi_media_maintenance, not bomi_app/bomi_login/PUBLIC",
+    );
+    record(
+      grants.maintenance_table_select === false &&
+        grants.maintenance_table_update === false &&
+        grants.maintenance_table_delete === false,
+      "maintenance caller role has no direct commerce_media table privileges",
+    );
+    record(
+      grants.owner_table_select === true &&
+        grants.owner_table_update === true &&
+        grants.owner_table_delete === false &&
+        grants.owner_login === false &&
+        grants.owner_super === false &&
+        grants.owner_bypassrls === true,
+      "function owner is NOLOGIN/NOSUPERUSER BYPASSRLS with only SELECT/UPDATE on commerce_media",
+    );
+    record(
+      grants.maintenance_login === false &&
+        grants.maintenance_owner_membership === false &&
+        grants.app_maintenance_membership === false &&
+        grants.app_owner_membership === false &&
+        grants.login_maintenance_membership === false,
+      "maintenance roles are not login roles and ordinary app roles cannot become maintenance roles",
+    );
+    record(
+      grants.candidates_owner === "bomi_media_maintenance_owner" &&
+        grants.expire_owner === "bomi_media_maintenance_owner" &&
+        grants.candidates_secdef === true &&
+        grants.expire_secdef === true &&
+        String(grants.expire_config ?? "").includes("search_path=pg_catalog"),
+      "cleanup functions are SECURITY DEFINER owned by dedicated owner with fixed search_path",
+    );
+
+    const fileA = "11111111-1111-4111-8111-111111111111.jpg";
+    const fileB = "22222222-2222-4222-8222-222222222222.jpg";
+    const fileApproved = "33333333-3333-4333-8333-333333333333.jpg";
+    const fileRecent = "44444444-4444-4444-8444-444444444444.jpg";
+    await admin.query(
+      `INSERT INTO commerce_media
+         (id, tenant_id, business_id, bucket, object_key, public_path, content_type, visibility, status, created_by, created_at)
+       VALUES
+         ($1,$5,$6,'quarantine-test-a',$7,$8,'image/jpeg','public','pending',$9,now()-interval '48 hours'),
+         ($2,$10,$11,'quarantine-test-b',$12,$13,'image/jpeg','public','pending',$14,now()-interval '48 hours'),
+         ($3,$5,$6,'bomi-public',$15,$15,'image/jpeg','public','approved',$9,now()-interval '48 hours'),
+         ($4,$5,$6,'external','external/cleanup-test','https://example.test/cleanup.jpg','image/jpeg','public','pending',$9,now()-interval '48 hours'),
+         ($16,$5,$6,'quarantine-test-a',$17,$18,'image/jpeg','public','pending',$9,now())`,
+      [
+        A2,
+        B2,
+        APPROVED,
+        EXTERNAL,
+        A,
+        BIZ_A,
+        `${A}/commerce-quarantine/${fileA}`,
+        `commerce/${fileA}`,
+        UA,
+        B,
+        BIZ_B,
+        `${B}/commerce-quarantine/${fileB}`,
+        `commerce/${fileB}`,
+        UB,
+        `commerce/${fileApproved}`,
+        RECENT,
+        `recent/${fileRecent}`,
+        `commerce/${fileRecent}`,
+      ],
+    );
+
+    // Ordinary app login can set the old GUC and clear all app context, but still cannot invoke.
+    await adversarial.connect();
+    await anonymous.connect();
+    await maintenance.connect();
+    connected = true;
+    await adversarial.query("BEGIN");
+    await adversarial.query("SET LOCAL ROLE bomi_app");
+    await adversarial.query("SET LOCAL bomi.media_cleanup = 'on'");
+    const appCandidatesDenied = await rejects(adversarial, () =>
+      adversarial.query("SELECT * FROM bomi.storefront_media_quarantine_candidates(24)"),
+    );
+    await adversarial.query("ROLLBACK");
+
+    await adversarial.query("BEGIN");
+    await adversarial.query("SET LOCAL ROLE bomi_app");
+    await adversarial.query("SET LOCAL bomi.media_cleanup = 'on'");
+    const appExpireDenied = await rejects(adversarial, () =>
+      adversarial.query("SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24)", [A2]),
+    );
+    await adversarial.query("ROLLBACK");
+
+    await adversarial.query("BEGIN");
+    await adversarial.query("SET LOCAL ROLE bomi_app");
+    const appSetMaintenanceRole = await rejects(adversarial, () =>
+      adversarial.query("SET LOCAL ROLE bomi_media_maintenance"),
+    );
+    await adversarial.query("ROLLBACK");
+
+    await adversarial.query("BEGIN");
+    await adversarial.query("SET LOCAL ROLE bomi_app");
+    const appSetOwnerRole = await rejects(adversarial, () =>
+      adversarial.query("SET LOCAL ROLE bomi_media_maintenance_owner"),
+    );
+    await adversarial.query("ROLLBACK");
+    record(
+      appCandidatesDenied && appExpireDenied,
+      "ordinary bomi_app cannot invoke cleanup by setting bomi.media_cleanup and clearing context",
+    );
+    record(
+      appSetMaintenanceRole && appSetOwnerRole,
+      "ordinary app login cannot SET ROLE to maintenance caller or owner",
+    );
+
+    // Anonymous/unprivileged login cannot invoke either function.
+    const anonymousCandidatesDenied = await rejects(anonymous, () =>
+      anonymous.query("SELECT * FROM bomi.storefront_media_quarantine_candidates(24)"),
+    );
+    const anonymousExpireDenied = await rejects(anonymous, () =>
+      anonymous.query("SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24)", [A2]),
+    );
+    record(
+      anonymousCandidatesDenied && anonymousExpireDenied,
+      "anonymous/unprivileged role cannot invoke cleanup functions",
+    );
+
+    // Dedicated maintenance login must SET ROLE to bomi_media_maintenance; direct calls denied
+    // (NOINHERIT), and even the maintenance group has no direct table access.
+    const directMaintenanceDenied = await rejects(maintenance, () =>
+      maintenance.query("SELECT * FROM bomi.storefront_media_quarantine_candidates(24)"),
+    );
+    record(
+      directMaintenanceDenied,
+      "maintenance login without SET ROLE does not inherit cleanup function access",
+    );
+
+    await maintenance.query("BEGIN");
+    await maintenance.query("SET LOCAL ROLE bomi_media_maintenance");
+    const maintenanceTableDenied = await rejects(maintenance, () =>
+      maintenance.query("SELECT count(*) FROM commerce_media"),
+    );
+    await maintenance.query("ROLLBACK");
+    record(
+      maintenanceTableDenied,
+      "maintenance caller role cannot read commerce_media directly",
+    );
+
+    await maintenance.query("BEGIN");
+    await maintenance.query("SET LOCAL ROLE bomi_media_maintenance");
+    const candidates = await maintenance.query(
+      "SELECT media_id, tenant_id FROM bomi.storefront_media_quarantine_candidates(24)",
+    );
+    const candidateIds = new Set(candidates.rows.map((row) => row.media_id));
+    const tenantById = Object.fromEntries(
+      candidates.rows.map((row) => [row.media_id, row.tenant_id]),
+    );
+    record(
+      candidateIds.has(A2) &&
+        candidateIds.has(B2) &&
+        !candidateIds.has(APPROVED) &&
+        !candidateIds.has(EXTERNAL) &&
+        !candidateIds.has(RECENT),
+      "maintenance candidates include only old pending managed A/B; approved/external/recent protected",
+    );
+    record(
+      tenantById[A2] === A && tenantById[B2] === B,
+      "cleanup candidates preserve tenant ownership",
+    );
+    const expiredA = await scalar(
+      maintenance,
+      "SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24) AS expired",
+      [A2],
+    );
+    const expiredApproved = await scalar(
+      maintenance,
+      "SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24) AS expired",
+      [APPROVED],
+    );
+    const expiredExternal = await scalar(
+      maintenance,
+      "SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24) AS expired",
+      [EXTERNAL],
+    );
+    const expiredRecent = await scalar(
+      maintenance,
+      "SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24) AS expired",
+      [RECENT],
+    );
+    await maintenance.query("COMMIT");
+    record(expiredA.expired === true, "trusted maintenance role can expire an eligible pending record");
+    record(
+      expiredApproved.expired === false &&
+        expiredExternal.expired === false &&
+        expiredRecent.expired === false,
+      "approved, external and non-expired records cannot be expired",
+    );
+    const afterA = await scalar(admin, "SELECT status FROM commerce_media WHERE id=$1::uuid", [A2]);
+    const afterB = await scalar(admin, "SELECT status FROM commerce_media WHERE id=$1::uuid", [B2]);
+    const afterApproved = await scalar(
+      admin,
+      "SELECT status FROM commerce_media WHERE id=$1::uuid",
+      [APPROVED],
+    );
+    const afterRecent = await scalar(
+      admin,
+      "SELECT status FROM commerce_media WHERE id=$1::uuid",
+      [RECENT],
+    );
+    record(
+      afterA.status === "withdrawn" &&
+        afterB.status === "pending" &&
+        afterApproved.status === "approved" &&
+        afterRecent.status === "pending",
+      "expiry affects only targeted tenant pending record; tenant B and approved/recent remain protected",
+    );
+  } finally {
+    await adversarial.end().catch(() => {});
+    await anonymous.end().catch(() => {});
+    await maintenance.end().catch(() => {});
+    await admin.query(
+      "DELETE FROM commerce_media WHERE id = ANY($1::uuid[])",
+      [[A2, B2, APPROVED, EXTERNAL, RECENT]],
+    );
+    if (connected) {
+      await admin.query(`REVOKE bomi_app FROM ${appLogin}`).catch(() => {});
+      await admin.query(`REVOKE bomi_media_maintenance FROM ${maintenanceLogin}`).catch(() => {});
+      await admin.query(`DROP ROLE ${appLogin}`).catch(() => {});
+      await admin.query(`DROP ROLE ${anonymousLogin}`).catch(() => {});
+      await admin.query(`DROP ROLE ${maintenanceLogin}`).catch(() => {});
+    }
+  }
+}
+
+async function verifyMigrationAclReconciliation(admin) {
+  const legacyRole = "bomi_legacy_app_role";
+  const cancellation = "bomi.storefront_media_quarantine_candidates(integer)";
+  const expire = "bomi.storefront_media_quarantine_expire(uuid, integer)";
+  try {
+    await admin.query(`DROP ROLE IF EXISTS ${legacyRole}`);
+    await admin.query(
+      `CREATE ROLE ${legacyRole} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`,
+    );
+    // Simulate pre-existing legacy ACLs, including a direct grant to bomi_login.
+    await admin.query(`GRANT EXECUTE ON FUNCTION ${cancellation} TO bomi_login, ${legacyRole}`);
+    await admin.query(`GRANT EXECUTE ON FUNCTION ${expire} TO bomi_login, ${legacyRole}`);
+    await admin.query(`GRANT EXECUTE ON FUNCTION ${cancellation} TO PUBLIC`);
+
+    const before = await scalar(
+      admin,
+      `SELECT
+         has_function_privilege('bomi_login','${cancellation}','EXECUTE') AS login_candidates,
+         has_function_privilege('bomi_login','${expire}','EXECUTE') AS login_expire,
+         has_function_privilege('${legacyRole}','${cancellation}','EXECUTE') AS legacy_candidates,
+         has_function_privilege('${legacyRole}','${expire}','EXECUTE') AS legacy_expire`,
+    );
+    record(
+      before.login_candidates === true &&
+        before.login_expire === true &&
+        before.legacy_candidates === true &&
+        before.legacy_expire === true,
+      "legacy candidate/expire ACL grants to bomi_login and another app role are simulated",
+    );
+
+    // Re-apply the migration over pre-existing functions/grants to test ACL reconciliation
+    // (CREATE OR REPLACE preserves ACLs on the existing candidates function).
+    const migrationSql = readFileSync(
+      path.join(root, "database/migrations/0035_storefront_media_quarantine_cleanup.sql"),
+      "utf8",
+    );
+    await admin.query(migrationSql);
+
+    const after = await scalar(
+      admin,
+      `SELECT
+         has_function_privilege('bomi_login','${cancellation}','EXECUTE') AS login_candidates,
+         has_function_privilege('bomi_login','${expire}','EXECUTE') AS login_expire,
+         has_function_privilege('bomi_app','${cancellation}','EXECUTE') AS app_candidates,
+         has_function_privilege('bomi_app','${expire}','EXECUTE') AS app_expire,
+         has_function_privilege('${legacyRole}','${cancellation}','EXECUTE') AS legacy_candidates,
+         has_function_privilege('${legacyRole}','${expire}','EXECUTE') AS legacy_expire,
+         has_function_privilege('bomi_media_maintenance','${cancellation}','EXECUTE') AS maintenance_candidates,
+         has_function_privilege('bomi_media_maintenance','${expire}','EXECUTE') AS maintenance_expire,
+         has_function_privilege('bomi_media_maintenance_owner','${cancellation}','EXECUTE') AS owner_candidates,
+         has_function_privilege('bomi_media_maintenance_owner','${expire}','EXECUTE') AS owner_expire`,
+    );
+    record(
+      after.login_candidates === false &&
+        after.login_expire === false &&
+        after.app_candidates === false &&
+        after.app_expire === false &&
+        after.legacy_candidates === false &&
+        after.legacy_expire === false,
+      "migration ACL reconciliation removes legacy bomi_login/other-app-role grants from both functions",
+    );
+    record(
+      after.maintenance_candidates === true &&
+        after.maintenance_expire === true &&
+        after.owner_candidates === true &&
+        after.owner_expire === true,
+      "only maintenance caller role and function owner retain effective execute privilege",
+    );
+
+    const acl = await scalar(
+      admin,
+      `SELECT
+         bool_and(
+           acl.grantee = proc.proowner
+           OR acl.grantee = (SELECT oid FROM pg_roles WHERE rolname='bomi_media_maintenance')
+         ) AS only_owner_and_maintenance,
+         bool_and(acl.grantee <> 0) AS no_public,
+         count(*)::int AS acl_entries
+       FROM pg_proc AS proc
+       CROSS JOIN LATERAL aclexplode(
+         COALESCE(proc.proacl, acldefault('f', proc.proowner))
+       ) AS acl
+       WHERE proc.oid IN ('${cancellation}'::regprocedure, '${expire}'::regprocedure)`,
+    );
+    record(
+      acl.only_owner_and_maintenance === true &&
+        acl.no_public === true &&
+        acl.acl_entries >= 2,
+      "function ACL rows contain only the function owner and maintenance caller role",
+    );
+  } finally {
+    await admin.query(`DROP ROLE IF EXISTS ${legacyRole}`).catch(() => {});
+  }
+}
+
+async function verifyMigrationAdminOwnershipTransfer(admin) {
+  const adminRole = "bomi_migration_admin_test";
+  const freshDatabase = "bomi_migration_acl_test";
+  const migrationSql = readFileSync(
+    path.join(root, "database/migrations/0035_storefront_media_quarantine_cleanup.sql"),
+    "utf8",
+  );
+  let migrationAdmin;
+  let freshAdmin;
+  try {
+    await admin.query(`DROP DATABASE IF EXISTS ${freshDatabase}`);
+    await admin.query(`DROP ROLE IF EXISTS ${adminRole}`);
+    await admin.query(
+      `CREATE ROLE ${adminRole} LOGIN PASSWORD 'test'
+         NOSUPERUSER NOCREATEDB CREATEROLE NOINHERIT BYPASSRLS`,
+    );
+    await admin.query(`CREATE DATABASE ${freshDatabase} OWNER ${adminRole}`);
+    // Allow this non-superuser migration administrator to administer the cluster roles
+    // migration 0035 touches. These are migration prerequisites (not application grants).
+    // Ownership transfer requires SET ROLE to the owner-to-be; rerunning the
+    // migration over functions already owned by it also requires inherited
+    // privileges (e.g. INHERIT TRUE on this membership) or an equivalent
+    // migration-admin setup. These are migration prerequisites, not application grants.
+    await admin.query(
+      `GRANT bomi_media_maintenance_owner TO ${adminRole} WITH ADMIN OPTION, INHERIT TRUE, SET TRUE`,
+    );
+    await admin.query(`GRANT bomi_media_maintenance TO ${adminRole} WITH ADMIN OPTION`);
+    await admin.query(`GRANT bomi_app TO ${adminRole} WITH ADMIN OPTION`);
+    await admin.query(`GRANT bomi_login TO ${adminRole} WITH ADMIN OPTION`);
+
+    const freshUrl = url
+      .replace("postgres:postgres@", `${adminRole}:test@`)
+      .replace(/\/bomi_storefront_commerce$/, `/${freshDatabase}`);
+    migrationAdmin = new pg.Client({ connectionString: freshUrl });
+    await migrationAdmin.connect();
+    const freshPostgresUrl = `postgresql://postgres:postgres@127.0.0.1:${port}/${freshDatabase}`;
+    freshAdmin = new pg.Client({ connectionString: freshPostgresUrl });
+    await freshAdmin.connect();
+    const identity = await scalar(
+      migrationAdmin,
+      "SELECT current_user AS role, rolsuper, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname=current_user",
+    );
+    record(
+      identity.role === adminRole &&
+        identity.rolsuper === false &&
+        identity.rolcreaterole === true &&
+        identity.rolbypassrls === true,
+      "non-superuser migration admin has CREATEROLE+BYPASSRLS (intended hosted admin model)",
+    );
+    // Prove CREATEROLE+BYPASSRLS can create a BYPASSRLS owner role from this admin.
+    await migrationAdmin.query(
+      `CREATE ROLE bomi_migration_privcheck NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT BYPASSRLS`,
+    );
+    await migrationAdmin.query("DROP ROLE bomi_migration_privcheck");
+    record(true, "non-superuser migration admin can create NOLOGIN BYPASSRLS function owner role");
+
+    await migrationAdmin.query(`
+      CREATE SCHEMA bomi;
+      CREATE TABLE public.commerce_media (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        tenant_id uuid NOT NULL,
+        business_id uuid NOT NULL,
+        bucket text NOT NULL,
+        object_key text NOT NULL,
+        public_path text NOT NULL,
+        content_type text NOT NULL,
+        byte_size bigint,
+        visibility text NOT NULL,
+        status text NOT NULL,
+        created_by uuid,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+    `);
+    await migrationAdmin.query(migrationSql);
+    const ownership = await scalar(
+      freshAdmin,
+      `SELECT
+         (SELECT p.proowner::regrole::text FROM pg_proc p
+           WHERE p.oid='bomi.storefront_media_quarantine_candidates(integer)'::regprocedure) AS candidates_owner,
+         (SELECT p.proowner::regrole::text FROM pg_proc p
+           WHERE p.oid='bomi.storefront_media_quarantine_expire(uuid,integer)'::regprocedure) AS expire_owner,
+         has_schema_privilege('bomi_media_maintenance_owner','bomi','USAGE') AS owner_schema_usage,
+         has_schema_privilege('bomi_media_maintenance_owner','bomi','CREATE') AS owner_schema_create,
+         has_schema_privilege('bomi_media_maintenance','bomi','USAGE') AS maintenance_schema_usage,
+         has_schema_privilege('bomi_media_maintenance','bomi','CREATE') AS maintenance_schema_create`,
+    );
+    record(
+      ownership.candidates_owner === "bomi_media_maintenance_owner" &&
+        ownership.expire_owner === "bomi_media_maintenance_owner" &&
+        ownership.owner_schema_usage === true &&
+        ownership.owner_schema_create === false &&
+        ownership.maintenance_schema_usage === true &&
+        ownership.maintenance_schema_create === false,
+      "non-superuser migration admin transfers ownership and revokes temporary schema CREATE",
+    );
+    await verifyMaintenanceHardeningState(
+      freshAdmin,
+      freshPostgresUrl,
+      "non-superuser fresh migration",
+    );
+
+    // Simulate pre-existing legacy function ACLs (fixture setup via test superuser),
+    // then prove the non-superuser migration admin can rerun 0035 over existing
+    // functions owned by the dedicated owner and reconcile those ACLs.
+    await freshAdmin.query(
+      `GRANT EXECUTE ON FUNCTION bomi.storefront_media_quarantine_candidates(integer) TO bomi_login`,
+    );
+    await freshAdmin.query(
+      `GRANT EXECUTE ON FUNCTION bomi.storefront_media_quarantine_expire(uuid, integer) TO bomi_login`,
+    );
+    const legacyBeforeRerun = await scalar(
+      freshAdmin,
+      `SELECT
+         has_function_privilege('bomi_login','bomi.storefront_media_quarantine_candidates(integer)','EXECUTE') AS login_candidates,
+         has_function_privilege('bomi_login','bomi.storefront_media_quarantine_expire(uuid,integer)','EXECUTE') AS login_expire`,
+    );
+    await migrationAdmin.query(migrationSql);
+    const rerunState = await scalar(
+      freshAdmin,
+      `SELECT
+         has_function_privilege('bomi_login','bomi.storefront_media_quarantine_candidates(integer)','EXECUTE') AS login_candidates,
+         has_function_privilege('bomi_login','bomi.storefront_media_quarantine_expire(uuid,integer)','EXECUTE') AS login_expire,
+         has_function_privilege('bomi_app','bomi.storefront_media_quarantine_candidates(integer)','EXECUTE') AS app_candidates,
+         has_function_privilege('bomi_app','bomi.storefront_media_quarantine_expire(uuid,integer)','EXECUTE') AS app_expire,
+         has_function_privilege('bomi_media_maintenance','bomi.storefront_media_quarantine_candidates(integer)','EXECUTE') AS maintenance_candidates,
+         has_function_privilege('bomi_media_maintenance','bomi.storefront_media_quarantine_expire(uuid,integer)','EXECUTE') AS maintenance_expire,
+         (SELECT p.proowner::regrole::text FROM pg_proc p
+           WHERE p.oid='bomi.storefront_media_quarantine_candidates(integer)'::regprocedure) AS candidates_owner,
+         (SELECT p.proowner::regrole::text FROM pg_proc p
+           WHERE p.oid='bomi.storefront_media_quarantine_expire(uuid,integer)'::regprocedure) AS expire_owner,
+         (SELECT p.proacl::text FROM pg_proc p
+           WHERE p.oid='bomi.storefront_media_quarantine_candidates(integer)'::regprocedure) AS candidates_acl,
+         (SELECT p.proacl::text FROM pg_proc p
+           WHERE p.oid='bomi.storefront_media_quarantine_expire(uuid,integer)'::regprocedure) AS expire_acl`,
+    );
+    record(
+      legacyBeforeRerun.login_candidates === true && legacyBeforeRerun.login_expire === true,
+      "non-superuser rerun fixture has legacy bomi_login execute grants on both functions",
+    );
+    record(
+      rerunState.login_candidates === false &&
+        rerunState.login_expire === false &&
+        rerunState.app_candidates === false &&
+        rerunState.app_expire === false &&
+        rerunState.maintenance_candidates === true &&
+        rerunState.maintenance_expire === true &&
+        rerunState.candidates_owner === "bomi_media_maintenance_owner" &&
+        rerunState.expire_owner === "bomi_media_maintenance_owner",
+      "non-superuser migration admin reruns 0035 and reconciles legacy ACLs while retaining dedicated owner",
+    );
+    await verifyMaintenanceHardeningState(
+      freshAdmin,
+      freshPostgresUrl,
+      "non-superuser migration rerun",
+    );
+  } finally {
+    await freshAdmin?.end().catch(() => {});
+    await migrationAdmin?.end().catch(() => {});
+    await admin.query(`DROP DATABASE IF EXISTS ${freshDatabase}`).catch(() => {});
+    await admin.query(`DROP ROLE IF EXISTS bomi_migration_privcheck`).catch(() => {});
+    if (await admin.query(`SELECT 1 FROM pg_roles WHERE rolname=$1`, [adminRole]).then((r) => r.rowCount)) {
+      await admin.query(`REVOKE bomi_media_maintenance_owner FROM ${adminRole}`).catch(() => {});
+      await admin.query(`REVOKE bomi_media_maintenance FROM ${adminRole}`).catch(() => {});
+      await admin.query(`REVOKE bomi_app FROM ${adminRole}`).catch(() => {});
+      await admin.query(`REVOKE bomi_login FROM ${adminRole}`).catch(() => {});
+      await admin.query(`DROP ROLE ${adminRole}`).catch(() => {});
+    }
+  }
+}
+
+async function verifyMaintenanceHardeningState(client, postgresUrl, label) {
+  const candidates = "bomi.storefront_media_quarantine_candidates(integer)";
+  const expire = "bomi.storefront_media_quarantine_expire(uuid, integer)";
+  const ids = [
+    "cc000000-0000-4000-8000-000000000001",
+    "cc000000-0000-4000-8000-000000000002",
+    "cc000000-0000-4000-8000-000000000003",
+    "cc000000-0000-4000-8000-000000000004",
+  ];
+  const [oldId, approvedId, externalId, recentId] = ids;
+  const state = await scalar(
+    client,
+    `WITH
+       denied_roles(role_name) AS (
+         VALUES ('bomi_app'),('bomi_login'),('anon'),('authenticated'),('service_role')
+       ),
+       functions(fn) AS (
+         VALUES ('${candidates}'),('${expire}')
+       ),
+       acl_rows AS (
+         SELECT p.oid, p.proowner, acl.grantee, acl.privilege_type
+           FROM pg_proc p
+           CROSS JOIN LATERAL aclexplode(
+             COALESCE(p.proacl, acldefault('f', p.proowner))
+           ) AS acl
+          WHERE p.oid IN ('${candidates}'::regprocedure, '${expire}'::regprocedure)
+       )
+     SELECT
+       (SELECT p.proowner::regrole::text FROM pg_proc p
+         WHERE p.oid='${candidates}'::regprocedure) AS candidates_owner,
+       (SELECT p.proowner::regrole::text FROM pg_proc p
+         WHERE p.oid='${expire}'::regprocedure) AS expire_owner,
+       has_schema_privilege('bomi_media_maintenance_owner','bomi','USAGE') AS owner_schema_usage,
+       has_schema_privilege('bomi_media_maintenance_owner','bomi','CREATE') AS owner_schema_create,
+       has_schema_privilege('bomi_media_maintenance','bomi','USAGE') AS maintenance_schema_usage,
+       has_schema_privilege('bomi_media_maintenance','bomi','CREATE') AS maintenance_schema_create,
+       has_schema_privilege('bomi_media_maintenance_owner','public','USAGE') AS owner_public_usage,
+       has_schema_privilege('bomi_media_maintenance_owner','public','CREATE') AS owner_public_create,
+       has_function_privilege('bomi_media_maintenance','${candidates}','EXECUTE') AS maintenance_candidates,
+       has_function_privilege('bomi_media_maintenance','${expire}','EXECUTE') AS maintenance_expire,
+       has_function_privilege('bomi_media_maintenance_owner','${candidates}','EXECUTE') AS owner_candidates,
+       has_function_privilege('bomi_media_maintenance_owner','${expire}','EXECUTE') AS owner_expire,
+       NOT EXISTS (
+         SELECT 1 FROM denied_roles CROSS JOIN functions
+          WHERE has_function_privilege(denied_roles.role_name, functions.fn, 'EXECUTE')
+       ) AS denied_roles_cannot_execute,
+       NOT EXISTS (
+         SELECT 1 FROM denied_roles
+         CROSS JOIN (VALUES ('bomi_media_maintenance'),('bomi_media_maintenance_owner'))
+           AS target(role_name)
+          WHERE pg_has_role(denied_roles.role_name, target.role_name, 'MEMBER')
+       ) AS denied_roles_have_no_maintenance_membership,
+       pg_has_role('bomi_media_maintenance','bomi_media_maintenance_owner','MEMBER') AS maintenance_owner_membership,
+       pg_has_role('bomi_media_maintenance_owner','bomi_media_maintenance','MEMBER') AS owner_maintenance_membership,
+       (SELECT count(*)::int FROM acl_rows WHERE grantee = 0) AS public_function_grants,
+       (SELECT count(*)::int FROM acl_rows
+         WHERE grantee <> proowner
+           AND grantee <> (SELECT oid FROM pg_roles WHERE rolname='bomi_media_maintenance'))
+         AS unexpected_function_grants,
+       (SELECT count(*)::int FROM acl_rows WHERE privilege_type <> 'EXECUTE')
+         AS non_execute_function_grants,
+       (SELECT count(*)::int FROM acl_rows) AS function_acl_entries,
+       (SELECT count(DISTINCT oid)::int FROM acl_rows) AS functions_with_acl,
+       has_table_privilege('bomi_media_maintenance_owner','public.commerce_media','SELECT') AS owner_table_select,
+       has_table_privilege('bomi_media_maintenance_owner','public.commerce_media','UPDATE') AS owner_table_update,
+       has_table_privilege('bomi_media_maintenance_owner','public.commerce_media','INSERT') AS owner_table_insert,
+       has_table_privilege('bomi_media_maintenance_owner','public.commerce_media','DELETE') AS owner_table_delete,
+       has_table_privilege('bomi_media_maintenance_owner','public.commerce_media','TRUNCATE') AS owner_table_truncate,
+       has_table_privilege('bomi_media_maintenance_owner','public.commerce_media','REFERENCES') AS owner_table_references,
+       has_table_privilege('bomi_media_maintenance_owner','public.commerce_media','TRIGGER') AS owner_table_trigger,
+       has_table_privilege('bomi_media_maintenance','public.commerce_media','SELECT') AS maintenance_table_select,
+       has_table_privilege('bomi_media_maintenance','public.commerce_media','UPDATE') AS maintenance_table_update,
+       has_table_privilege('bomi_media_maintenance','public.commerce_media','INSERT') AS maintenance_table_insert,
+       has_table_privilege('bomi_media_maintenance','public.commerce_media','DELETE') AS maintenance_table_delete,
+       has_table_privilege('bomi_media_maintenance','public.commerce_media','TRUNCATE') AS maintenance_table_truncate`,
+  );
+  record(
+    state.candidates_owner === "bomi_media_maintenance_owner" &&
+      state.expire_owner === "bomi_media_maintenance_owner" &&
+      state.owner_schema_usage === true &&
+      state.owner_schema_create === false &&
+      state.owner_public_usage === true &&
+      state.owner_public_create === false &&
+      state.maintenance_schema_usage === true &&
+      state.maintenance_schema_create === false &&
+      state.maintenance_candidates === true &&
+      state.maintenance_expire === true &&
+      state.owner_candidates === true &&
+      state.owner_expire === true,
+    `${label}: owner owns both functions, retains schema USAGE, and has no schema CREATE after transfer`,
+  );
+  record(
+    state.denied_roles_cannot_execute === true &&
+      state.denied_roles_have_no_maintenance_membership === true &&
+      state.maintenance_owner_membership === false &&
+      state.owner_maintenance_membership === false &&
+      state.public_function_grants === 0 &&
+      state.unexpected_function_grants === 0 &&
+      state.non_execute_function_grants === 0 &&
+      state.function_acl_entries === 4 &&
+      state.functions_with_acl === 2,
+    `${label}: app roles/PUBLIC denied execute; no unexpected function grants or role memberships`,
+  );
+  record(
+    state.owner_table_select === true &&
+      state.owner_table_update === true &&
+      state.owner_table_insert === false &&
+      state.owner_table_delete === false &&
+      state.owner_table_truncate === false &&
+      state.owner_table_references === false &&
+      state.owner_table_trigger === false &&
+      state.maintenance_table_select === false &&
+      state.maintenance_table_update === false &&
+      state.maintenance_table_insert === false &&
+      state.maintenance_table_delete === false &&
+      state.maintenance_table_truncate === false,
+    `${label}: owner retains only SELECT/UPDATE table privileges; maintenance role has none`,
+  );
+
+  await client.query("DELETE FROM commerce_media WHERE id = ANY($1::uuid[])", [ids]);
+  await client.query(
+    `INSERT INTO commerce_media
+       (id, tenant_id, business_id, bucket, object_key, public_path, content_type, visibility, status, created_by, created_at)
+     VALUES
+       ($1,$5,$6,'quarantine-hardening',$7,$8,'image/jpeg','public','pending',$9,now()-interval '48 hours'),
+       ($2,$5,$6,'bomi-public',$10,$10,'image/jpeg','public','approved',$9,now()-interval '48 hours'),
+       ($3,$5,$6,'external','hardening/external.jpg','https://example.test/hardening.jpg','image/jpeg','public','pending',$9,now()-interval '48 hours'),
+       ($4,$5,$6,'quarantine-hardening',$11,$12,'image/jpeg','public','pending',$9,now())`,
+    [
+      oldId,
+      approvedId,
+      externalId,
+      recentId,
+      A,
+      BIZ_A,
+      `${A}/commerce-quarantine/hardening-old.jpg`,
+      "commerce/hardening-old.jpg",
+      UA,
+      "commerce/hardening-approved.jpg",
+      `${A}/commerce-quarantine/hardening-recent.jpg`,
+      "commerce/hardening-recent.jpg",
+    ],
+  );
+
+  const maintenanceUrl = postgresUrl.replace(
+    "postgresql://postgres:postgres@",
+    "postgresql://bomi_hardening_maintenance_login:test@",
+  );
+  const maintenance = new pg.Client({ connectionString: maintenanceUrl });
+  try {
+    await maintenance.connect();
+    const directDenied = await rejects(maintenance, () =>
+      maintenance.query(`SELECT * FROM bomi.storefront_media_quarantine_candidates(24)`),
+    );
+    await maintenance.query("BEGIN");
+    await maintenance.query("SET LOCAL ROLE bomi_media_maintenance");
+    const candidateRows = await maintenance.query(
+      "SELECT media_id FROM bomi.storefront_media_quarantine_candidates(24)",
+    );
+    const candidateIds = new Set(candidateRows.rows.map((row) => row.media_id));
+    const expireApproved = await scalar(
+      maintenance,
+      "SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24) AS expired",
+      [approvedId],
+    );
+    const expireExternal = await scalar(
+      maintenance,
+      "SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24) AS expired",
+      [externalId],
+    );
+    const expireRecent = await scalar(
+      maintenance,
+      "SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24) AS expired",
+      [recentId],
+    );
+    const expireOld = await scalar(
+      maintenance,
+      "SELECT bomi.storefront_media_quarantine_expire($1::uuid, 24) AS expired",
+      [oldId],
+    );
+    await maintenance.query("ROLLBACK");
+    record(
+      directDenied === true &&
+        candidateIds.has(oldId) &&
+        !candidateIds.has(approvedId) &&
+        !candidateIds.has(externalId) &&
+        !candidateIds.has(recentId) &&
+        expireApproved.expired === false &&
+        expireExternal.expired === false &&
+        expireRecent.expired === false &&
+        expireOld.expired === true,
+      `${label}: maintenance-role path executes both functions with eligible-only restrictions`,
+    );
+
+    const boundRejections = [];
+    for (const [sql, params] of [
+      [`SELECT * FROM bomi.storefront_media_quarantine_candidates($1::integer)`, [0]],
+      [`SELECT * FROM bomi.storefront_media_quarantine_candidates($1::integer)`, [721]],
+      [`SELECT * FROM bomi.storefront_media_quarantine_candidates($1::integer)`, [null]],
+      [
+        `SELECT bomi.storefront_media_quarantine_expire($1::uuid, $2::integer)`,
+        [oldId, 0],
+      ],
+      [
+        `SELECT bomi.storefront_media_quarantine_expire($1::uuid, $2::integer)`,
+        [oldId, 721],
+      ],
+      [
+        `SELECT bomi.storefront_media_quarantine_expire($1::uuid, $2::integer)`,
+        [oldId, null],
+      ],
+    ]) {
+      await maintenance.query("BEGIN");
+      await maintenance.query("SET LOCAL ROLE bomi_media_maintenance");
+      boundRejections.push(
+        await rejects(maintenance, () => maintenance.query(sql, params)),
+      );
+      await maintenance.query("ROLLBACK");
+    }
+    record(
+      boundRejections.every(Boolean),
+      `${label}: retention bounds 1..720 reject 0, 721 and NULL for both functions`,
+    );
+  } finally {
+    await maintenance.end().catch(() => {});
+    await client
+      .query("DELETE FROM commerce_media WHERE id = ANY($1::uuid[])", [ids])
+      .catch(() => {});
   }
 }
 

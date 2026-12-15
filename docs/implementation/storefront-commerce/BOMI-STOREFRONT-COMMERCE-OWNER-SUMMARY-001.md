@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — owner decision summary (registered)
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography imported to hosted staging; complete hosted public customer journey **not verified**
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD/SC-INT-PRE-01 **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography imported to hosted staging; complete hosted public customer journey **not verified**
 **Date:** 14 December 2026; SC-ORD acceptance and geography import recorded 15 December 2026
 **Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
@@ -45,7 +45,7 @@ Milestone 6 is D Sams internal operational/user-ready work. Storefront Commerce 
 
 ## Approved first package
 
-**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG**, **SC-CAT**, **SC-DEL** and **SC-ORD** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-ORD accepted 15 December 2026). Hosted staging deployment of the accepted storefront packages was separately authorised on 14 December 2026; owner-approved Nigerian geography sources were imported to hosted staging on 15 December 2026 (`0034`/`030`). Production launch, payments, notifications and real customer commerce remain gated; the complete hosted public customer journey is not verified due to unavailable owner Render/Vercel/R2 configuration.
+**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG**, **SC-CAT**, **SC-DEL**, **SC-ORD** and **SC-INT-PRE-01** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-ORD and SC-INT-PRE-01 accepted 15 December 2026; SC-INT-PRE-01 local-only acceptance recorded in `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`). Hosted staging deployment of the accepted storefront packages was separately authorised on 14 December 2026; owner-approved Nigerian geography sources were imported to hosted staging on 15 December 2026 (`0034`/`030`); migration 0035 hosted staging migration/staging verification separately authorised 15 December 2026. Production launch, payments, notifications and real customer commerce remain gated; the complete hosted public customer journey is not verified due to unavailable owner Render/Vercel/R2 configuration.
 
 It defines the storefront registry/service auth, catalogue/pricing/permissions, geography/delivery, customer/consent, quote/order/idempotency/tracking, public API, rate limits and media architecture. It does not implement live commerce.
 
@@ -66,6 +66,6 @@ It defines the storefront registry/service auth, catalogue/pricing/permissions, 
 
 ## Next owner gate
 
-Workstream G is registered. SC-FND Phase 1 was owner-accepted on 14 December 2026; SC-REG, SC-CAT, SC-DEL and SC-ORD are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-ORD accepted 15 December 2026; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md` and `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`).
+Workstream G is registered. SC-FND Phase 1 was owner-accepted on 14 December 2026; SC-REG, SC-CAT, SC-DEL, SC-ORD and SC-INT-PRE-01 are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-ORD and SC-INT-PRE-01 accepted 15 December 2026; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`, `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md` and `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`).
 
 Local engineering and verification are complete for the accepted packages; hosted staging migration/operator checks and approved geography import are recorded in `BOMI-STOREFRONT-COMMERCE-STAGING-DEPLOYMENT-REPORT-001.md` and `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`. Completing the hosted public customer journey requires owner Render/Vercel/R2 account access or configuration; production launch, live customer commerce, payments and D Sams integration remain separately gated.

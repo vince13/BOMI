@@ -7,7 +7,11 @@ import type {
   CommerceDeliveryZoneCreateInput,
   CommerceZoneAreaInput,
 } from "@bomi/validation";
-import type { CommercePublicDeliveryOptions } from "@bomi/contracts";
+import type {
+  CommercePublicCollectionPoint,
+  CommercePublicDeliveryCoverageArea,
+  CommercePublicDeliveryOptions,
+} from "@bomi/contracts";
 import {
   commerceDatabaseError,
   currentActorId,
@@ -17,6 +21,7 @@ import {
 } from "./commerce-common";
 import { loadPublishedStorefront } from "./catalogue";
 import { validateSlotWindow, zonedParts } from "./time";
+import { computeStorefrontDeliveryAvailability, zoneMatchesAddress } from "./delivery-availability";
 
 export interface DeliveryZoneRow {
   [key: string]: unknown;
@@ -281,50 +286,26 @@ export async function publicDeliveryOptions(
   query: { stateId?: string; lgaId?: string; localityId?: string },
 ): Promise<CommercePublicDeliveryOptions> {
   const current = await loadPublishedStorefront(client);
-  const zones = await client.query<DeliveryZoneRow>(
-    `SELECT id, tenant_id, storefront_id, branch_id, name, status, currency_code,
-            delivery_enabled, collection_enabled, delivery_fee_minor, minimum_order_minor,
-            free_delivery_threshold_minor, lead_time_minutes, capacity_per_slot, metadata
-       FROM commerce_delivery_zones
-      WHERE storefront_id = $1::uuid
-        AND tenant_id = bomi.current_tenant_id()
-        AND status = 'active'
-      ORDER BY name, id`,
-    [current.id],
-  );
-  const zoneIds = zones.rows.map((zone) => zone.id);
-  const [areas, slots, points] = await Promise.all([
-    zoneIds.length === 0
-      ? Promise.resolve({
-          rows: [] as Array<{
-            zone_id: string;
-            coverage_level: string;
-            state_id: string | null;
-            lga_id: string | null;
-            locality_id: string | null;
-          }>,
-        })
-      : client.query<{
-          zone_id: string;
-          coverage_level: string;
-          state_id: string | null;
-          lga_id: string | null;
-          locality_id: string | null;
-        }>(
-          `SELECT zone_id, coverage_level, state_id, lga_id, locality_id
-             FROM commerce_delivery_zone_areas
-            WHERE zone_id = ANY($1::uuid[])`,
-          [zoneIds],
-        ),
-    zoneIds.length === 0
-      ? Promise.resolve({ rows: [] as DeliverySlotRow[] })
-      : client.query<DeliverySlotRow>(
-          `SELECT id, zone_id, day_of_week, start_time, end_time, cutoff_minutes, capacity, status
-             FROM commerce_delivery_slots
-            WHERE zone_id = ANY($1::uuid[]) AND status = 'active'
-            ORDER BY day_of_week, start_time`,
-          [zoneIds],
-        ),
+  const [capabilities, zones, points] = await Promise.all([
+    client.query<{ capability: string; enabled: boolean }>(
+      `SELECT capability, enabled
+         FROM commerce_storefront_capabilities
+        WHERE storefront_id = $1::uuid
+          AND tenant_id = bomi.current_tenant_id()
+          AND capability IN ('delivery', 'collection')`,
+      [current.id],
+    ),
+    client.query<DeliveryZoneRow>(
+      `SELECT id, tenant_id, storefront_id, branch_id, name, status, currency_code,
+              delivery_enabled, collection_enabled, delivery_fee_minor, minimum_order_minor,
+              free_delivery_threshold_minor, lead_time_minutes, capacity_per_slot, metadata
+         FROM commerce_delivery_zones
+        WHERE storefront_id = $1::uuid
+          AND tenant_id = bomi.current_tenant_id()
+          AND status = 'active'
+        ORDER BY name, id`,
+      [current.id],
+    ),
     client.query<{
       id: string;
       name: string;
@@ -338,44 +319,124 @@ export async function publicDeliveryOptions(
       [current.id],
     ),
   ]);
-  const hasAddress = Boolean(query.stateId || query.lgaId || query.localityId);
-  const allowedZoneIds = new Set<string>();
-  for (const zone of zones.rows) {
-    if (!hasAddress) {
-      allowedZoneIds.add(zone.id);
-      continue;
-    }
-    const matches = areas.rows.some((area) => {
-      if (area.zone_id !== zone.id) return false;
-      if (query.localityId && area.locality_id === query.localityId) return true;
-      if (query.lgaId && area.lga_id === query.lgaId) return true;
-      if (query.stateId && area.state_id === query.stateId) return true;
-      return false;
+  const deliveryCapability =
+    capabilities.rows.find((row) => row.capability === "delivery")?.enabled === true;
+  const collectionCapability =
+    capabilities.rows.find((row) => row.capability === "collection")?.enabled === true;
+  const zoneIds = zones.rows.map((zone) => zone.id);
+  const [areas, slots] = await Promise.all([
+    zoneIds.length === 0
+      ? Promise.resolve({
+          rows: [] as Array<{
+            zone_id: string;
+            coverage_level: "state" | "lga" | "locality";
+            state_id: string | null;
+            lga_id: string | null;
+            locality_id: string | null;
+          }>,
+        })
+      : client.query<{
+          zone_id: string;
+          coverage_level: "state" | "lga" | "locality";
+          state_id: string | null;
+          lga_id: string | null;
+          locality_id: string | null;
+        }>(
+          `SELECT area.zone_id, area.coverage_level,
+                  COALESCE(area.state_id, lga.state_id) AS state_id,
+                  COALESCE(area.lga_id, locality.lga_id) AS lga_id,
+                  area.locality_id
+             FROM commerce_delivery_zone_areas AS area
+             LEFT JOIN geo_lgas AS lga ON lga.id = area.lga_id
+             LEFT JOIN geo_localities AS locality ON locality.id = area.locality_id
+            WHERE area.zone_id = ANY($1::uuid[])
+              AND area.tenant_id = bomi.current_tenant_id()`,
+          [zoneIds],
+        ),
+    zoneIds.length === 0
+      ? Promise.resolve({ rows: [] as DeliverySlotRow[] })
+      : client.query<DeliverySlotRow>(
+          `SELECT id, zone_id, day_of_week, start_time, end_time, cutoff_minutes, capacity, status
+             FROM commerce_delivery_slots
+            WHERE zone_id = ANY($1::uuid[])
+              AND tenant_id = bomi.current_tenant_id()
+              AND status = 'active'
+            ORDER BY day_of_week, start_time`,
+          [zoneIds],
+        ),
+  ]);
+  const areasByZone = new Map<string, CommercePublicDeliveryCoverageArea[]>();
+  for (const area of areas.rows) {
+    const list = areasByZone.get(area.zone_id) ?? [];
+    list.push({
+      coverageLevel: area.coverage_level,
+      stateId: area.state_id,
+      lgaId: area.lga_id,
+      localityId: area.locality_id,
     });
-    if (matches) allowedZoneIds.add(zone.id);
+    areasByZone.set(area.zone_id, list);
   }
+  const slotsByZone = new Map<string, DeliverySlotRow[]>();
+  for (const slot of slots.rows) {
+    const list = slotsByZone.get(slot.zone_id) ?? [];
+    list.push(slot);
+    slotsByZone.set(slot.zone_id, list);
+  }
+  const activePoints: CommercePublicCollectionPoint[] = points.rows.map((point) => ({
+    id: point.id,
+    name: point.name,
+    addressLine: point.address_line,
+    instructions: point.instructions,
+  }));
+  const availability = computeStorefrontDeliveryAvailability({
+    deliveryCapability,
+    collectionCapability,
+    zones: zones.rows.map((zone) => ({
+      id: zone.id,
+      deliveryEnabled: zone.delivery_enabled,
+      collectionEnabled: zone.collection_enabled,
+    })),
+    areasByZone,
+    slotCountByZone: new Map(
+      zoneIds.map((zoneId) => [zoneId, slotsByZone.get(zoneId)?.length ?? 0] as const),
+    ),
+    activeCollectionPoints: activePoints,
+  });
+  const publicCollectionPoints = availability.collection.available ? activePoints : [];
+  const hasAddress = Boolean(query.stateId || query.lgaId || query.localityId);
   return {
     storefrontId: current.id,
     timeZone: current.time_zone,
+    capabilities: { delivery: deliveryCapability, collection: collectionCapability },
+    delivery: availability.delivery,
+    collection: {
+      ...availability.collection,
+      points: publicCollectionPoints,
+    },
     zones: zones.rows
-      .filter((zone) => allowedZoneIds.has(zone.id))
-      .map((zone) => ({
-        id: zone.id,
-        name: zone.name,
-        currencyCode: zone.currency_code.trim(),
-        deliveryEnabled: zone.delivery_enabled,
-        collectionEnabled: zone.collection_enabled,
-        deliveryFeeMinor: numberOrZero(zone.delivery_fee_minor),
-        minimumOrderMinor: numberOrZero(zone.minimum_order_minor),
-        freeDeliveryThresholdMinor:
-          zone.free_delivery_threshold_minor === null
-            ? null
-            : numberOrZero(zone.free_delivery_threshold_minor),
-        leadTimeMinutes: numberOrZero(zone.lead_time_minutes),
-        capacityPerSlot: zone.capacity_per_slot,
-        slots: slots.rows
-          .filter((slot) => slot.zone_id === zone.id)
-          .map((slot) => ({
+      .map((zone) => {
+        const zoneState = availability.zones[zone.id]!;
+        const zoneAreas = areasByZone.get(zone.id) ?? [];
+        const zoneSlots = slotsByZone.get(zone.id) ?? [];
+        return {
+          id: zone.id,
+          name: zone.name,
+          currencyCode: zone.currency_code.trim(),
+          deliveryEnabled: zoneState.deliveryEnabled,
+          deliveryAvailable: zoneState.deliveryAvailable,
+          coverageConfigured: zoneState.coverageConfigured,
+          hasActiveSlots: zoneState.hasActiveSlots,
+          collectionEnabled: zoneState.collectionEnabled,
+          deliveryFeeMinor: numberOrZero(zone.delivery_fee_minor),
+          minimumOrderMinor: numberOrZero(zone.minimum_order_minor),
+          freeDeliveryThresholdMinor:
+            zone.free_delivery_threshold_minor === null
+              ? null
+              : numberOrZero(zone.free_delivery_threshold_minor),
+          leadTimeMinutes: numberOrZero(zone.lead_time_minutes),
+          capacityPerSlot: zone.capacity_per_slot,
+          coverageAreas: zoneAreas,
+          slots: zoneSlots.map((slot) => ({
             id: slot.id,
             dayOfWeek: slot.day_of_week,
             startTime: slot.start_time,
@@ -383,16 +444,26 @@ export async function publicDeliveryOptions(
             cutoffMinutes: slot.cutoff_minutes,
             capacity: slot.capacity,
           })),
-        collectionPoints: zone.collection_enabled
-          ? points.rows.map((point) => ({
-              id: point.id,
-              name: point.name,
-              addressLine: point.address_line,
-              instructions: point.instructions,
-            }))
-          : [],
-      })),
+          collectionPoints: zoneState.collectionEnabled ? publicCollectionPoints : [],
+        };
+      })
+      .filter((zone) => !hasAddress || zoneMatchesAddress(zone.coverageAreas, query)),
   };
+}
+
+export async function zoneHasActiveDeliverySlot(
+  client: SessionQueryClient,
+  zoneId: string,
+): Promise<boolean> {
+  const result = await client.query<{ count: string }>(
+    `SELECT count(*)::text AS count
+       FROM commerce_delivery_slots
+      WHERE zone_id = $1::uuid
+        AND tenant_id = bomi.current_tenant_id()
+        AND status = 'active'`,
+    [zoneId],
+  );
+  return Number.parseInt(result.rows[0]?.count ?? "0", 10) > 0;
 }
 
 export async function loadDeliveryZoneForStorefront(
@@ -445,9 +516,9 @@ export async function resolveDeliveryZone(
         AND zone.status = 'active'
         AND zone.delivery_enabled
         AND (
-          ($2::uuid IS NOT NULL AND area.locality_id = $2::uuid)
-          OR ($3::uuid IS NOT NULL AND area.lga_id = $3::uuid)
-          OR ($4::uuid IS NOT NULL AND area.state_id = $4::uuid)
+          (area.coverage_level = 'locality' AND $2::uuid IS NOT NULL AND area.locality_id = $2::uuid)
+          OR (area.coverage_level = 'lga' AND $3::uuid IS NOT NULL AND area.lga_id = $3::uuid)
+          OR (area.coverage_level = 'state' AND $4::uuid IS NOT NULL AND area.state_id = $4::uuid)
         )
       GROUP BY zone.id
       ORDER BY coverage_rank, zone.delivery_fee_minor, zone.id
@@ -473,7 +544,10 @@ export async function resolveCollectionPoint(
   if (collectionPointId) {
     const point = await client.query<{ id: string; name: string }>(
       `SELECT id, name FROM commerce_collection_points
-        WHERE id = $1::uuid AND storefront_id = $2::uuid AND status = 'active'`,
+        WHERE id = $1::uuid
+          AND storefront_id = $2::uuid
+          AND tenant_id = bomi.current_tenant_id()
+          AND status = 'active'`,
       [collectionPointId, storefrontId],
     );
     if (!point.rows[0]) {
@@ -570,9 +644,9 @@ async function zoneCoversAddress(
        SELECT 1 FROM commerce_delivery_zone_areas AS area
         WHERE area.zone_id = $1::uuid
           AND (
-            ($2::uuid IS NOT NULL AND area.locality_id = $2::uuid)
-            OR ($3::uuid IS NOT NULL AND area.lga_id = $3::uuid)
-            OR ($4::uuid IS NOT NULL AND area.state_id = $4::uuid)
+            (area.coverage_level = 'locality' AND $2::uuid IS NOT NULL AND area.locality_id = $2::uuid)
+            OR (area.coverage_level = 'lga' AND $3::uuid IS NOT NULL AND area.lga_id = $3::uuid)
+            OR (area.coverage_level = 'state' AND $4::uuid IS NOT NULL AND area.state_id = $4::uuid)
           )
      ) AS covered`,
     [zoneId, address.localityId ?? null, address.lgaId ?? null, address.stateId],

@@ -337,17 +337,54 @@ export async function loadPublicStorefrontData(slug: string): Promise<Storefront
     catalogue.storefront.publicConfig,
     firstImage,
   );
+  const availableZones = delivery.zones.filter((item) => item.deliveryAvailable);
   const deliveryZone =
-    delivery.zones.find((item) => item.deliveryEnabled) ?? delivery.zones[0] ?? null;
-  const collectionZone =
-    delivery.zones.find((item) => item.collectionEnabled && item.collectionPoints.length > 0) ??
-    delivery.zones.find((item) => item.collectionEnabled) ??
+    availableZones[0] ??
+    delivery.zones.find((item) => item.deliveryEnabled) ??
+    delivery.zones[0] ??
     null;
-  const collectionPoint =
-    collectionZone?.collectionPoints[0] ??
-    delivery.zones.flatMap((item) => item.collectionPoints)[0] ??
-    null;
+  const collectionAvailable = delivery.collection?.available === true;
+  const collectionPoints = collectionAvailable ? delivery.collection.points : [];
+  const collectionPoint = collectionPoints[0] ?? null;
   const freeThreshold = deliveryZone?.freeDeliveryThresholdMinor ?? null;
+  const coverageAreas = availableZones.flatMap((zone) =>
+    zone.coverageAreas.map((area) => ({ ...area, zoneId: zone.id })),
+  );
+  const stateById = new Map(geography.states.map((state) => [state.id, state] as const));
+  const lgaById = new Map(geography.lgas.map((lga) => [lga.id, lga] as const));
+  const localityById = new Map(
+    geography.localities.map((locality) => [locality.id, locality] as const),
+  );
+  const coverageLabels = [
+    ...new Set(
+      coverageAreas
+        .map((area) => {
+          const state = area.stateId ? stateById.get(area.stateId)?.name : null;
+          const lga = area.lgaId ? lgaById.get(area.lgaId)?.name : null;
+          const locality = area.localityId ? localityById.get(area.localityId)?.name : null;
+          if (area.coverageLevel === "locality" && locality) {
+            return [locality, lga, state].filter(Boolean).join(", ");
+          }
+          if (area.coverageLevel === "lga" && lga) {
+            return [lga, state].filter(Boolean).join(", ");
+          }
+          if (state) return `${state} (state-wide)`;
+          return "";
+        })
+        .filter(Boolean),
+    ),
+  ];
+  const deliverySlots = availableZones.flatMap((zone) =>
+    zone.slots.map((slot) => ({
+      id: slot.id,
+      zoneId: zone.id,
+      dayOfWeek: slot.dayOfWeek,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      cutoffMinutes: slot.cutoffMinutes,
+      capacity: slot.capacity,
+    })),
+  );
   return {
     slug,
     storefrontId: catalogue.storefront.id,
@@ -362,15 +399,34 @@ export async function loadPublicStorefrontData(slug: string): Promise<Storefront
     policies,
     geography,
     delivery: {
-      zoneId: collectionZone?.id ?? deliveryZone?.id ?? null,
-      collectionPointId: collectionPoint?.id ?? null,
-      enabled: Boolean(deliveryZone?.deliveryEnabled),
-      collectionEnabled: Boolean(collectionZone?.collectionEnabled),
+      zoneId: deliveryZone?.id ?? null,
+      collectionPointId: collectionAvailable ? (collectionPoint?.id ?? null) : null,
+      serviceEnabled: delivery.delivery?.serviceEnabled === true,
+      available: delivery.delivery?.available === true,
+      reason: delivery.delivery ? delivery.delivery.reason : "capability_disabled",
+      coverageConfigured: delivery.delivery?.coverageConfigured === true,
+      hasActiveSlots: delivery.delivery?.hasActiveSlots === true,
+      enabled: delivery.delivery?.available === true,
+      collectionEnabled: collectionAvailable,
+      collectionReason: collectionAvailable
+        ? null
+        : delivery.collection
+          ? delivery.collection.reason
+          : "capability_disabled",
       feeMinor: deliveryZone?.deliveryFeeMinor ?? 0,
       minimumOrderMinor: deliveryZone?.minimumOrderMinor ?? 0,
       freeDeliveryThresholdMinor: freeThreshold,
       leadTimeMinutes: deliveryZone?.leadTimeMinutes ?? 0,
       areas: delivery.zones.map((item) => item.name),
+      coverageAreas: coverageAreas.map((area) => ({
+        coverageLevel: area.coverageLevel,
+        stateId: area.stateId,
+        lgaId: area.lgaId,
+        localityId: area.localityId,
+      })),
+      coverageLabels,
+      slots: deliverySlots,
+      collectionPoints,
     },
   };
 }

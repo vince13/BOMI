@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — registered governance package
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography imported to hosted staging; complete hosted public customer journey **not verified**; infrastructure setup and user guides added 15 December 2026 (documentation only, infrastructure not configured by docs)
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD/SC-INT-PRE-01 **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography imported to hosted staging; complete hosted public customer journey **not verified**; SC-INT-PRE-01 local acceptance recorded 15 December 2026 and migration 0035 applied/security-verified on hosted staging 15 December 2026 (application deployment and hosted staging integration fixes pending separate approval); infrastructure setup and user guides added 15 December 2026 (documentation only, infrastructure not configured by docs)
 **Date:** 14 December 2026; SC-ORD acceptance, geography import and documentation guides recorded 15 December 2026
 **Workstream:** G — Storefront Commerce  
 **Phase 1:** Implemented and accepted locally; hosted staging deployment separately authorised 14 December 2026
@@ -36,6 +36,9 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`            | Approved geography import evidence, provenance, coverage, exceptions and verification                 |
 | `geography/BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.json`| Machine-readable import report including withheld duplicate-name groups                              |
 | `BOMI-STOREFRONT-COMMERCE-STAGING-INFRASTRUCTURE-SETUP-001.md`| Owner-facing Render/R2/Vercel setup runbook, verification commands and ordered owner checklist       |
+| `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md` | Owner local-acceptance record for SC-INT-PRE-01 (local scope only; hosted verification separate) |
+| `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-FINAL-SECURITY-REVIEW-001.md` | Migration 0035 security design, ACL reconciliation, maintenance-role verification and residual risks |
+| `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-HOSTED-STAGING-VERIFICATION-001.md` | Hosted staging migration/verification evidence (created after separately authorised execution) |
 | `BOMI-STOREFRONT-ADMIN-OPERATIONS-GUIDE-001.md`               | Administrator guide: permissions, storefront setup, catalogue, delivery, policies, orders, credentials |
 | `BOMI-BUSINESS-STOREFRONT-USER-GUIDE-001.md`                   | Plain-English business owner/representative workflow with actual application screenshots             |
 
@@ -56,7 +59,7 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 ## Registration status
 
 - **Workstream G — Storefront Commerce** is registered.
-- **SC-FND Phase 1** is owner-accepted as a local foundation; **SC-REG**, **SC-CAT**, **SC-DEL** and **SC-ORD** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**. Hosted staging deployment was separately authorised on 14 December 2026.
+- **SC-FND Phase 1** is owner-accepted as a local foundation; **SC-REG**, **SC-CAT**, **SC-DEL**, **SC-ORD** and **SC-INT-PRE-01** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**. Hosted staging deployment was separately authorised on 14 December 2026; migration 0035/staging verification separately authorised on 15 December 2026.
 - Phase 1 and the accepted storefront packages were implemented and verified locally; hosted staging migrations, operator API writes, SC-ORD operator endpoints and web sample/not-configured surfaces were verified in the deployment report. Owner-approved geography was imported to staging (`0034`/`030`; 37 states, 774 LGAs, 7,449 Ebonyi communities). Live signed public storefront verification remains blocked on unavailable owner Render/Vercel/R2 configuration; neither staging deployment nor local acceptance implies production launch or live commerce.
 - No `BOMI-IMPL-*` or STEP number is assigned. Local migration files 0030/004/027, 0031/005/028, 0032/029, 0033 and 0034/030 are accepted/applied as recorded in `BOMI-MIGRATION-REGISTER-001.md`.
 - No P22 is created.

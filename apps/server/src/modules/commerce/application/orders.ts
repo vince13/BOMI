@@ -29,7 +29,12 @@ import {
   requestFingerprint,
 } from "./pricing";
 import { priceRequestedItems, type PricedItem } from "./catalogue";
-import { assertSlotAvailable, loadDeliveryZoneForStorefront, loadSlot } from "./delivery";
+import {
+  assertSlotAvailable,
+  loadDeliveryZoneForStorefront,
+  loadSlot,
+  zoneHasActiveDeliverySlot,
+} from "./delivery";
 import { findOrCreateGuestCustomer, recordConsents, requirePrivacyConsent } from "./customers";
 import { loadCheckoutStorefront, type QuoteContext } from "./quotes";
 import {
@@ -247,12 +252,18 @@ export async function createOrder(
   const now = new Date();
   let deliveryFeeMinor = 0;
   if (quote.fulfilment_method === "delivery") {
+    if (!storefront.capabilities.delivery) {
+      throw new ApiException(409, "delivery_unavailable", "Delivery is no longer available.");
+    }
     if (!quote.delivery_zone_id) {
       throw new ApiException(409, "quote_changed", "The delivery zone is no longer available.");
     }
     const zone = await loadDeliveryZoneForStorefront(client, storefront.id, quote.delivery_zone_id);
     if (!zone.delivery_enabled) {
       throw new ApiException(409, "quote_changed", "Delivery is no longer available.");
+    }
+    if (!(await zoneHasActiveDeliverySlot(client, zone.id))) {
+      throw new ApiException(409, "slot_unavailable", "No delivery slots are currently available.");
     }
     const fee = calculateDeliveryFee({
       subtotalMinor,
@@ -288,10 +299,19 @@ export async function createOrder(
         timeZone: quote.time_zone,
       });
     }
-  } else if (quote.delivery_zone_id) {
-    const zone = await loadDeliveryZoneForStorefront(client, storefront.id, quote.delivery_zone_id);
-    if (!zone.collection_enabled) {
+  } else {
+    if (!storefront.capabilities.collection) {
       throw new ApiException(409, "collection_unavailable", "Collection is no longer available.");
+    }
+    if (quote.delivery_zone_id) {
+      const zone = await loadDeliveryZoneForStorefront(
+        client,
+        storefront.id,
+        quote.delivery_zone_id,
+      );
+      if (!zone.collection_enabled) {
+        throw new ApiException(409, "collection_unavailable", "Collection is no longer available.");
+      }
     }
   }
   const totals = calculateTotals({

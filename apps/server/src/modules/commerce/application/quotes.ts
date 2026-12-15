@@ -15,6 +15,7 @@ import {
   loadSlot,
   resolveCollectionPoint,
   resolveDeliveryZone,
+  zoneHasActiveDeliverySlot,
 } from "./delivery";
 import { numberOrZero, recordAudit } from "./commerce-common";
 
@@ -25,6 +26,12 @@ export interface CheckoutStorefront {
   branch_id: string | null;
   default_currency: string;
   time_zone: string;
+  capabilities: {
+    catalogue: boolean;
+    guest_checkout: boolean;
+    delivery: boolean;
+    collection: boolean;
+  };
 }
 
 export async function loadCheckoutStorefront(
@@ -49,7 +56,9 @@ export async function loadCheckoutStorefront(
   }
   const capabilities = await client.query<{ capability: string; enabled: boolean }>(
     `SELECT capability, enabled FROM commerce_storefront_capabilities
-      WHERE storefront_id = $1::uuid AND capability IN ('catalogue', 'guest_checkout')`,
+      WHERE storefront_id = $1::uuid
+        AND tenant_id = bomi.current_tenant_id()
+        AND capability IN ('catalogue', 'guest_checkout', 'delivery', 'collection')`,
     [storefront.id],
   );
   const enabled = new Map(capabilities.rows.map((row) => [row.capability, row.enabled] as const));
@@ -59,7 +68,15 @@ export async function loadCheckoutStorefront(
   if (enabled.get("guest_checkout") !== true) {
     throw new ApiException(409, "capability_not_enabled", "Guest checkout is not enabled.");
   }
-  return storefront;
+  return {
+    ...storefront,
+    capabilities: {
+      catalogue: true,
+      guest_checkout: true,
+      delivery: enabled.get("delivery") === true,
+      collection: enabled.get("collection") === true,
+    },
+  };
 }
 
 export interface QuoteContext {
@@ -99,11 +116,21 @@ export async function createQuote(
   let timeZone = storefront.time_zone;
 
   if (input.fulfilment.method === "delivery") {
+    if (!storefront.capabilities.delivery) {
+      throw new ApiException(
+        409,
+        "delivery_unavailable",
+        "Delivery is not available for this storefront.",
+      );
+    }
     const address = input.fulfilment.address;
     if (!address) {
       throw new ApiException(400, "validation_failed", "A delivery address is required.");
     }
     const zone = await resolveDeliveryZone(client, storefront.id, address, input.fulfilment.zoneId);
+    if (!(await zoneHasActiveDeliverySlot(client, zone.id))) {
+      throw new ApiException(409, "slot_unavailable", "No delivery slots are currently available.");
+    }
     deliveryZoneId = zone.id;
     timeZone = storefront.time_zone;
     const fee = calculateDeliveryFee({
@@ -142,6 +169,13 @@ export async function createQuote(
       }
     }
   } else {
+    if (!storefront.capabilities.collection) {
+      throw new ApiException(
+        409,
+        "collection_unavailable",
+        "Collection is not available for this storefront.",
+      );
+    }
     let zone = null;
     if (input.fulfilment.zoneId) {
       zone = await loadDeliveryZoneForStorefront(client, storefront.id, input.fulfilment.zoneId);

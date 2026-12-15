@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — acceptance and release matrix (registered)
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved geography imported to hosted staging; complete hosted public customer journey **not verified**
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD/SC-INT-PRE-01 **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved geography imported to hosted staging; complete hosted public customer journey **not verified**
 **Date:** 14 December 2026; SC-ORD acceptance recorded 15 December 2026
 **Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment and staging infrastructure completion separately authorised on 14–15 December 2026; production launch not performed
 **Owner acceptance:** SC-FND accepted 14 December 2026 as a local foundation; SC-REG, SC-CAT and SC-DEL accepted as local implementations after bounded acceptance review; SC-ORD accepted 15 December 2026 as a local implementation. Hosted acceptance/operation is not implied by local acceptance; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`, `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md` and `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`.
@@ -8,6 +8,8 @@
 ---
 
 > **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. SC-REG, SC-CAT and SC-DEL passed the bounded acceptance review and are owner-accepted as local implementations; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`. Hosted staging deployment was separately authorised after acceptance; live commerce, payments, notifications and D Sams changes remain gated.
+>
+> **SC-INT-PRE-01 acceptance addendum (15 December 2026):** Owner accepted SC-INT-PRE-01 local implementation, migration 0035 security design/implementation, disposable PostgreSQL migration verification, local regression testing, product-media quarantine/approval, delivery/collection availability enforcement, and public-media remediation/orphan-inventory tooling as local implementation only. See `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`. Hosted staging migration 0035/verification is separately authorised and does not expand local acceptance into hosted readiness.
 >
 > **SC-ORD and geography addendum (15 December 2026):** **SC-ORD** is **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; its operator workspace, lifecycle controls, assignment, customer-safe tracking, concurrency/idempotency hardening and migration `0033` are accepted locally and its hosted staging migration/operator endpoints are verified. Owner-approved Nigerian geography sources were imported to hosted staging (`0034`/`030`): 37 states, 774 LGAs and 7,449 Ebonyi communities, with provenance/licence metadata in `geo_sources`; 272 duplicate-name records and the still-missing owner Ebonyi area/neighbourhood dataset are reported exceptions. The complete hosted signed public customer journey is **not verified** and remains blocked on unavailable owner Render/Vercel/R2 configuration; no production commerce, payments, notifications or real orders.
 

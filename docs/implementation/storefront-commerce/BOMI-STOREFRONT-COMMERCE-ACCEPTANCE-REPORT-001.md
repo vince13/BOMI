@@ -2,7 +2,7 @@
 
 **Date:** 14 December 2026
 **Packages reviewed:** SC-REG, SC-CAT, SC-DEL (combined acceptance review)
-**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-REG/SC-CAT/SC-DEL owner acceptance recorded 14 December 2026; SC-ORD owner acceptance recorded 15 December 2026; hosted deployment is tracked separately below and in the deployment report; complete hosted public customer journey not verified)
+**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-REG/SC-CAT/SC-DEL owner acceptance recorded 14 December 2026; SC-ORD and SC-INT-PRE-01 owner acceptance recorded 15 December 2026; hosted deployment is tracked separately below and in the deployment report; complete hosted public customer journey not verified)
 **Authority:** Local engineering acceptance review under the owner instruction of 14 December 2026; staging deployment separately authorised after this review.
 
 ---
@@ -127,3 +127,9 @@ After local acceptance, owner-authorised staging deployment was performed and re
 Hosted credential issuance and the live signed public customer journey remain **blocked on owner Render/Vercel/R2 environment access/settings** (`STOREFRONT_CREDENTIAL_KEYS`, `STOREFRONT_CREDENTIAL_KEY_VERSION`, `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX`, `STOREFRONT_TEMPLATE_SIGNING_SECRET`, and separate public product-media bucket/CDN variables). No Render/Vercel/Cloudflare account tokens or dashboard sessions were available to the agent; no key, bucket or public-media setting was fabricated. No hosted-complete claim is made for the live public storefront; production launch, payments and real customer commerce remain not enabled.
 
 **Follow-up 15 December 2026:** (1) **SC-ORD** was formally accepted by the owner as **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (`BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`); its `0033` migration and hosted operator endpoints were verified, while the complete hosted public customer journey remains unverified. (2) Owner-approved Nigerian geography sources were imported to hosted staging under `0034`/`030` after backup and validation: 37 states, 774 LGAs and 7,449 Ebonyi GRID3 communities with source/licence metadata in `geo_sources`; 272 duplicate-name records withheld and owner area/neighbourhood dataset still required. See `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`. (3) Documentation-only owner/infrastructure runbook (`BOMI-STOREFRONT-COMMERCE-STAGING-INFRASTRUCTURE-SETUP-001.md`), administrator guide (`BOMI-STOREFRONT-ADMIN-OPERATIONS-GUIDE-001.md`) and business user guide (`BOMI-BUSINESS-STOREFRONT-USER-GUIDE-001.md`) added with actual workspace screenshot capture; documentation does not configure infrastructure or close hosted verification blockers.
+
+## 7. SC-INT-PRE-01 local acceptance addendum (15 December 2026)
+
+Owner accepted SC-INT-PRE-01 local implementation, migration 0035 security design/implementation, disposable PostgreSQL migration verification, local regression testing, product-media quarantine/approval implementation, delivery/collection availability enforcement, and public-media remediation/orphan-inventory tooling as local implementation. Formal record: `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`.
+
+This acceptance is local-only and does not imply Supabase administrative role prerequisites, hosted migration application, hosted maintenance credentials/`DATABASE_URL_MAINTENANCE` compatibility, hosted R2 remediation or hosted public customer journey. Hosted staging migration/verification is separately authorised and tracked separately. Historical limitations in §§1–6 remain unchanged.

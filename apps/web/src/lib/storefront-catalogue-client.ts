@@ -98,7 +98,6 @@ export async function finalizeProduct(input: {
       contentType: "image/jpeg",
       altText: input.altText ?? input.product.name,
       visibility: "public",
-      status: "approved",
     });
     await apiJson(`/api/bomi/commerce/products/${input.product.id}/media`, {
       mediaId: media.id,

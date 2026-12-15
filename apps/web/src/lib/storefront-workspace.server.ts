@@ -424,7 +424,92 @@ function buildPreview(
   const categoryImages = new Map(
     mapped.map((product) => [product.categorySlug, product.image] as const),
   );
-  const zone = zones.find((item) => item.status === "active");
+  const activeZones = zones.filter((item) => item.status === "active");
+  const deliveryCapability = storefront.capabilities.some(
+    (capability) => capability.capability === "delivery" && capability.enabled,
+  );
+  const collectionCapability = storefront.capabilities.some(
+    (capability) => capability.capability === "collection" && capability.enabled,
+  );
+  const deliveryZones = activeZones.filter((item) => {
+    if (!deliveryCapability || !item.deliveryEnabled) return false;
+    const hasAreas = item.areas.length > 0;
+    const hasActiveSlots = item.slots.some(
+      (slot) => (slot.status ?? "active").toLowerCase() === "active",
+    );
+    return hasAreas && hasActiveSlots;
+  });
+  const zone =
+    deliveryZones[0] ?? activeZones.find((item) => item.deliveryEnabled) ?? activeZones[0];
+  const deliveryAvailable = deliveryCapability && deliveryZones.length > 0;
+  const activeDeliveryZonesForReason = activeZones.filter((item) => item.deliveryEnabled);
+  const hasCoverage = activeDeliveryZonesForReason.some((item) => item.areas.length > 0);
+  const hasSlotsForCoveredZone = activeDeliveryZonesForReason.some(
+    (item) =>
+      item.areas.length > 0 &&
+      item.slots.some((slot) => (slot.status ?? "active").toLowerCase() === "active"),
+  );
+  const deliveryReason = !deliveryCapability
+    ? "capability_disabled"
+    : activeDeliveryZonesForReason.length === 0
+      ? "no_delivery_zone"
+      : !hasCoverage
+        ? "no_coverage"
+        : !hasSlotsForCoveredZone
+          ? "no_slots"
+          : deliveryAvailable
+            ? null
+            : "no_slots";
+  const stateById = new Map(geography.states.map((state) => [state.id, state] as const));
+  const lgaById = new Map(geography.lgas.map((lga) => [lga.id, lga] as const));
+  const localityById = new Map(
+    geography.localities.map((locality) => [locality.id, locality] as const),
+  );
+  const coverageAreas = deliveryZones.flatMap((item) =>
+    item.areas.map((area) => {
+      const level = area.coverage_level ?? area.coverageLevel ?? "state";
+      return {
+        coverageLevel:
+          level === "locality"
+            ? ("locality" as const)
+            : level === "lga"
+              ? ("lga" as const)
+              : ("state" as const),
+        stateId: area.state_id ?? area.stateId ?? null,
+        lgaId: area.lga_id ?? area.lgaId ?? null,
+        localityId: area.locality_id ?? area.localityId ?? null,
+      };
+    }),
+  );
+  const coverageLabels = [
+    ...new Set(
+      coverageAreas
+        .map((area) => {
+          const state = area.stateId ? stateById.get(area.stateId)?.name : null;
+          const lga = area.lgaId ? lgaById.get(area.lgaId)?.name : null;
+          const locality = area.localityId ? localityById.get(area.localityId)?.name : null;
+          if (area.coverageLevel === "locality" && locality) {
+            return [locality, lga, state].filter(Boolean).join(", ");
+          }
+          if (area.coverageLevel === "lga" && lga) return [lga, state].filter(Boolean).join(", ");
+          return state ? `${state} (state-wide)` : "";
+        })
+        .filter(Boolean),
+    ),
+  ];
+  const deliverySlots = deliveryZones.flatMap((item) =>
+    item.slots
+      .filter((slot) => (slot.status ?? "active").toLowerCase() === "active")
+      .map((slot) => ({
+        id: slot.id,
+        zoneId: item.id,
+        dayOfWeek: slot.dayOfWeek ?? slot.day_of_week ?? 0,
+        startTime: slot.startTime ?? slot.start_time ?? "00:00",
+        endTime: slot.endTime ?? slot.end_time ?? "00:00",
+        cutoffMinutes: slot.cutoffMinutes ?? slot.cutoff_minutes ?? 0,
+        capacity: slot.capacity,
+      })),
+  );
   const activePolicies = policies.filter((policy) => policy.status === "active");
   return {
     slug: storefront.slug,
@@ -464,8 +549,14 @@ function buildPreview(
     delivery: {
       zoneId: zone?.id ?? null,
       collectionPointId: null,
-      enabled: Boolean(zone?.deliveryEnabled),
-      collectionEnabled: Boolean(zone?.collectionEnabled),
+      serviceEnabled: deliveryCapability && activeDeliveryZonesForReason.length > 0,
+      available: deliveryAvailable,
+      reason: deliveryReason,
+      coverageConfigured: hasCoverage,
+      hasActiveSlots: hasSlotsForCoveredZone,
+      enabled: deliveryAvailable,
+      collectionEnabled: false,
+      collectionReason: collectionCapability ? "no_collection_point" : "capability_disabled",
       feeMinor: zone?.deliveryFeeMinor ?? 0,
       minimumOrderMinor: zone?.minimumOrderMinor ?? 0,
       freeDeliveryThresholdMinor: zone?.freeDeliveryThresholdMinor ?? null,
@@ -473,6 +564,10 @@ function buildPreview(
       areas: zone?.areas.length
         ? [`${zone.areas.length} area${zone.areas.length === 1 ? "" : "s"}`]
         : [],
+      coverageAreas,
+      coverageLabels,
+      slots: deliverySlots,
+      collectionPoints: [],
     },
   };
 }

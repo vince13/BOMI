@@ -311,17 +311,44 @@ export interface CommerceOperatorOrderResult extends CommerceOrderResult {
   events?: CommerceOperatorOrderEvent[];
 }
 
+export type CommerceDeliveryAvailabilityReason =
+  "capability_disabled" | "no_delivery_zone" | "no_coverage" | "no_slots" | null;
+
+export type CommerceCollectionAvailabilityReason =
+  "capability_disabled" | "no_collection_point" | null;
+
+export interface CommercePublicDeliveryCoverageArea {
+  coverageLevel: "state" | "lga" | "locality";
+  stateId: string | null;
+  lgaId: string | null;
+  localityId: string | null;
+}
+
+export interface CommercePublicCollectionPoint {
+  id: string;
+  name: string;
+  addressLine: string;
+  instructions: string | null;
+}
+
 export interface CommercePublicDeliveryZone {
   id: string;
   name: string;
   currencyCode: string;
+  /** True when the storefront delivery capability and this zone's delivery flag are enabled. */
   deliveryEnabled: boolean;
+  /** True only when delivery is enabled and this zone has coverage areas and an active slot. */
+  deliveryAvailable: boolean;
+  coverageConfigured: boolean;
+  hasActiveSlots: boolean;
+  /** True only when the storefront collection capability, zone flag and an active point exist. */
   collectionEnabled: boolean;
   deliveryFeeMinor: number;
   minimumOrderMinor: number;
   freeDeliveryThresholdMinor: number | null;
   leadTimeMinutes: number;
   capacityPerSlot: number | null;
+  coverageAreas: CommercePublicDeliveryCoverageArea[];
   slots: Array<{
     id: string;
     dayOfWeek: number;
@@ -330,17 +357,25 @@ export interface CommercePublicDeliveryZone {
     cutoffMinutes: number;
     capacity: number | null;
   }>;
-  collectionPoints: Array<{
-    id: string;
-    name: string;
-    addressLine: string;
-    instructions: string | null;
-  }>;
+  collectionPoints: CommercePublicCollectionPoint[];
 }
 
 export interface CommercePublicDeliveryOptions {
   storefrontId: string;
   timeZone: string;
+  capabilities: { delivery: boolean; collection: boolean };
+  delivery: {
+    serviceEnabled: boolean;
+    available: boolean;
+    coverageConfigured: boolean;
+    hasActiveSlots: boolean;
+    reason: CommerceDeliveryAvailabilityReason;
+  };
+  collection: {
+    available: boolean;
+    reason: CommerceCollectionAvailabilityReason;
+    points: CommercePublicCollectionPoint[];
+  };
   zones: CommercePublicDeliveryZone[];
 }
 

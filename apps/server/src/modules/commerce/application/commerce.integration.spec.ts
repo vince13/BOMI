@@ -27,6 +27,8 @@ const STATE = "ab000000-0000-4000-8000-000000000001";
 const LGA = "ac000000-0000-4000-8000-000000000001";
 const LOCALITY = "ad000000-0000-4000-8000-000000000001";
 const ZONE = "ae000000-0000-4000-8000-000000000001";
+const COLLECTION_POINT = "af000000-0000-4000-8000-000000000001";
+const OTHER_LOCALITY = "ad000000-0000-4000-8000-000000000099";
 const PRIVACY_POLICY = "ba000000-0000-4000-8000-000000000001";
 const MARKETING_POLICY = "ba000000-0000-4000-8000-000000000002";
 
@@ -156,6 +158,93 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
     await expect(
       publicSession(async () => getGuestOrder(client, order.reference, "wrong-token-value-0000")),
     ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("keeps quote fulfilment authority aligned with storefront capabilities, coverage, slots and collection points", async () => {
+    const collectionInput: CommercePublicQuoteCreateInput = {
+      items: quoteInput.items,
+      fulfilment: { method: "collection", collectionPointId: COLLECTION_POINT },
+    };
+    const quoteDelivery = () =>
+      publicSession(async () =>
+        createQuote(client, quoteInput, { ip: "127.0.0.1", userAgent: "jest" }),
+      );
+    const quoteCollection = () =>
+      publicSession(async () =>
+        createQuote(client, collectionInput, { ip: "127.0.0.1", userAgent: "jest" }),
+      );
+
+    await database.query(
+      "UPDATE commerce_storefront_capabilities SET enabled=false WHERE storefront_id=$1::uuid AND capability='collection'",
+      [STOREFRONT],
+    );
+    try {
+      await expect(quoteCollection()).rejects.toMatchObject({ code: "collection_unavailable" });
+    } finally {
+      await database.query(
+        "UPDATE commerce_storefront_capabilities SET enabled=true WHERE storefront_id=$1::uuid AND capability='collection'",
+        [STOREFRONT],
+      );
+    }
+
+    await database.query(
+      "UPDATE commerce_collection_points SET status='withdrawn' WHERE id=$1::uuid",
+      [COLLECTION_POINT],
+    );
+    try {
+      await expect(quoteCollection()).rejects.toMatchObject({ code: "collection_unavailable" });
+    } finally {
+      await database.query(
+        "UPDATE commerce_collection_points SET status='active' WHERE id=$1::uuid",
+        [COLLECTION_POINT],
+      );
+    }
+
+    await database.query(
+      "UPDATE commerce_storefront_capabilities SET enabled=false WHERE storefront_id=$1::uuid AND capability='delivery'",
+      [STOREFRONT],
+    );
+    try {
+      await expect(quoteDelivery()).rejects.toMatchObject({ code: "delivery_unavailable" });
+    } finally {
+      await database.query(
+        "UPDATE commerce_storefront_capabilities SET enabled=true WHERE storefront_id=$1::uuid AND capability='delivery'",
+        [STOREFRONT],
+      );
+    }
+
+    await database.query(
+      "UPDATE commerce_delivery_slots SET status='withdrawn' WHERE zone_id=$1::uuid",
+      [ZONE],
+    );
+    try {
+      await expect(quoteDelivery()).rejects.toMatchObject({ code: "slot_unavailable" });
+    } finally {
+      await database.query(
+        "UPDATE commerce_delivery_slots SET status='active' WHERE zone_id=$1::uuid",
+        [ZONE],
+      );
+    }
+
+    const outsideAddress = {
+      ...quoteInput,
+      fulfilment: {
+        method: "delivery" as const,
+        address: {
+          recipientName: "Ada Guest",
+          phone: "08000000000",
+          line1: "1 Test Road",
+          stateId: STATE,
+          lgaId: LGA,
+          localityId: OTHER_LOCALITY,
+        },
+      },
+    };
+    await expect(
+      publicSession(async () =>
+        createQuote(client, outsideAddress, { ip: "127.0.0.1", userAgent: "jest" }),
+      ),
+    ).rejects.toMatchObject({ code: "delivery_unavailable" });
   });
 
   it("prices and creates an order with a delivery slot", async () => {

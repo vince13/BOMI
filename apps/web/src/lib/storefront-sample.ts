@@ -266,13 +266,47 @@ export const SAMPLE_STOREFRONT: StorefrontData = {
   delivery: {
     zoneId: "sample-zone",
     collectionPointId: "sample-collection",
+    serviceEnabled: true,
+    available: true,
+    reason: null,
+    coverageConfigured: true,
+    hasActiveSlots: true,
     enabled: true,
     collectionEnabled: true,
+    collectionReason: null,
     feeMinor: 50000,
     minimumOrderMinor: 300000,
     freeDeliveryThresholdMinor: 1500000,
     leadTimeMinutes: 35,
     areas: ["Abakaliki", "Kpirikpiri", "Nkaliki"],
+    coverageAreas: [
+      {
+        coverageLevel: "locality",
+        stateId: "sample-state-ebonyi",
+        lgaId: "sample-lga-abakaliki",
+        localityId: "sample-locality-central",
+      },
+    ],
+    coverageLabels: ["Central (sample), Abakaliki (sample), Ebonyi (sample)"],
+    slots: [
+      {
+        id: "sample-slot-1",
+        zoneId: "sample-zone",
+        dayOfWeek: 1,
+        startTime: "11:00",
+        endTime: "15:00",
+        cutoffMinutes: 30,
+        capacity: 12,
+      },
+    ],
+    collectionPoints: [
+      {
+        id: "sample-collection",
+        name: "Aroma & Fire counter",
+        addressLine: "12 Market Lane, Abakaliki",
+        instructions: "Collect from the kitchen counter.",
+      },
+    ],
   },
 };
 
