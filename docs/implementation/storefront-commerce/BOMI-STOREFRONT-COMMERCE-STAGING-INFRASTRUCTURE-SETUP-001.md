@@ -294,6 +294,8 @@ Set on Vercel project `bomi` (server-side; **never** before `NEXT_PUBLIC_`):
 | `STOREFRONT_TEMPLATE_SIGNING_SECRET` | `<SECRET_FROM_ISSUANCE>` | Server-only secret; never `NEXT_PUBLIC_*`; never sent to browser. |
 | `BOMI_STOREFRONT_API_URL` | `https://bomi-gtxf.onrender.com` | Recommended explicit staging API base. If omitted, code falls back to `BOMI_API_URL` or `http://127.0.0.1:4000`. |
 | `COMMERCE_PUBLIC_MEDIA_BASE_URL` | `<PUBLIC_MEDIA_BASE_URL>` | Non-secret public media base URL on the **web** server so BOMI workspace catalogue/preview can render uploaded media paths. Must match Render. |
+| `STOREFRONT_TEMPLATE_API_TIMEOUT_MS` | Optional; default `45000` | Per-attempt signed API GET/POST timeout in ms. Accepts positive integer `1..2147483647`; missing/invalid values fall back to default. Deployment-specific: raise it only when the hosting function budget permits. |
+| `STOREFRONT_TEMPLATE_API_RETRY_COUNT` | Optional; default `1` | Bounded retry count for idempotent signed GET requests on timeout or HTTP 502/503/504 only. Accepts integer `0..10`; invalid values fall back to `1`. Each retry re-signs with a fresh timestamp/nonce/signature. |
 | `BOMI_STOREFRONT_DEMO_MODE` | Leave unset for normal staging; `1` only if the owner wants `/store/<sample-slug>` alias | `/store/demo` is always the local sample; do not use demo mode to fake a live storefront. |
 
 Explicitly prohibited on Vercel:
@@ -328,6 +330,23 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://bomi-murex.vercel.app/
 - If `/store/<slug>` still says not connected: confirm `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX`, `STOREFRONT_TEMPLATE_SIGNING_SECRET` are set in the deployment's environment (not only Preview/Development when Production serves the URL), redeploy, and check Render credential is active.
 - If API calls fail with `storefront_unauthorized` / signature error: confirm the Vercel prefix/secret exactly match the issued credential, clock is synced, API URL points at `https://bomi-gtxf.onrender.com`, and credential is active/not revoked/expired.
 - No production launch is authorised by this guide.
+
+### 3.5 Execution budget guidance (hosting-specific observations, not hard-coded in app)
+
+Observed for existing Vercel project `bomi` on 15 December 2026 via Vercel project/deployment metadata (no values changed):
+
+- Project: framework `nextjs`, root directory `apps/web`, region `iad1`, Node `26.x`; team billing plan `hobby`.
+- Latest Production deployment config: `functionTimeout: 300` seconds, `functionType: "fluid"`, `functionMemoryType: "standard"`, `isUsingActiveCPU: true`.
+- No `vercel.json`, no route segment `maxDuration`, and no Next.js function-duration override exists in the repository; the deployment config above is the applicable route execution limit. These hosting-plan details are external facts and must not be treated as permanent application rules.
+
+Application timeout/retry behaviour is configuration-driven:
+
+- `STOREFRONT_TEMPLATE_API_TIMEOUT_MS` default **45000 ms** per attempt; valid positive integer up to Node's timer maximum (`2147483647` ms); invalid values fall back to default.
+- `STOREFRONT_TEMPLATE_API_RETRY_COUNT` default **1** bounded retry for GETs on timeout or 502/503/504; valid integer `0..10`; invalid values fall back to default. POSTs never retry. Each attempt uses a fresh timestamp/nonce/signature.
+- Current route renders `generateMetadata` and the page; each calls the storefront data loader, and each loader executes four GETs in parallel. With defaults, worst-case sequential loader wall time is `2 × (1 + 1) × 45s = 180s`, leaving ~120s margin inside the observed 300s function limit. The app does **not** hard-code 300s or any plan limit.
+- When hosting execution limits or plan change, calculate `2 × (1 + retryCount) × timeoutMs` against the new function limit and set the two environment variables accordingly. For example, on a higher function-duration plan the timeout may be raised; on a smaller execution budget lower the timeout or set retry count `0`. Keep the variables server-side; no `NEXT_PUBLIC_*` exposure.
+
+**HTTP not-found streaming note:** the existing root `apps/web/src/app/loading.tsx` creates a streaming Suspense shell. Under that boundary, `notFound()` delivers the route-specific genuine not-found UI while the already-streamed response retains HTTP `200`. Local experiments confirmed removing the root loading boundary yields HTTP `404`, but removes the existing immediate loading shell for storefront requests; removing it is therefore a separate UX/architecture decision, not part of this safe timeout change. Preserve the route-specific not-found experience unless the owner explicitly approves changing the root streaming boundary.
 
 ---
 

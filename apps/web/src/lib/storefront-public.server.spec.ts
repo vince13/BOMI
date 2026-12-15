@@ -1,6 +1,11 @@
 import {
+  DEFAULT_STOREFRONT_TEMPLATE_API_RETRY_COUNT,
+  DEFAULT_STOREFRONT_TEMPLATE_API_TIMEOUT_MS,
   StorefrontTemplateNotConfiguredError,
   loadPublicStorefrontData,
+  requestStorefrontPublic,
+  storefrontTemplateApiRetryCount,
+  storefrontTemplateApiTimeoutMs,
 } from "./storefront-public.server";
 
 const env = {
@@ -205,5 +210,303 @@ describe("public storefront data mapping", () => {
       StorefrontTemplateNotConfiguredError,
     );
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("storefront template timeout configuration", () => {
+  it("uses a cold-start-tolerant default and safe fallback for invalid values", () => {
+    expect(DEFAULT_STOREFRONT_TEMPLATE_API_TIMEOUT_MS).toBe(45_000);
+    expect(storefrontTemplateApiTimeoutMs({})).toBe(45_000);
+    expect(storefrontTemplateApiTimeoutMs({ STOREFRONT_TEMPLATE_API_TIMEOUT_MS: "60000" })).toBe(
+      60_000,
+    );
+    expect(storefrontTemplateApiTimeoutMs({ STOREFRONT_TEMPLATE_API_TIMEOUT_MS: "250" })).toBe(250);
+    expect(
+      storefrontTemplateApiTimeoutMs({ STOREFRONT_TEMPLATE_API_TIMEOUT_MS: "2147483647" }),
+    ).toBe(2_147_483_647);
+    for (const invalid of ["", "abc", "0", "-10", "12.5", "60000ms", "2147483648"]) {
+      expect(storefrontTemplateApiTimeoutMs({ STOREFRONT_TEMPLATE_API_TIMEOUT_MS: invalid })).toBe(
+        45_000,
+      );
+    }
+  });
+
+  it("allows deployment-specific retry budgets with a safe default and fallback", () => {
+    expect(DEFAULT_STOREFRONT_TEMPLATE_API_RETRY_COUNT).toBe(1);
+    expect(storefrontTemplateApiRetryCount({})).toBe(1);
+    expect(storefrontTemplateApiRetryCount({ STOREFRONT_TEMPLATE_API_RETRY_COUNT: "0" })).toBe(0);
+    expect(storefrontTemplateApiRetryCount({ STOREFRONT_TEMPLATE_API_RETRY_COUNT: "2" })).toBe(2);
+    expect(storefrontTemplateApiRetryCount({ STOREFRONT_TEMPLATE_API_RETRY_COUNT: "10" })).toBe(10);
+    for (const invalid of ["", "abc", "-1", "1.5", "11", "9999999999"]) {
+      expect(
+        storefrontTemplateApiRetryCount({ STOREFRONT_TEMPLATE_API_RETRY_COUNT: invalid }),
+      ).toBe(1);
+    }
+  });
+});
+
+describe("storefront template request resilience and failure classification", () => {
+  const originalEnv = { ...process.env };
+  const testEnv = {
+    STOREFRONT_TEMPLATE_SLUG: "acceptance-store",
+    STOREFRONT_TEMPLATE_KEY_PREFIX: "sf_00000000000000aa",
+    STOREFRONT_TEMPLATE_SIGNING_SECRET: "test-signing-secret",
+    BOMI_API_URL: "https://api.example.test",
+    STOREFRONT_TEMPLATE_API_TIMEOUT_MS: "25",
+  };
+
+  beforeEach(() => {
+    Object.assign(process.env, testEnv);
+    jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.env = { ...originalEnv };
+  });
+
+  it("returns null for an unknown slug without calling the API", async () => {
+    const fetchSpy = jest
+      .spyOn(global, "fetch")
+      .mockRejectedValue(new Error("API should not be called for an unknown slug"));
+    await expect(loadPublicStorefrontData("wrong-store")).resolves.toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("retries one transient GET 503 with a fresh nonce and succeeds", async () => {
+    const requests: Array<{ url: string; headers: Record<string, string> }> = [];
+    jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      requests.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
+      if (requests.length === 1) {
+        return new Response(
+          JSON.stringify({ code: "temporarily_unavailable", message: "Upstream busy." }),
+          { status: 503, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await expect(
+      requestStorefrontPublic<{ ok: boolean }>("/api/v1/storefront/catalogue"),
+    ).resolves.toEqual({ ok: true });
+    expect(requests).toHaveLength(2);
+    expect(requests[0]!.headers["x-storefront-nonce"]).not.toBe(
+      requests[1]!.headers["x-storefront-nonce"],
+    );
+    expect(requests[0]!.headers["x-storefront-signature"]).not.toBe(
+      requests[1]!.headers["x-storefront-signature"],
+    );
+    expect(console.error).toHaveBeenCalledTimes(1);
+    const log = JSON.parse(String((console.error as jest.Mock).mock.calls[0]![0]));
+    expect(log).toMatchObject({
+      event: "storefront_template_request_failed",
+      category: "upstream_unavailable",
+      endpoint: "/api/v1/storefront/catalogue",
+      upstreamStatus: 503,
+      attempt: 1,
+      maxAttempts: 2,
+      willRetry: true,
+    });
+  });
+
+  it("retries one GET timeout with a fresh nonce and succeeds", async () => {
+    const headers: Array<Record<string, string>> = [];
+    jest.spyOn(global, "fetch").mockImplementation(async (_input, init) => {
+      headers.push((init?.headers ?? {}) as Record<string, string>);
+      if (headers.length === 1) {
+        throw Object.assign(new Error("The operation timed out."), { name: "TimeoutError" });
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await expect(
+      requestStorefrontPublic<{ ok: boolean }>("/api/v1/storefront/catalogue"),
+    ).resolves.toEqual({ ok: true });
+    expect(headers).toHaveLength(2);
+    expect(headers[0]!["x-storefront-nonce"]).not.toBe(headers[1]!["x-storefront-nonce"]);
+    expect(headers[0]!["x-storefront-signature"]).not.toBe(headers[1]!["x-storefront-signature"]);
+  });
+
+  it("bounds timeout retries and exposes a safe unavailable error", async () => {
+    let calls = 0;
+    jest.spyOn(global, "fetch").mockImplementation(async () => {
+      calls += 1;
+      throw Object.assign(new Error("The operation timed out."), { name: "TimeoutError" });
+    });
+
+    await expect(requestStorefrontPublic("/api/v1/storefront/catalogue")).rejects.toMatchObject({
+      name: "StorefrontUnavailableError",
+      category: "timeout",
+    });
+    expect(calls).toBe(2);
+    const logs = (console.error as jest.Mock).mock.calls.map((call) => JSON.parse(String(call[0])));
+    expect(logs.map((entry) => [entry.category, entry.upstreamStatus, entry.willRetry])).toEqual([
+      ["timeout", null, true],
+      ["timeout", null, false],
+    ]);
+  });
+
+  it("bounds transient 503 retries and preserves the upstream request error", async () => {
+    let calls = 0;
+    jest.spyOn(global, "fetch").mockImplementation(async () => {
+      calls += 1;
+      return new Response(
+        JSON.stringify({ code: "upstream_unavailable", message: "Upstream temporarily busy." }),
+        { status: 503, headers: { "content-type": "application/json" } },
+      );
+    });
+
+    await expect(requestStorefrontPublic("/api/v1/storefront/policies")).rejects.toMatchObject({
+      name: "StorefrontRequestError",
+      status: 503,
+      code: "upstream_unavailable",
+      failureCategory: "upstream_unavailable",
+    });
+    expect(calls).toBe(2);
+  });
+
+  it("does not retry non-transient 500 responses", async () => {
+    let calls = 0;
+    jest.spyOn(global, "fetch").mockImplementation(async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ code: "storefront_request_failed" }), {
+        status: 500,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await expect(requestStorefrontPublic("/api/v1/storefront/catalogue")).rejects.toMatchObject({
+      status: 500,
+      failureCategory: "upstream_unavailable",
+    });
+    expect(calls).toBe(1);
+  });
+
+  it("does not retry a POST request on a transient 503", async () => {
+    let calls = 0;
+    jest.spyOn(global, "fetch").mockImplementation(async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ code: "storefront_request_failed" }), {
+        status: 503,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await expect(
+      requestStorefrontPublic("/api/v1/storefront/quotes", { method: "POST", body: {} }),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(calls).toBe(1);
+  });
+
+  it("preserves authentication failure status and code without retrying", async () => {
+    let calls = 0;
+    jest.spyOn(global, "fetch").mockImplementation(async () => {
+      calls += 1;
+      return new Response(
+        JSON.stringify({
+          code: "storefront_unauthorized",
+          message: "Storefront authentication is required.",
+        }),
+        { status: 401, headers: { "content-type": "application/json" } },
+      );
+    });
+
+    await expect(requestStorefrontPublic("/api/v1/storefront/catalogue")).rejects.toMatchObject({
+      name: "StorefrontRequestError",
+      status: 401,
+      code: "storefront_unauthorized",
+      failureCategory: "upstream_rejected",
+    });
+    expect(calls).toBe(1);
+  });
+
+  it("honours STOREFRONT_TEMPLATE_API_RETRY_COUNT=0 without retrying", async () => {
+    process.env.STOREFRONT_TEMPLATE_API_RETRY_COUNT = "0";
+    let calls = 0;
+    jest.spyOn(global, "fetch").mockImplementation(async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ code: "storefront_request_failed" }), {
+        status: 503,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await expect(requestStorefrontPublic("/api/v1/storefront/catalogue")).rejects.toMatchObject({
+      status: 503,
+    });
+    expect(calls).toBe(1);
+  });
+
+  it("classifies an upstream unpublished storefront 404 as not found", async () => {
+    jest.spyOn(global, "fetch").mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            code: "storefront_not_published",
+            message: "Storefront is not published.",
+          }),
+          { status: 404, headers: { "content-type": "application/json" } },
+        ),
+    );
+
+    await expect(requestStorefrontPublic("/api/v1/storefront/catalogue")).rejects.toMatchObject({
+      status: 404,
+      code: "storefront_not_published",
+      failureCategory: "not_found",
+    });
+  });
+
+  it("classifies network errors as temporary unavailability without retrying", async () => {
+    let calls = 0;
+    jest.spyOn(global, "fetch").mockImplementation(async () => {
+      calls += 1;
+      throw new TypeError("fetch failed");
+    });
+
+    await expect(requestStorefrontPublic("/api/v1/storefront/catalogue")).rejects.toMatchObject({
+      name: "StorefrontUnavailableError",
+      category: "network_error",
+    });
+    expect(calls).toBe(1);
+  });
+
+  it("emits sanitized structured logs without secrets, signatures, guest tokens or references", async () => {
+    jest.spyOn(global, "fetch").mockImplementation(async () => {
+      throw Object.assign(new Error("timeout"), { name: "TimeoutError" });
+    });
+
+    await expect(
+      requestStorefrontPublic("/api/v1/storefront/orders/ORD-SENSITIVE123?x=secret-query", {
+        method: "GET",
+        guestToken: "guest-secret-token",
+      }),
+    ).rejects.toMatchObject({ category: "timeout" });
+
+    const logs = (console.error as jest.Mock).mock.calls.map((call) => String(call[0]));
+    expect(logs).toHaveLength(2);
+    for (const line of logs) {
+      const entry = JSON.parse(line);
+      expect(entry).toMatchObject({
+        event: "storefront_template_request_failed",
+        category: "timeout",
+        endpoint: "/api/v1/storefront/orders/:reference",
+        upstreamStatus: null,
+      });
+    }
+    const joined = logs.join("\n");
+    expect(joined).not.toContain("ORD-SENSITIVE123");
+    expect(joined).not.toContain("secret-query");
+    expect(joined).not.toContain("guest-secret-token");
+    expect(joined).not.toContain("test-signing-secret");
+    expect(joined).not.toContain("x-storefront-signature");
+    expect(joined).not.toContain("x-storefront-key");
+    expect(joined).not.toContain("authorization");
   });
 });

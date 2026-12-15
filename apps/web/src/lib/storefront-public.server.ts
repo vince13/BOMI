@@ -13,6 +13,15 @@ import type {
   StorefrontProduct,
 } from "./storefront-types";
 
+export const DEFAULT_STOREFRONT_TEMPLATE_API_TIMEOUT_MS = 45_000;
+export const DEFAULT_STOREFRONT_TEMPLATE_API_RETRY_COUNT = 1;
+const MAX_STOREFRONT_TEMPLATE_API_TIMEOUT_MS = 2_147_483_647;
+const MAX_STOREFRONT_TEMPLATE_API_RETRY_COUNT = 10;
+const TRANSIENT_RETRY_STATUSES = new Set([502, 503, 504]);
+
+export type StorefrontFailureCategory =
+  "timeout" | "network_error" | "invalid_response" | "upstream_unavailable" | "upstream_rejected";
+
 export class StorefrontTemplateNotConfiguredError extends Error {
   constructor(message = "Storefront template API credentials are not configured.") {
     super(message);
@@ -21,6 +30,8 @@ export class StorefrontTemplateNotConfiguredError extends Error {
 }
 
 export class StorefrontRequestError extends Error {
+  readonly failureCategory: "not_found" | "upstream_unavailable" | "upstream_rejected";
+
   constructor(
     readonly status: number,
     readonly code: string,
@@ -28,6 +39,22 @@ export class StorefrontRequestError extends Error {
   ) {
     super(message);
     this.name = "StorefrontRequestError";
+    this.failureCategory =
+      status === 404 && (code === "storefront_not_published" || code === "storefront_not_found")
+        ? "not_found"
+        : status >= 500
+          ? "upstream_unavailable"
+          : "upstream_rejected";
+  }
+}
+
+export class StorefrontUnavailableError extends Error {
+  constructor(
+    readonly category: "timeout" | "network_error" | "invalid_response",
+    message = "The storefront is temporarily unavailable.",
+  ) {
+    super(message);
+    this.name = "StorefrontUnavailableError";
   }
 }
 
@@ -47,6 +74,85 @@ export function demoStorefrontEnabled(): boolean {
   return process.env.BOMI_STOREFRONT_DEMO_MODE === "1";
 }
 
+export function storefrontTemplateApiTimeoutMs(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  const raw = env.STOREFRONT_TEMPLATE_API_TIMEOUT_MS?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return DEFAULT_STOREFRONT_TEMPLATE_API_TIMEOUT_MS;
+  const parsed = Number(raw);
+  if (
+    !Number.isSafeInteger(parsed) ||
+    parsed < 1 ||
+    parsed > MAX_STOREFRONT_TEMPLATE_API_TIMEOUT_MS
+  ) {
+    return DEFAULT_STOREFRONT_TEMPLATE_API_TIMEOUT_MS;
+  }
+  return parsed;
+}
+
+export function storefrontTemplateApiRetryCount(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  const raw = env.STOREFRONT_TEMPLATE_API_RETRY_COUNT?.trim();
+  if (!raw || !/^\d+$/.test(raw)) return DEFAULT_STOREFRONT_TEMPLATE_API_RETRY_COUNT;
+  const parsed = Number(raw);
+  if (
+    !Number.isSafeInteger(parsed) ||
+    parsed < 0 ||
+    parsed > MAX_STOREFRONT_TEMPLATE_API_RETRY_COUNT
+  ) {
+    return DEFAULT_STOREFRONT_TEMPLATE_API_RETRY_COUNT;
+  }
+  return parsed;
+}
+
+function isTimeoutFailure(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { name?: unknown; code?: unknown };
+  return (
+    candidate.name === "TimeoutError" ||
+    candidate.name === "AbortError" ||
+    candidate.code === "ETIMEDOUT" ||
+    candidate.code === "UND_ERR_CONNECT_TIMEOUT"
+  );
+}
+
+function sanitizeEndpoint(path: string): string {
+  const clean = path.split(/[?#]/, 1)[0] || "/";
+  return clean
+    .replace(/^\/api\/v1\/storefront\/orders\/[^/]+$/, "/api/v1/storefront/orders/:reference")
+    .replace(/^\/api\/v1\/storefront\/catalogue\/[^/]+$/, "/api/v1/storefront/catalogue/:slug")
+    .slice(0, 200);
+}
+
+function logStorefrontRequestFailure(input: {
+  category: StorefrontFailureCategory;
+  endpoint: string;
+  upstreamStatus: number | null;
+  attempt: number;
+  maxAttempts: number;
+  willRetry: boolean;
+}): void {
+  try {
+    console.error(
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        level: "warn",
+        event: "storefront_template_request_failed",
+        service: "bomi-web",
+        category: input.category,
+        endpoint: sanitizeEndpoint(input.endpoint),
+        upstreamStatus: input.upstreamStatus,
+        attempt: input.attempt,
+        maxAttempts: input.maxAttempts,
+        willRetry: input.willRetry,
+      }),
+    );
+  } catch {
+    // Observability must never break the request path.
+  }
+}
+
 export async function requestStorefrontPublic<T>(
   path: string,
   options: {
@@ -59,56 +165,108 @@ export async function requestStorefrontPublic<T>(
   const config = templateConfig();
   if (!config) throw new StorefrontTemplateNotConfiguredError();
   const method = options.method ?? "GET";
-  const signed = signStorefrontRequest({
-    keyPrefix: config.keyPrefix,
-    signingSecret: config.signingSecret,
-    method,
-    path,
-    body: options.body,
-  });
   const base = (
     process.env.BOMI_STOREFRONT_API_URL ??
     process.env.BOMI_API_URL ??
     "http://127.0.0.1:4000"
   ).replace(/\/+$/, "");
-  const headers: Record<string, string> = {
-    accept: "application/json",
-    "x-storefront-key": signed.headers["x-storefront-key"],
-    "x-storefront-timestamp": signed.headers["x-storefront-timestamp"],
-    "x-storefront-nonce": signed.headers["x-storefront-nonce"],
-    "x-storefront-signature": signed.headers["x-storefront-signature"],
-  };
-  if (options.idempotencyKey) headers["idempotency-key"] = options.idempotencyKey;
-  if (options.guestToken) headers["x-guest-token"] = options.guestToken;
-  let body: string | undefined;
-  if (method === "POST") {
-    headers["content-type"] = "application/json";
-    body = JSON.stringify(options.body ?? {});
+  const timeoutMs = storefrontTemplateApiTimeoutMs();
+  const retryCount = storefrontTemplateApiRetryCount();
+  const maxAttempts = method === "GET" ? 1 + retryCount : 1;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    // Re-sign every attempt with a fresh timestamp/nonce so retries never replay a nonce.
+    const signed = signStorefrontRequest({
+      keyPrefix: config.keyPrefix,
+      signingSecret: config.signingSecret,
+      method,
+      path,
+      body: options.body,
+    });
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      "x-storefront-key": signed.headers["x-storefront-key"],
+      "x-storefront-timestamp": signed.headers["x-storefront-timestamp"],
+      "x-storefront-nonce": signed.headers["x-storefront-nonce"],
+      "x-storefront-signature": signed.headers["x-storefront-signature"],
+    };
+    if (options.idempotencyKey) headers["idempotency-key"] = options.idempotencyKey;
+    if (options.guestToken) headers["x-guest-token"] = options.guestToken;
+    let body: string | undefined;
+    if (method === "POST") {
+      headers["content-type"] = "application/json";
+      body = JSON.stringify(options.body ?? {});
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(`${base}${path}`, {
+        method,
+        headers,
+        body,
+        cache: "no-store",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      const category = isTimeoutFailure(error) ? "timeout" : "network_error";
+      const willRetry = method === "GET" && category === "timeout" && attempt < maxAttempts;
+      logStorefrontRequestFailure({
+        category,
+        endpoint: path,
+        upstreamStatus: null,
+        attempt,
+        maxAttempts,
+        willRetry,
+      });
+      if (willRetry) continue;
+      throw new StorefrontUnavailableError(category);
+    }
+
+    const payload: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const code =
+        typeof payload === "object" &&
+        payload !== null &&
+        typeof (payload as { code?: unknown }).code === "string"
+          ? String((payload as { code: string }).code)
+          : "storefront_request_failed";
+      const message =
+        typeof payload === "object" &&
+        payload !== null &&
+        typeof (payload as { message?: unknown }).message === "string"
+          ? String((payload as { message: string }).message)
+          : "The storefront request could not be completed.";
+      const category: StorefrontFailureCategory =
+        response.status >= 500 ? "upstream_unavailable" : "upstream_rejected";
+      const willRetry =
+        method === "GET" && TRANSIENT_RETRY_STATUSES.has(response.status) && attempt < maxAttempts;
+      logStorefrontRequestFailure({
+        category,
+        endpoint: path,
+        upstreamStatus: response.status,
+        attempt,
+        maxAttempts,
+        willRetry,
+      });
+      if (willRetry) continue;
+      throw new StorefrontRequestError(response.status, code, message);
+    }
+
+    if (payload === null) {
+      logStorefrontRequestFailure({
+        category: "invalid_response",
+        endpoint: path,
+        upstreamStatus: response.status,
+        attempt,
+        maxAttempts,
+        willRetry: false,
+      });
+      throw new StorefrontUnavailableError("invalid_response");
+    }
+    return payload as T;
   }
-  const response = await fetch(`${base}${path}`, {
-    method,
-    headers,
-    body,
-    cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
-  });
-  const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const code =
-      typeof payload === "object" &&
-      payload !== null &&
-      typeof (payload as { code?: unknown }).code === "string"
-        ? String((payload as { code: string }).code)
-        : "storefront_request_failed";
-    const message =
-      typeof payload === "object" &&
-      payload !== null &&
-      typeof (payload as { message?: unknown }).message === "string"
-        ? String((payload as { message: string }).message)
-        : "The storefront request could not be completed.";
-    throw new StorefrontRequestError(response.status, code, message);
-  }
-  return payload as T;
+
+  throw new StorefrontUnavailableError("network_error");
 }
 
 export async function loadPublicStorefrontData(slug: string): Promise<StorefrontData | null> {
