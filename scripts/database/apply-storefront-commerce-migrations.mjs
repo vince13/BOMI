@@ -54,7 +54,7 @@ async function verify() {
         AND (relname LIKE 'commerce%' OR relname LIKE 'geo\\_%')
       ORDER BY relname`,
   );
-  checks.commerce_tables = tables.rows.length === 36;
+  checks.commerce_tables = tables.rows.length === 36 || tables.rows.length === 37;
   checks.rls_enabled_forced =
     tables.rows.length > 0 &&
     tables.rows.every((row) => row.relrowsecurity && row.relforcerowsecurity);
@@ -64,6 +64,9 @@ async function verify() {
   checks.service_periods_table = tables.rows.some(
     (row) => row.relname === "commerce_service_periods",
   );
+  checks.geography_sources_table = tables.rows.some((row) => row.relname === "geo_sources");
+  checks.geography_sources_table_or_baseline =
+    tables.rows.length === 36 || checks.geography_sources_table;
 
   const permissions = await client.query(
     "SELECT count(*)::int AS count FROM permissions WHERE code LIKE 'commerce.%'",
@@ -106,12 +109,26 @@ async function verify() {
   );
   Object.assign(checks, privileges.rows[0]);
 
+  const provenance = await client.query(
+    `SELECT EXISTS (
+       SELECT 1 FROM information_schema.columns
+        WHERE table_schema='public' AND table_name='geo_states' AND column_name='source_code'
+     ) AS present`,
+  );
+  const hasProvenance = provenance.rows[0].present === true;
   const geography = await client.query(
     `SELECT
        (SELECT count(*)::int FROM geo_countries WHERE code='NG') AS nigeria,
-       (SELECT count(*)::int FROM geo_states) AS states`,
+       (SELECT count(*)::int FROM geo_states) AS states,
+       ${
+         hasProvenance
+           ? "(SELECT count(*)::int FROM geo_states WHERE source_code IS NULL OR source_record_id IS NULL)"
+           : "0"
+       } AS unsourced_states`,
   );
-  checks.nigeria_reference_only = geography.rows[0].nigeria === 1 && geography.rows[0].states === 0;
+  checks.nigeria_reference_present = geography.rows[0].nigeria === 1;
+  checks.geography_rows_sourced =
+    geography.rows[0].states === 0 || geography.rows[0].unsourced_states === 0;
 
   const counts = await client.query(
     `SELECT

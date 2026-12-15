@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — package breakdown and dependency map (registered)
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** — DISPOSABLE VERIFICATION PASSED; HOSTED STAGING DEPLOYMENT SEPARATELY AUTHORISED; PRODUCTION LAUNCH NOT PERFORMED
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** — DISPOSABLE VERIFICATION PASSED; HOSTED STAGING DEPLOYMENT SEPARATELY AUTHORISED; OWNER-APPROVED GEOGRAPHY IMPORTED TO STAGING; PRODUCTION LAUNCH NOT PERFORMED
 **Date:** 14 December 2026  
 **Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
@@ -264,7 +264,7 @@ Make BOMI the authoritative commerce catalogue and give authorised administrator
 
 ## 5. SC-DEL — Geography, Delivery and Collection Configuration
 
-> **SC-FND delivered:** geography reference model, zones/areas, fees/minimums/free thresholds, lead time, slots/cut-offs/capacity, collection points, public delivery options and server fee/minimum logic. **SC-DEL local delivery:** geography read APIs, source-independent import script/assessment, delivery admin workspace, zones/fees/minimums/free thresholds, slots/capacity, collection points, customer checkout integration and illustrative coverage visual. **Remaining SC-DEL scope:** authoritative dataset/licence import, Ebonyi production configuration, hosted configuration, dispatch foundations, map-provider decision and branch/location authority if approved. Do not recreate the delivery schema or fee calculation.
+> **SC-FND delivered:** geography reference model, zones/areas, fees/minimums/free thresholds, lead time, slots/cut-offs/capacity, collection points, public delivery options and server fee/minimum logic. **SC-DEL local delivery (owner-accepted):** geography read APIs, source-independent import script/assessment, delivery admin workspace, zones/fees/minimums/free thresholds, slots/capacity, collection points, customer checkout integration and illustrative coverage visual. **Owner-approved geography staging import:** `0034`/`030` provenance metadata + OCHA COD-AB states/LGAs + GRID3 Ebonyi communities (7,449 imported; 272 duplicate-name records withheld; owner Ebonyi area/neighbourhood dataset still required). **Remaining SC-DEL scope:** owner area/neighbourhood dataset/disambiguation, Ebonyi commercial/delivery configuration, hosted public checkout configuration, dispatch foundations, map-provider decision and branch/location authority if approved. Do not recreate the delivery schema or fee calculation.
 
 **Planning label:** D
 
@@ -398,7 +398,7 @@ Support guest checkout and optional registered customer accounts without mixing 
 
 ## 7. SC-ORD — Quote, Order, Idempotency, Tracking and BOMI Operations
 
-> **SC-FND delivered:** quote/order/line/event schema, server re-pricing, delivery/collection charges, idempotency, quote conversion, guest token hashing/tracking, status lifecycle API and operator status update. **SC-ORD local delivery:** operator order workspace/filters/detail/timeline/actions, lifecycle enforcement, transaction/advisory concurrency hardening (idempotency, last-item, last-slot, operator races), safe customer tracking projection, operator assignment and migration `0033`. **Remaining SC-ORD scope:** notifications, SLA/cancellation/refund policy with SC-PAY, F&B/kitchen projection contract, dispatch integration and fulfilment automation; hosted public journey blocked on owner env/geography. Do not recreate the order schema or guest-token mechanism.
+> **SC-FND delivered:** quote/order/line/event schema, server re-pricing, delivery/collection charges, idempotency, quote conversion, guest token hashing/tracking, status lifecycle API and operator status update. **SC-ORD local delivery (OWNER-ACCEPTED — LOCAL IMPLEMENTATION, 15 Dec 2026):** operator order workspace/filters/detail/timeline/actions, lifecycle enforcement, transaction/advisory concurrency hardening (idempotency, last-item, last-slot, operator races), safe customer tracking projection, operator assignment and migration `0033` (hosted staging applied; operator endpoints verified). **Remaining SC-ORD scope:** notifications, SLA/cancellation/refund policy with SC-PAY, F&B/kitchen projection contract, dispatch integration and fulfilment automation; complete hosted public journey remains blocked on owner Render/Vercel/R2 access. Do not recreate the order schema or guest-token mechanism.
 
 **Planning label:** F
 

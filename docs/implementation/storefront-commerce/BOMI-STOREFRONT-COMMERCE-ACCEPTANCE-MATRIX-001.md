@@ -1,13 +1,15 @@
 # BOMI Storefront Commerce — acceptance and release matrix (registered)
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
-**Date:** 14 December 2026
-**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised on 14 December 2026; production launch not performed
-**Owner acceptance:** SC-FND accepted 14 December 2026 as a local foundation; SC-REG, SC-CAT and SC-DEL accepted as local implementations after bounded acceptance review. Hosted acceptance is not implied by local acceptance; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`.
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved geography imported to hosted staging; complete hosted public customer journey **not verified**
+**Date:** 14 December 2026; SC-ORD acceptance recorded 15 December 2026
+**Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment and staging infrastructure completion separately authorised on 14–15 December 2026; production launch not performed
+**Owner acceptance:** SC-FND accepted 14 December 2026 as a local foundation; SC-REG, SC-CAT and SC-DEL accepted as local implementations after bounded acceptance review; SC-ORD accepted 15 December 2026 as a local implementation. Hosted acceptance/operation is not implied by local acceptance; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`, `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md` and `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`.
 
 ---
 
 > **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. SC-REG, SC-CAT and SC-DEL passed the bounded acceptance review and are owner-accepted as local implementations; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`. Hosted staging deployment was separately authorised after acceptance; live commerce, payments, notifications and D Sams changes remain gated.
+>
+> **SC-ORD and geography addendum (15 December 2026):** **SC-ORD** is **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; its operator workspace, lifecycle controls, assignment, customer-safe tracking, concurrency/idempotency hardening and migration `0033` are accepted locally and its hosted staging migration/operator endpoints are verified. Owner-approved Nigerian geography sources were imported to hosted staging (`0034`/`030`): 37 states, 774 LGAs and 7,449 Ebonyi communities, with provenance/licence metadata in `geo_sources`; 272 duplicate-name records and the still-missing owner Ebonyi area/neighbourhood dataset are reported exceptions. The complete hosted signed public customer journey is **not verified** and remains blocked on unavailable owner Render/Vercel/R2 configuration; no production commerce, payments, notifications or real orders.
 
 ## 1. Evidence levels
 
@@ -209,7 +211,7 @@ A package may be L1 but not L2/L3. A workstream is not complete until its requir
 | SC-CAT Catalogue            | L2 + L3 D Sams read integration                                                                                                                               |
 | SC-DEL Delivery             | L2 + L3 Ebonyi config/quote                                                                                                                                   |
 | SC-CUS Customer             | L2 + L3 guest/optional account/consent                                                                                                                        |
-| SC-ORD Orders/ops           | L2 + L3 D Sams guest order + BOMI operations                                                                                                                  |
+| SC-ORD Orders/ops           | **L1/L2 + L5 local owner acceptance** (operator order workspace, lifecycle/assignment, concurrency/tracking tests, migration `0033`; hosted operator endpoints verified). **L3 complete hosted guest order/public journey not yet verified** (owner Render/Vercel/R2 configuration unavailable). D Sams integration remains separately gated. |
 | SC-PAY Payments             | L2 + provider sandbox + L3 reconciliation; L4 only after owner go-live                                                                                        |
 | SC-NOT Notifications        | L2 + L3 provider/template/retry                                                                                                                               |
 | SC-INT Storefront models    | L3 D Sams + synthetic multi-storefront + L4 release evidence; real second business later                                                                      |

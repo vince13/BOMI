@@ -2,7 +2,7 @@
 
 **Date:** 14 December 2026
 **Packages reviewed:** SC-REG, SC-CAT, SC-DEL (combined acceptance review)
-**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (owner acceptance recorded 14 December 2026; hosted deployment is tracked separately below and in the deployment report)
+**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-REG/SC-CAT/SC-DEL owner acceptance recorded 14 December 2026; SC-ORD owner acceptance recorded 15 December 2026; hosted deployment is tracked separately below and in the deployment report; complete hosted public customer journey not verified)
 **Authority:** Local engineering acceptance review under the owner instruction of 14 December 2026; staging deployment separately authorised after this review.
 
 ---
@@ -77,8 +77,9 @@ Verified through signed storefront public API calls:
 
 ### 2.7 Missing/incomplete geography, delivery configuration and availability
 
-- With the authoritative Nigeria state/LGA/locality dataset still absent, the hosted/staging geography state is expected to contain only the Nigeria country row; the UI displays an explicit pending-dataset message and does not invent coverage.
-- Disposable synthetic geography fixtures exercise coverage matching only in the test database.
+- At bounded acceptance the authoritative Nigeria state/LGA/locality dataset was still absent, so the UI displayed an explicit pending-dataset message and did not invent coverage.
+- **Follow-up 15 December 2026:** owner-approved sources (OCHA COD-AB Nigeria CC BY-IGO; GRID3 NGA Settlement Names CC BY 4.0) were validated and imported to hosted staging under additive `0034`/`030`: 37 states, 774 LGAs and 7,449 Ebonyi communities, with provenance/licence/attribution in `geo_sources`. 272 duplicate-name records across 125 groups were withheld and no area/neighbourhood rows were invented because the owner-specific Ebonyi dataset has not been supplied; details in `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`.
+- Disposable synthetic geography fixtures continue to exercise coverage matching in the test database.
 - Public delivery filtering for an unconfigured state returns no zones; out-of-coverage delivery is refused; collection-only storefronts refuse delivery; missing privacy policy blocks order creation; unpublished storefronts return `storefront_not_published`; withdrawn products disappear from catalogue/product reads; withdrawn service periods disappear; out-of-stock variants cannot be quoted.
 - Template checkout disables unavailable delivery/collection methods and explains missing coverage/collection configuration; consent button is disabled without an active privacy policy.
 
@@ -97,7 +98,7 @@ Verified through signed storefront public API calls:
 
 ## 3. Verification results
 
-- **Disposable PostgreSQL suite:** `65/65` checks passed, including fresh schema through `0033` and existing-baseline migration paths, isolation, media, quote/order, SC-ORD order operations/concurrency tests and the application suite (24 Jest tests including 6 acceptance HTTP tests and 5 SC-ORD HTTP tests).
+- **Disposable PostgreSQL suite:** `66/66` checks passed, including fresh schema through `0034`/`030` and existing-baseline migration paths, isolation, media, quote/order, SC-ORD order operations/concurrency tests, geography provenance schema and the application suite (24 Jest tests including 6 acceptance HTTP tests and 5 SC-ORD HTTP tests).
 - **Full Jest suite:** `66` passed suites / `251` passed tests; `12` skipped suites / `52` skipped tests (`303` total).
 - **Browser E2E:** `7/7` passed (`storefront-demo.spec.ts` 4 including preview-network isolation, and `storefront-orders.spec.ts` 3 operator workspace desktop/mobile tests).
 - **Typecheck:** passed for database, validation, permissions/contracts, server and web.
@@ -106,10 +107,10 @@ Verified through signed storefront public API calls:
 
 ## 4. Remaining limitations and deferred scope
 
-- Authoritative Nigeria state/LGA/locality dataset, licence, attribution and import remain owner decisions; no fabricated geography is seeded.
-- Public media bucket/CDN/custom domain provisioning and hosted credentials are infrastructure/owner actions; external HTTPS image URLs remain supported.
+- Owner-approved Nigeria state/LGA and Ebonyi GRID3 community staging import is complete (37 states, 774 LGAs, 7,449 communities); owner Ebonyi area/neighbourhood dataset, duplicate-name disambiguation (125 groups/272 rows withheld), delivery commercial rules and production import remain open. No fabricated geography is seeded.
+- Public media bucket/CDN/custom domain provisioning and hosted credentials are infrastructure/owner actions; external HTTPS image URLs remain supported. Owner Render/Vercel/R2 account access was unavailable, so staging environment completion and the hosted signed public journey remain blocked.
 - Hosted/staging migration application, deployment and live verification are recorded separately in the staging deployment report and do not change the local acceptance boundary by themselves.
-- Real payments, registered customer accounts, online-payment capability, notifications and real customer commerce remain separately gated (SC-CUS/SC-ORD/SC-PAY/SC-NOT/SC-INT and production gates).
+- Real payments, registered customer accounts, online-payment capability, notifications and real customer commerce remain separately gated (SC-CUS/SC-PAY/SC-NOT/SC-INT and production gates); SC-ORD is owner-accepted as a local implementation and hosted public guest-order journey is not verified.
 - Dedicated menus beyond categories/service periods, inventory/F&B automatic availability sync, role-template UI, media unlink/replace polish, dispatch foundations, map provider decision and branch/location authority remain deferred.
 - D Sams Oven & Table remains independent and untouched at `ef0f3a5`; it is not merged into `apps/web`.
 
@@ -123,6 +124,6 @@ Verified through signed storefront public API calls:
 
 After local acceptance, owner-authorised staging deployment was performed and recorded in `BOMI-STOREFRONT-COMMERCE-STAGING-DEPLOYMENT-REPORT-001.md`: hosted migrations `0030`/`004`/`027`, `0031`/`005`/`028` and `0032`/`029` were applied after backup and postflight passed; the API and web commits were pushed/deployed; health, OpenAPI routes, auth denials, authorised synthetic operator catalogue/media/delivery/service-period/policy/storefront writes, sample template/studio routes and demo BFF preview refusal were verified. A follow-up web fix (`5b77263`) makes unconfigured `/store/[slug]` show the explicit not-configured state instead of “Storefront not found”.
 
-Hosted credential issuance and the live signed public customer journey remain **blocked on owner Render/Vercel environment settings** (`STOREFRONT_CREDENTIAL_KEYS`, `STOREFRONT_CREDENTIAL_KEY_VERSION`, `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX`, `STOREFRONT_TEMPLATE_SIGNING_SECRET`, and optional separate public media bucket/CDN variables) and the authoritative geography dataset. Geography source assessment with recommendation is recorded in `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md`; no dataset was imported. No hosted-complete claim is made for the live public storefront; production launch, payments and real customer commerce remain not enabled.
+Hosted credential issuance and the live signed public customer journey remain **blocked on owner Render/Vercel/R2 environment access/settings** (`STOREFRONT_CREDENTIAL_KEYS`, `STOREFRONT_CREDENTIAL_KEY_VERSION`, `STOREFRONT_TEMPLATE_SLUG`, `STOREFRONT_TEMPLATE_KEY_PREFIX`, `STOREFRONT_TEMPLATE_SIGNING_SECRET`, and separate public product-media bucket/CDN variables). No Render/Vercel/Cloudflare account tokens or dashboard sessions were available to the agent; no key, bucket or public-media setting was fabricated. No hosted-complete claim is made for the live public storefront; production launch, payments and real customer commerce remain not enabled.
 
-SC-ORD is locally implemented and ready for separate owner acceptance (`BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`); its migration `0033` was applied to hosted staging after backup with postflight PASS. SC-ORD local implementation is not owner-accepted by this addendum.
+**Follow-up 15 December 2026:** (1) **SC-ORD** was formally accepted by the owner as **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (`BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`); its `0033` migration and hosted operator endpoints were verified, while the complete hosted public customer journey remains unverified. (2) Owner-approved Nigerian geography sources were imported to hosted staging under `0034`/`030` after backup and validation: 37 states, 774 LGAs and 7,449 Ebonyi GRID3 communities with source/licence metadata in `geo_sources`; 272 duplicate-name records withheld and owner area/neighbourhood dataset still required. See `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`.

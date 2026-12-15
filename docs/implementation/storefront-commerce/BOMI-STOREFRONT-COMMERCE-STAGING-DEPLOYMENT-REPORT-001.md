@@ -1,8 +1,8 @@
 # BOMI Storefront Commerce — staging deployment and verification report 001
 
-**Date:** 14 December 2026
-**Status:** **HOSTED STAGING DEPLOYED — PARTIAL LIVE VERIFICATION; LIVE PUBLIC STOREFRONT BLOCKED ON OWNER ENVIRONMENT SETTINGS AND GEOGRAPHY SOURCE DECISION** (updated 14 December 2026 with SC-ORD staging migration `0033` and geography source assessment)
-**Packages:** SC-REG, SC-CAT, SC-DEL (accepted local implementations)
+**Date:** 15 December 2026
+**Status:** **HOSTED STAGING DEPLOYED — PARTIAL LIVE VERIFICATION; OWNER-APPROVED GEOGRAPHY IMPORTED TO STAGING (37 STATES / 774 LGAs / 7,449 EBONYI COMMUNITIES); COMPLETE HOSTED PUBLIC CUSTOMER JOURNEY BLOCKED ON UNAVAILABLE OWNER RENDER/VERCEL/R2 ACCOUNT ACCESS** (updated 15 December 2026 with SC-ORD owner acceptance, geography provenance `0034`/`030` and staging import)
+**Packages:** SC-REG, SC-CAT, SC-DEL, SC-ORD (owner-accepted local implementations; hosted public journey not verified)
 **Boundary:** Staging only. Production launch, real payments, real notifications, customer accounts and real customer orders were not enabled or verified. D Sams Oven & Table was not modified.
 
 ---
@@ -38,7 +38,9 @@
   - `database/policies/029_storefront_service_periods_rls.sql`
 - **Postflight (`pnpm db:verify-storefront-commerce`):** `ok:true` — 36 commerce/geography tables with RLS + FORCE RLS, 10 `commerce.*` permissions, required credential/auth-event/security functions present, key policies present, no policies on auth-event table, `bomi_app` has SELECT/INSERT/UPDATE where intended, no DELETE on orders, no direct SELECT on nonce/auth-event tables, only Nigeria country reference geography (0 states/LGAs/localities; no fabricated data).
 - **SC-ORD migration 0033 (14 Dec 2026):** backup `.local/backups/bomi-staging-pre-sc-ord-20261214.dump`; `HOSTED_EXECUTION_APPROVED=1 pnpm db:apply-sc-ord` applied `0033_storefront_order_operations.sql`; `pnpm db:verify-sc-ord` postflight `ok:true` (assignment column, 4 indexes, assignment guard trigger, `bomi.commerce_order_operators(uuid)` and `bomi.commerce_variant_committed_quantity(uuid)` with `bomi_app` EXECUTE).
-- **Current staging counts after smoke:** 1 synthetic smoke storefront, 0 storefront credentials, 1 service period, 0 orders, 0 order events. D Sams tenant data was not modified.
+- **Geography provenance migration 0034 + policy 030 (15 Dec 2026):** backup `.local/backups/bomi-staging-pre-geography-0034-20261215.dump`; `HOSTED_EXECUTION_APPROVED=1 pnpm db:apply-geography-provenance` applied `0034_storefront_geography_provenance.sql` and `030_storefront_geography_provenance_rls.sql`; `pnpm db:verify-geography-provenance` postflight `ok:true` (`geo_sources` table RLS/FORCE + SELECT-only `bomi_app`, provenance columns on states/LGAs/localities, five indexes).
+- **Owner-approved geography staging import (15 Dec 2026):** OCHA HDX COD-AB Nigeria (CC BY-IGO) and GRID3 NGA Settlement Names (CC BY 4.0) imported by `scripts/database/import-approved-nigeria-geography.mjs`; staging now has `2` source records, `1` country, `37` states, `774` LGAs, `13` Ebonyi LGAs and `7,449` Ebonyi communities (0 areas/neighbourhoods; 272 duplicate-name records across 125 groups withheld; owner Ebonyi area/neighbourhood dataset still required). Full evidence: `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md` and `geography/BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.json`.
+- **Current staging counts after smoke/import:** 1 synthetic smoke storefront, 0 storefront credentials, 1 service period, 0 orders, 0 order events; geography 2 sources / 1 country / 37 states / 774 LGAs / 7,449 communities. D Sams tenant data was not modified.
 
 ## 3. Deployment and live checks
 
@@ -68,7 +70,7 @@ Using a synthetic assurance tenant (`aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa`, **no
 - `POST /api/v1/commerce/policy-versions` → `201` (`6ce949df-076d-4545-868b-f8fa57a71c44`);
 - `POST /api/v1/commerce/products/:id/publish` → `200 published`; `GET /storefronts/:id/catalogue` → `200` with published product;
 - `PATCH /api/v1/commerce/storefronts/:id` publish → `200 published`;
-- `GET /api/v1/commerce/geography` → `200` with `countries: 1`, `states: 0`, `lgas: 0` (no authoritative dataset bundled, correctly pending).
+- `GET /api/v1/commerce/geography` before import → `200` with `countries: 1`, `states: 0`, `lgas: 0` (pending at time of smoke). After the 15 December staging import, geography contains 37 states, 774 LGAs and 7,449 Ebonyi communities with source provenance; hosted public journey still requires Render/Vercel/R2 configuration.
 
 ### 3.2 Blocked live customer-facing step
 
@@ -104,13 +106,14 @@ Redeploy Vercel after setting them. Running `pnpm`/`git` from owner machine has 
 
 ### Geography and media data
 
-- Authoritative Nigeria state/LGA/locality source, licence, attribution and import remain owner decisions. Until imported, hosted geography has only the Nigeria country row; delivery coverage setup cannot add areas and customer delivery remains unavailable by design.
-- Public media bucket/CDN is not provisioned; external HTTPS image URLs work, upload intent remains fail-closed.
+- Owner-approved Nigerian geography sources (OCHA COD-AB Nigeria CC BY-IGO; GRID3 NGA Settlement Names CC BY 4.0) were imported to hosted staging on 15 December 2026: 37 states, 774 LGAs and 7,449 Ebonyi communities, with source/licence/attribution metadata in `geo_sources`. 272 duplicate-name records across 125 groups were withheld pending disambiguation and no owner Ebonyi area/neighbourhood rows were invented because that dataset was not supplied. See `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`.
+- Public media bucket/CDN is not provisioned; `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are empty locally and no Cloudflare/R2 dashboard access is available to the agent. External HTTPS image URLs work; upload intent remains fail-closed `503 public_media_not_configured`. No paid service or public exposure of the evidence bucket was created.
+- **Owner account access required:** Render dashboard/API access to set server-side storefront credential encryption env; Vercel dashboard/API access to set server-side template signing env; Cloudflare/R2 account access to create/configure a separate public product-media bucket (no paid plan/CDN authorised). No Render/Vercel/Cloudflare token, CLI session or dashboard login is available in this environment.
 
 ## 5. Verification evidence summary
 
-- Local acceptance: `65/65` disposable checks (24 application/acceptance tests including 6 acceptance HTTP tests and 5 SC-ORD HTTP tests); full Jest `66` passed suites / `251` passed tests (`52` skipped tests in `12` skipped suites / `303` total); Playwright `7/7`; typecheck, build, ESLint changed files, Prettier and `git diff --check` passed on the final candidate.
-- Hosted staging DB: migrations `0030`/`004`/`027`, `0031`/`005`/`028`, `0032`/`029` and `0033` applied after backups; postflight `ok:true`.
+- Local acceptance: `66/66` disposable checks (24 application/acceptance tests including 6 acceptance HTTP tests and 5 SC-ORD HTTP tests plus geography provenance schema check); full Jest `66` passed suites / `251` passed tests (`52` skipped tests in `12` skipped suites / `303` total); Playwright `7/7`; typecheck, build, ESLint changed files, Prettier and `git diff --check` passed on the final candidate.
+- Hosted staging DB: migrations `0030`/`004`/`027`, `0031`/`005`/`028`, `0032`/`029`, `0033` and `0034`/`030` applied after backups; postflight `ok:true`; owner-approved geography staging import complete with provenance and exceptions recorded.
 - Hosted staging API: health/readiness, OpenAPI surfaces, auth denial boundaries and authorised synthetic operator catalogue/media/delivery/service-period/policy/storefront writes verified; SC-ORD order endpoints deployed via the staging branch/main push path after migration 0033.
 - Hosted staging web: sample template/studio routes and demo BFF preview refusal verified; `/store/[slug]` not-configured state verified after `5b77263`; public bundle marker scan clean.
 - Hosted public customer journey and credential issuance: **blocked** on owner Render/Vercel env configuration above; not claimed complete.
@@ -119,15 +122,15 @@ Redeploy Vercel after setting them. Running `pnpm`/`git` from owner machine has 
 
 - API: redeploy previous Render commit from dashboard (`5b772632f165268abb1c0950c855b61d0f383dea` / prior accepted `2853dbe` if needed).
 - Web: promote previous Vercel deployment.
-- Database: restore `.local/backups/bomi-staging-pre-storefront-commerce-20261214.dump` (or the pre-0033 backup `.local/backups/bomi-staging-pre-sc-ord-20261214.dump` for the SC-ORD step) through owner-controlled Supabase workflow after backing up current staging state; no hosted rollback was executed or rehearsed. Migrations are additive and no production launch occurred.
+- Database: restore `.local/backups/bomi-staging-pre-storefront-commerce-20261214.dump` (or `.local/backups/bomi-staging-pre-sc-ord-20261214.dump` for the SC-ORD step, or `.local/backups/bomi-staging-pre-geography-0034-20261215.dump` for the geography provenance/import step) through owner-controlled Supabase workflow after backing up current staging state; no hosted rollback was executed or rehearsed. Migrations/import are additive and no production launch occurred.
 
 ### 6.1 Staging completion status (14 December 2026 follow-up)
 
 - **Storefront credential infrastructure:** still blocked on owner Render dashboard/API access. No Render API token/session is configured locally; the deployed endpoint still returns `503 storefront_auth_not_configured`. No key was written into Git or exposed.
 - **Public product media:** blocked on owner R2 account access. Local `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` are empty (only `R2_BUCKET` evidence-bucket name is present), so bucket inspection/creation and public access/CDN configuration could not be performed. `POST /api/v1/commerce/media/upload-intent` remains fail-closed `503 public_media_not_configured`. No bucket was made public and no paid service was created.
 - **Vercel storefront configuration:** still blocked on owner Vercel dashboard/API access; template env remains unset and `/store/[slug]` correctly reports not configured.
-- **Geography:** source assessment completed in `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md`; recommended zero-licence-fee combination is OCHA HDX COD-AB (CC BY-IGO) for 37 states/774 LGAs + GRID3 Settlement Names (CC BY 4.0) for towns/communities + owner-approved Ebonyi area/neighbourhood list, with attribution and stable p-codes. **Owner decision required before import**; no data imported.
-- **Hosted synthetic customer journey:** operator-side setup/writes remain verified, but signed credential issuance and therefore public catalogue/quote/order/tracking remain blocked by Render env; delivery remains blocked by geography decision. Journey is **NOT complete** and is not labelled complete.
+- **Geography:** owner approved OCHA HDX COD-AB Nigeria (CC BY-IGO) + GRID3 NGA Settlement Names (CC BY 4.0) + owner-approved Ebonyi area/neighbourhood dataset. Staging import completed 15 December 2026 under `0034`/`030`: 37 states, 774 LGAs, 7,449 Ebonyi communities; source/licence/attribution stored in `geo_sources`; 272 duplicate-name records withheld across 125 groups; owner Ebonyi area/neighbourhood dataset not supplied (0 rows invented). See `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`.
+- **Hosted synthetic customer journey:** operator-side setup/writes remain verified and approved geography is now present in staging, but signed credential issuance and therefore public catalogue/quote/order/tracking remain blocked by unavailable Render/Vercel/R2 configuration/access. Journey is **NOT complete** and is not labelled complete.
 - **SC-ORD staging:** migration `0033` applied hosted staging after backup `bomi-staging-pre-sc-ord-20261214.dump`; `pnpm db:verify-sc-ord` postflight `ok:true`. SC-ORD code commit `af7349c6b3d402add7b84ceae10497dc03d4292c` was pushed to `origin/main` and deployed; see §6.2.
 
 ### 6.2 SC-ORD staging deployment verification (14 December 2026)
@@ -138,8 +141,8 @@ Redeploy Vercel after setting them. Running `pnpm`/`git` from owner machine has 
 - **Unauthenticated guards:** orders list, operator list and assign all `401`.
 - **Hosted web:** `/store/demo` `200`; `/orders` redirects `307` to `/login?next=%2Forders` (operator auth guard) consistent with BOMI workspace security.
 - **Hosted DB postflight:** `pnpm db:verify-sc-ord` `ok:true`; `0` orders/events in staging (no real or synthetic customer orders placed).
-- **Not complete:** hosted signed public storefront journey remains blocked on owner Render/Vercel env and geography decision; SC-ORD operator workspace is locally verified and hosted endpoints are healthy/guarded, not live public-commerce verified.
+- **Not complete:** hosted signed public storefront journey remains blocked on unavailable owner Render/Vercel/R2 environment configuration/access (approved geography is now present in staging); SC-ORD operator workspace is locally verified and hosted endpoints are healthy/guarded, not live public-commerce verified.
 
 ## 7. SC-ORD readiness and recommended next scope
 
-SC-ORD is now locally implemented (operator orders workspace, lifecycle controls, assignment, customer-safe tracking, concurrency/idempotency hardening, tests and migration 0033) and ready for owner acceptance; see `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`. Remaining next dependencies: SC-PAY (provider-neutral payment lifecycle; still separately gated), SC-NOT (notifications), SC-INT/D Sams integration on its own server-side BFF, dispatch foundations, customer accounts/history and production launch. Complete the blocked staging storefront smoke once Render/Vercel env and geography are owner-approved; no real payments, notifications, customer orders or production launch occurred.
+SC-ORD is **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (owner decision recorded 15 December 2026); operator order workspace, lifecycle controls, assignment, customer-safe tracking, concurrency/idempotency hardening, tests and migration 0033 are accepted locally, and hosted staging migration/operator endpoints were verified. See `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`. Remaining next dependencies: owner Render/Vercel/R2 account access to complete staging env and the two-storefront hosted public journey; owner Ebonyi area/neighbourhood dataset and duplicate-name disambiguation; delivery commercial rules; SC-PAY (provider-neutral payment lifecycle; separately gated), SC-NOT (notifications), SC-INT/D Sams integration on its own server-side BFF, dispatch foundations, customer accounts/history and production launch. No real payments, notifications, customer orders or production launch occurred.

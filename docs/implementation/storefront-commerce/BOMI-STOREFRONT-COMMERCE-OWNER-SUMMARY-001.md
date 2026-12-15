@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — owner decision summary (registered)
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; SC-ORD **LOCALLY IMPLEMENTED — READY FOR OWNER ACCEPTANCE**
-**Date:** 14 December 2026  
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography imported to hosted staging; complete hosted public customer journey **not verified**
+**Date:** 14 December 2026; SC-ORD acceptance and geography import recorded 15 December 2026
 **Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 ---
@@ -31,11 +31,11 @@ Milestone 6 is D Sams internal operational/user-ready work. Storefront Commerce 
 
 ## What is not settled
 
-- Hosted application/deployment authorisation (Phase 1 engineering is complete locally).
+- Hosted application/deployment authorisation (Phase 1 engineering is complete locally; staging deployment authorised and partially verified; Render/Vercel/R2 account access still unavailable to the agent).
 - Monnify vs another provider, contract entity, merchant account, fees and refund constraints.
 - Customer self-registration/Auth enablement.
 - Privacy/retention/legal policy.
-- Nigerian geography source/licence and Ebonyi coverage.
+- Nigerian geography source/licence and Ebonyi coverage (sources approved; staging import done; owner Ebonyi area/neighbourhood dataset and duplicate-name disambiguation still required).
 - Delivery fees/minimums/slots/capacity.
 - Commerce permission codes/role templates.
 - Public media/CDN and image rights.
@@ -45,7 +45,7 @@ Milestone 6 is D Sams internal operational/user-ready work. Storefront Commerce 
 
 ## Approved first package
 
-**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG**, **SC-CAT** and **SC-DEL** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** after the bounded acceptance review. Hosted staging deployment of the accepted storefront packages was separately authorised on 14 December 2026; production launch, payments, notifications and real customer commerce remain gated.
+**SC-FND Phase 1 — Storefront Commerce Contract and Core Foundation** is owner-accepted as a local, security-reviewed, disposable-verified foundation. **SC-REG**, **SC-CAT**, **SC-DEL** and **SC-ORD** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-ORD accepted 15 December 2026). Hosted staging deployment of the accepted storefront packages was separately authorised on 14 December 2026; owner-approved Nigerian geography sources were imported to hosted staging on 15 December 2026 (`0034`/`030`). Production launch, payments, notifications and real customer commerce remain gated; the complete hosted public customer journey is not verified due to unavailable owner Render/Vercel/R2 configuration.
 
 It defines the storefront registry/service auth, catalogue/pricing/permissions, geography/delivery, customer/consent, quote/order/idempotency/tracking, public API, rate limits and media architecture. It does not implement live commerce.
 
@@ -54,11 +54,11 @@ It defines the storefront registry/service auth, catalogue/pricing/permissions, 
 - The original design approval added no code, migrations, SQL, hosted changes or deployments. The subsequent local implementation added code/migrations and disposable verification only; hosted changes and deployments were not performed.
 - No Monnify/Moniepoint account or commercial commitment.
 - No D Sams live orders/payments.
-- No P22/STEP/IMPL number; Workstream G is the registered workstream identifier. Local migration files 0030/004/027 exist but are not hosted.
+- No P22/STEP/IMPL number; Workstream G is the registered workstream identifier.
 - No reopening of accepted packages, R9, RES or deferred scope.
 
 ## Next owner gate
 
-Workstream G is registered. SC-FND Phase 1 was owner-accepted on 14 December 2026; SC-REG, SC-CAT and SC-DEL are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** after the bounded acceptance review (see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`).
+Workstream G is registered. SC-FND Phase 1 was owner-accepted on 14 December 2026; SC-REG, SC-CAT, SC-DEL and SC-ORD are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** (SC-ORD accepted 15 December 2026; see `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md` and `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`).
 
-Local engineering and verification are complete for SC-FND/SC-REG/SC-CAT/SC-DEL. Hosted staging deployment was separately authorised on 14 December 2026 and is recorded in the deployment report; production launch, live customer commerce, payments and D Sams integration remain separately gated.
+Local engineering and verification are complete for the accepted packages; hosted staging migration/operator checks and approved geography import are recorded in `BOMI-STOREFRONT-COMMERCE-STAGING-DEPLOYMENT-REPORT-001.md` and `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`. Completing the hosted public customer journey requires owner Render/Vercel/R2 account access or configuration; production launch, live customer commerce, payments and D Sams integration remain separately gated.

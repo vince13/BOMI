@@ -32,6 +32,8 @@ const MARKETING_POLICY = "ba000000-0000-4000-8000-000000000002";
 
 const describeDisposable = connectionString ? describe : describe.skip;
 
+jest.setTimeout(15_000);
+
 describeDisposable("storefront commerce application flow on disposable Postgres", () => {
   let database: pg.Client;
   let client: SessionQueryClient;

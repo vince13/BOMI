@@ -1,0 +1,4133 @@
+{
+  "ok": true,
+  "mode": "apply",
+  "generated_at": "2026-12-15T11:39:45.520Z",
+  "country": {
+    "code": "NG",
+    "name": "Nigeria"
+  },
+  "sources": {
+    "ocha_cod_ab_nga": {
+      "code": "ocha-cod-ab-nga",
+      "name": "Nigeria - Subnational Administrative Boundaries (COD-AB)",
+      "dataset_version": "COD-AB v01 (HDX metadata modified 2026-12-09; resource modified 2026-12-08; feature valid_from 2019-04-17; dataset reviewed 2025-10-30)",
+      "licence": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO) (CC-BY-IGO)",
+      "licence_url": "https://creativecommons.org/licenses/by/3.0/igo/legalcode",
+      "source_url": "https://data.humdata.org/dataset/cod-ab-nga",
+      "attribution": "Nigeria - Subnational Administrative Boundaries (COD-AB), Office of the Surveyor General of the Federation of Nigeria (OSGOF), eHealth Africa and United Nations Cartographic Section, via OCHA HDX (https://data.humdata.org/dataset/cod-ab-nga). Licensed under CC BY-IGO.",
+      "sha256": {
+        "ocha_admin0_sha256": "3e6a9d7006abc08d1803a6caeffff2ee4def335a4b8e1f5dbf2037a96eb46df7",
+        "ocha_admin1_sha256": "146c08ec82a21c923d01415f0b34e8c785110f79bda1aea51839b0e53c2b3433",
+        "ocha_admin2_sha256": "16be0ef9ab82c3c371c99754d306478c390df25ad13a027debaae089ddaed96e",
+        "ocha_zip_sha256": "3454eda6164c448e89052e4565d36a6a87875ebb54eb194b1ec13d87143a5277",
+        "grid3_ebonyi_sha256": "7e392c72d802adfc737516e506ea11339833fa2f00e17fb116b31808597c6222"
+      }
+    },
+    "grid3_settlement_names": {
+      "code": "grid3-nga-settlement-names",
+      "name": "GRID3 NGA - Settlement Names",
+      "dataset_version": "GRID3 NGA - Settlement Names (ArcGIS item 73d8522d1c4d4c75be6c10fa790c685c; created 2020-09-15T18:04:08Z; modified 2025-09-04T12:42:55Z)",
+      "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0) (CC-BY-4.0)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://data.grid3.org/datasets/GRID3::grid3-nga-settlement-names",
+      "attribution": "eHealth Africa, Proxy Logics, and Oak Ridge National Laboratory (ORNL). 2020. Settlement Points in Nigeria. Geo-Referenced Infrastructure and Demographic Data for Development (GRID3). https://grid3.gov.ng/. Licensed under CC BY 4.0.",
+      "retrieved_records": 7721,
+      "imported_records": 7449,
+      "withheld_duplicate_records": 272,
+      "sha256": "7e392c72d802adfc737516e506ea11339833fa2f00e17fb116b31808597c6222"
+    }
+  },
+  "validation": {
+    "states": 37,
+    "lgas": 774,
+    "ebonyi": {
+      "code": "NGA.011",
+      "name": "Ebonyi",
+      "lgas": 13
+    },
+    "grid3_records": 7721,
+    "importable_settlements": 7449,
+    "duplicate_name_groups": 125,
+    "duplicate_group_rows_withheld": 272,
+    "parent_child_errors": 0,
+    "blank_names": 0,
+    "duplicate_source_ids": 0
+  },
+  "exceptions": {
+    "duplicate_settlement_names": {
+      "status": "withheld_pending_owner_disambiguation",
+      "groups": 125,
+      "records": 272,
+      "reason": "GRID3 records share the same normalized settlement name within one LGA across different wards. Rows are retained in the source and exception report but not imported until ward/community disambiguation is approved.",
+      "groups_detail": [
+        {
+          "lga": "Abakaliki",
+          "lga_pcode": "NGA.011.001",
+          "normalized_name": "Amainyima",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12417123",
+              "set_id": "12181040",
+              "name": "Amainyima",
+              "lga": "Abakaliki",
+              "lga_code": "11001",
+              "ward_name": "Enyigba / Amagu Armyland",
+              "ward_code": "EBSAKL13",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12468810",
+              "set_id": "12253100",
+              "name": "Amainyima",
+              "lga": "Abakaliki",
+              "lga_code": "11001",
+              "ward_name": "Okpaugwu",
+              "ward_code": "EBSAKL17",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Abakaliki",
+          "lga_pcode": "NGA.011.001",
+          "normalized_name": "Azuda",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12480355",
+              "set_id": "12006807",
+              "name": "Azuda",
+              "lga": "Abakaliki",
+              "lga_code": "11001",
+              "ward_name": "Ebia",
+              "ward_code": "EBSAKL10",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12505484",
+              "set_id": "12221187",
+              "name": "Azuda",
+              "lga": "Abakaliki",
+              "lga_code": "11001",
+              "ward_name": "Amachi Ndiechi",
+              "ward_code": "EBSAKL04",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Abakaliki",
+          "lga_pcode": "NGA.011.001",
+          "normalized_name": "Imeoffia",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12495408",
+              "set_id": "12026265",
+              "name": "Imeoffia",
+              "lga": "Abakaliki",
+              "lga_code": "11001",
+              "ward_name": "Amachi Ndiechi",
+              "ward_code": "EBSAKL04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12535255",
+              "set_id": "12141525",
+              "name": "Imeoffia",
+              "lga": "Abakaliki",
+              "lga_code": "11001",
+              "ward_name": "Agbaja",
+              "ward_code": "EBSAKL02",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Abakaliki",
+          "lga_pcode": "NGA.011.001",
+          "normalized_name": "Obegu Nwaji",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12405461",
+              "set_id": "12093058",
+              "name": "Obegu Nwaji",
+              "lga": "Abakaliki",
+              "lga_code": "11001",
+              "ward_name": "Edda Ndiebor",
+              "ward_code": "EBSAKL11",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12419056",
+              "set_id": "12233102",
+              "name": "Obegu Nwaji",
+              "lga": "Abakaliki",
+              "lga_code": "11001",
+              "ward_name": "Amagu Unuhu",
+              "ward_code": "EBSAKL07",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Agbogo",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12467905",
+              "set_id": "12133504",
+              "name": "Agbogo",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ugwuegu",
+              "ward_code": "EBSAFK35",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12544073",
+              "set_id": "12181891",
+              "name": "Agbogo",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndibe / Nkpoghoro",
+              "ward_code": "EBSAFK30",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12546257",
+              "set_id": "12045524",
+              "name": "Agbogo",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ohaisu A",
+              "ward_code": "EBSAFK32",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Agbo",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12470422",
+              "set_id": "12231162",
+              "name": "Ezi Agbo",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ohaisu B",
+              "ward_code": "EBSAFK33",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12553896",
+              "set_id": "12125604",
+              "name": "Ezi Agbo",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndibe / Nkpoghoro",
+              "ward_code": "EBSAFK30",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Agbor",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12302382",
+              "set_id": "12026809",
+              "name": "Ezi Agbor",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ugwuegu",
+              "ward_code": "EBSAFK35",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12551063",
+              "set_id": "12013821",
+              "name": "Ezi Agbor",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Itim Afikpo / Mgbom / Kpoghirikpo / Enohia",
+              "ward_code": "EBSAFK27",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Ama",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12361071",
+              "set_id": "12252002",
+              "name": "Ezi Ama",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Itim Afikpo / Mgbom / Kpoghirikpo / Enohia",
+              "ward_code": "EBSAFK27",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12527884",
+              "set_id": "12034369",
+              "name": "Ezi Ama",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Amasiri",
+              "ward_code": "EBSAFK22",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Egwu",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12320980",
+              "set_id": "12144015",
+              "name": "Ezi Egwu",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndibe / Nkpoghoro",
+              "ward_code": "EBSAFK30",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12362337",
+              "set_id": "12004222",
+              "name": "Ezi Egwu",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ugwuegu",
+              "ward_code": "EBSAFK35",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12558414",
+              "set_id": "12022755",
+              "name": "Ezi Egwu",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Amata / Akpoha",
+              "ward_code": "EBSAFK24",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Idam Uro",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12450093",
+              "set_id": "12018829",
+              "name": "Ezi Idam Uro",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ohaisu B",
+              "ward_code": "EBSAFK33",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12560568",
+              "set_id": "12014835",
+              "name": "Ezi Idam Uro",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Itim Afikpo / Mgbom / Kpoghirikpo / Enohia",
+              "ward_code": "EBSAFK27",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Nnali",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12434817",
+              "set_id": "12070000",
+              "name": "Ezi Nnali",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ohaisu B",
+              "ward_code": "EBSAFK33",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12579786",
+              "set_id": "12239352",
+              "name": "Ezi Nnali",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ngodo / Amachi",
+              "ward_code": "EBSAFK31",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Obia",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12365917",
+              "set_id": "12208917",
+              "name": "Ezi Obia",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Amasiri",
+              "ward_code": "EBSAFK22",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12538088",
+              "set_id": "12052653",
+              "name": "Ezi Obia",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ozizza",
+              "ward_code": "EBSAFK34",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Obila",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12438562",
+              "set_id": "12232953",
+              "name": "Ezi Obila",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ngodo / Amachi",
+              "ward_code": "EBSAFK31",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12529405",
+              "set_id": "12252900",
+              "name": "Ezi Obila",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndibe / Nkpoghoro",
+              "ward_code": "EBSAFK30",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Oka",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12307106",
+              "set_id": "12005935",
+              "name": "Ezi Oka",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ohaisu B",
+              "ward_code": "EBSAFK33",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12535167",
+              "set_id": "12267001",
+              "name": "Ezi Oka",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Amasiri",
+              "ward_code": "EBSAFK22",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Ukie",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12423594",
+              "set_id": "12077390",
+              "name": "Ezi Ukie",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndibe / Nkpoghoro",
+              "ward_code": "EBSAFK30",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12562203",
+              "set_id": "12050807",
+              "name": "Ezi Ukie",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Itim Afikpo / Mgbom / Kpoghirikpo / Enohia",
+              "ward_code": "EBSAFK27",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ezi Ukwu",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12382779",
+              "set_id": "12119418",
+              "name": "Ezi Ukwu",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Amasiri",
+              "ward_code": "EBSAFK22",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12402203",
+              "set_id": "12031851",
+              "name": "Ezi Ukwu",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ohaisu B",
+              "ward_code": "EBSAFK33",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12470508",
+              "set_id": "12207134",
+              "name": "Ezi Ukwu",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Itim Afikpo / Mgbom / Kpoghirikpo / Enohia",
+              "ward_code": "EBSAFK27",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ndemiyi",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12332958",
+              "set_id": "12167630",
+              "name": "Ndemiyi",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndibe / Nkpoghoro",
+              "ward_code": "EBSAFK30",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12573408",
+              "set_id": "12133318",
+              "name": "Ndemiyi",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Uwana A and B",
+              "ward_code": "EBSAFK36",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ndi Egwu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12470046",
+              "set_id": "12228578",
+              "name": "Ndi Egwu",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndibe / Nkpoghoro",
+              "ward_code": "EBSAFK30",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12507572",
+              "set_id": "12124573",
+              "name": "Ndi Egwu",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ihe / Poperi / Ohechara",
+              "ward_code": "EBSAFK26",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Ndi Uga",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12350595",
+              "set_id": "12017183",
+              "name": "Ndi Uga",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Uwana A and B",
+              "ward_code": "EBSAFK36",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12524977",
+              "set_id": "12001406",
+              "name": "Ndi Uga",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndemiyi / Nkagbogho",
+              "ward_code": "EBSAFK29",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "New Site",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12360276",
+              "set_id": "12231790",
+              "name": "New Site",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndemiyi / Nkagbogho",
+              "ward_code": "EBSAFK29",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12403686",
+              "set_id": "12064400",
+              "name": "New Site",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Itim Afikpo / Mgbom / Kpoghirikpo / Enohia",
+              "ward_code": "EBSAFK27",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo North",
+          "lga_pcode": "NGA.011.002",
+          "normalized_name": "Unwana",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12295399",
+              "set_id": "12107002",
+              "name": "Unwana",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Ndemiyi / Nkagbogho",
+              "ward_code": "EBSAFK29",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12378596",
+              "set_id": "12218785",
+              "name": "Unwana",
+              "lga": "Afikpo North",
+              "lga_code": "11002",
+              "ward_name": "Uwana A and B",
+              "ward_code": "EBSAFK36",
+              "is_primary": " ",
+              "source": "Proxy_Logistics"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Eko",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12372283",
+              "set_id": "12281470",
+              "name": "Ezi Eko",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ebuwana",
+              "ward_code": "EBSEDA05",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12512182",
+              "set_id": "12286774",
+              "name": "Ezi Eko",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ewa",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12395144",
+              "set_id": "12000909",
+              "name": "Ezi Ewa",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ogwu",
+              "ward_code": "EBSEDA10",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12453527",
+              "set_id": "12096231",
+              "name": "Ezi Ewa",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amangwu",
+              "ward_code": "EBSEDA02",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Nnachi",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12504666",
+              "set_id": "12016302",
+              "name": "Ezi Nnachi",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12509888",
+              "set_id": "12274930",
+              "name": "Ezi Nnachi",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaoso Etiti",
+              "ward_code": "EBSEDA03",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ofuru",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12370362",
+              "set_id": "12274467",
+              "name": "Ezi Ofuru",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amangwu",
+              "ward_code": "EBSEDA02",
+              "is_primary": " ",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12467904",
+              "set_id": "12115097",
+              "name": "Ezi Ofuru",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ogwu",
+              "ward_code": "EBSEDA10",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12573584",
+              "set_id": "12123148",
+              "name": "Ezi Ofuru",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ofuru 1",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12321195",
+              "set_id": "12120738",
+              "name": "Ezi Ofuru 1",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaoso Etiti",
+              "ward_code": "EBSEDA03",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12407246",
+              "set_id": "12098870",
+              "name": "Ezi Ofuru 1",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amangwu",
+              "ward_code": "EBSEDA02",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ofuru 2",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12425206",
+              "set_id": "12271434",
+              "name": "Ezi Ofuru 2",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Oso",
+              "ward_code": "EBSEDA11",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12450618",
+              "set_id": "12194111",
+              "name": "Ezi Ofuru 2",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ndioke",
+              "ward_code": "EBSEDA07",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ogbu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12464266",
+              "set_id": "12074887",
+              "name": "Ezi Ogbu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amangwu",
+              "ward_code": "EBSEDA02",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12528323",
+              "set_id": "12109404",
+              "name": "Ezi Ogbu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ogbuu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12293339",
+              "set_id": "12270658",
+              "name": "Ezi Ogbuu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12318797",
+              "set_id": "12264502",
+              "name": "Ezi Ogbuu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ogwu",
+              "ward_code": "EBSEDA10",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Okoro",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12309926",
+              "set_id": "12253559",
+              "name": "Ezi Okoro",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ebuwana",
+              "ward_code": "EBSEDA05",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12397109",
+              "set_id": "12131010",
+              "name": "Ezi Okoro",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaoso Etiti",
+              "ward_code": "EBSEDA03",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ukpai",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12413696",
+              "set_id": "12135339",
+              "name": "Ezi Ukpai",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amangwu",
+              "ward_code": "EBSEDA02",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12503991",
+              "set_id": "12277459",
+              "name": "Ezi Ukpai",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaoso Etiti",
+              "ward_code": "EBSEDA03",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ukwu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12435638",
+              "set_id": "12001034",
+              "name": "Ezi Ukwu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12496396",
+              "set_id": "12092887",
+              "name": "Ezi Ukwu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amangwu",
+              "ward_code": "EBSEDA02",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ukwu 2",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12492901",
+              "set_id": "12166803",
+              "name": "Ezi Ukwu 2",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12577986",
+              "set_id": "12024088",
+              "name": "Ezi Ukwu 2",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaoso Etiti",
+              "ward_code": "EBSEDA03",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ezi Ukwu 3",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12451357",
+              "set_id": "12049796",
+              "name": "Ezi Ukwu 3",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ogwu",
+              "ward_code": "EBSEDA10",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12566471",
+              "set_id": "12207809",
+              "name": "Ezi Ukwu 3",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Owutu",
+              "ward_code": "EBSEDA12",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Agha",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12356969",
+              "set_id": "12137464",
+              "name": "Ndi Agha",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ndioke",
+              "ward_code": "EBSEDA07",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12523533",
+              "set_id": "12114374",
+              "name": "Ndi Agha",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaigbo Etiti",
+              "ward_code": "EBSEDA01",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Agwu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12430814",
+              "set_id": "12210499",
+              "name": "Ndi Agwu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Oso",
+              "ward_code": "EBSEDA11",
+              "is_primary": " ",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12550058",
+              "set_id": "12169823",
+              "name": "Ndi Agwu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ebuwana",
+              "ward_code": "EBSEDA05",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Anya",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12349670",
+              "set_id": "12094665",
+              "name": "Ndi Anya",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amangwu",
+              "ward_code": "EBSEDA02",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12463396",
+              "set_id": "12158997",
+              "name": "Ndi Anya",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaigbo Etiti",
+              "ward_code": "EBSEDA01",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Mba",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12324557",
+              "set_id": "12083476",
+              "name": "Ndi Mba",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaigbo Etiti",
+              "ward_code": "EBSEDA01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12481728",
+              "set_id": "12266063",
+              "name": "Ndi Mba",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Nnachi",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12315903",
+              "set_id": "12240341",
+              "name": "Ndi Nnachi",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Oso",
+              "ward_code": "EBSEDA11",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12545695",
+              "set_id": "12084570",
+              "name": "Ndi Nnachi",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Okocha",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12444867",
+              "set_id": "12073632",
+              "name": "Ndi Okocha",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Nguzu A / B / Nguzu",
+              "ward_code": "EBSEDA08",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12557327",
+              "set_id": "12215534",
+              "name": "Ndi Okocha",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Oso",
+              "ward_code": "EBSEDA11",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Okporie",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12311725",
+              "set_id": "12179136",
+              "name": "Ndi Okporie",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaigbo Etiti",
+              "ward_code": "EBSEDA01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12562259",
+              "set_id": "12185442",
+              "name": "Ndi Okporie",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ndioke",
+              "ward_code": "EBSEDA07",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Onu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12329934",
+              "set_id": "12283496",
+              "name": "Ndi Onu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaigbo Etiti",
+              "ward_code": "EBSEDA01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12440735",
+              "set_id": "12272377",
+              "name": "Ndi Onu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Oso",
+              "ward_code": "EBSEDA11",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Udu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12355399",
+              "set_id": "12122996",
+              "name": "Ndi Udu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Oso",
+              "ward_code": "EBSEDA11",
+              "is_primary": " ",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12552031",
+              "set_id": "12046547",
+              "name": "Ndi Udu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Amaigbo Etiti",
+              "ward_code": "EBSEDA01",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ndi Uduma",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12306702",
+              "set_id": "12281714",
+              "name": "Ndi Uduma",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ndioke",
+              "ward_code": "EBSEDA07",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12439096",
+              "set_id": "12223849",
+              "name": "Ndi Uduma",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Oso",
+              "ward_code": "EBSEDA11",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Nkagbogo",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12380303",
+              "set_id": "12135391",
+              "name": "Nkagbogo",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12450550",
+              "set_id": "12285202",
+              "name": "Nkagbogo",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ebuwana",
+              "ward_code": "EBSEDA05",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Afikpo South",
+          "lga_pcode": "NGA.011.003",
+          "normalized_name": "Ugwuelu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12361849",
+              "set_id": "12170981",
+              "name": "Ugwuelu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Ameke",
+              "ward_code": "EBSEDA04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12555966",
+              "set_id": "12239466",
+              "name": "Ugwuelu",
+              "lga": "Afikpo South",
+              "lga_code": "11003",
+              "ward_name": "Oso",
+              "ward_code": "EBSEDA11",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ebonyi",
+          "lga_pcode": "NGA.011.004",
+          "normalized_name": "Amuda",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12403664",
+              "set_id": "12198828",
+              "name": "Amuda",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Echiaba",
+              "ward_code": "EBSUGB05",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12485337",
+              "set_id": "12285205",
+              "name": "Amuda",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Egudinegu 2",
+              "ward_code": "EBSUGB06",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ebonyi",
+          "lga_pcode": "NGA.011.004",
+          "normalized_name": "Enyibichiri",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12315564",
+              "set_id": "12263904",
+              "name": "Enyibichiri",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Ndiebor 1 / Ndiebor 2",
+              "ward_code": "EBSUGB14",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12563481",
+              "set_id": "12179885",
+              "name": "Enyibichiri",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Mbeke 1 / Mbeke 2",
+              "ward_code": "EBSUGB11",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ebonyi",
+          "lga_pcode": "NGA.011.004",
+          "normalized_name": "Ntezi Aba",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12339816",
+              "set_id": "12153653",
+              "name": "Ntezi Aba",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Kpiri-Kpiri",
+              "ward_code": "EBSUGB10",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12503992",
+              "set_id": "12086113",
+              "name": "Ntezi Aba",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Echiaba",
+              "ward_code": "EBSUGB05",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ebonyi",
+          "lga_pcode": "NGA.011.004",
+          "normalized_name": "Obegu Ojienya",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12407302",
+              "set_id": "12216733",
+              "name": "Obegu Ojienya",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Agalegu 2",
+              "ward_code": "EBSUGB04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12562454",
+              "set_id": "12108057",
+              "name": "Obegu Ojienya",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Enyibichiri 2",
+              "ward_code": "EBSUGB08",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ebonyi",
+          "lga_pcode": "NGA.011.004",
+          "normalized_name": "Ohatekwe",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12416003",
+              "set_id": "12262239",
+              "name": "Ohatekwe",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Echiaba",
+              "ward_code": "EBSUGB05",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12476609",
+              "set_id": "12138802",
+              "name": "Ohatekwe",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Ndiebor 1 / Ndiebor 2",
+              "ward_code": "EBSUGB14",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ebonyi",
+          "lga_pcode": "NGA.011.004",
+          "normalized_name": "Ozibo",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12338708",
+              "set_id": "12199534",
+              "name": "Ozibo",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Mbeke 1 / Mbeke 2",
+              "ward_code": "EBSUGB11",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12528524",
+              "set_id": "12150676",
+              "name": "Ozibo",
+              "lga": "Ebonyi",
+              "lga_code": "11004",
+              "ward_name": "Enyibichiri 1 / Ukpachacha / Oguzoronweya",
+              "ward_code": "EBSUGB09",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Agbakoro",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12375755",
+              "set_id": "12272553",
+              "name": "Agbakoro",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Ogboji",
+              "ward_code": "EBSEBJ08",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12500674",
+              "set_id": "12013715",
+              "name": "Agbakoro",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Amawula / Amuda",
+              "ward_code": "EBSEBJ02",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Agbo",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12476195",
+              "set_id": "12091979",
+              "name": "Agbo",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuezekoha / Umuezeoka",
+              "ward_code": "EBSEBJ11",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12573315",
+              "set_id": "12063134",
+              "name": "Agbo",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuoghara 2",
+              "ward_code": "EBSEBJ15",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Amainyima",
+          "count": 4,
+          "rows": [
+            {
+              "uniq_id": "12335400",
+              "set_id": "12170832",
+              "name": "Amainyima",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Oriuzor 2",
+              "ward_code": "EBSEBJ10",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12475147",
+              "set_id": "12054407",
+              "name": "Amainyima",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuoghara 2",
+              "ward_code": "EBSEBJ15",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12483002",
+              "set_id": "12254075",
+              "name": "Amainyima",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Achiagu Ogboji",
+              "ward_code": "EBSEBJ01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12579451",
+              "set_id": "12134178",
+              "name": "Amainyima",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Ogboji",
+              "ward_code": "EBSEBJ08",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Amaogbu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12335896",
+              "set_id": "11998204",
+              "name": "Amaogbu",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Oriuzor 1",
+              "ward_code": "EBSEBJ09",
+              "is_primary": "Yes",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12361733",
+              "set_id": "12157521",
+              "name": "Amaogbu",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuezekoha / Umuezeoka",
+              "ward_code": "EBSEBJ11",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Ameta",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12295646",
+              "set_id": "12057751",
+              "name": "Ameta",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Achiagu Ogboji",
+              "ward_code": "EBSEBJ01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12364676",
+              "set_id": "12254389",
+              "name": "Ameta",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Amawula / Amuda",
+              "ward_code": "EBSEBJ02",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12516754",
+              "set_id": "12216965",
+              "name": "Ameta",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Ogboji",
+              "ward_code": "EBSEBJ08",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Azunramura",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12397317",
+              "set_id": "12042473",
+              "name": "Azunramura",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuoghara 2",
+              "ward_code": "EBSEBJ15",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12508345",
+              "set_id": "12091699",
+              "name": "Azunramura",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Ogboji",
+              "ward_code": "EBSEBJ08",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Eliefuru",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12450698",
+              "set_id": "12171030",
+              "name": "Eliefuru",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Oriuzor 2",
+              "ward_code": "EBSEBJ10",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12538790",
+              "set_id": "12257776",
+              "name": "Eliefuru",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Ogboji",
+              "ward_code": "EBSEBJ08",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Ndiagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12507451",
+              "set_id": "12194387",
+              "name": "Ndiagu",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Oriuzor 2",
+              "ward_code": "EBSEBJ10",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12508159",
+              "set_id": "12084971",
+              "name": "Ndiagu",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuezekoha / Umuezeoka",
+              "ward_code": "EBSEBJ11",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Obulechi",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12476920",
+              "set_id": "12142654",
+              "name": "Obulechi",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Nkomoro",
+              "ward_code": "EBSEBJ07",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12493095",
+              "set_id": "12054504",
+              "name": "Obulechi",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Ekka",
+              "ward_code": "EBSEBJ04",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Ohainya",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12435785",
+              "set_id": "12115013",
+              "name": "Ohainya",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Achiagu Ogboji",
+              "ward_code": "EBSEBJ01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12570218",
+              "set_id": "12251332",
+              "name": "Ohainya",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuezekoha / Umuezeoka",
+              "ward_code": "EBSEBJ11",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Ohinya",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12454730",
+              "set_id": "12000374",
+              "name": "Ohinya",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Achiagu Ogboji",
+              "ward_code": "EBSEBJ01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12486720",
+              "set_id": "12048005",
+              "name": "Ohinya",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuoghara 2",
+              "ward_code": "EBSEBJ15",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Omege",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12350223",
+              "set_id": "12041391",
+              "name": "Omege",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Nkomoro",
+              "ward_code": "EBSEBJ07",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12577969",
+              "set_id": "12132464",
+              "name": "Omege",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuezekoha / Umuezeoka",
+              "ward_code": "EBSEBJ11",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Onunwafor",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12298597",
+              "set_id": "12275488",
+              "name": "Onunwafor",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Oriuzor 2",
+              "ward_code": "EBSEBJ10",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12441643",
+              "set_id": "12229535",
+              "name": "Onunwafor",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Umuoghara 2",
+              "ward_code": "EBSEBJ15",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12532595",
+              "set_id": "12007424",
+              "name": "Onunwafor",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Nkomoro",
+              "ward_code": "EBSEBJ07",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza North",
+          "lga_pcode": "NGA.011.005",
+          "normalized_name": "Onunweke",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12304945",
+              "set_id": "12171490",
+              "name": "Onunweke",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Achiagu Ogboji",
+              "ward_code": "EBSEBJ01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12319074",
+              "set_id": "12018165",
+              "name": "Onunweke",
+              "lga": "Ezza North",
+              "lga_code": "11005",
+              "ward_name": "Ogboji",
+              "ward_code": "EBSEBJ08",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza South",
+          "lga_pcode": "NGA.011.006",
+          "normalized_name": "Ekwunagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12362031",
+              "set_id": "12263379",
+              "name": "Ekwunagu",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Amagu",
+              "ward_code": "EBSNKE01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12496015",
+              "set_id": "12216315",
+              "name": "Ekwunagu",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Okoffia / Amudo",
+              "ward_code": "EBSNKE17",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza South",
+          "lga_pcode": "NGA.011.006",
+          "normalized_name": "Enyadulogu Umunwagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12330096",
+              "set_id": "12214386",
+              "name": "Enyadulogu Umunwagu",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Umunwagu",
+              "ward_code": "EBSNKE19",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12424183",
+              "set_id": "12207573",
+              "name": "Enyadulogu Umunwagu",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Ikwuator",
+              "ward_code": "EBSNKE14",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza South",
+          "lga_pcode": "NGA.011.006",
+          "normalized_name": "Ohinya",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12317017",
+              "set_id": "12039893",
+              "name": "Ohinya",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Ndufu Amuzu",
+              "ward_code": "EBSNKE15",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12321229",
+              "set_id": "12222094",
+              "name": "Ohinya",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Umunwagu",
+              "ward_code": "EBSNKE19",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza South",
+          "lga_pcode": "NGA.011.006",
+          "normalized_name": "Okaleru",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12504269",
+              "set_id": "12040922",
+              "name": "Okaleru",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Okoffia / Amudo",
+              "ward_code": "EBSNKE17",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12571535",
+              "set_id": "12050535",
+              "name": "Okaleru",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Amagu",
+              "ward_code": "EBSNKE01",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza South",
+          "lga_pcode": "NGA.011.006",
+          "normalized_name": "Omege",
+          "count": 4,
+          "rows": [
+            {
+              "uniq_id": "12414576",
+              "set_id": "12010079",
+              "name": "Omege",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Ndufu Amuzu",
+              "ward_code": "EBSNKE15",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12415099",
+              "set_id": "12036676",
+              "name": "Omege",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Amezekwe",
+              "ward_code": "EBSNKE05",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12495402",
+              "set_id": "12015798",
+              "name": "Omege",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Ameka / Ihotor / Amajim",
+              "ward_code": "EBSNKE04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12518847",
+              "set_id": "12266597",
+              "name": "Omege",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Nsokkara",
+              "ward_code": "EBSNKE16",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza South",
+          "lga_pcode": "NGA.011.006",
+          "normalized_name": "Omege Umunwagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12453379",
+              "set_id": "12048377",
+              "name": "Omege Umunwagu",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Ikwuator",
+              "ward_code": "EBSNKE14",
+              "is_primary": " ",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12463502",
+              "set_id": "12095838",
+              "name": "Omege Umunwagu",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Umunwagu",
+              "ward_code": "EBSNKE19",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza South",
+          "lga_pcode": "NGA.011.006",
+          "normalized_name": "Onu Nworie",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12423366",
+              "set_id": "12138337",
+              "name": "Onu Nworie",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Onueke",
+              "ward_code": "EBSNKE18",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12490374",
+              "set_id": "12048914",
+              "name": "Onu Nworie",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Echara",
+              "ward_code": "EBSNKE09",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ezza South",
+          "lga_pcode": "NGA.011.006",
+          "normalized_name": "Orogwu Stanley",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12341864",
+              "set_id": "12164425",
+              "name": "Orogwu Stanley",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Onueke",
+              "ward_code": "EBSNKE18",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12457908",
+              "set_id": "12177692",
+              "name": "Orogwu Stanley",
+              "lga": "Ezza South",
+              "lga_code": "11006",
+              "ward_name": "Ezzama Ward 2",
+              "ward_code": "EBSNKE12",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Agubata",
+          "count": 4,
+          "rows": [
+            {
+              "uniq_id": "12292177",
+              "set_id": "12080712",
+              "name": "Agubata",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Amegu 1",
+              "ward_code": "EBSCHR12",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12346914",
+              "set_id": "12040940",
+              "name": "Agubata",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Alike / Agalegu  / Ndiofoke",
+              "ward_code": "EBSCHR25",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12536099",
+              "set_id": "12091248",
+              "name": "Agubata",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Amegu 2",
+              "ward_code": "EBSCHR13",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12573211",
+              "set_id": "12253757",
+              "name": "Agubata",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Amegu 1 / Abina",
+              "ward_code": "EBSCHR19",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Azuokpuru",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12355379",
+              "set_id": "12207963",
+              "name": "Azuokpuru",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Echara",
+              "ward_code": "EBSCHR21",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12394453",
+              "set_id": "12121170",
+              "name": "Azuokpuru",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Echara 1",
+              "ward_code": "EBSCHR15",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Ebusike",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12397574",
+              "set_id": "12114199",
+              "name": "Ebusike",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Nnoyo Ward",
+              "ward_code": "EBSCHR27",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12569051",
+              "set_id": "12255212",
+              "name": "Ebusike",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Eka Awoke",
+              "ward_code": "EBSCHR05",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Egu Inyima",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12293713",
+              "set_id": "12177154",
+              "name": "Egu Inyima",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Echara",
+              "ward_code": "EBSCHR21",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12577601",
+              "set_id": "12279415",
+              "name": "Egu Inyima",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Eka Awoke",
+              "ward_code": "EBSCHR05",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Enyibuchiri",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12337164",
+              "set_id": "12191370",
+              "name": "Enyibuchiri",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Amainyina / Ama Inyima",
+              "ward_code": "EBSCHR03",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12459617",
+              "set_id": "12239690",
+              "name": "Enyibuchiri",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Igbudu / Igbudu 1 / Uduku",
+              "ward_code": "EBSCHR17",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Igweledeoha",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12485954",
+              "set_id": "12083100",
+              "name": "Igweledeoha",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Echara 2",
+              "ward_code": "EBSCHR16",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12507774",
+              "set_id": "12187605",
+              "name": "Igweledeoha",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Inyimagu / Inyimagu 1",
+              "ward_code": "EBSCHR24",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Ndi Ekete",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12377462",
+              "set_id": "12045476",
+              "name": "Ndi Ekete",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Amegu 2",
+              "ward_code": "EBSCHR20",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12381855",
+              "set_id": "12281976",
+              "name": "Ndi Ekete",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Amegu 2",
+              "ward_code": "EBSCHR13",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Ndioduma",
+          "count": 6,
+          "rows": [
+            {
+              "uniq_id": "12343641",
+              "set_id": "12124636",
+              "name": "Ndioduma",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Echara",
+              "ward_code": "EBSCHR21",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12387182",
+              "set_id": "12066486",
+              "name": "Ndioduma",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Amegu 2",
+              "ward_code": "EBSCHR13",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12446963",
+              "set_id": "12141598",
+              "name": "Ndioduma",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Echara 2",
+              "ward_code": "EBSCHR16",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12475524",
+              "set_id": "12254607",
+              "name": "Ndioduma",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Inyimagu / Inyimagu 1",
+              "ward_code": "EBSCHR24",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12530336",
+              "set_id": "12205631",
+              "name": "Ndioduma",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Eka Awoke",
+              "ward_code": "EBSCHR05",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12562537",
+              "set_id": "12101666",
+              "name": "Ndioduma",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Amegu 2",
+              "ward_code": "EBSCHR20",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Odeligbo",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12304110",
+              "set_id": "12192294",
+              "name": "Odeligbo",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Amegu 1 / Abina",
+              "ward_code": "EBSCHR19",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12470668",
+              "set_id": "12033040",
+              "name": "Odeligbo",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Echara 1",
+              "ward_code": "EBSCHR15",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Ogagbo",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12295348",
+              "set_id": "12194727",
+              "name": "Ogagbo",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Igbudu / Igbudu 1 / Uduku",
+              "ward_code": "EBSCHR17",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12349334",
+              "set_id": "12050692",
+              "name": "Ogagbo",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Echara",
+              "ward_code": "EBSCHR21",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Ohatekwe",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12398034",
+              "set_id": "12048541",
+              "name": "Ohatekwe",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Echialike",
+              "ward_code": "EBSCHR04",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12456951",
+              "set_id": "12265603",
+              "name": "Ohatekwe",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Inyimagu / Inyimagu 1",
+              "ward_code": "EBSCHR24",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12462760",
+              "set_id": "12141212",
+              "name": "Ohatekwe",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Igbudu",
+              "ward_code": "EBSCHR23",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Okpotokum",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12383612",
+              "set_id": "12228291",
+              "name": "Okpotokum",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Amegu 2",
+              "ward_code": "EBSCHR20",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12466021",
+              "set_id": "12121418",
+              "name": "Okpotokum",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Abina",
+              "ward_code": "EBSCHR01",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ikwo",
+          "lga_pcode": "NGA.011.007",
+          "normalized_name": "Omege",
+          "count": 4,
+          "rows": [
+            {
+              "uniq_id": "12303172",
+              "set_id": "12201785",
+              "name": "Omege",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndiegu Amegu 1",
+              "ward_code": "EBSCHR12",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12362948",
+              "set_id": "12233326",
+              "name": "Omege",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Echara",
+              "ward_code": "EBSCHR21",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12367449",
+              "set_id": "12053289",
+              "name": "Omege",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Ndufu Amegu 2",
+              "ward_code": "EBSCHR20",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12466631",
+              "set_id": "12002465",
+              "name": "Omege",
+              "lga": "Ikwo",
+              "lga_code": "11007",
+              "ward_name": "Etam / Elugwu Etam",
+              "ward_code": "EBSCHR11",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ishielu",
+          "lga_pcode": "NGA.011.008",
+          "normalized_name": "Ameta",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12444060",
+              "set_id": "12086038",
+              "name": "Ameta",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Okpoto",
+              "ward_code": "EBSZLL26",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12515875",
+              "set_id": "12007412",
+              "name": "Ameta",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Obeagu",
+              "ward_code": "EBSZLL21",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ishielu",
+          "lga_pcode": "NGA.011.008",
+          "normalized_name": "Ebiaji",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12333980",
+              "set_id": "12043785",
+              "name": "Ebiaji",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Umuhuali 1 / Umuhuali 2",
+              "ward_code": "EBSZLL29",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12501346",
+              "set_id": "12276031",
+              "name": "Ebiaji",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Okpoto",
+              "ward_code": "EBSZLL26",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ishielu",
+          "lga_pcode": "NGA.011.008",
+          "normalized_name": "Egwudinagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12344044",
+              "set_id": "12103326",
+              "name": "Egwudinagu",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Ezzagu 1 / Ogboji 1",
+              "ward_code": "EBSZLL22",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12361318",
+              "set_id": "12111325",
+              "name": "Egwudinagu",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Ohofia 1 / Ohofia 2",
+              "ward_code": "EBSZLL24",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ishielu",
+          "lga_pcode": "NGA.011.008",
+          "normalized_name": "Ishiagu Nkalagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12446642",
+              "set_id": "12101097",
+              "name": "Ishiagu Nkalagu",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Ntezi 1 / Ezekuna",
+              "ward_code": "EBSZLL19",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12510511",
+              "set_id": "12150877",
+              "name": "Ishiagu Nkalagu",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Nkalagu / Nkalagu 2",
+              "ward_code": "EBSZLL16",
+              "is_primary": "Yes",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Ishielu",
+          "lga_pcode": "NGA.011.008",
+          "normalized_name": "Ndiaguechi",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12362966",
+              "set_id": "12185625",
+              "name": "Ndiaguechi",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Nkalaha",
+              "ward_code": "EBSZLL18",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12541411",
+              "set_id": "12192956",
+              "name": "Ndiaguechi",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Nkalagu / Nkalagu 2",
+              "ward_code": "EBSZLL16",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Ishielu",
+          "lga_pcode": "NGA.011.008",
+          "normalized_name": "Onunweke",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12334663",
+              "set_id": "12029108",
+              "name": "Onunweke",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Umuhuali 1 / Umuhuali 2",
+              "ward_code": "EBSZLL29",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12499586",
+              "set_id": "12223018",
+              "name": "Onunweke",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Ohofia 1 / Ohofia 2",
+              "ward_code": "EBSZLL24",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ishielu",
+          "lga_pcode": "NGA.011.008",
+          "normalized_name": "Uhumba Enyim",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12339990",
+              "set_id": "12265365",
+              "name": "Uhumba Enyim",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Izo 1 / Izo 2",
+              "ward_code": "EBSZLL12",
+              "is_primary": " ",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12485425",
+              "set_id": "12198054",
+              "name": "Uhumba Enyim",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Okpoto",
+              "ward_code": "EBSZLL26",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ishielu",
+          "lga_pcode": "NGA.011.008",
+          "normalized_name": "Umuezeoka Ezillo",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12320723",
+              "set_id": "12004498",
+              "name": "Umuezeoka Ezillo",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Iyonu",
+              "ward_code": "EBSZLL11",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12374324",
+              "set_id": "12114095",
+              "name": "Umuezeoka Ezillo",
+              "lga": "Ishielu",
+              "lga_code": "11008",
+              "ward_name": "Ezillo 2",
+              "ward_code": "EBSZLL08",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Ivo",
+          "lga_pcode": "NGA.011.009",
+          "normalized_name": "Amanchi",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12497285",
+              "set_id": "12219842",
+              "name": "Amanchi",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Okue",
+              "ward_code": "EBSSKA16",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12551037",
+              "set_id": "12088147",
+              "name": "Amanchi",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Ngwogwo",
+              "ward_code": "EBSSKA13",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ivo",
+          "lga_pcode": "NGA.011.009",
+          "normalized_name": "Amaorji",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12432117",
+              "set_id": "12285706",
+              "name": "Amaorji",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Ndiokoro / Ndiokoro Ukwu",
+              "ward_code": "EBSSKA11",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12570570",
+              "set_id": "12079877",
+              "name": "Amaorji",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Okue",
+              "ward_code": "EBSSKA16",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ivo",
+          "lga_pcode": "NGA.011.009",
+          "normalized_name": "Amaururo",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12496020",
+              "set_id": "12113340",
+              "name": "Amaururo",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Ogwor",
+              "ward_code": "EBSSKA15",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12519703",
+              "set_id": "12149925",
+              "name": "Amaururo",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Akaeze Ukwu",
+              "ward_code": "EBSSKA01",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ivo",
+          "lga_pcode": "NGA.011.009",
+          "normalized_name": "Obulor",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12412810",
+              "set_id": "11999059",
+              "name": "Obulor",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Iyioji 1 / Iyioji 2 / Iyioji Akaeze",
+              "ward_code": "EBSSKA09",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12482758",
+              "set_id": "12071283",
+              "name": "Obulor",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Amagu / Ihie / Akanu / Amanta",
+              "ward_code": "EBSSKA04",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ivo",
+          "lga_pcode": "NGA.011.009",
+          "normalized_name": "Ubeagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12400462",
+              "set_id": "12152520",
+              "name": "Ubeagu",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Akaeze Ukwu",
+              "ward_code": "EBSSKA01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12416028",
+              "set_id": "12239166",
+              "name": "Ubeagu",
+              "lga": "Ivo",
+              "lga_code": "11009",
+              "ward_name": "Iyioji 1 / Iyioji 2 / Iyioji Akaeze",
+              "ward_code": "EBSSKA09",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Azuabe",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12342315",
+              "set_id": "12190115",
+              "name": "Azuabe",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Nwanu",
+              "ward_code": "EBSBKL19",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12344096",
+              "set_id": "11997541",
+              "name": "Azuabe",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Ndiaboishiagu",
+              "ward_code": "EBSBKL11",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12579046",
+              "set_id": "12280571",
+              "name": "Azuabe",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Iziogo",
+              "ward_code": "EBSBKL09",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Ekwe",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12421882",
+              "set_id": "12201048",
+              "name": "Ekwe",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Oferekpe / Enya",
+              "ward_code": "EBSBKL21",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12575836",
+              "set_id": "12033262",
+              "name": "Ekwe",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Nwanu",
+              "ward_code": "EBSBKL19",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Mbamini",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12432471",
+              "set_id": "12069002",
+              "name": "Mbamini",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Ofiaonwe / Ndio",
+              "ward_code": "EBSBKL22",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12546388",
+              "set_id": "12086201",
+              "name": "Mbamini",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Ndinkwuda",
+              "ward_code": "EBSBKL17",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Ndiakpurata",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12486790",
+              "set_id": "12112865",
+              "name": "Ndiakpurata",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Iziogo",
+              "ward_code": "EBSBKL09",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12565073",
+              "set_id": "12124019",
+              "name": "Ndiakpurata",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Mgbabeluzor",
+              "ward_code": "EBSBKL10",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Ndibulofia Agbaja",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12557585",
+              "set_id": "12203225",
+              "name": "Ndibulofia Agbaja",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Ezzaofu",
+              "ward_code": "EBSBKL05",
+              "is_primary": " ",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12569178",
+              "set_id": "12160486",
+              "name": "Ndibulofia Agbaja",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Agubatamgo",
+              "ward_code": "EBSBKL01",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Ndiechi",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12416382",
+              "set_id": "12112107",
+              "name": "Ndiechi",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Ndingele",
+              "ward_code": "EBSBKL16",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12477023",
+              "set_id": "12062298",
+              "name": "Ndiechi",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Ndietta",
+              "ward_code": "EBSBKL13",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12516526",
+              "set_id": "12275959",
+              "name": "Ndiechi",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Igweledoha",
+              "ward_code": "EBSBKL08",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Ndigwe",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12359463",
+              "set_id": "12268930",
+              "name": "Ndigwe",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Amuzu",
+              "ward_code": "EBSBKL02",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12493167",
+              "set_id": "12165434",
+              "name": "Ndigwe",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Ndingele",
+              "ward_code": "EBSBKL16",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Ndiofia",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12368495",
+              "set_id": "12169568",
+              "name": "Ndiofia",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Iziogo",
+              "ward_code": "EBSBKL09",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12552426",
+              "set_id": "12147343",
+              "name": "Ndiofia",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Oyege",
+              "ward_code": "EBSBKL25",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Izzi",
+          "lga_pcode": "NGA.011.010",
+          "normalized_name": "Ndiofutu",
+          "count": 3,
+          "rows": [
+            {
+              "uniq_id": "12334449",
+              "set_id": "12030663",
+              "name": "Ndiofutu",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Azuabe",
+              "ward_code": "EBSBKL03",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12536927",
+              "set_id": "12186403",
+              "name": "Ndiofutu",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Ndiezoke",
+              "ward_code": "EBSBKL14",
+              "is_primary": "Yes",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12553757",
+              "set_id": "12207828",
+              "name": "Ndiofutu",
+              "lga": "Izzi",
+              "lga_code": "11010",
+              "ward_name": "Oyege",
+              "ward_code": "EBSBKL25",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaozara",
+          "lga_pcode": "NGA.011.011",
+          "normalized_name": "Amodida",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12294256",
+              "set_id": "12191680",
+              "name": "Amodida",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Mgbom Okposi / Obioha",
+              "ward_code": "EBSBZR08",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12405361",
+              "set_id": "12276826",
+              "name": "Amodida",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Ugbogologo Ugwulangwu / Amenu",
+              "ward_code": "EBSBZR13",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaozara",
+          "lga_pcode": "NGA.011.011",
+          "normalized_name": "Enunwankwu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12426070",
+              "set_id": "12048157",
+              "name": "Enunwankwu",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Okposi Achara / Umuakuma",
+              "ward_code": "EBSBZR01",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12571471",
+              "set_id": "12008374",
+              "name": "Enunwankwu",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Mgbom Okposi / Obioha",
+              "ward_code": "EBSBZR08",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaozara",
+          "lga_pcode": "NGA.011.011",
+          "normalized_name": "Etiti",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12334954",
+              "set_id": "12150285",
+              "name": "Etiti",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Amaechi okposi / Umunuka",
+              "ward_code": "EBSBZR02",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12527492",
+              "set_id": "12152106",
+              "name": "Etiti",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Ene- Na - Ezeraku",
+              "ward_code": "EBSBZR05",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaozara",
+          "lga_pcode": "NGA.011.011",
+          "normalized_name": "Ndanambor Umunaga",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12388512",
+              "set_id": "12060140",
+              "name": "Ndanambor Umunaga",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Umuchima / Ihenu",
+              "ward_code": "EBSBZR19",
+              "is_primary": " ",
+              "source": "OSGOF"
+            },
+            {
+              "uniq_id": "12478713",
+              "set_id": "12030659",
+              "name": "Ndanambor Umunaga",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Umunaga",
+              "ward_code": "EBSBZR21",
+              "is_primary": "Yes",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaozara",
+          "lga_pcode": "NGA.011.011",
+          "normalized_name": "Onuagu Umuwuka Okposi",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12525993",
+              "set_id": "12056686",
+              "name": "Onuagu Umuwuka Okposi",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Mgbom Okposi / Obioha",
+              "ward_code": "EBSBZR08",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12558386",
+              "set_id": "12167513",
+              "name": "Onuagu Umuwuka Okposi",
+              "lga": "Ohaozara",
+              "lga_code": "11011",
+              "ward_name": "Ugbogologo Ugwulangwu / Amenu",
+              "ward_code": "EBSBZR13",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaukwu",
+          "lga_pcode": "NGA.011.012",
+          "normalized_name": "Akpegu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12366082",
+              "set_id": "12131017",
+              "name": "Akpegu",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Umuogudu Oshia / Oshia Ndienuru",
+              "ward_code": "EBSHKW35",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12429700",
+              "set_id": "12223243",
+              "name": "Akpegu",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Ngbo 1",
+              "ward_code": "EBSHKW15",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaukwu",
+          "lga_pcode": "NGA.011.012",
+          "normalized_name": "Ishiegu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12403041",
+              "set_id": "12221753",
+              "name": "Ishiegu",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Okposhi 1",
+              "ward_code": "EBSHKW21",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12517751",
+              "set_id": "12201029",
+              "name": "Ishiegu",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Nsurakpa",
+              "ward_code": "EBSHKW19",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaukwu",
+          "lga_pcode": "NGA.011.012",
+          "normalized_name": "Ndiagu Obu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12485219",
+              "set_id": "12186280",
+              "name": "Ndiagu Obu",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Nsurakpa",
+              "ward_code": "EBSHKW19",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12519396",
+              "set_id": "12216025",
+              "name": "Ndiagu Obu",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Ngbo 1",
+              "ward_code": "EBSHKW15",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaukwu",
+          "lga_pcode": "NGA.011.012",
+          "normalized_name": "Ndiagu Ode",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12458879",
+              "set_id": "12213931",
+              "name": "Ndiagu Ode",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Umuagura Urevene",
+              "ward_code": "EBSHKW29",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12480730",
+              "set_id": "12127072",
+              "name": "Ndiagu Ode",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Ishingbo 2",
+              "ward_code": "EBSHKW14",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Ohaukwu",
+          "lga_pcode": "NGA.011.012",
+          "normalized_name": "Ogbuegu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12369471",
+              "set_id": "12263400",
+              "name": "Ogbuegu",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Umuogudu Oshia / Oshia Ndienuru",
+              "ward_code": "EBSHKW35",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12437092",
+              "set_id": "12266651",
+              "name": "Ogbuegu",
+              "lga": "Ohaukwu",
+              "lga_code": "11012",
+              "ward_name": "Ngbo 1",
+              "ward_code": "EBSHKW15",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Onicha",
+          "lga_pcode": "NGA.011.013",
+          "normalized_name": "Amagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12428888",
+              "set_id": "12105540",
+              "name": "Amagu",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Ugwu-Oshiri / Amankalu / Umoji",
+              "ward_code": "EBSNCA21",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12558115",
+              "set_id": "12183233",
+              "name": "Amagu",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Uhuobia",
+              "ward_code": "EBSNCA22",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Onicha",
+          "lga_pcode": "NGA.011.013",
+          "normalized_name": "Amaokwe Community",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12434261",
+              "set_id": "12020799",
+              "name": "Amaokwe Community",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Oguduokwo Oshiri",
+              "ward_code": "EBSNCA16",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12439253",
+              "set_id": "12085274",
+              "name": "Amaokwe Community",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Enuagu-Onicha",
+              "ward_code": "EBSNCA10",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Onicha",
+          "lga_pcode": "NGA.011.013",
+          "normalized_name": "Ndiagu Amagu",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12507313",
+              "set_id": "12154982",
+              "name": "Ndiagu Amagu",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Uhuobia",
+              "ward_code": "EBSNCA22",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12513014",
+              "set_id": "12155677",
+              "name": "Ndiagu Amagu",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Umudomi-Onicha",
+              "ward_code": "EBSNCA24",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Onicha",
+          "lga_pcode": "NGA.011.013",
+          "normalized_name": "Obodoma",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12371235",
+              "set_id": "12280169",
+              "name": "Obodoma",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Ugwu-Oshiri / Amankalu / Umoji",
+              "ward_code": "EBSNCA21",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12377171",
+              "set_id": "12142967",
+              "name": "Obodoma",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Anyagarigwe",
+              "ward_code": "EBSNCA05",
+              "is_primary": "Yes",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Onicha",
+          "lga_pcode": "NGA.011.013",
+          "normalized_name": "Umunna",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12424467",
+              "set_id": "12083742",
+              "name": "Umunna",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Anyagarigwe",
+              "ward_code": "EBSNCA05",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12576253",
+              "set_id": "12181930",
+              "name": "Umunna",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Enuagu-Onicha",
+              "ward_code": "EBSNCA10",
+              "is_primary": " ",
+              "source": "GRID"
+            }
+          ]
+        },
+        {
+          "lga": "Onicha",
+          "lga_pcode": "NGA.011.013",
+          "normalized_name": "Umuode Mgbom",
+          "count": 2,
+          "rows": [
+            {
+              "uniq_id": "12390879",
+              "set_id": "12027674",
+              "name": "Umuode Mgbom",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Uhuobia",
+              "ward_code": "EBSNCA22",
+              "is_primary": " ",
+              "source": "GRID"
+            },
+            {
+              "uniq_id": "12410875",
+              "set_id": "12171762",
+              "name": "Umuode Mgbom",
+              "lga": "Onicha",
+              "lga_code": "11013",
+              "ward_name": "Ugwu-Oshiri / Amankalu / Umoji",
+              "ward_code": "EBSNCA21",
+              "is_primary": " ",
+              "source": "OSGOF"
+            }
+          ]
+        }
+      ]
+    },
+    "owner_ebonyi_areas_neighbourhoods": {
+      "status": "not_imported_missing_owner_dataset",
+      "records": 0,
+      "reason": "No owner-approved Ebonyi area/neighbourhood dataset was supplied. No area or neighbourhood rows were invented."
+    },
+    "grid3_level_classification": {
+      "status": "imported_as_community_with_note",
+      "reason": "GRID3 Settlement Names does not classify records as town vs community; all imported settlements use BOMI level 'community' and retain ward metadata in source_metadata."
+    },
+    "admin3_wards": {
+      "status": "not_imported_not_in_approved_scope",
+      "reason": "OCHA admin3/ward layer was not approved as part of the current hierarchy import; ward names/codes from GRID3 are retained in locality source_metadata."
+    }
+  },
+  "database": {
+    "counts": {
+      "sources": 2,
+      "countries": 1,
+      "states": 37,
+      "lgas": 774,
+      "localities": 7449,
+      "ebonyi_state": 1,
+      "ebonyi_lgas": 13,
+      "ebonyi_localities": 7449,
+      "community_localities": 7449,
+      "area_neighbourhood_localities": 0,
+      "unsourced_states": 0,
+      "unsourced_lgas": 0,
+      "unsourced_localities": 0,
+      "state_pcode_mismatch": 0,
+      "lga_pcode_mismatch": 0
+    },
+    "integrity": {
+      "orphan_states": 0,
+      "orphan_lgas": 0,
+      "orphan_localities": 0,
+      "duplicate_locality_names": 0,
+      "duplicate_locality_source_ids": 0
+    },
+    "checks": {
+      "nigeria_country_present": true,
+      "states_match_source": true,
+      "lgas_match_source": true,
+      "ebonyi_state_and_lgas_present": true,
+      "ebonyi_localities_match_clean_source": true,
+      "no_unsourced_rows": true,
+      "pcodes_preserved_on_states_and_lgas": true,
+      "no_orphan_or_duplicate_locality_records": true,
+      "source_metadata_present": true,
+      "no_invented_area_neighbourhood_rows": true
+    },
+    "sources": [
+      {
+        "code": "grid3-nga-settlement-names",
+        "name": "GRID3 NGA - Settlement Names",
+        "licence_code": "CC-BY-4.0",
+        "licence_name": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "dataset_version": "GRID3 NGA - Settlement Names (ArcGIS item 73d8522d1c4d4c75be6c10fa790c685c; created 2020-09-15T18:04:08Z; modified 2025-09-04T12:42:55Z)",
+        "retrieved_at": "2026-12-15T11:39:45.520Z",
+        "status": "active",
+        "has_metadata": true
+      },
+      {
+        "code": "ocha-cod-ab-nga",
+        "name": "Nigeria - Subnational Administrative Boundaries (COD-AB)",
+        "licence_code": "CC-BY-IGO",
+        "licence_name": "Creative Commons Attribution for Intergovernmental Organisations (CC BY-IGO)",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0/igo/legalcode",
+        "dataset_version": "COD-AB v01 (HDX metadata modified 2026-12-09; resource modified 2026-12-08; feature valid_from 2019-04-17; dataset reviewed 2025-10-30)",
+        "retrieved_at": "2026-12-15T11:39:45.520Z",
+        "status": "active",
+        "has_metadata": true
+      }
+    ]
+  }
+}

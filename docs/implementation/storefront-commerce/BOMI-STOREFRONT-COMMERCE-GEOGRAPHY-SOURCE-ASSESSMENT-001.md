@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — Nigerian geography source assessment 001
 
-**Date:** 14 December 2026
-**Status:** ASSESSMENT COMPLETE — **OWNER DECISION REQUIRED BEFORE IMPORT** (no dataset imported; hosted geography remains Nigeria country row only)
+**Date:** 14 December 2026; approved and imported 15 December 2026
+**Status:** **OWNER-APPROVED — HOSTED STAGING IMPORT COMPLETED** (see `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`). Original assessment recorded no import; the follow-up execution imported 37 states, 774 LGAs and 7,449 Ebonyi GRID3 communities to staging under migration `0034`/`030`; 272 duplicate-name records were withheld and no area/neighbourhood rows were invented. Production import remains separately gated.
 **Scope:** SC-DEL authoritative administrative geography for delivery/collection configuration; reusable national hierarchy `Nigeria → State → LGA → town/community → area/neighbourhood`; Ebonyi first staging coverage demonstration.
 
 ---
@@ -44,11 +44,8 @@ The hierarchy must be source-independent, commercially usable with attribution, 
 - Required attribution text to display/store with imported data: OCHA/OSGOF COD-AB citation and GRID3/CIESIN citation; retain dataset version/date.
 - Ebonyi staged demonstration after approval: import only Ebonyi (13 LGAs) + selected Abakaliki-area towns/communities + owner-approved neighbourhood list first, verify delivery zone coverage and quotes, then expand nationally without changing schema or storefront code.
 
-## 5. Owner decision requested
+## 5. Owner decision and import outcome
 
-Approve **OD-18 / OD-19** source and licence direction:
+**Owner decision (recorded 15 December 2026): APPROVED.** The approved source combination is OCHA HDX COD-AB Nigeria (CC BY-IGO) + GRID3 NGA Settlement Names (CC BY 4.0) + owner-approved Ebonyi area/neighbourhood dataset. Exact versions, validation, provenance metadata, staging import counts and exceptions are recorded in `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md` and `geography/BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.json`.
 
-- **Approve OCHA HDX COD-AB (CC BY-IGO) + GRID3 Settlement Names (CC BY 4.0) + owner-maintained Ebonyi area/neighbourhood list** for staging import; or
-- choose an alternative approved source/licence.
-
-No geography dataset was downloaded, committed or imported during this assessment. Hosted staging currently has only the seeded `NG` country row and **0 states/LGAs/localities**; delivery coverage remains pending by design. This assessment unblocks implementation immediately after owner approval and does not block SC-ORD.
+Staging import result: 37 states, 774 LGAs, 7,449 Ebonyi GRID3 communities; `geo_sources` stores both licences and attribution; 272 duplicate-name records withheld pending disambiguation; owner Ebonyi area/neighbourhood dataset still required (0 rows invented). No production import was performed. The original assessment above noted no import at the time of writing; it is retained as historical assessment context.

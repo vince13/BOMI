@@ -1,10 +1,10 @@
 # BOMI Storefront Commerce — SC-DEL geography, delivery and collection
 
-**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
-**Date:** 14 December 2026
+**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography sources imported to hosted staging (`0034`/`030`); owner Ebonyi area/neighbourhood dataset and duplicate-name disambiguation still open.
+**Date:** 14 December 2026; geography approval/import addendum 15 December 2026
 **Workstream:** G — Storefront Commerce
 **Package:** SC-DEL — Geography, Delivery and Collection
-**Implementation authority:** Local implementation accepted 14 December 2026 (engineering commit `00e3cf8b955952320365514e71201b037dd8c462`). Hosted staging deployment separately authorised after acceptance; external map/geography licensing, hosted geography import and production launch remain separately gated.
+**Implementation authority:** Local implementation accepted 14 December 2026 (engineering commit `00e3cf8b955952320365514e71201b037dd8c462`). Hosted staging deployment separately authorised after acceptance; owner-approved geography import authorised 14–15 December 2026; production launch remains separately gated.
 
 ---
 
@@ -42,9 +42,9 @@ No authoritative Nigerian state/LGA/town dataset is bundled or fabricated.
 | Business-maintained local list | Strong operational fit for a business's actual coverage | Must be owner-approved and clearly attributed; not a substitute for canonical state/LGA data |
 | Synthetic fixtures | Safe for tests and design review | Used only in disposable tests and sample previews, never seeded as production geography |
 
-**Decision required:** owner approval of an authoritative source and licence. Until then, the model, API, UI and import script are ready, and coverage creation shows a clear pending-dataset state rather than inventing locations.
+**Owner decision (recorded 15 December 2026): approved.** OCHA HDX COD-AB Nigeria (CC BY-IGO) for 37 states/774 LGAs, GRID3 NGA Settlement Names (CC BY 4.0) for towns/communities, and an owner-approved Ebonyi-specific dataset for areas/neighbourhoods. Implementation, validation, exceptions and staging import results are recorded in `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`: migration `0034`/`030` added source/licence metadata and stable identifiers; staging now holds 37 states, 774 LGAs and 7,449 Ebonyi GRID3 communities. 272 duplicate-name records were withheld pending disambiguation, and no area/neighbourhood rows were invented because the owner-specific dataset has not yet been supplied.
 
-The first practical configuration target is Ebonyi State once an approved dataset is available.
+The first practical configuration target is Ebonyi State; its 13 LGAs and communities are imported, while areas/neighbourhoods and delivery commercial rules remain owner/ops configuration.
 
 ## 3. Import format
 
@@ -84,8 +84,8 @@ The example names above are illustrative placeholders, not bundled data.
 
 ## 5. Residual scope and decisions
 
-- Authoritative geography source, licence, attribution and import approval remain owner decisions.
+- Representative geography provenance/licence metadata is stored in `geo_sources`; national state/LGA hierarchy and Ebonyi GRID3 communities are staged. Owner Ebonyi area/neighbourhood dataset and duplicate-name disambiguation remain owner decisions, and production import still requires separate authorisation.
 - Branch/location-specific commerce permission resolution remains deferred per the SC-REG boundary.
 - Dispatch foundations (driver assignment, route batches) are not implemented; the current scope provides zones, slots, capacity, collection and fulfilment data needed for a later dispatch package.
 - A map-tile provider and customer-facing map licence are not selected; the setup coverage visual is illustrative only.
-- Hosted geography import and hosted configuration require separate authorisation.
+- Hosted delivery zone/commercial configuration for the synthetic storefronts remains pending; full hosted public customer journey is blocked on owner infrastructure access.

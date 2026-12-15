@@ -152,6 +152,7 @@ async function main() {
         "exec",
         "jest",
         "--runInBand",
+        "--forceExit",
         "apps/server/src/modules/commerce/application/commerce.integration.spec.ts",
         "apps/server/src/infrastructure/storefront/storefront-http.integration.spec.ts",
         "apps/server/test/storefront-acceptance-http-database.spec.ts",
@@ -524,11 +525,19 @@ async function verifySchema(admin) {
                 WHERE table_schema='public' AND table_name='commerce_orders'
                   AND column_name='assigned_user_account_id') AS assignment_column,
        to_regprocedure('bomi.commerce_order_operators(uuid)') IS NOT NULL AS operators_fn,
-       to_regprocedure('bomi.commerce_variant_committed_quantity(uuid)') IS NOT NULL AS committed_fn`,
+       to_regprocedure('bomi.commerce_variant_committed_quantity(uuid)') IS NOT NULL AS committed_fn,
+       to_regclass('public.geo_sources') IS NOT NULL AS geography_sources_table,
+       EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='geo_localities'
+                  AND column_name='source_record_id') AS geography_provenance_columns`,
   );
   record(
     scOrdSchema.assignment_column && scOrdSchema.operators_fn && scOrdSchema.committed_fn,
     "SC-ORD order operations schema present",
+  );
+  record(
+    scOrdSchema.geography_sources_table && scOrdSchema.geography_provenance_columns,
+    "geography source/licence provenance schema present",
   );
 }
 

@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — registered governance package
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; SC-ORD **LOCALLY IMPLEMENTED — READY FOR OWNER ACCEPTANCE**
-**Date:** 14 December 2026  
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; owner-approved Nigerian geography imported to hosted staging; complete hosted public customer journey **not verified**
+**Date:** 14 December 2026; SC-ORD acceptance and geography import recorded 15 December 2026
 **Workstream:** G — Storefront Commerce  
 **Phase 1:** Implemented and accepted locally; hosted staging deployment separately authorised 14 December 2026
 **Implementation authority:** Local engineering granted 14 December 2026. Hosted staging deployment separately authorised after bounded acceptance review; production launch, payments, notifications and live customer commerce remain separately gated.
@@ -32,7 +32,9 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-ACCEPTANCE-REPORT-001.md`          | Bounded acceptance review evidence, owner acceptance status and remaining limitations              |
 | `BOMI-STOREFRONT-COMMERCE-STAGING-DEPLOYMENT-REPORT-001.md`  | Hosted staging migration/deploy status, live checks, blocked owner env action and SC-ORD readiness |
 | `BOMI-STOREFRONT-COMMERCE-SC-ORD-IMPLEMENTATION-001.md`       | SC-ORD operator order workspace, lifecycle, concurrency, tracking security and verification        |
-| `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md` | Nigerian geography source/licence assessment and owner recommendation (no data imported)             |
+| `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-SOURCE-ASSESSMENT-001.md` | Nigerian geography source/licence assessment and owner recommendation (approved 15 December 2026)     |
+| `BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.md`            | Approved geography import evidence, provenance, coverage, exceptions and verification                 |
+| `geography/BOMI-STOREFRONT-COMMERCE-GEOGRAPHY-IMPORT-001.json`| Machine-readable import report including withheld duplicate-name groups                              |
 
 ## D Sams application boundary
 
@@ -51,9 +53,9 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 ## Registration status
 
 - **Workstream G — Storefront Commerce** is registered.
-- **SC-FND Phase 1** is owner-accepted as a local foundation; **SC-REG**, **SC-CAT** and **SC-DEL** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION** after the bounded acceptance review. Hosted staging deployment was separately authorised on 14 December 2026.
-- Phase 1 and the accepted storefront packages were implemented and verified locally; hosted staging migrations, operator API writes and web sample/not-configured surfaces were verified in the deployment report. Live signed public storefront verification remains blocked on owner Render/Vercel environment settings; neither staging deployment nor local acceptance implies production launch or live commerce.
-- No `BOMI-IMPL-*` or STEP number is assigned. Local migration files 0030/004/027, 0031/005/028 and 0032/029 are accepted locally; hosted staging application is recorded in `BOMI-MIGRATION-REGISTER-001.md`.
+- **SC-FND Phase 1** is owner-accepted as a local foundation; **SC-REG**, **SC-CAT**, **SC-DEL** and **SC-ORD** are **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**. Hosted staging deployment was separately authorised on 14 December 2026.
+- Phase 1 and the accepted storefront packages were implemented and verified locally; hosted staging migrations, operator API writes, SC-ORD operator endpoints and web sample/not-configured surfaces were verified in the deployment report. Owner-approved geography was imported to staging (`0034`/`030`; 37 states, 774 LGAs, 7,449 Ebonyi communities). Live signed public storefront verification remains blocked on unavailable owner Render/Vercel/R2 configuration; neither staging deployment nor local acceptance implies production launch or live commerce.
+- No `BOMI-IMPL-*` or STEP number is assigned. Local migration files 0030/004/027, 0031/005/028, 0032/029, 0033 and 0034/030 are accepted/applied as recorded in `BOMI-MIGRATION-REGISTER-001.md`.
 - No P22 is created.
 - No existing package, milestone, acceptance or residual is reclassified.
 - D Sams remains a separate demonstration frontend; Milestone 6 and Workstream F are unchanged.
