@@ -31,7 +31,7 @@ interface MediaRow {
   object_key: string;
   public_path: string;
   content_type: string;
-  byte_size: number | null;
+  byte_size: number | string | null;
   alt_text: string | null;
   rights_note: string | null;
   visibility: string;
@@ -367,6 +367,26 @@ describe("commerce media approval and publication", () => {
     expect(calls).toEqual(["publish", "deleteQuarantine"]);
     expect(audits).toHaveLength(1);
     expect(rows[0]?.status).toBe("approved");
+  });
+
+  it("normalizes PostgreSQL bigint byte_size strings before publication validation", async () => {
+    const { client, rows, audits } = fakeClient({ rows: [row({ byte_size: "1234" })] });
+    let publishRequest: Parameters<CommerceMediaStorage["publishObject"]>[0] | undefined;
+    const { storage, calls } = fakeStorage({
+      async publishObject(request) {
+        publishRequest = request;
+        calls.push("publish");
+        return { bucket: PUBLIC, objectKey: `${request.authorisedTenantId}/${request.publicPath}` };
+      },
+    });
+    const approved = await approveMedia(client, MEDIA_ID, storage);
+    expect(approved.status).toBe("approved");
+    expect(publishRequest?.expectedByteSize).toBe(1234);
+    expect(calls).toEqual(["publish", "deleteQuarantine"]);
+    expect(rows[0]?.status).toBe("approved");
+    expect(audits).toEqual([
+      expect.objectContaining({ action: "commerce.media_approved", objectId: MEDIA_ID }),
+    ]);
   });
 
   it("keeps media pending and unaudited when publication copy fails", async () => {

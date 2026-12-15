@@ -33,7 +33,7 @@ export interface MediaRow {
   object_key: string;
   public_path: string;
   content_type: string;
-  byte_size: number | null;
+  byte_size: number | string | null;
   alt_text: string | null;
   rights_note: string | null;
   visibility: string;
@@ -378,7 +378,7 @@ export async function approveMedia(
       sourceKey: row.object_key,
       publicPath: row.public_path,
       expectedContentType: row.content_type,
-      expectedByteSize: row.byte_size,
+      expectedByteSize: row.byte_size === null ? null : Number(row.byte_size),
     });
   } catch {
     throw new ApiException(
