@@ -44,6 +44,7 @@ export function commerceOrderTransitionAllowed(
 
 export interface StorefrontSummary {
   id: string;
+  tenantId: string;
   businessId: string;
   businessName: string;
   legalEntityName: string;

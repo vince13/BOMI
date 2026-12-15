@@ -922,7 +922,7 @@ export async function publicCatalogue(
     const list = mediaByProduct.get(row.product_id) ?? [];
     list.push({
       id: row.id,
-      url: publicMediaUrl(row.public_path),
+      url: publicMediaUrl(row.tenant_id, row.public_path),
       altText: row.alt_text,
       contentType: row.content_type,
     });
@@ -1084,7 +1084,7 @@ export async function publicProduct(
     variants: variantsOut,
     media: media.map((row) => ({
       id: row.id,
-      url: publicMediaUrl(row.public_path),
+      url: publicMediaUrl(row.tenant_id, row.public_path),
       altText: row.alt_text,
       contentType: row.content_type,
     })),
@@ -1160,6 +1160,7 @@ async function loadPublicMedia(
   Array<{
     id: string;
     product_id: string;
+    tenant_id: string;
     public_path: string;
     alt_text: string | null;
     content_type: string;
@@ -1169,11 +1170,12 @@ async function loadPublicMedia(
   const result = await client.query<{
     id: string;
     product_id: string;
+    tenant_id: string;
     public_path: string;
     alt_text: string | null;
     content_type: string;
   }>(
-    `SELECT media.id, product_media.product_id, media.public_path, media.alt_text, media.content_type
+    `SELECT media.id, product_media.product_id, media.tenant_id, media.public_path, media.alt_text, media.content_type
        FROM commerce_product_media AS product_media
        JOIN commerce_media AS media
          ON media.id = product_media.media_id
@@ -1188,11 +1190,11 @@ async function loadPublicMedia(
   return result.rows;
 }
 
-function publicMediaUrl(publicPath: string): string | null {
+export function publicMediaUrl(tenantId: string, publicPath: string): string | null {
   if (/^https:\/\//i.test(publicPath)) return publicPath;
   const base = process.env.COMMERCE_PUBLIC_MEDIA_BASE_URL?.trim();
   if (!base) return null;
-  return `${base.replace(/\/+$/, "")}/${publicPath.replace(/^\/+/, "")}`;
+  return `${base.replace(/\/+$/, "")}/${tenantId}/${publicPath.replace(/^\/+/, "")}`;
 }
 
 export async function loadPublishedStorefront(

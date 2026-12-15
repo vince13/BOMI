@@ -178,8 +178,8 @@ function fakeDb(initialRows: LegacyPublicMediaRow[]) {
 
 function verifier(afterStatus = 404) {
   const calls: string[] = [];
-  const verify = async (publicPath: string) => {
-    calls.push(publicPath);
+  const verify = async (tenantId: string, publicPath: string) => {
+    calls.push(`${tenantId}/${publicPath}`);
     return { status: afterStatus, accessible: afterStatus >= 200 && afterStatus < 400 };
   };
   return { verify, calls };
@@ -274,6 +274,7 @@ describe("legacy public-media remediation", () => {
     expect(db.state.writeCount).toBe(0);
     expect(db.audits).toHaveLength(0);
     expect(check.calls).toHaveLength(3);
+    expect(check.calls.every((call) => call.startsWith(`${TENANT_A}/commerce/`))).toBe(true);
   });
 
   it("applies the plan: preserves approved media, moves unpublished to quarantine, removes withdrawn copies and audits outcomes", async () => {

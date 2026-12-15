@@ -629,7 +629,7 @@ export async function previewMedia(
       );
     }
     return {
-      url: `${base.replace(/\/+$/, "")}/${row.public_path.replace(/^\/+/, "")}`,
+      url: `${base.replace(/\/+$/, "")}/${publicObjectKey(tenantId, row.public_path)}`,
       expiresInSeconds: 0,
       bucket: row.bucket,
       objectKey: row.object_key,

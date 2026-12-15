@@ -10,11 +10,11 @@ import { StatusPill } from "../../../../../components/storefront/setup/SetupPrim
 
 export const dynamic = "force-dynamic";
 
-function publicUrl(publicPath: string): string {
+function publicUrl(publicPath: string, tenantId: string): string {
   if (!publicPath) return "";
   if (/^https?:\/\//i.test(publicPath)) return publicPath;
   const base = process.env.COMMERCE_PUBLIC_MEDIA_BASE_URL?.trim();
-  return base ? `${base.replace(/\/+$/, "")}/${publicPath.replace(/^\/+/, "")}` : "";
+  return base ? `${base.replace(/\/+$/, "")}/${tenantId}/${publicPath.replace(/^\/+/, "")}` : "";
 }
 
 export default async function StorefrontCataloguePage({
@@ -85,7 +85,9 @@ export default async function StorefrontCataloguePage({
         ) : (
           <div className="mt-5 grid gap-3">
             {products.map((product) => {
-              const image = product.media.map((entry) => publicUrl(entry.publicPath)).find(Boolean);
+              const image = product.media
+                .map((entry) => publicUrl(entry.publicPath, storefront.tenantId))
+                .find(Boolean);
               const category = product.categoryId ? categoryById.get(product.categoryId) : null;
               const publication = publicationByProduct.get(product.id) ?? null;
               const price = product.variants[0]?.prices[0]?.amountMinor ?? 0;

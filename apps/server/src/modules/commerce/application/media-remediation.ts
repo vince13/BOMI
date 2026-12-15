@@ -41,7 +41,10 @@ export interface AnonymousAccessResult {
   error?: string;
 }
 
-export type VerifyAnonymousAccess = (publicPath: string) => Promise<AnonymousAccessResult>;
+export type VerifyAnonymousAccess = (
+  tenantId: string,
+  publicPath: string,
+) => Promise<AnonymousAccessResult>;
 
 export interface LegacyRemediationObjectOutcome {
   mediaId: string;
@@ -146,11 +149,12 @@ function emptyCounts(): LegacyRemediationCounts {
 
 async function checkAnonymousAccess(
   verify: VerifyAnonymousAccess | undefined,
+  tenantId: string,
   publicPath: string,
 ): Promise<AnonymousAccessResult> {
   if (!verify) return { status: null, accessible: null };
   try {
-    return await verify(publicPath);
+    return await verify(tenantId, publicPath);
   } catch {
     return { status: null, accessible: null, error: "anonymous_check_failed" };
   }
@@ -283,6 +287,7 @@ export async function remediateLegacyPublicMedia(input: {
         counts.plannedMoveToQuarantine += 1;
         const verification = await checkAnonymousAccess(
           input.verifyAnonymousAccess,
+          row.tenant_id,
           row.public_path,
         );
         if (verification.accessible === true) counts.verificationFailed += 1;
@@ -305,6 +310,7 @@ export async function remediateLegacyPublicMedia(input: {
         });
         const verification = await checkAnonymousAccess(
           input.verifyAnonymousAccess,
+          row.tenant_id,
           row.public_path,
         );
         if (verification.accessible !== false) counts.verificationFailed += 1;
@@ -401,6 +407,7 @@ export async function remediateLegacyPublicMedia(input: {
       if (classification === "already_removed_public_copy") {
         const verification = await checkAnonymousAccess(
           input.verifyAnonymousAccess,
+          row.tenant_id,
           row.public_path,
         );
         if (verification.accessible === true) counts.verificationFailed += 1;
@@ -414,7 +421,11 @@ export async function remediateLegacyPublicMedia(input: {
         continue;
       }
       counts.plannedRemovePublicCopy += 1;
-      const verification = await checkAnonymousAccess(input.verifyAnonymousAccess, row.public_path);
+      const verification = await checkAnonymousAccess(
+        input.verifyAnonymousAccess,
+        row.tenant_id,
+        row.public_path,
+      );
       if (verification.accessible === true) counts.verificationFailed += 1;
       objects.push({
         ...base,
@@ -427,7 +438,11 @@ export async function remediateLegacyPublicMedia(input: {
     }
     const storage = input.storage!;
     if (classification === "already_removed_public_copy") {
-      const before = await checkAnonymousAccess(input.verifyAnonymousAccess, row.public_path);
+      const before = await checkAnonymousAccess(
+        input.verifyAnonymousAccess,
+        row.tenant_id,
+        row.public_path,
+      );
       if (before.accessible === false) {
         counts.alreadyRemoved += 1;
         objects.push({
@@ -445,7 +460,11 @@ export async function remediateLegacyPublicMedia(input: {
         authorisedTenantId: row.tenant_id,
         publicPath: row.public_path,
       });
-      const verification = await checkAnonymousAccess(input.verifyAnonymousAccess, row.public_path);
+      const verification = await checkAnonymousAccess(
+        input.verifyAnonymousAccess,
+        row.tenant_id,
+        row.public_path,
+      );
       if (verification.accessible !== false) counts.verificationFailed += 1;
       const auditPayload = {
         runId,

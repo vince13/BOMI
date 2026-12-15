@@ -536,6 +536,7 @@ async function hydrateStorefront(
   ]);
   return {
     id: row.id,
+    tenantId: row.tenant_id,
     businessId: row.business_id,
     businessName: row.business_name,
     legalEntityName: row.legal_entity_name,

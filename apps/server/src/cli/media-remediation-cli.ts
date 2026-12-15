@@ -156,8 +156,8 @@ export async function runMediaRemediationCli(
     }
     const publicBaseUrl = env.COMMERCE_PUBLIC_MEDIA_BASE_URL?.trim().replace(/\/+$/, "");
     const verifyAnonymousAccess: VerifyAnonymousAccess | undefined = publicBaseUrl
-      ? async (publicPath) => {
-          const url = `${publicBaseUrl}/${publicPath.replace(/^\/+/, "")}`;
+      ? async (tenantId, publicPath) => {
+          const url = `${publicBaseUrl}/${tenantId}/${publicPath.replace(/^\/+/, "")}`;
           try {
             const response = await fetch(url, {
               method: "GET",

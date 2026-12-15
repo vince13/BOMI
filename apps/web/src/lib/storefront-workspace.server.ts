@@ -28,6 +28,7 @@ interface StorefrontDomain {
 
 export interface WorkspaceStorefront {
   id: string;
+  tenantId: string;
   businessId: string;
   businessName: string;
   legalEntityName: string;
@@ -345,18 +346,19 @@ function mapProduct(value: unknown): WorkspaceProduct {
   };
 }
 
-function mediaUrl(publicPath: string): string {
+function mediaUrl(publicPath: string, tenantId: string): string {
   if (!publicPath) return "";
   if (/^https?:\/\//i.test(publicPath)) return publicPath;
   const base = process.env.COMMERCE_PUBLIC_MEDIA_BASE_URL?.trim();
   if (!base) return "";
-  return `${base.replace(/\/+$/, "")}/${publicPath.replace(/^\/+/, "")}`;
+  return `${base.replace(/\/+$/, "")}/${tenantId}/${publicPath.replace(/^\/+/, "")}`;
 }
 
 function previewProduct(
   product: WorkspaceProduct,
   index: number,
   priceListId: string | undefined,
+  tenantId: string,
 ): StorefrontProduct {
   const variants = product.variants.flatMap((variant) => {
     const price = priceListId
@@ -375,7 +377,7 @@ function previewProduct(
   const allSoldOut = variants.every((variant) => variant.availability === "out_of_stock");
   const image = product.media
     .filter((media) => media.status === "approved" && media.visibility === "public")
-    .map((media) => mediaUrl(media.publicPath))
+    .map((media) => mediaUrl(media.publicPath, tenantId))
     .find(Boolean);
   const price = availableVariant?.priceMinor ?? 0;
   return {
@@ -419,7 +421,7 @@ function buildPreview(
   const priceListId = catalogue.find((item) => item.status === "published")?.priceListId;
   const mapped = (
     visible.length > 0 ? visible : products.filter((product) => product.status === "active")
-  ).map((product, index) => previewProduct(product, index, priceListId));
+  ).map((product, index) => previewProduct(product, index, priceListId, storefront.tenantId));
   const firstImage = mapped.find((product) => product.image)?.image ?? "";
   const categoryImages = new Map(
     mapped.map((product) => [product.categorySlug, product.image] as const),

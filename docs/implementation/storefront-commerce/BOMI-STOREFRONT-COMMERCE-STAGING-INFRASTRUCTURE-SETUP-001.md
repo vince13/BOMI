@@ -208,7 +208,7 @@ Expected:
    - a Cloudflare **R2.dev public bucket URL** (`https://pub-<id>.r2.dev`) for staging verification, or
    - a **custom domain** already owned/configured by the owner (`https://media-staging.<owner-domain>`) with TLS and DNS.
    Do not purchase a domain, paid CDN plan or recurring service without separate approval. Do not enable public listing/directory browsing on the bucket; only object GET/HEAD is needed for reviewed public media.
-5. Copy the resulting public HTTPS base URL into `<PUBLIC_MEDIA_BASE_URL>` (no trailing slash). The app forms public image URLs as `<COMMERCE_PUBLIC_MEDIA_BASE_URL>/<publicPath>` where `publicPath` is `commerce/<uuid>.<ext>`.
+5. Copy the resulting public HTTPS base URL into `<PUBLIC_MEDIA_BASE_URL>` (no trailing slash). The app forms public image URLs as `<COMMERCE_PUBLIC_MEDIA_BASE_URL>/<tenant-id>/<publicPath>` where `publicPath` is `commerce/<uuid>.<ext>` and the public object key is `<tenant-id>/<publicPath>`.
 
 ### 2.3 Create appropriately scoped server-side credentials
 

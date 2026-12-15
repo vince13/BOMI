@@ -467,6 +467,25 @@ describe("commerce media approval and publication", () => {
     expect(calls).toEqual(["preview"]);
   });
 
+  it("returns a tenant-prefixed public URL for approved managed media preview", async () => {
+    const approved = row({
+      status: "approved",
+      bucket: PUBLIC,
+      object_key: `${TENANT}/${PUBLIC_PATH}`,
+    });
+    const { client } = fakeClient({ rows: [approved] });
+    const { storage, calls } = fakeStorage();
+    const preview = await previewMedia(client, MEDIA_ID, storage);
+    expect(preview).toMatchObject({
+      url: `https://media.example.test/${TENANT}/${PUBLIC_PATH}`,
+      expiresInSeconds: 0,
+      bucket: PUBLIC,
+      objectKey: `${TENANT}/${PUBLIC_PATH}`,
+      external: true,
+    });
+    expect(calls).toEqual([]);
+  });
+
   it("rejects a pending quarantine upload and removes the object before marking withdrawn", async () => {
     const { client, audits } = fakeClient({ rows: [row()] });
     const { storage, calls } = fakeStorage();
