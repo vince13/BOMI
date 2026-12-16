@@ -1,9 +1,9 @@
 # BOMI Storefront Commerce — SC-PAY WP1 hosted staging verification 001
 
-**Status:** **H5 WP1 APPLIED — HOSTED STAGING VERIFIED**; **0040 ownership remediation — PENDING HOSTED EXECUTION**; **verifier defect — CORRECTED LOCALLY (pending commit/deploy)**  
-**Recorded:** 2026-12-17 (WAT execution window); ownership/verifier remediation recorded 2026-12-17 (local)  
-**Repository baseline (H5 apply):** `4bfa21efb1f7f34874b355185a5c1cac00dcbdeb`  
-**Authority:** Owner authorization — SC-PAY WP1 hosted staging migration (bounded); ownership remediation is a separate forward migration (`0040`) — **not executed on hosted staging**
+**Status:** **H5 WP1 + `0040` OWNERSHIP — APPLIED AND VERIFIED ON HOSTED STAGING**  
+**Recorded:** 2026-12-17 (WAT); H5 apply 17 Dec; `0040` ownership apply 17 Dec 00:31 WAT window  
+**Repository baseline:** H5 `4bfa21e`; `0040` apply at `4f40015bcb5ba2a54b09039fc1a3598780f4ae3e`  
+**Authority:** Owner authorization — SC-PAY WP1 hosted staging (H5) and separate owner authorization — migration `0040` on existing BOMI staging only (17 Dec 2026)
 
 ---
 
@@ -84,9 +84,9 @@
 - Stages **0037 → 0038 → 0039 → 007 → 032** committed on hosted staging; baseline orders **8** unchanged; post-apply regression **21/21 PASS**.
 - Backup evidence preserved in §2 (`.local/backups/bomi-staging-pre-sc-pay-wp1-20261217.dump`).
 
-### 5.2 Function ownership — pending hosted execution (`0040`)
+### 5.2 Function ownership — historical gap at H5 (closed by §7)
 
-On hosted at H5 apply, four helpers are owned by **`postgres`** (migration creator), not **`bomi_payment_owner`**:
+At H5 apply, four helpers were owned by **`postgres`** (migration creator), not **`bomi_payment_owner`**:
 
 | Function | Security | Created in | Intended owner | EXECUTE (effective) |
 |----------|----------|------------|----------------|---------------------|
@@ -97,17 +97,11 @@ On hosted at H5 apply, four helpers are owned by **`postgres`** (migration creat
 
 Core mutators from `007` (`commerce_create_payment_intent`, `commerce_configure_storefront_payment`, `commerce_apply_payment_provider_event`, etc.) are already owned by **`bomi_payment_owner`**.
 
-**Local remediation (not applied hosted):** `database/migrations/0040_storefront_payment_function_ownership.sql` — prerequisite guards, `ALTER FUNCTION … OWNER TO bomi_payment_owner`, idempotent `REVOKE ALL FROM PUBLIC` + least-privilege `GRANT EXECUTE`. Apply helper: `HOSTED_EXECUTION_APPROVED=1 node scripts/database/apply-sc-pay-wp1-ownership-remediation.mjs` (owner authorization required). Rollback notes: `database/migrations/rollback/0040_storefront_payment_function_ownership_rollback.sql` (restore from §2 backup if revert needed).
+**Remediation:** Applied on hosted staging — see **§7**. Rollback notes: `database/migrations/rollback/0040_storefront_payment_function_ownership_rollback.sql` (prefer §7.1 or §2 backup; no automatic owner revert).
 
-**Safety rationale:** Changing owner does not alter function bodies, `SECURITY` mode, or RLS. DEFINER helpers run as `bomi_payment_owner` once owned correctly (matching `007`). The capability helper remains INVOKER; ownership aligns with the payment ownership role without widening grants.
+### 5.3 Verifier defect — corrected (`4f40015`) and used for `0040` gate
 
-### 5.3 Verifier defect — corrected locally (pending deployment)
-
-At H5, `sc-pay-wp1-verify.mjs` set `*_owner: false` but reported **ok:true** because `fail()` only appended to `failures` when a detail string was truthy.
-
-**Local fix:** `recordVerificationCheck()` always records failures; owner lookup uses `to_regprocedure`; checks include `commerce_payment_registry_capability_includes` and expected `SECURITY DEFINER` flags. Disposable proof: `pnpm test:sc-pay-wp1-verify`, `pnpm test:sc-pay-wp1-ownership-disposable`, `pnpm test:sc-pay-wp1-verify-disposable`.
-
-After **0040** is applied on hosted, re-run `pnpm db:verify-sc-pay-wp1` with the corrected verifier (post-commit) to close ownership verification.
+At H5, `sc-pay-wp1-verify.mjs` set `*_owner: false` but reported **ok:true** because `fail()` only appended to `failures` when a detail string was truthy. Fixed in `4f40015` (`recordVerificationCheck`, `to_regprocedure` owner checks). Pre-`0040` hosted verify correctly returned **ok:false** with four owner failures; post-`0040` **ok:true** (§7.3).
 
 ### 5.4 Other follow-ups
 
@@ -120,3 +114,75 @@ After **0040** is applied on hosted, re-run `pnpm db:verify-sc-pay-wp1` with the
 ## 6. Exclusions confirmed
 
 No WP2, provider credentials, sandbox/live payments, Render/Vercel changes, production DB, `0035` reapply, or changes to `DSams Oven & Table/` / `zList`.
+
+---
+
+## 7. Migration `0040` — ownership remediation (hosted staging)
+
+### 7.1 Pre-execution and backup
+
+| Check | Result |
+|-------|--------|
+| `main` / `origin/main` | **`4f40015`** synchronized |
+| `0040` migration + apply helper | present at `4f40015` |
+| `DATABASE_ADMIN_URL` | `aws-0-eu-west-1.pooler.supabase.com:**5432**` (session-suitable) |
+| Pre-apply `pnpm db:verify-sc-pay-wp1` | **ok:false** — four `*_owner: got=postgres` failures only (all other checks true) |
+| `0040` already applied | **no** (`list` function owner **postgres**) |
+| SC-INT / SC-NOT / SC-ORD | `storefront_media_quarantine_candidates` present; **6** SC-NOT policies; `commerce_order_operators(uuid)` present |
+| Backup disk | ~69 GiB available |
+
+| Item | Value |
+|------|--------|
+| Command | `BACKUP_LABEL=pre-sc-pay-wp1-0040-20261217 node scripts/database/hosted-free-backup.mjs` |
+| File | `.local/backups/bomi-staging-pre-sc-pay-wp1-0040-20261217.dump` (gitignored) |
+| Size | **3,112,126** bytes |
+| Archive timestamp | 2026-12-17 00:31 WAT (local write) |
+| `pg_restore -l` | **3,483** TOC entries; PostgreSQL custom format |
+| Prior recovery point | `.local/backups/bomi-staging-pre-sc-pay-wp1-20261217.dump` (§2) |
+
+### 7.2 Apply transaction
+
+| Item | Value |
+|------|--------|
+| Command | `HOSTED_EXECUTION_APPROVED=1 pnpm db:apply-sc-pay-wp1-ownership` |
+| SQL | `0040_storefront_payment_function_ownership.sql` only (no 0037–0039/007/032 reapply) |
+| Outcome | **committed** — in-transaction `verifyScPayWp1` **ok:true** before commit |
+
+### 7.3 Postflight verification (`pnpm db:verify-sc-pay-wp1`)
+
+| Check | Result |
+|-------|--------|
+| Overall | **ok:true**, `failures: []` |
+| Four helper owners | all **`bomi_payment_owner`** |
+| Security modes | three **DEFINER** (`list`, `eligible`, `is_active`); `registry_capability_includes` **INVOKER** (`security_definer: false`) |
+| PUBLIC `EXECUTE` | **false** on all four |
+| `bomi_app` `EXECUTE` | **true** on all four |
+| `bomi_payment_webhook` | **true** only on `commerce_payment_provider_is_active`; **false** on list/eligible/capability |
+| RLS / FORCE | payment tables **ok** (`tables_rls_force`) |
+| Order payment-status guard | **present** (`order_payment_status_guard_trigger`) |
+| Registry | **3** active providers; moniepoint non-redirect / paymentMethods checks **ok** |
+
+### 7.4 Data and adjacent workstreams (unchanged)
+
+| Object | Count |
+|--------|------:|
+| `commerce_orders` | **8** (0 non-`not_required` payment_status) |
+| Payment settings / enablements | **0** / **0** |
+| Payment intents / provider events | **0** / **0** |
+
+### 7.5 Focused regression
+
+`pnpm test:hosted-storefront-focused-regression` — **21/21 PASS** (`recordedAt` 2026-12-16T23:31:56Z, `gitHead` `4f40015`).
+
+**Skipped scenarios (safe by design, not failures):** `public_api_catalogue`, `public_api_delivery`, `public_api_product_media`, `public_api_geography` — `STOREFRONT_TEMPLATE_*` signing credentials not in local env (suite marks skipped, overall **ok:true**).
+
+**Confirmed:** non-destructive (no order creation, no payment HTTP, mock-only notification providers per Render env snapshot); no real payments, webhooks, or external messages.
+
+---
+
+## 8. Outstanding risks (post-`0040`)
+
+1. No storefront payment configuration on staging (0 settings / enablements) — WP2 / operator configure still required.
+2. No payment HTTP/checkout on staging API surface (finance-only paths).
+3. Supabase Free — no PITR; rely on manual dumps (§2, §7.1).
+4. WP2 and provider activation remain separately gated.
