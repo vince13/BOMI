@@ -1,25 +1,16 @@
 import "reflect-metadata";
-import { json } from "express";
 import { NestFactory } from "@nestjs/core";
+import { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./bootstrap/app.module";
 import { startOutboxWorkerIfConfigured } from "./bootstrap/outbox-worker.bootstrap";
 import { startNotificationWorkerIfConfigured } from "./bootstrap/notification-worker.bootstrap";
 
 export async function createServer() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: false,
-    bodyParser: false,
+    rawBody: true,
   });
-  app.use(
-    json({
-      verify: (req, _res, buf) => {
-        if (req.url?.includes("/api/v1/commerce/webhooks/payments/")) {
-          (req as { rawBody?: Buffer }).rawBody = buf;
-        }
-      },
-    }),
-  );
   const config = new DocumentBuilder()
     .setTitle("BOMI API")
     .setDescription("Authoritative API for Business Operations and Management Infrastructure.")
