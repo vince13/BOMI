@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -22,6 +23,14 @@ import {
   commerceMediaCreateSchema,
   commerceMediaListQuerySchema,
   commerceMediaUploadIntentSchema,
+  commerceNotificationListQuerySchema,
+  commerceNotificationPreferenceQuerySchema,
+  commerceNotificationPreferenceUpdateSchema,
+  commerceNotificationSettingsQuerySchema,
+  commerceNotificationSettingsUpdateSchema,
+  commerceNotificationSuppressionCreateSchema,
+  commerceNotificationSuppressionQuerySchema,
+  commerceNotificationSuppressionRevokeSchema,
   commerceOperatorOrderQuerySchema,
   commerceOrderAssignSchema,
   commerceOrderOperatorsQuerySchema,
@@ -55,6 +64,14 @@ import {
   type CommerceMediaCreateInput,
   type CommerceMediaListQuery,
   type CommerceMediaUploadIntentInput,
+  type CommerceNotificationListQuery,
+  type CommerceNotificationPreferenceQuery,
+  type CommerceNotificationPreferenceUpdateInput,
+  type CommerceNotificationSettingsQuery,
+  type CommerceNotificationSettingsUpdateInput,
+  type CommerceNotificationSuppressionCreateInput,
+  type CommerceNotificationSuppressionQuery,
+  type CommerceNotificationSuppressionRevokeInput,
   type CommerceOperatorOrderQuery,
   type CommerceOrderAssignInput,
   type CommerceOrderOperatorsQuery,
@@ -94,6 +111,7 @@ import * as security from "../modules/commerce/application/security";
 import * as catalogueOperations from "../modules/commerce/application/catalogue-operations";
 import * as mediaUpload from "../modules/commerce/application/media-upload";
 import * as mediaLifecycle from "../modules/commerce/application/media-lifecycle";
+import * as notifications from "../modules/commerce/application/notifications";
 
 @ApiTags("commerce")
 @ApiBearerAuth()
@@ -607,6 +625,127 @@ export class CommerceController {
   async rotateCredentialEncryption(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) =>
       security.rotateCredentialEncryption(client, id),
+    );
+  }
+
+  @Get("notifications")
+  async listNotifications(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceNotificationListQuerySchema))
+    query: CommerceNotificationListQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.listNotifications(client, query),
+    );
+  }
+
+  @Get("notifications/templates")
+  async notificationTemplates(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.listNotificationTemplates(client),
+    );
+  }
+
+  @Get("notifications/settings")
+  async notificationSettings(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceNotificationSettingsQuerySchema))
+    query: CommerceNotificationSettingsQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.getNotificationSettings(client, query.storefrontId),
+    );
+  }
+
+  @Put("notifications/settings")
+  async updateNotificationSettings(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceNotificationSettingsUpdateSchema))
+    body: CommerceNotificationSettingsUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.updateNotificationSettings(client, body),
+    );
+  }
+
+  @Get("notifications/preferences")
+  async notificationPreferences(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceNotificationPreferenceQuerySchema))
+    query: CommerceNotificationPreferenceQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.listNotificationPreferences(client, query),
+    );
+  }
+
+  @Put("notifications/preferences")
+  async updateNotificationPreference(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceNotificationPreferenceUpdateSchema))
+    body: CommerceNotificationPreferenceUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.setNotificationPreference(client, body),
+    );
+  }
+
+  @Get("notifications/suppressions")
+  async notificationSuppressions(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceNotificationSuppressionQuerySchema))
+    query: CommerceNotificationSuppressionQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.listNotificationSuppressions(client, query),
+    );
+  }
+
+  @Post("notifications/suppressions")
+  @HttpCode(201)
+  async createNotificationSuppression(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commerceNotificationSuppressionCreateSchema))
+    body: CommerceNotificationSuppressionCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.createNotificationSuppression(client, body),
+    );
+  }
+
+  @Post("notifications/suppressions/:id/revoke")
+  @HttpCode(200)
+  async revokeNotificationSuppression(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(commerceNotificationSuppressionRevokeSchema))
+    body: CommerceNotificationSuppressionRevokeInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.revokeNotificationSuppression(client, body.storefrontId, id),
+    );
+  }
+
+  @Get("notifications/:id")
+  async notificationDetail(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.getNotification(client, id),
+    );
+  }
+
+  @Post("notifications/:id/retry")
+  @HttpCode(200)
+  async retryNotification(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.retryNotification(client, id),
+    );
+  }
+
+  @Post("notifications/:id/cancel")
+  @HttpCode(200)
+  async cancelNotification(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      notifications.cancelNotification(client, id),
     );
   }
 

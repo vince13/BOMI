@@ -2,7 +2,7 @@
 module.exports = {
   testEnvironment: "node",
   roots: ["<rootDir>/apps", "<rootDir>/packages", "<rootDir>/tests"],
-  testMatch: ["**/*.spec.ts"],
+  testMatch: ["**/*.spec.ts", "**/*.spec.tsx"],
   testPathIgnorePatterns: ["/node_modules/", "/dist/", "/.next/", "/apps/web/tests/"],
   moduleNameMapper: {
     "^@bomi/permissions$": "<rootDir>/packages/permissions/src/index.ts",
@@ -22,6 +22,7 @@ module.exports = {
           target: "ES2022",
           module: "commonjs",
           moduleResolution: "node",
+          jsx: "react-jsx",
           types: ["jest", "node"],
         },
       },

@@ -62,3 +62,15 @@ services:
         value: "30"
       - key: DATABASE_POOL_MAX
         value: "5"
+      - key: DATABASE_URL_NOTIFICATION_WORKER
+        sync: false
+      - key: NOTIFICATION_RECIPIENT_HASH_SECRET
+        sync: false
+      - key: BOMI_NOTIFICATION_WORKER
+        sync: false
+      - key: BOMI_NOTIFICATION_WORKER_MODE
+        sync: false
+      - key: NOTIFICATION_EMAIL_PROVIDER
+        value: mock
+      - key: NOTIFICATION_SMS_PROVIDER
+        value: mock

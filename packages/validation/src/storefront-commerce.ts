@@ -629,3 +629,167 @@ export const commerceOrderOperatorsQuerySchema = z
   .strict();
 
 export type CommerceOrderOperatorsQuery = z.infer<typeof commerceOrderOperatorsQuerySchema>;
+
+export const commerceNotificationChannels = ["email", "sms"] as const;
+export const commerceNotificationStatuses = [
+  "queued",
+  "processing",
+  "sent",
+  "retry_scheduled",
+  "failed",
+  "dead_letter",
+  "suppressed",
+  "cancelled",
+] as const;
+export const commerceNotificationEventTypes = [
+  "order_placed",
+  "status_confirmed",
+  "status_preparing",
+  "status_ready",
+  "status_out_for_delivery",
+  "status_completed",
+  "status_cancelled",
+  "status_rejected",
+] as const;
+
+const orderReference = z
+  .string()
+  .trim()
+  .regex(/^ORD-[A-F0-9]{8,16}$/, "orderReference must look like ORD-XXXXXXXX");
+const dateOnly = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD");
+
+export const commerceNotificationListQuerySchema = z
+  .object({
+    storefrontId: uuid.optional(),
+    orderReference: orderReference.optional(),
+    orderId: uuid.optional(),
+    eventType: z.enum(commerceNotificationEventTypes).optional(),
+    channel: z.enum(commerceNotificationChannels).optional(),
+    status: z.enum(commerceNotificationStatuses).optional(),
+    fromDate: dateOnly.optional(),
+    toDate: dateOnly.optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).max(10_000).default(0),
+  })
+  .strict()
+  .refine((value) => !value.fromDate || !value.toDate || value.fromDate <= value.toDate, {
+    message: "fromDate must not be after toDate",
+  });
+
+export type CommerceNotificationListQuery = z.infer<typeof commerceNotificationListQuerySchema>;
+
+export const commerceNotificationSettingsQuerySchema = z
+  .object({
+    storefrontId: uuid,
+  })
+  .strict();
+
+export type CommerceNotificationSettingsQuery = z.infer<
+  typeof commerceNotificationSettingsQuerySchema
+>;
+
+export const commerceNotificationSettingsUpdateSchema = z
+  .object({
+    storefrontId: uuid,
+    enabled: z.boolean(),
+    emailEnabled: z.boolean(),
+    smsEnabled: z.boolean(),
+  })
+  .strict()
+  .refine((value) => !value.enabled || value.emailEnabled || value.smsEnabled, {
+    message: "notification_setting_invalid",
+  });
+
+export type CommerceNotificationSettingsUpdateInput = z.infer<
+  typeof commerceNotificationSettingsUpdateSchema
+>;
+
+export const commerceNotificationPreferenceQuerySchema = z
+  .object({
+    storefrontId: uuid,
+    customerId: uuid.optional(),
+    orderReference: orderReference.optional(),
+  })
+  .strict();
+
+export type CommerceNotificationPreferenceQuery = z.infer<
+  typeof commerceNotificationPreferenceQuerySchema
+>;
+
+export const commerceNotificationPreferenceUpdateSchema = z
+  .object({
+    storefrontId: uuid,
+    customerId: uuid,
+    channel: z.enum(commerceNotificationChannels),
+    category: z.literal("order_status").default("order_status"),
+    optedOut: z.boolean(),
+  })
+  .strict();
+
+export type CommerceNotificationPreferenceUpdateInput = z.infer<
+  typeof commerceNotificationPreferenceUpdateSchema
+>;
+
+export const commerceNotificationSuppressionQuerySchema = z
+  .object({
+    storefrontId: uuid,
+    channel: z.enum(commerceNotificationChannels).optional(),
+    status: z.enum(["active", "revoked"]).optional(),
+  })
+  .strict();
+
+export type CommerceNotificationSuppressionQuery = z.infer<
+  typeof commerceNotificationSuppressionQuerySchema
+>;
+
+const recipient = z.string().trim().min(3).max(254);
+
+export const commerceNotificationSuppressionCreateSchema = z
+  .object({
+    storefrontId: uuid,
+    channel: z.enum(commerceNotificationChannels),
+    recipient,
+    reason: z.literal("manual").default("manual"),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (value.channel === "email" && !z.string().email().safeParse(value.recipient).success) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["recipient"],
+        message: "A valid email address is required.",
+      });
+    }
+    if (value.channel === "sms" && !/^[+()\-\s0-9]{5,32}$/.test(value.recipient)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["recipient"],
+        message: "A valid phone number is required.",
+      });
+    }
+  });
+
+export type CommerceNotificationSuppressionCreateInput = z.infer<
+  typeof commerceNotificationSuppressionCreateSchema
+>;
+
+export const commerceNotificationSuppressionRevokeSchema = z
+  .object({
+    storefrontId: uuid,
+  })
+  .strict();
+
+export type CommerceNotificationSuppressionRevokeInput = z.infer<
+  typeof commerceNotificationSuppressionRevokeSchema
+>;
+
+export const commerceNotificationOptOutSchema = z
+  .object({
+    token: z.string().trim().min(1).max(256),
+  })
+  .strict();
+
+export type CommerceNotificationOptOutInput = z.infer<typeof commerceNotificationOptOutSchema>;

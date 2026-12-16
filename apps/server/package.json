@@ -5,7 +5,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start": "node dist/main.js"
+    "start": "node dist/main.js",
+    "worker:notifications": "node dist/cli/notification-worker-cli.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.936.0",

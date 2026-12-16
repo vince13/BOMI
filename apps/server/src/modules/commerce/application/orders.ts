@@ -29,6 +29,7 @@ import {
   requestFingerprint,
 } from "./pricing";
 import { priceRequestedItems, type PricedItem } from "./catalogue";
+import { structuredLog } from "../../../infrastructure/observability/structured-log";
 import {
   assertSlotAvailable,
   loadDeliveryZoneForStorefront,
@@ -443,11 +444,17 @@ export async function createOrder(
     throw new ApiException(409, "order_conflict", "Order could not be created.");
   }
   await insertOrderLines(client, order.id, priced.lines);
-  await client.query(
+  const orderEvent = await client.query<{ id: string }>(
     `INSERT INTO commerce_order_events (tenant_id, order_id, event_type, actor_type, actor_id, payload)
-     VALUES (bomi.current_tenant_id(), $1::uuid, 'order_placed', 'customer', $2::uuid, $3::jsonb)`,
+     VALUES (bomi.current_tenant_id(), $1::uuid, 'order_placed', 'customer', $2::uuid, $3::jsonb)
+     RETURNING id`,
     [order.id, customer.id, JSON.stringify({ source: "storefront", quoteId: quote.id })],
   );
+  const orderEventId = orderEvent.rows[0]?.id;
+  if (!orderEventId) {
+    throw new ApiException(503, "notification_intent_failed", "Order event could not be recorded.");
+  }
+  await enqueueNotificationIntent(client, order.id, orderEventId, "order_placed");
   const conversion = await client.query<{ converted: boolean }>(
     "SELECT bomi.storefront_convert_quote($1::uuid) AS converted",
     [quote.id],
@@ -611,16 +618,23 @@ export async function updateOrderStatus(
       "Order status changed elsewhere. Reload and retry.",
     );
   }
-  await client.query(
+  const statusEventType = `status_${input.status}`;
+  const orderEvent = await client.query<{ id: string }>(
     `INSERT INTO commerce_order_events (tenant_id, order_id, event_type, actor_type, actor_id, payload)
-     VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'operator', $3::uuid, $4::jsonb)`,
+     VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'operator', $3::uuid, $4::jsonb)
+     RETURNING id`,
     [
       orderId,
-      `status_${input.status}`,
+      statusEventType,
       actor,
       JSON.stringify({ from: order.status, to: input.status, reason: input.reason ?? null }),
     ],
   );
+  const orderEventId = orderEvent.rows[0]?.id;
+  if (!orderEventId) {
+    throw new ApiException(503, "notification_intent_failed", "Order event could not be recorded.");
+  }
+  await enqueueNotificationIntent(client, orderId, orderEventId, statusEventType);
   await recordAudit(client, {
     action: "commerce.order_status_changed",
     objectType: "commerce_order",
@@ -776,6 +790,52 @@ async function replayOrder(
     );
   }
   return loadGuestOrderView(client, order, true);
+}
+
+async function enqueueNotificationIntent(
+  client: SessionQueryClient,
+  orderId: string,
+  orderEventId: string,
+  eventCode: string,
+): Promise<void> {
+  try {
+    await client.query("SELECT bomi.commerce_enqueue_notification_intent($1::uuid, $2::uuid, $3)", [
+      orderId,
+      orderEventId,
+      eventCode,
+    ]);
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code?: unknown }).code ?? "")
+        : "";
+    structuredLog("error", "notification_intent_failed", {
+      code: code || "unknown",
+      event_code: eventCode,
+    });
+    if (code === "42501") {
+      throw new ApiException(403, "permission_denied", "Permission is not granted.");
+    }
+    if (code === "23505") {
+      throw new ApiException(
+        409,
+        "notification_conflict",
+        "A duplicate notification record already exists for this order event.",
+      );
+    }
+    if (code === "23503" || code === "23514" || code === "22P02") {
+      throw new ApiException(
+        400,
+        "validation_failed",
+        "The request is not valid for the current notification configuration.",
+      );
+    }
+    throw new ApiException(
+      503,
+      "notification_intent_failed",
+      "The order could not be saved with its notification record. Retry the request.",
+    );
+  }
 }
 
 async function assertOrderItemQuantities(

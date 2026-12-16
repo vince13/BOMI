@@ -9,6 +9,8 @@ export const commercePermissionCodes = [
   "commerce.storefront.write",
   "commerce.order.read",
   "commerce.order.manage",
+  "commerce.notification.read",
+  "commerce.notification.operate",
 ] as const;
 
 export type CommercePermissionCode = (typeof commercePermissionCodes)[number];
@@ -389,6 +391,123 @@ export interface CommercePublicPolicy {
   documentUrl: string;
 }
 
+export type CommerceNotificationChannel = "email" | "sms";
+
+export type CommerceNotificationStatus =
+  | "queued"
+  | "processing"
+  | "sent"
+  | "retry_scheduled"
+  | "failed"
+  | "dead_letter"
+  | "suppressed"
+  | "cancelled";
+
+export const commerceNotificationEventCodes = [
+  "order_placed",
+  "status_confirmed",
+  "status_preparing",
+  "status_ready",
+  "status_out_for_delivery",
+  "status_completed",
+  "status_cancelled",
+  "status_rejected",
+] as const;
+
+export type CommerceNotificationEventCode = (typeof commerceNotificationEventCodes)[number];
+
+export interface CommerceNotificationAttempt {
+  id: string;
+  attemptNo: number;
+  outcome: string;
+  providerMessageId: string | null;
+  errorCode: string | null;
+  retryAfterSeconds: number | null;
+  nextAttemptAt: string | null;
+  createdAt: string;
+}
+
+export interface CommerceNotificationSummary {
+  id: string;
+  storefrontId: string;
+  orderReference: string;
+  eventCode: CommerceNotificationEventCode;
+  channel: CommerceNotificationChannel;
+  status: CommerceNotificationStatus;
+  recipientMasked: string;
+  templateCode: string;
+  templateVersion: string;
+  attemptCount: number;
+  maxAttempts: number;
+  requeueCount: number;
+  nextAttemptAt: string | null;
+  providerOutcome: string | null;
+  safeErrorCode: string | null;
+  suppressedReason: string | null;
+  sentAt: string | null;
+  failedAt: string | null;
+  deadLetterAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CommerceNotificationDetail extends CommerceNotificationSummary {
+  customerId: string | null;
+  attempts: CommerceNotificationAttempt[];
+}
+
+export interface CommerceNotificationSettings {
+  id: string | null;
+  storefrontId: string;
+  enabled: boolean;
+  emailEnabled: boolean;
+  smsEnabled: boolean;
+  updatedAt: string | null;
+  providerMode: "mock";
+  workerConfigured: boolean;
+  recipientHashConfigured: boolean;
+}
+
+export interface CommerceNotificationPreference {
+  id: string;
+  storefrontId: string;
+  customerId: string;
+  customerMasked: string;
+  channel: CommerceNotificationChannel;
+  category: "order_status";
+  optedOut: boolean;
+  source: "customer_link" | "operator";
+  updatedAt: string;
+}
+
+export interface CommerceNotificationSuppression {
+  id: string;
+  channel: CommerceNotificationChannel;
+  recipientMasked: string;
+  reason: "hard_bounce" | "complaint" | "manual";
+  status: "active" | "revoked";
+  createdAt: string;
+  revokedAt: string | null;
+}
+
+export interface CommerceNotificationTemplate {
+  code: string;
+  eventCode: CommerceNotificationEventCode;
+  channel: CommerceNotificationChannel;
+  version: string;
+  name: string;
+  description: string;
+  sampleSubject: string;
+  sampleBody: string;
+  preview: string;
+}
+
+export interface CommerceNotificationOptOutResult {
+  result: "opted_out" | "used" | "expired" | "invalid";
+  channel: CommerceNotificationChannel | null;
+}
+
 export const commerceErrorCodes = [
   "validation_failed",
   "storefront_unauthorized",
@@ -415,6 +534,17 @@ export const commerceErrorCodes = [
   "credential_revoked",
   "media_bucket_not_allowed",
   "variant_price_missing",
+  "notification_intent_failed",
+  "notification_conflict",
+  "notification_not_found",
+  "notification_not_retryable",
+  "notification_not_cancellable",
+  "notification_setting_invalid",
+  "notification_suppression_protected",
+  "notification_suppression_not_found",
+  "notification_suppression_not_active",
+  "notification_hash_not_configured",
+  "notification_opt_out_invalid",
 ] as const;
 
 export type CommerceErrorCode = (typeof commerceErrorCodes)[number];

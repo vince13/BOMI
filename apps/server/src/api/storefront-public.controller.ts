@@ -5,10 +5,12 @@ import {
   commercePublicDeliveryQuerySchema,
   commercePublicOrderCreateSchema,
   commercePublicQuoteCreateSchema,
+  commerceNotificationOptOutSchema,
   type CommercePublicCatalogueQuery,
   type CommercePublicDeliveryQuery,
   type CommercePublicOrderCreateInput,
   type CommercePublicQuoteCreateInput,
+  type CommerceNotificationOptOutInput,
 } from "@bomi/validation";
 import {
   StorefrontRequestRunner,
@@ -20,6 +22,7 @@ import * as delivery from "../modules/commerce/application/delivery";
 import * as customers from "../modules/commerce/application/customers";
 import * as quotes from "../modules/commerce/application/quotes";
 import * as orders from "../modules/commerce/application/orders";
+import * as notifications from "../modules/commerce/application/notifications";
 import * as catalogueOperations from "../modules/commerce/application/catalogue-operations";
 
 /** Storefront Commerce public API. Authentication is the storefront service credential, not a user JWT. */
@@ -108,6 +111,18 @@ export class StorefrontPublicController {
   ) {
     return this.runner.withStorefrontSession(request, async ({ client }) =>
       orders.getGuestOrder(client, reference, token),
+    );
+  }
+
+  @Post("notifications/opt-out")
+  @HttpCode(200)
+  async notificationOptOut(
+    @Req() request: StorefrontRequestLike,
+    @Body(new ZodValidationPipe(commerceNotificationOptOutSchema))
+    body: CommerceNotificationOptOutInput,
+  ) {
+    return this.runner.withStorefrontSession(request, async ({ client }) =>
+      notifications.publicNotificationOptOut(client, body.token),
     );
   }
 }

@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./bootstrap/app.module";
 import { startOutboxWorkerIfConfigured } from "./bootstrap/outbox-worker.bootstrap";
+import { startNotificationWorkerIfConfigured } from "./bootstrap/notification-worker.bootstrap";
 
 export async function createServer() {
   const app = await NestFactory.create(AppModule, { logger: false });
@@ -19,6 +20,7 @@ export async function createServer() {
 async function main() {
   const app = await createServer();
   startOutboxWorkerIfConfigured(app);
+  startNotificationWorkerIfConfigured(app);
   const port = Number(process.env.PORT ?? 4000);
   await app.listen(port);
 }

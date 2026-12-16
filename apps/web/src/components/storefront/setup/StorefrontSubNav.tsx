@@ -10,6 +10,7 @@ export function StorefrontSubNav({ storefrontId }: { storefrontId: string }) {
     { href: base, label: "Overview" },
     { href: `${base}/catalogue`, label: "Catalogue" },
     { href: `${base}/delivery`, label: "Delivery" },
+    { href: `${base}/notifications`, label: "Notifications" },
     { href: `${base}/appearance`, label: "Appearance" },
     { href: `${base}/preview`, label: "Preview" },
   ];

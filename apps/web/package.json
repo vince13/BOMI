@@ -22,7 +22,8 @@
     "test:e2e:m6-production": "playwright test -c playwright.m6-production.config.ts",
     "test:e2e:fb-ops": "playwright test -c playwright.fb-ops.config.ts",
     "test:e2e:hosp-ops": "playwright test -c playwright.hosp-ops.config.ts",
-    "test:e2e:cons-ops": "playwright test -c playwright.cons-ops.config.ts"
+    "test:e2e:cons-ops": "playwright test -c playwright.cons-ops.config.ts",
+    "test:e2e:storefront-notifications": "playwright test -c playwright.storefront-notifications.config.ts"
   },
   "dependencies": {
     "@bomi/design-system": "workspace:*",

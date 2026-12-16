@@ -38,10 +38,13 @@ export async function POST(request: Request, context: { params: Promise<{ path: 
 export async function PATCH(request: Request, context: { params: Promise<{ path: string[] }> }) {
   return proxy(request, context, "PATCH");
 }
+export async function PUT(request: Request, context: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, context, "PUT");
+}
 async function proxy(
   request: Request,
   context: { params: Promise<{ path: string[] }> },
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT",
 ) {
   const session = await readLocalSession();
   if (!session) return json(401, "unauthenticated", "Sign in first.");
@@ -84,6 +87,16 @@ async function proxy(
       "permission_denied",
       "This API path is not available through the operational proxy.",
     );
+  if (
+    method === "PUT" &&
+    !(
+      root === "commerce" &&
+      path.length === 3 &&
+      path[1] === "notifications" &&
+      (path[2] === "settings" || path[2] === "preferences")
+    )
+  )
+    return json(403, "permission_denied", "This operation is not available through the proxy.");
   if (
     method === "PATCH" &&
     !(root === "commerce" && path.length >= 2) &&

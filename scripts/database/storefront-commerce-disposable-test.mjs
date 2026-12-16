@@ -2,7 +2,7 @@
 // Creates a local Postgres container, applies the reviewed schema, and proves the
 // schema/RLS/credential/quote/order boundaries. It never touches a hosted database.
 import { execFileSync, spawnSync } from "node:child_process";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +49,19 @@ const POLICY_PRIVACY = "ba000000-0000-4000-8000-000000000001";
 const POLICY_MARKETING = "ba000000-0000-4000-8000-000000000002";
 const CREDENTIAL_A1 = "bb000000-0000-4000-8000-000000000001";
 const CREDENTIAL_SECRET = "test-signing-secret-value-0123456789";
+const NOTIFICATION_HASH_SECRET = "disposable-notification-recipient-hash-secret";
+const WORKER_LOGIN = "bomi_notification_worker_login";
+const NOTIF_CUSTOMER_A = "ca000000-0000-4000-8000-000000000001";
+const NOTIF_CUSTOMER_B = "ca000000-0000-4000-8000-000000000002";
+const NOTIF_ORDER_A = "cb000000-0000-4000-8000-000000000001";
+const NOTIF_REFERENCE = "ORD-A1B2C3D4";
+const NOTIF_EMAIL = "notify.customer@example.test";
+
+function keyedRecipientHash(channel, recipient, secret = NOTIFICATION_HASH_SECRET) {
+  const normalized =
+    channel === "email" ? recipient.trim().toLowerCase() : recipient.trim().replace(/[^0-9]/g, "");
+  return createHmac("sha256", secret).update(`${channel}:${normalized}`, "utf8").digest("hex");
+}
 
 const results = [];
 const record = (ok, name, extra = "") =>
@@ -139,10 +152,21 @@ async function main() {
       await admin.query(readFileSync(path.join(root, file), "utf8"));
     }
     record(true, "fresh schema apply", `${STOREFRONT_COMMERCE_SCHEMA_FILES.length} files`);
+    const preCreatedLogin = await admin.query(
+      "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1) AS exists",
+      [WORKER_LOGIN],
+    );
+    record(
+      preCreatedLogin.rows[0]?.exists === false,
+      "migration does not create the owner-managed notification worker login role",
+    );
+    await verify0035To0036UpgradePath(admin);
     await verifyUpgradePath(admin);
 
-    // Owner-created maintenance login (not created by migration), used only through
-    // SET LOCAL ROLE bomi_media_maintenance in the disposable assertions below.
+    // Owner-created maintenance/worker logins (not created by migrations), used only
+    // through SET LOCAL ROLE in the disposable assertions below.
+    await admin.query(`CREATE ROLE ${WORKER_LOGIN} LOGIN PASSWORD 'test' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION`);
+    await admin.query(`GRANT bomi_notification_worker TO ${WORKER_LOGIN}`);
     await admin.query("DROP ROLE IF EXISTS bomi_hardening_maintenance_login");
     await admin.query(
       "CREATE ROLE bomi_hardening_maintenance_login LOGIN PASSWORD 'test' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS",
@@ -165,6 +189,9 @@ async function main() {
     await verifyPermissionEnforcement(admin);
     await verifyQuotesOrdersAndConsent(admin);
     await verifyRateLimitsAndNonces(admin);
+    await verifyNotificationHardeningState(admin, url, "fresh migration");
+    await verifyNotifications(admin, url);
+    await verifyNotificationMigrationAdmin(admin);
 
     await admin.query("DROP ROLE IF EXISTS bomi_test_login").catch(() => {});
     await admin.query(
@@ -183,6 +210,7 @@ async function main() {
         "apps/server/src/infrastructure/storefront/storefront-http.integration.spec.ts",
         "apps/server/test/storefront-acceptance-http-database.spec.ts",
         "apps/server/test/storefront-orders-http-database.spec.ts",
+        "apps/server/test/storefront-notifications-http-database.spec.ts",
       ],
       {
         cwd: root,
@@ -191,6 +219,11 @@ async function main() {
           ...process.env,
           BOMI_STOREFRONT_TEST_URL: url,
           BOMI_STOREFRONT_TEST_APP_URL: appUrl,
+          BOMI_STOREFRONT_TEST_WORKER_URL: url.replace(
+            "postgres:postgres@",
+            `${WORKER_LOGIN}:test@`,
+          ),
+          NOTIFICATION_RECIPIENT_HASH_SECRET: NOTIFICATION_HASH_SECRET,
           STOREFRONT_CREDENTIAL_KEY: credentialKey.toString("base64"),
           STOREFRONT_CREDENTIAL_KEYS: JSON.stringify({
             1: credentialKey.toString("base64"),
@@ -463,8 +496,8 @@ async function verifyUpgradePath(admin) {
     );
     const row = preserved.rows[0];
     record(
-      row.tenants === 1 && row.businesses === 1 && row.storefronts === 0 && row.permissions === 10,
-      "existing 0029 database upgrades additively to 0030",
+      row.tenants === 1 && row.businesses === 1 && row.storefronts === 0 && row.permissions === 12,
+      "existing 0029 database upgrades additively to 0030+",
     );
   } finally {
     await upgrade.end().catch(() => {});
@@ -523,8 +556,8 @@ async function verifySchema(admin) {
     "SELECT count(*)::int AS count FROM permissions WHERE code LIKE 'commerce.%'",
   );
   record(
-    permissions.count === 10,
-    "ten commerce permissions registered",
+    permissions.count === 12,
+    "twelve commerce permissions registered",
     String(permissions.count),
   );
   const noDelete = await scalar(
@@ -1993,6 +2026,1408 @@ async function verifyRateLimitsAndNonces(admin) {
     );
   } finally {
     await app.end().catch(() => {});
+  }
+}
+
+
+const NOTIFICATION_TABLES = [
+  "commerce_notification_settings",
+  "commerce_notifications",
+  "commerce_notification_attempts",
+  "commerce_notification_preferences",
+  "commerce_notification_suppressions",
+  "commerce_notification_opt_out_tokens",
+];
+
+const NOTIFICATION_FUNCTIONS = [
+  "commerce_enqueue_notification_intent",
+  "notification_mask_recipient",
+  "notification_backoff_seconds",
+  "notification_emit_audit",
+  "notification_operator_assert",
+  "notification_legal_opted_out",
+  "notification_operator_set_settings",
+  "notification_operator_requeue",
+  "notification_operator_cancel",
+  "notification_operator_set_preference",
+  "notification_operator_list_preferences",
+  "notification_operator_manage_suppression",
+  "storefront_notification_opt_out",
+  "notification_reap_expired",
+  "notification_claim_due",
+  "notification_get_context",
+  "notification_register_opt_out_token",
+  "notification_authorize_send",
+  "notification_record_result",
+];
+
+const NOTIFICATION_APP_FUNCTIONS = [
+  "commerce_enqueue_notification_intent",
+  "notification_operator_set_settings",
+  "notification_operator_requeue",
+  "notification_operator_cancel",
+  "notification_operator_set_preference",
+  "notification_operator_list_preferences",
+  "notification_operator_manage_suppression",
+  "storefront_notification_opt_out",
+];
+
+const NOTIFICATION_WORKER_FUNCTIONS = [
+  "notification_reap_expired",
+  "notification_claim_due",
+  "notification_get_context",
+  "notification_register_opt_out_token",
+  "notification_authorize_send",
+  "notification_record_result",
+];
+
+function sqlArrayLiteral(values) {
+  return `ARRAY[${values.map((value) => `'${value}'`).join(",")}]::text[]`;
+}
+
+async function applySchemaFiles(client, files) {
+  for (const file of files) {
+    await client.query(readFileSync(path.join(root, file), "utf8"));
+  }
+}
+
+async function verify0035To0036UpgradePath(admin) {
+  const upgradeDatabase = "bomi_storefront_upgrade_0035";
+  const upgradeUrl = `postgresql://postgres:postgres@127.0.0.1:${port}/${upgradeDatabase}`;
+  await admin.query(`DROP DATABASE IF EXISTS ${upgradeDatabase}`);
+  await admin.query(`CREATE DATABASE ${upgradeDatabase}`);
+  const upgrade = new pg.Client({ connectionString: upgradeUrl });
+  await upgrade.connect();
+  try {
+    const splitIndex = STOREFRONT_COMMERCE_SCHEMA_FILES.findIndex((file) =>
+      file.includes("0035_storefront_media_quarantine_cleanup"),
+    );
+    if (splitIndex < 1) throw new Error("0035 upgrade split point not found");
+    await applySchemaFiles(upgrade, STOREFRONT_COMMERCE_SCHEMA_FILES.slice(0, splitIndex));
+    await upgrade.query(
+      `INSERT INTO tenants (id, legal_name, status)
+       VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','Existing 0035 Tenant','active')`,
+    );
+    await upgrade.query(
+      `INSERT INTO user_accounts (id,status)
+       VALUES ('33333333-3333-4333-8333-333333333333','active')`,
+    );
+    await upgrade.query(
+      `INSERT INTO tenant_memberships (tenant_id,user_account_id,status)
+       VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','33333333-3333-4333-8333-333333333333','active')`,
+    );
+    await upgrade.query(
+      `INSERT INTO legal_entities (id,tenant_id,name,status,owner_user_account_id)
+       VALUES ('c1000000-0000-4000-8000-000000000001','cccccccc-cccc-4ccc-8ccc-cccccccccccc','Existing Legal','active','33333333-3333-4333-8333-333333333333')`,
+    );
+    await upgrade.query(
+      `INSERT INTO businesses (id,tenant_id,legal_entity_id,name,status,owner_user_account_id)
+       VALUES ('c2000000-0000-4000-8000-000000000001','cccccccc-cccc-4ccc-8ccc-cccccccccccc','c1000000-0000-4000-8000-000000000001','Existing Business','active','33333333-3333-4333-8333-333333333333')`,
+    );
+    await upgrade.query(
+      `INSERT INTO commerce_storefronts
+         (id,tenant_id,business_id,name,slug,status,publication_state,created_by)
+       VALUES ('c5000000-0000-4000-8000-000000000001','cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+               'c2000000-0000-4000-8000-000000000001','Existing Store','existing-0035-store',
+               'active','published','33333333-3333-4333-8333-333333333333')`,
+    );
+    const before = await scalar(
+      upgrade,
+      `SELECT
+         (SELECT count(*)::int FROM permissions WHERE code LIKE 'commerce.%') AS permissions,
+         (SELECT count(*)::int FROM commerce_storefronts) AS storefronts,
+         to_regclass('public.commerce_notifications') IS NULL AS no_notification_table`,
+    );
+    record(
+      before.permissions === 10 && before.storefronts === 1 && before.no_notification_table === true,
+      "0035 baseline has 10 commerce permissions, existing data and no notification tables",
+    );
+    await applySchemaFiles(upgrade, STOREFRONT_COMMERCE_SCHEMA_FILES.slice(splitIndex));
+    const after = await scalar(
+      upgrade,
+      `SELECT
+         (SELECT count(*)::int FROM tenants WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc') AS tenants,
+         (SELECT count(*)::int FROM businesses WHERE id='c2000000-0000-4000-8000-000000000001') AS businesses,
+         (SELECT count(*)::int FROM commerce_storefronts WHERE id='c5000000-0000-4000-8000-000000000001') AS storefronts,
+         (SELECT count(*)::int FROM permissions WHERE code LIKE 'commerce.%') AS permissions,
+         (SELECT count(*)::int FROM information_schema.tables
+           WHERE table_schema='public' AND table_name = ANY($1::text[])) AS notification_tables,
+         to_regprocedure('bomi.commerce_enqueue_notification_intent(uuid,uuid,text)') IS NOT NULL AS enqueue_fn,
+         (SELECT count(*)::int FROM pg_policies
+           WHERE schemaname='public' AND tablename = ANY($1::text[]) AND cmd='SELECT') AS select_policies`,
+      [NOTIFICATION_TABLES],
+    );
+    record(
+      after.tenants === 1 &&
+        after.businesses === 1 &&
+        after.storefronts === 1 &&
+        after.permissions === 12 &&
+        after.notification_tables === 6 &&
+        after.enqueue_fn === true &&
+        after.select_policies === 6,
+      "existing 0035 database upgrades additively to 0036/006/031 preserving data",
+      JSON.stringify(after),
+    );
+  } finally {
+    await upgrade.end().catch(() => {});
+    await admin.query(`DROP DATABASE IF EXISTS ${upgradeDatabase}`).catch(() => {});
+  }
+}
+
+async function verifyNotificationHardeningState(admin, postgresUrl, label) {
+  for (const file of [
+    "database/migrations/0036_storefront_notifications.sql",
+    "database/functions/006_storefront_notifications.sql",
+    "database/policies/031_storefront_notifications_rls.sql",
+  ]) {
+    await admin.query(readFileSync(path.join(root, file), "utf8"));
+  }
+  record(true, `0036/006/031 rerun is idempotent (${label})`);
+
+  const roles = await admin.query(
+    `SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolinherit,
+            rolbypassrls, rolreplication
+       FROM pg_roles
+      WHERE rolname IN ('bomi_notification_owner','bomi_notification_worker','bomi_notification_worker_login')
+      ORDER BY rolname`,
+  );
+  const byName = Object.fromEntries(roles.rows.map((row) => [row.rolname, row]));
+  const ownerRole = byName.bomi_notification_owner;
+  const workerRole = byName.bomi_notification_worker;
+  const loginRole = byName.bomi_notification_worker_login;
+  record(
+    ownerRole &&
+      ownerRole.rolcanlogin === false &&
+      ownerRole.rolsuper === false &&
+      ownerRole.rolcreatedb === false &&
+      ownerRole.rolcreaterole === false &&
+      ownerRole.rolinherit === false &&
+      ownerRole.rolbypassrls === true &&
+      ownerRole.rolreplication === false &&
+      workerRole &&
+      workerRole.rolcanlogin === false &&
+      workerRole.rolsuper === false &&
+      workerRole.rolcreatedb === false &&
+      workerRole.rolcreaterole === false &&
+      workerRole.rolinherit === false &&
+      workerRole.rolbypassrls === false &&
+      workerRole.rolreplication === false &&
+      loginRole &&
+      loginRole.rolcanlogin === true &&
+      loginRole.rolsuper === false &&
+      loginRole.rolcreatedb === false &&
+      loginRole.rolcreaterole === false &&
+      loginRole.rolinherit === false &&
+      loginRole.rolbypassrls === false &&
+      loginRole.rolreplication === false,
+    `notification role attributes match least privilege (${label})`,
+  );
+  const memberships = await admin.query(
+    `SELECT member_role.rolname AS member, granted_role.rolname AS granted
+       FROM pg_auth_members AS m
+       JOIN pg_roles AS member_role ON member_role.oid = m.member
+       JOIN pg_roles AS granted_role ON granted_role.oid = m.roleid
+      WHERE granted_role.rolname IN ('bomi_notification_owner','bomi_notification_worker')`,
+  );
+  const membershipPairs = memberships.rows.map((row) => `${row.member}->${row.granted}`).sort();
+  const expectedMemberships = [`${WORKER_LOGIN}->bomi_notification_worker`].sort();
+  record(
+    JSON.stringify(membershipPairs) === JSON.stringify(expectedMemberships),
+    `notification roles have no application/owner escalation memberships (${label})`,
+    membershipPairs.join(","),
+  );
+
+  const fnState = await admin.query(
+    `SELECT proc.proname, proc.prosecdef,
+            proc.proconfig,
+            proc.proowner::regrole::text AS owner,
+            has_function_privilege('bomi_app', proc.oid, 'EXECUTE') AS app_exec,
+            has_function_privilege('bomi_notification_worker', proc.oid, 'EXECUTE') AS worker_exec,
+            has_function_privilege('bomi_login', proc.oid, 'EXECUTE') AS login_exec,
+            EXISTS (
+              SELECT 1 FROM pg_catalog.aclexplode(COALESCE(proc.proacl, pg_catalog.acldefault('f', proc.proowner))) AS acl
+               WHERE acl.grantee = 0
+            ) AS public_grant
+       FROM pg_catalog.pg_proc AS proc
+       JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = proc.pronamespace
+      WHERE namespace.nspname='bomi' AND proc.proname = ANY($1::text[])
+      ORDER BY proc.proname`,
+    [NOTIFICATION_FUNCTIONS],
+  );
+  const appSet = new Set(NOTIFICATION_APP_FUNCTIONS);
+  const workerSet = new Set(NOTIFICATION_WORKER_FUNCTIONS);
+  const fnCorrect =
+    fnState.rows.length === NOTIFICATION_FUNCTIONS.length &&
+    fnState.rows.every(
+      (row) =>
+        row.owner === "bomi_notification_owner" &&
+        row.prosecdef === true &&
+        Array.isArray(row.proconfig) &&
+        row.proconfig.includes("search_path=pg_catalog") &&
+        row.public_grant === false &&
+        row.login_exec === false &&
+        row.app_exec === appSet.has(row.proname) &&
+        row.worker_exec === workerSet.has(row.proname) &&
+        !(appSet.has(row.proname) && workerSet.has(row.proname)),
+    );
+  record(fnCorrect, `19 notification functions are owned SECURITY DEFINER with fixed search_path and exact grants (${label})`);
+
+  const tableState = await admin.query(
+    `SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
+            c.relacl::text AS acl,
+            has_table_privilege('bomi_app', c.oid, 'SELECT') AS app_select,
+            has_table_privilege('bomi_app', c.oid, 'INSERT') AS app_insert,
+            has_table_privilege('bomi_app', c.oid, 'UPDATE') AS app_update,
+            has_table_privilege('bomi_app', c.oid, 'DELETE') AS app_delete,
+            has_table_privilege('bomi_notification_worker', c.oid, 'SELECT') AS worker_select,
+            has_table_privilege('bomi_notification_worker', c.oid, 'INSERT') AS worker_insert,
+            has_table_privilege('bomi_notification_worker', c.oid, 'UPDATE') AS worker_update,
+            has_table_privilege('bomi_notification_worker', c.oid, 'DELETE') AS worker_delete,
+            has_table_privilege('bomi_notification_worker_login', c.oid, 'SELECT') AS login_select,
+            has_table_privilege('bomi_notification_owner', c.oid, 'SELECT') AS owner_select,
+            has_table_privilege('bomi_notification_owner', c.oid, 'INSERT') AS owner_insert,
+            has_table_privilege('bomi_notification_owner', c.oid, 'UPDATE') AS owner_update,
+            has_table_privilege('bomi_notification_owner', c.oid, 'DELETE') AS owner_delete,
+            EXISTS (
+              SELECT 1 FROM pg_catalog.aclexplode(COALESCE(c.relacl, pg_catalog.acldefault('r', c.relowner))) AS acl
+               WHERE acl.grantee = 0
+            ) AS public_grant
+       FROM pg_catalog.pg_class AS c
+       JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+      WHERE n.nspname='public' AND c.relname = ANY($1::text[])
+      ORDER BY c.relname`,
+    [NOTIFICATION_TABLES],
+  );
+  const tableCorrect =
+    tableState.rows.length === 6 &&
+    tableState.rows.every(
+      (row) =>
+        row.relrowsecurity === true &&
+        row.relforcerowsecurity === true &&
+        row.public_grant === false &&
+        row.app_select === true &&
+        row.app_insert === false &&
+        row.app_update === false &&
+        row.app_delete === false &&
+        row.worker_select === false &&
+        row.worker_insert === false &&
+        row.worker_update === false &&
+        row.worker_delete === false &&
+        row.login_select === false &&
+        row.owner_select === true &&
+        row.owner_insert === true &&
+        row.owner_update === (row.relname !== "commerce_notification_attempts") &&
+        row.owner_delete === false,
+    );
+  record(
+    tableCorrect,
+    `notification tables are RLS/FORCE RLS, SELECT-only for app, no worker/login table access (${label})`,
+    tableCorrect ? "" : JSON.stringify(tableState.rows),
+  );
+
+  const policies = await admin.query(
+    `SELECT tablename, policyname, cmd, roles, qual
+       FROM pg_policies
+      WHERE schemaname='public' AND tablename = ANY($1::text[])
+      ORDER BY tablename`,
+    [NOTIFICATION_TABLES],
+  );
+  const policiesCorrect =
+    policies.rows.length === 6 &&
+    policies.rows.every(
+      (row) =>
+        row.cmd === "SELECT" &&
+        (row.roles === "{bomi_app}" ||
+          (Array.isArray(row.roles) &&
+            row.roles.length === 1 &&
+            row.roles[0] === "bomi_app")) &&
+        typeof row.qual === "string" &&
+        row.qual.includes("commerce.notification.read") &&
+        row.qual.includes("is_active_member"),
+    );
+  record(
+    policiesCorrect,
+    `one SELECT RLS policy per notification table scoped by permission helper (${label})`,
+    policiesCorrect ? "" : JSON.stringify(policies.rows),
+  );
+
+  const perms = await admin.query(
+    `SELECT id, code FROM permissions
+      WHERE code IN ('commerce.notification.read','commerce.notification.operate')
+      ORDER BY id`,
+  );
+  record(
+    perms.rows.length === 2 &&
+      perms.rows[0].id === "11111111-1111-4111-8111-111111111189" &&
+      perms.rows[0].code === "commerce.notification.read" &&
+      perms.rows[1].id === "11111111-1111-4111-8111-111111111190" &&
+      perms.rows[1].code === "commerce.notification.operate",
+    `notification permission seed is exact and idempotent (${label})`,
+  );
+
+  const schemaPrivs = await scalar(
+    admin,
+    `SELECT
+       has_schema_privilege('bomi_notification_owner','bomi','USAGE') AS owner_usage,
+       has_schema_privilege('bomi_notification_owner','bomi','CREATE') AS owner_create,
+       has_schema_privilege('bomi_notification_worker','bomi','USAGE') AS worker_usage,
+       has_schema_privilege('bomi_notification_worker','bomi','CREATE') AS worker_create`,
+  );
+  record(
+    schemaPrivs.owner_usage === true &&
+      schemaPrivs.owner_create === false &&
+      schemaPrivs.worker_usage === true &&
+      schemaPrivs.worker_create === false,
+    `notification schema privileges are minimal (${label})`,
+  );
+}
+
+async function verifyNotifications(admin, postgresUrl) {
+  const workerUrl = postgresUrl.replace("postgres:postgres@", `${WORKER_LOGIN}:test@`);
+  const probeLogin = "bomi_notification_app_probe";
+  const app = new pg.Client({ connectionString: postgresUrl });
+  const worker = new pg.Client({ connectionString: workerUrl });
+  const appProbe = new pg.Client({
+    connectionString: postgresUrl.replace("postgres:postgres@", `${probeLogin}:test@`),
+  });
+  let appConnected = false;
+  let workerConnected = false;
+  let probeConnected = false;
+  const asWorker = async (work) => {
+    await worker.query("BEGIN");
+    await worker.query("SET LOCAL ROLE bomi_notification_worker");
+    try {
+      const result = await work();
+      await worker.query("COMMIT");
+      return result;
+    } catch (error) {
+      await worker.query("ROLLBACK").catch(() => {});
+      throw error;
+    }
+  };
+  try {
+    await admin.query(`DROP ROLE IF EXISTS ${probeLogin}`);
+    await admin.query(
+      `CREATE ROLE ${probeLogin} LOGIN PASSWORD 'test' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION`,
+    );
+    await admin.query(`GRANT bomi_app TO ${probeLogin}`);
+    await app.connect();
+    appConnected = true;
+    await worker.connect();
+    workerConnected = true;
+    await appProbe.connect();
+    probeConnected = true;
+
+    const adminAllowed = await scalar(
+      admin,
+      `SELECT
+         has_table_privilege('bomi_app','commerce_notifications','INSERT') AS app_insert,
+         has_function_privilege('bomi_app','bomi.notification_claim_due(integer,integer)','EXECUTE') AS app_worker_fn,
+         has_function_privilege('bomi_notification_worker','bomi.notification_operator_set_settings(uuid,boolean,boolean,boolean)','EXECUTE') AS worker_operator_fn`,
+    );
+    record(
+      adminAllowed.app_insert === false &&
+        adminAllowed.app_worker_fn === false &&
+        adminAllowed.worker_operator_fn === false,
+      "bomi_app has no mutation/worker privileges and worker has no operator privileges",
+    );
+
+    // bomi_app session cannot assume the worker role or call worker/table mutations.
+    await appProbe.query("BEGIN");
+    await appProbe.query("SET LOCAL ROLE bomi_app");
+    await appProbe.query("SELECT set_config('bomi.tenant_id',$1,true)", [A]);
+    await appProbe.query("SELECT set_config('bomi.storefront_id',$1,true)", [SF_A1]);
+    const appSetRoleDenied = await rejects(appProbe, () =>
+      appProbe.query("SET LOCAL ROLE bomi_notification_worker"),
+    );
+    const appWorkerFnDenied = await rejects(appProbe, () =>
+      appProbe.query("SELECT * FROM bomi.notification_claim_due(1,120)"),
+    );
+    const appMutationDenied = await rejects(appProbe, () =>
+      appProbe.query("DELETE FROM commerce_notification_settings"),
+    );
+    await appProbe.query("ROLLBACK");
+    record(
+      appSetRoleDenied && appWorkerFnDenied && appMutationDenied,
+      "bomi_app cannot SET ROLE to worker, call worker functions or mutate notification tables",
+    );
+
+    // Direct worker login without SET ROLE cannot execute worker functions or read tables.
+    await worker.query("BEGIN");
+    const directFnDenied = await rejects(worker, () =>
+      worker.query("SELECT * FROM bomi.notification_claim_due(1,120)"),
+    );
+    const directTableDenied = await rejects(worker, () =>
+      worker.query("SELECT count(*) FROM commerce_notifications"),
+    );
+    await worker.query("ROLLBACK");
+    const directSetRole = await rejects(worker, () =>
+      asWorker(async () => worker.query("SELECT count(*) FROM commerce_notifications")),
+    );
+    const workerOperatorDenied = await rejects(worker, () =>
+      asWorker(async () =>
+        worker.query("SELECT * FROM bomi.notification_operator_set_settings($1::uuid,true,true,false)", [
+          SF_A1,
+        ]),
+      ),
+    );
+    record(
+      directFnDenied && directTableDenied && directSetRole && workerOperatorDenied,
+      "worker login requires SET ROLE and even then has no table or operator access",
+    );
+
+    // Notification fixture under tenant A / storefront A1.
+    await admin.query(
+      `INSERT INTO commerce_customers (id,tenant_id,business_id,full_name,email,phone,status)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,'Notification Customer',$4,$5,'guest')`,
+      [NOTIF_CUSTOMER_A, A, BIZ_A, NOTIF_EMAIL, "08012345678"],
+    );
+    await admin.query(
+      `INSERT INTO commerce_customer_storefronts (tenant_id,customer_id,storefront_id,status)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,'active')`,
+      [A, NOTIF_CUSTOMER_A, SF_A1],
+    );
+    await admin.query(
+      `INSERT INTO commerce_customers (id,tenant_id,business_id,full_name,email,phone,status)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,'Tenant B Notification Customer','other@example.test','08099998888','guest')`,
+      [NOTIF_CUSTOMER_B, B, BIZ_B],
+    );
+    await admin.query(
+      `INSERT INTO commerce_customer_storefronts (tenant_id,customer_id,storefront_id,status)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,'active')`,
+      [B, NOTIF_CUSTOMER_B, SF_B1],
+    );
+    await admin.query(
+      `INSERT INTO commerce_orders
+         (id,tenant_id,storefront_id,business_id,branch_id,customer_id,public_reference,status,
+          payment_status,currency_code,subtotal_minor,delivery_fee_minor,total_minor,
+          fulfilment_method,contact_name,contact_email,contact_phone,
+          guest_access_token_hash,guest_access_token_expires_at,idempotency_key,request_fingerprint)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::uuid,$7,'pending','not_required','NGN',
+               0,0,0,'collection','Notification Customer',$8,$9,$10,now()+interval '30 days',
+               'notif-order-key-1','notif-order-fingerprint')`,
+      [
+        NOTIF_ORDER_A,
+        A,
+        SF_A1,
+        BIZ_A,
+        BRANCH_A,
+        NOTIF_CUSTOMER_A,
+        NOTIF_REFERENCE,
+        NOTIF_EMAIL,
+        "08012345678",
+        sha256("notif-guest-token"),
+      ],
+    );
+    await admin.query(
+      `INSERT INTO commerce_consents
+         (tenant_id,customer_id,storefront_id,policy_version_id,consent_type,granted,evidence)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,'privacy',true,'{"source":"fixture"}')`,
+      [A, NOTIF_CUSTOMER_A, SF_A1, POLICY_PRIVACY],
+    );
+    await admin.query(
+      `INSERT INTO commerce_consents
+         (tenant_id,customer_id,storefront_id,policy_version_id,consent_type,granted,evidence)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,'marketing',true,'{"source":"fixture"}')`,
+      [A, NOTIF_CUSTOMER_A, SF_A1, POLICY_MARKETING],
+    );
+    const event1 = await admin.query(
+      `INSERT INTO commerce_order_events (tenant_id,order_id,event_type,actor_type,actor_id,payload)
+       VALUES ($1::uuid,$2::uuid,'order_placed','customer',$3::uuid,'{}') RETURNING id`,
+      [A, NOTIF_ORDER_A, NOTIF_CUSTOMER_A],
+    );
+    const event1Id = event1.rows[0].id;
+
+    // Default disabled settings: no intent rows and no failure.
+    await asPublic(app, A, SF_A1);
+    const disabledCount = await scalar(
+      app,
+      "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'order_placed') AS count",
+      [NOTIF_ORDER_A, event1Id],
+    );
+    await finish(app, false);
+    const rowsAfterDisabled = await scalar(
+      admin,
+      "SELECT count(*)::int AS count FROM commerce_notifications",
+    );
+    record(
+      disabledCount.count === 0 && rowsAfterDisabled.count === 0,
+      "disabled notifications create no rows and do not fail order transactions",
+    );
+
+    // Invalid enabled setting is rejected; otherwise enable email only.
+    await asOperator(app, A, UA);
+    const invalidSetting = await rejects(app, () =>
+      app.query(
+        "SELECT * FROM bomi.notification_operator_set_settings($1::uuid,true,false,false)",
+        [SF_A1],
+      ),
+    );
+    await finish(app, false);
+    record(invalidSetting, "cannot enable notifications with every channel disabled");
+
+    await asOperator(app, A, UA);
+    const settingsRow = await scalar(
+      app,
+      "SELECT * FROM bomi.notification_operator_set_settings($1::uuid,true,true,false)",
+      [SF_A1],
+    );
+    await finish(app, true);
+    const auditSettings = await scalar(
+      admin,
+      "SELECT count(*)::int AS count FROM audit_events WHERE action='commerce.notification_settings_updated' AND tenant_id=$1::uuid",
+      [A],
+    );
+    record(
+      settingsRow.enabled === true &&
+        settingsRow.email_enabled === true &&
+        settingsRow.sms_enabled === false &&
+        auditSettings.count >= 1,
+      "operator enables email channel with audit evidence",
+    );
+
+    // Enqueue order_placed email intent.
+    await asPublic(app, A, SF_A1);
+    const enqueued = await scalar(
+      app,
+      "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'order_placed') AS count",
+      [NOTIF_ORDER_A, event1Id],
+    );
+    await finish(app, true);
+    const firstNotification = await scalar(
+      admin,
+      `SELECT id, status, channel, recipient_masked, template_code, template_version,
+              suppressed_reason, customer_id, storefront_id
+         FROM commerce_notifications
+        WHERE order_id=$1::uuid AND order_event_id=$2::uuid AND channel='email'`,
+      [NOTIF_ORDER_A, event1Id],
+    );
+    const rawLeak = await scalar(
+      admin,
+      `SELECT count(*)::int AS count FROM commerce_notifications
+        WHERE row_to_json(commerce_notifications)::text ILIKE '%notify.customer@example.test%'`,
+    );
+    record(
+      enqueued.count === 1 &&
+        firstNotification &&
+        firstNotification.status === "queued" &&
+        firstNotification.channel === "email" &&
+        firstNotification.recipient_masked === "n***@example.test" &&
+        firstNotification.template_code === "order_status_email_v1" &&
+        firstNotification.template_version === "1" &&
+        rawLeak.count === 0,
+      "enabled email intent stores only masked recipient and built-in template metadata",
+    );
+
+    // Duplicate/conflicting intent raises and rolls back every write in the transaction.
+    const event2 = await admin.query(
+      `INSERT INTO commerce_order_events (tenant_id,order_id,event_type,actor_type,actor_id,payload)
+       VALUES ($1::uuid,$2::uuid,'status_confirmed','customer',$3::uuid,'{}') RETURNING id`,
+      [A, NOTIF_ORDER_A, NOTIF_CUSTOMER_A],
+    );
+    const event2Id = event2.rows[0].id;
+    await asPublic(app, A, SF_A1);
+    const firstInserted = await scalar(
+      app,
+      "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'status_confirmed') AS count",
+      [NOTIF_ORDER_A, event2Id],
+    );
+    const duplicateRejected = await rejects(app, () =>
+      app.query(
+        "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'status_confirmed')",
+        [NOTIF_ORDER_A, event2Id],
+      ),
+    );
+    await finish(app, false);
+    const event2Rows = await scalar(
+      admin,
+      "SELECT count(*)::int AS count FROM commerce_notifications WHERE order_event_id=$1::uuid",
+      [event2Id],
+    );
+    record(
+      firstInserted.count === 1 && duplicateRejected && event2Rows.count === 0,
+      "duplicate/conflicting notification intent raises and rolls back the whole transaction",
+    );
+
+    // Unknown/internal event returns 0.
+    const internalEvent = await admin.query(
+      `INSERT INTO commerce_order_events (tenant_id,order_id,event_type,actor_type,actor_id,payload)
+       VALUES ($1::uuid,$2::uuid,'internal_note','system',NULL,'{}') RETURNING id`,
+      [A, NOTIF_ORDER_A],
+    );
+    await asPublic(app, A, SF_A1);
+    const internalCount = await scalar(
+      app,
+      "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'internal_note') AS count",
+      [NOTIF_ORDER_A, internalEvent.rows[0].id],
+    );
+    await finish(app, false);
+    record(internalCount.count === 0, "internal/non-allowlisted events are ignored without failure");
+
+    // Permission, membership and RLS isolation enforcement.
+    await admin.query(
+      `UPDATE commerce_permission_grants SET status='revoked'
+        WHERE tenant_id=$1::uuid AND actor_user_account_id=$2::uuid
+          AND permission_id=(SELECT id FROM permissions WHERE code='commerce.notification.read')`,
+      [A, UA],
+    );
+    await asOperator(app, A, UA);
+    const readDeniedFn = await rejects(app, () =>
+      app.query("SELECT * FROM bomi.notification_operator_list_preferences($1::uuid)", [SF_A1]),
+    );
+    await finish(app, false);
+    await asOperator(app, A, UA);
+    const readRowsDenied = await scalar(
+      app,
+      "SELECT count(*)::int AS count FROM commerce_notifications",
+    );
+    await finish(app, false);
+    await admin.query(
+      `UPDATE commerce_permission_grants SET status='active'
+        WHERE tenant_id=$1::uuid AND actor_user_account_id=$2::uuid
+          AND permission_id=(SELECT id FROM permissions WHERE code='commerce.notification.read')`,
+      [A, UA],
+    );
+    await admin.query(
+      `UPDATE commerce_permission_grants SET status='revoked'
+        WHERE tenant_id=$1::uuid AND actor_user_account_id=$2::uuid
+          AND permission_id=(SELECT id FROM permissions WHERE code='commerce.notification.operate')`,
+      [A, UA],
+    );
+    await asOperator(app, A, UA);
+    const operateDeniedFn = await rejects(app, () =>
+      app.query(
+        "SELECT * FROM bomi.notification_operator_set_settings($1::uuid,true,true,true)",
+        [SF_A1],
+      ),
+    );
+    await finish(app, false);
+    await admin.query(
+      `UPDATE commerce_permission_grants SET status='active'
+        WHERE tenant_id=$1::uuid AND actor_user_account_id=$2::uuid
+          AND permission_id=(SELECT id FROM permissions WHERE code='commerce.notification.operate')`,
+      [A, UA],
+    );
+    record(
+      readDeniedFn && readRowsDenied.count === 0 && operateDeniedFn,
+      "notification permission grants gate both RPCs and RLS table reads",
+    );
+
+    await asOperator(app, A, UA);
+    const ownerVisible = await scalar(app, "SELECT count(*)::int AS count FROM commerce_notifications");
+    await finish(app, false);
+    await asOperator(app, B, UB);
+    const otherTenantVisible = await scalar(
+      app,
+      "SELECT count(*)::int AS count FROM commerce_notifications",
+    );
+    await finish(app, false);
+    await asPublic(app, A, SF_A1);
+    const publicVisible = await scalar(app, "SELECT count(*)::int AS count FROM commerce_notifications");
+    await finish(app, false);
+    record(
+      ownerVisible.count === 1 && otherTenantVisible.count === 0 && publicVisible.count === 0,
+      "notification RLS isolates tenant and excludes public/storefront roles",
+    );
+
+    // Inactive membership fails closed for operator operations.
+    await admin.query(
+      `UPDATE tenant_memberships SET status='suspended' WHERE tenant_id=$1::uuid AND user_account_id=$2::uuid`,
+      [A, UA],
+    );
+    await asOperator(app, A, UA);
+    const suspendedDenied = await rejects(app, () =>
+      app.query("SELECT * FROM bomi.notification_operator_list_preferences($1::uuid)", [SF_A1]),
+    );
+    await finish(app, false);
+    await admin.query(
+      `UPDATE tenant_memberships SET status='active' WHERE tenant_id=$1::uuid AND user_account_id=$2::uuid`,
+      [A, UA],
+    );
+    record(suspendedDenied, "suspended tenant membership is denied notification operations");
+
+    // Worker lifecycle for the queued email notification.
+    const claim1 = await asWorker(async () => {
+      const result = await worker.query("SELECT * FROM bomi.notification_claim_due(20,120)");
+      return result.rows;
+    });
+    const claimed = claim1.find((row) => row.notification_id === firstNotification.id);
+    const claimState = await scalar(
+      admin,
+      "SELECT status, attempt_count, lease_token, lease_expires_at > now() + interval '115 seconds' AS lease_ok FROM commerce_notifications WHERE id=$1::uuid",
+      [firstNotification.id],
+    );
+    const claimAgain = await asWorker(async () => {
+      const result = await worker.query("SELECT * FROM bomi.notification_claim_due(20,120)");
+      return result.rows.length;
+    });
+    record(
+      claim1.length === 1 &&
+        Boolean(claimed) &&
+        claimState.status === "processing" &&
+        claimState.attempt_count === 1 &&
+        claimState.lease_ok === true &&
+        claimAgain === 0,
+      "worker claim leases due notifications with bounded lease and no double claim",
+    );
+
+    const context = await asWorker(async () => {
+      const result = await worker.query(
+        "SELECT * FROM bomi.notification_get_context($1::uuid,$2::uuid)",
+        [firstNotification.id, claimed.lease_token],
+      );
+      return result.rows[0];
+    });
+    record(
+      context &&
+        context.recipient_address === NOTIF_EMAIL &&
+        context.recipient_masked === "n***@example.test" &&
+        context.order_public_reference === NOTIF_REFERENCE &&
+        context.storefront_slug === "store-a-one" &&
+        context.template_code === "order_status_email_v1",
+      "worker context returns server-derived recipient/order/template metadata only under lease",
+    );
+
+    const wrongContext = await rejects(worker, () =>
+      asWorker(async () =>
+        worker.query("SELECT * FROM bomi.notification_get_context($1::uuid,$2::uuid)", [
+          firstNotification.id,
+          "00000000-0000-4000-8000-000000000099",
+        ]),
+      ),
+    );
+    const badExpiry = await rejects(worker, () =>
+      asWorker(async () =>
+        worker.query(
+          "SELECT bomi.notification_register_opt_out_token($1::uuid,$2::uuid,$3::text,now()+interval '91 days')",
+          [firstNotification.id, claimed.lease_token, sha256("too-long-token")],
+        ),
+      ),
+    );
+    const badExpiryPast = await rejects(worker, () =>
+      asWorker(async () =>
+        worker.query(
+          "SELECT bomi.notification_register_opt_out_token($1::uuid,$2::uuid,$3::text,now()-interval '1 second')",
+          [firstNotification.id, claimed.lease_token, sha256("past-token")],
+        ),
+      ),
+    );
+    record(
+      wrongContext && badExpiry && badExpiryPast,
+      "worker rejects invalid lease and out-of-bounds opt-out token expiry",
+    );
+
+    const correctHash = keyedRecipientHash("email", NOTIF_EMAIL);
+    const authorized = await asWorker(async () => {
+      const result = await worker.query(
+        "SELECT * FROM bomi.notification_authorize_send($1::uuid,$2::uuid,$3::text)",
+        [firstNotification.id, claimed.lease_token, correctHash],
+      );
+      return result.rows[0];
+    });
+    record(
+      authorized?.allowed === true && authorized?.reason_code === "allowed",
+      "worker authorization allows consented, unsuppressed recipient",
+    );
+
+    const optOutTokenRaw = "optout-token-known-1";
+    const optOutTokenHash = sha256(optOutTokenRaw);
+    const tokenId = await asWorker(async () => {
+      const result = await worker.query(
+        "SELECT bomi.notification_register_opt_out_token($1::uuid,$2::uuid,$3::text,now()+interval '30 days') AS id",
+        [firstNotification.id, claimed.lease_token, optOutTokenHash],
+      );
+      return result.rows[0].id;
+    });
+    const recorded = await asWorker(async () => {
+      const result = await worker.query(
+        "SELECT * FROM bomi.notification_record_result($1::uuid,$2::uuid,'mock_accepted','mock-provider-1',NULL,NULL)",
+        [firstNotification.id, claimed.lease_token],
+      );
+      return result.rows[0];
+    });
+    const staleRecord = await rejects(worker, () =>
+      asWorker(async () =>
+        worker.query(
+          "SELECT * FROM bomi.notification_record_result($1::uuid,$2::uuid,'mock_accepted','mock-provider-1',NULL,NULL)",
+          [firstNotification.id, claimed.lease_token],
+        ),
+      ),
+    );
+    const attemptRow = await scalar(
+      admin,
+      "SELECT outcome, provider_message_id FROM commerce_notification_attempts WHERE notification_id=$1::uuid AND attempt_no=1",
+      [firstNotification.id],
+    );
+    const sentState = await scalar(
+      admin,
+      `SELECT status, sent_at IS NOT NULL AS sent, provider_message_id,
+              (SELECT count(*)::int FROM commerce_notification_opt_out_tokens WHERE id=$2::uuid) AS token_rows
+         FROM commerce_notifications WHERE id=$1::uuid`,
+      [firstNotification.id, tokenId],
+    );
+    record(
+      recorded?.status === "sent" &&
+        staleRecord &&
+        attemptRow.outcome === "mock_accepted" &&
+        attemptRow.provider_message_id === "mock-provider-1" &&
+        sentState.status === "sent" &&
+        sentState.sent === true &&
+        sentState.token_rows === 1,
+      "worker records mock acceptance once, rejects stale lease replay and stores only token hash",
+    );
+
+    const rawTokenLeak = await scalar(
+      admin,
+      `SELECT count(*)::int AS count FROM commerce_notification_opt_out_tokens
+        WHERE row_to_json(commerce_notification_opt_out_tokens)::text LIKE '%${optOutTokenRaw}%'`,
+    );
+    record(rawTokenLeak.count === 0, "raw opt-out token is not persisted");
+
+    // Customer opt-out via storefront context: single-use, storefront-bound, preference+consent.
+    await asPublic(app, A, SF_A1);
+    const optOutResult = await scalar(
+      app,
+      "SELECT * FROM bomi.storefront_notification_opt_out($1::text)",
+      [optOutTokenHash],
+    );
+    await finish(app, true);
+    await asPublic(app, A, SF_A1);
+    const optOutReplay = await scalar(
+      app,
+      "SELECT * FROM bomi.storefront_notification_opt_out($1::text)",
+      [optOutTokenHash],
+    );
+    await finish(app, false);
+    await asPublic(app, A, SF_A2);
+    const optOutWrongStorefront = await scalar(
+      app,
+      "SELECT * FROM bomi.storefront_notification_opt_out($1::text)",
+      [optOutTokenHash],
+    );
+    await finish(app, false);
+    await asPublic(app, A, SF_A1);
+    const optOutInvalid = await scalar(
+      app,
+      "SELECT * FROM bomi.storefront_notification_opt_out($1::text)",
+      [sha256("unknown-token")],
+    );
+    await finish(app, false);
+    const prefAfter = await scalar(
+      admin,
+      `SELECT opted_out, source FROM commerce_notification_preferences
+        WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid AND customer_id=$3::uuid
+          AND channel='email' AND category='order_status'`,
+      [A, SF_A1, NOTIF_CUSTOMER_A],
+    );
+    const privacyLatest = await scalar(
+      admin,
+      `SELECT granted FROM commerce_consents
+        WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid AND customer_id=$3::uuid
+          AND consent_type='privacy'
+        ORDER BY accepted_at DESC, id DESC LIMIT 1`,
+      [A, SF_A1, NOTIF_CUSTOMER_A],
+    );
+    const marketingStill = await scalar(
+      admin,
+      `SELECT granted FROM commerce_consents
+        WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid AND customer_id=$3::uuid
+          AND consent_type='marketing'
+        ORDER BY accepted_at DESC, id DESC LIMIT 1`,
+      [A, SF_A1, NOTIF_CUSTOMER_A],
+    );
+    record(
+      optOutResult.result === "opted_out" &&
+        optOutResult.channel === "email" &&
+        optOutReplay.result === "used" &&
+        optOutWrongStorefront.result === "invalid" &&
+        optOutInvalid.result === "invalid" &&
+        prefAfter.opted_out === true &&
+        prefAfter.source === "customer_link" &&
+        privacyLatest.granted === false &&
+        marketingStill.granted === true,
+      "opt-out token is single-use, storefront-bound and updates preference/privacy only",
+    );
+
+    // Withdrawal suppresses future intent via legal opt-out precedence.
+    const event3 = await admin.query(
+      `INSERT INTO commerce_order_events (tenant_id,order_id,event_type,actor_type,actor_id,payload)
+       VALUES ($1::uuid,$2::uuid,'status_preparing','customer',$3::uuid,'{}') RETURNING id`,
+      [A, NOTIF_ORDER_A, NOTIF_CUSTOMER_A],
+    );
+    await asPublic(app, A, SF_A1);
+    const afterOptOutCount = await scalar(
+      app,
+      "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'status_preparing') AS count",
+      [NOTIF_ORDER_A, event3.rows[0].id],
+    );
+    await finish(app, true);
+    const afterOptOutRow = await scalar(
+      admin,
+      "SELECT status, suppressed_reason FROM commerce_notifications WHERE order_event_id=$1::uuid",
+      [event3.rows[0].id],
+    );
+    record(
+      afterOptOutCount.count === 1 &&
+        afterOptOutRow.status === "suppressed" &&
+        afterOptOutRow.suppressed_reason === "legal_opt_out",
+      "legal opt-out suppresses later order-status notifications",
+    );
+
+    // Manual suppression workflow + provider suppression at worker authorization.
+    await asOperator(app, A, UA);
+    const suppressionAdd = await scalar(
+      app,
+      `SELECT * FROM bomi.notification_operator_manage_suppression(
+         $1::uuid,'email',$2::text,'s***@example.test','manual','add',NULL::uuid)`,
+      [SF_A1, keyedRecipientHash("email", "suppress@example.test")],
+    );
+    const suppressionDuplicate = await scalar(
+      app,
+      `SELECT * FROM bomi.notification_operator_manage_suppression(
+         $1::uuid,'email',$2::text,'s***@example.test','manual','add',NULL::uuid)`,
+      [SF_A1, keyedRecipientHash("email", "suppress@example.test")],
+    );
+    await finish(app, true);
+    const protectedAdd = await rejects(app, () => {
+      return (async () => {
+        await asOperator(app, A, UA);
+        try {
+          await app.query(
+            `SELECT * FROM bomi.notification_operator_manage_suppression(
+               $1::uuid,'email',$2::text,'s***@example.test','hard_bounce','add',NULL::uuid)`,
+            [SF_A1, sha256("bounce-hash")],
+          );
+        } finally {
+          await finish(app, false);
+        }
+      })();
+    });
+    record(
+      suppressionAdd.id === suppressionDuplicate.id &&
+        suppressionAdd.status === "active" &&
+        suppressionAdd.reason === "manual" &&
+        protectedAdd,
+      "operator suppression add is idempotent and cannot forge provider-suppression reasons",
+    );
+
+    // Second order/customer for suppression and preference tests.
+    const customer2 = "ca000000-0000-4000-8000-000000000003";
+    const order2 = "cb000000-0000-4000-8000-000000000002";
+    const order2Ref = "ORD-B2C3D4E5";
+    await admin.query(
+      `INSERT INTO commerce_customers (id,tenant_id,business_id,full_name,email,phone,status)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,'Suppressed Customer','suppress@example.test','08011112222','guest')`,
+      [customer2, A, BIZ_A],
+    );
+    await admin.query(
+      `INSERT INTO commerce_customer_storefronts (tenant_id,customer_id,storefront_id,status)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,'active')`,
+      [A, customer2, SF_A1],
+    );
+    await admin.query(
+      `INSERT INTO commerce_orders
+         (id,tenant_id,storefront_id,business_id,branch_id,customer_id,public_reference,status,
+          payment_status,currency_code,subtotal_minor,delivery_fee_minor,total_minor,
+          fulfilment_method,contact_name,contact_email,contact_phone,
+          guest_access_token_hash,guest_access_token_expires_at,idempotency_key,request_fingerprint)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::uuid,$7,'pending','not_required','NGN',
+               0,0,0,'collection','Suppressed Customer','suppress@example.test','08011112222',$8,
+               now()+interval '30 days','notif-order-key-2','notif-order-fingerprint-2')`,
+      [order2, A, SF_A1, BIZ_A, BRANCH_A, customer2, order2Ref, sha256("notif-guest-token-2")],
+    );
+    const event4 = await admin.query(
+      `INSERT INTO commerce_order_events (tenant_id,order_id,event_type,actor_type,actor_id,payload)
+       VALUES ($1::uuid,$2::uuid,'order_placed','customer',$3::uuid,'{}') RETURNING id`,
+      [A, order2, customer2],
+    );
+    const event4Id = event4.rows[0].id;
+    await asPublic(app, A, SF_A1);
+    const enqueue2 = await scalar(
+      app,
+      "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'order_placed') AS count",
+      [order2, event4Id],
+    );
+    await finish(app, true);
+    const claim2 = await asWorker(async () => {
+      const result = await worker.query("SELECT * FROM bomi.notification_claim_due(20,120)");
+      return result.rows.find((row) => row.notification_id !== firstNotification.id) ?? result.rows[0];
+    });
+    const suppressedAuth = await asWorker(async () => {
+      const result = await worker.query(
+        "SELECT * FROM bomi.notification_authorize_send($1::uuid,$2::uuid,$3::text)",
+        [claim2.notification_id, claim2.lease_token, keyedRecipientHash("email", "suppress@example.test")],
+      );
+      return result.rows[0];
+    });
+    const suppressedRow = await scalar(
+      admin,
+      "SELECT status, suppressed_reason FROM commerce_notifications WHERE id=$1::uuid",
+      [claim2.notification_id],
+    );
+    const suppressedAttempt = await scalar(
+      admin,
+      "SELECT outcome, error_code FROM commerce_notification_attempts WHERE notification_id=$1::uuid",
+      [claim2.notification_id],
+    );
+    record(
+      enqueue2.count === 1 &&
+        suppressedAuth?.allowed === false &&
+        suppressedAuth?.reason_code === "provider_suppression" &&
+        suppressedRow.status === "suppressed" &&
+        suppressedRow.suppressed_reason === "provider_suppression" &&
+        suppressedAttempt.outcome === "suppressed",
+      "worker suppression blocks send, marks suppressed and records safe attempt reason",
+    );
+
+    // Operator requeue/cancel eligibility and cap.
+    const customer3 = "ca000000-0000-4000-8000-000000000004";
+    const order3 = "cb000000-0000-4000-8000-000000000003";
+    await admin.query(
+      `INSERT INTO commerce_customers (id,tenant_id,business_id,full_name,email,phone,status)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,'Lifecycle Customer','lifecycle@example.test','08033334444','guest')`,
+      [customer3, A, BIZ_A],
+    );
+    await admin.query(
+      `INSERT INTO commerce_customer_storefronts (tenant_id,customer_id,storefront_id,status)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,'active')`,
+      [A, customer3, SF_A1],
+    );
+    await admin.query(
+      `INSERT INTO commerce_orders
+         (id,tenant_id,storefront_id,business_id,branch_id,customer_id,public_reference,status,
+          payment_status,currency_code,subtotal_minor,delivery_fee_minor,total_minor,
+          fulfilment_method,contact_name,contact_email,contact_phone,
+          guest_access_token_hash,guest_access_token_expires_at,idempotency_key,request_fingerprint)
+       VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::uuid,'ORD-C3D4E5F6','pending','not_required','NGN',
+               0,0,0,'collection','Lifecycle Customer','lifecycle@example.test','08033334444',$7,
+               now()+interval '30 days','notif-order-key-3','notif-order-fingerprint-3')`,
+      [order3, A, SF_A1, BIZ_A, BRANCH_A, customer3, sha256("notif-guest-token-3")],
+    );
+    const event5 = await admin.query(
+      `INSERT INTO commerce_order_events (tenant_id,order_id,event_type,actor_type,actor_id,payload)
+       VALUES ($1::uuid,$2::uuid,'order_placed','customer',$3::uuid,'{}') RETURNING id`,
+      [A, order3, customer3],
+    );
+    await asPublic(app, A, SF_A1);
+    await scalar(
+      app,
+      "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'order_placed')",
+      [order3, event5.rows[0].id],
+    );
+    await finish(app, true);
+    const claim3 = await asWorker(async () => {
+      const result = await worker.query("SELECT * FROM bomi.notification_claim_due(20,120)");
+      return result.rows.find((row) => row.notification_id !== firstNotification.id && row.notification_id !== claim2.notification_id);
+    });
+    await asWorker(async () =>
+      worker.query(
+        "SELECT * FROM bomi.notification_authorize_send($1::uuid,$2::uuid,$3::text)",
+        [claim3.notification_id, claim3.lease_token, keyedRecipientHash("email", "lifecycle@example.test")],
+      ),
+    );
+    await asWorker(async () =>
+      worker.query(
+        "SELECT * FROM bomi.notification_record_result($1::uuid,$2::uuid,'mock_permanent_failure','mock-perm-1','mock_permanent_failure',NULL)",
+        [claim3.notification_id, claim3.lease_token],
+      ),
+    );
+    await asOperator(app, A, UA);
+    const requeued = await scalar(
+      app,
+      "SELECT * FROM bomi.notification_operator_requeue($1::uuid)",
+      [claim3.notification_id],
+    );
+    await finish(app, true);
+    const requeueNonEligible = await rejects(app, () => {
+      return (async () => {
+        await asOperator(app, A, UA);
+        try {
+          await app.query("SELECT * FROM bomi.notification_operator_requeue($1::uuid)", [
+            claim3.notification_id,
+          ]);
+        } finally {
+          await finish(app, false);
+        }
+      })();
+    });
+    await asOperator(app, A, UA);
+    const cancelled = await scalar(
+      app,
+      "SELECT * FROM bomi.notification_operator_cancel($1::uuid)",
+      [claim3.notification_id],
+    );
+    await finish(app, true);
+    const cancelSentOrReplayed = await rejects(app, () => {
+      return (async () => {
+        await asOperator(app, A, UA);
+        try {
+          await app.query("SELECT * FROM bomi.notification_operator_cancel($1::uuid)", [
+            firstNotification.id,
+          ]);
+        } finally {
+          await finish(app, false);
+        }
+      })();
+    });
+    let requeueCapReached = false;
+    for (const nextStatus of ["dead_letter", "failed"]) {
+      await admin.query(
+        "UPDATE commerce_notifications SET status=$2 WHERE id=$1::uuid",
+        [claim3.notification_id, nextStatus],
+      );
+      await asOperator(app, A, UA);
+      await scalar(app, "SELECT * FROM bomi.notification_operator_requeue($1::uuid)", [
+        claim3.notification_id,
+      ]);
+      await finish(app, true);
+    }
+    await admin.query("UPDATE commerce_notifications SET status='failed' WHERE id=$1::uuid", [
+      claim3.notification_id,
+    ]);
+    const overCap = await rejects(app, () => {
+      return (async () => {
+        await asOperator(app, A, UA);
+        try {
+          await app.query("SELECT * FROM bomi.notification_operator_requeue($1::uuid)", [
+            claim3.notification_id,
+          ]);
+        } finally {
+          await finish(app, false);
+        }
+      })();
+    });
+    await admin.query(
+      "UPDATE commerce_notifications SET status='failed' WHERE id=$1::uuid",
+      [claim3.notification_id],
+    );
+    const afterCap = await rejects(app, () => {
+      return (async () => {
+        await asOperator(app, A, UA);
+        try {
+          await app.query("SELECT * FROM bomi.notification_operator_requeue($1::uuid)", [
+            claim3.notification_id,
+          ]);
+        } finally {
+          await finish(app, false);
+        }
+      })();
+    });
+    requeueCapReached = overCap && afterCap;
+    const cancelledRow = await scalar(
+      admin,
+      "SELECT status, requeue_count, cancelled_at IS NOT NULL AS cancelled FROM commerce_notifications WHERE id=$1::uuid",
+      [claim3.notification_id],
+    );
+    record(
+      requeued.status === "retry_scheduled" &&
+        requeueNonEligible &&
+        cancelled.status === "cancelled" &&
+        cancelSentOrReplayed &&
+        requeueCapReached &&
+        cancelledRow.status === "failed" &&
+        cancelledRow.requeue_count === 3,
+      "operator requeue/cancel enforce status eligibility and requeue cap 3",
+    );
+
+    // Reaper transitions expired leases, including exhausted attempts.
+    const event6 = await admin.query(
+      `INSERT INTO commerce_order_events (tenant_id,order_id,event_type,actor_type,actor_id,payload)
+       VALUES ($1::uuid,$2::uuid,'status_confirmed','customer',$3::uuid,'{}') RETURNING id`,
+      [A, order3, customer3],
+    );
+    await asPublic(app, A, SF_A1);
+    await scalar(
+      app,
+      "SELECT bomi.commerce_enqueue_notification_intent($1::uuid,$2::uuid,'status_confirmed')",
+      [order3, event6.rows[0].id],
+    );
+    await finish(app, true);
+    const claim4 = await asWorker(async () => {
+      const result = await worker.query("SELECT * FROM bomi.notification_claim_due(20,120)");
+      return result.rows.find((row) => row.notification_id !== firstNotification.id && row.notification_id !== claim2.notification_id);
+    });
+    await admin.query(
+      "UPDATE commerce_notifications SET lease_expires_at=now()-interval '1 second' WHERE id=$1::uuid",
+      [claim4.notification_id],
+    );
+    const reaped = await asWorker(async () => {
+      const result = await worker.query("SELECT bomi.notification_reap_expired(20) AS count");
+      return result.rows[0].count;
+    });
+    const reapedRow = await scalar(
+      admin,
+      "SELECT status, next_attempt_at <= now() + interval '2 seconds' AS due_now FROM commerce_notifications WHERE id=$1::uuid",
+      [claim4.notification_id],
+    );
+    const reapedAttempt = await scalar(
+      admin,
+      "SELECT outcome, error_code FROM commerce_notification_attempts WHERE notification_id=$1::uuid AND outcome='lease_expired'",
+      [claim4.notification_id],
+    );
+    const boundsRejected = await rejects(worker, () =>
+      asWorker(async () => worker.query("SELECT * FROM bomi.notification_claim_due(20,59)")),
+    ) &&
+      (await rejects(worker, () =>
+        asWorker(async () => worker.query("SELECT * FROM bomi.notification_claim_due(101,120)")),
+      )) &&
+      (await rejects(worker, () =>
+        asWorker(async () => worker.query("SELECT bomi.notification_reap_expired(0)")),
+      ));
+    record(
+      reaped === 1 &&
+        reapedRow.status === "retry_scheduled" &&
+        reapedRow.due_now === true &&
+        reapedAttempt?.outcome === "lease_expired" &&
+        reapedAttempt?.error_code === "lease_expired" &&
+        boundsRejected,
+      "worker reaper recovers expired lease with safe attempt evidence and bounds validation",
+    );
+
+    const tokenAudit = await scalar(
+      admin,
+      `SELECT count(*)::int AS count FROM audit_events
+        WHERE action IN (
+          'commerce.notification_settings_updated',
+          'commerce.notification_requeued',
+          'commerce.notification_cancelled',
+          'commerce.notification_suppression_added',
+          'commerce.notification_result_recorded',
+          'commerce.notification_opt_out_completed'
+        ) AND tenant_id=$1::uuid`,
+      [A],
+    );
+    record(tokenAudit.count >= 6, "notification lifecycle emits audit events");
+  } finally {
+    if (appConnected) await app.end().catch(() => {});
+    if (workerConnected) await worker.end().catch(() => {});
+    if (probeConnected) await appProbe.end().catch(() => {});
+    await admin.query(`DROP ROLE IF EXISTS ${probeLogin}`).catch(() => {});
+  }
+}
+
+async function verifyNotificationMigrationAdmin(admin) {
+  const adminRole = "bomi_notification_migration_admin";
+  const freshDatabase = "bomi_notification_acl_test";
+  let migrationAdmin;
+  try {
+    await admin.query(`DROP DATABASE IF EXISTS ${freshDatabase}`);
+    await admin.query(`DROP ROLE IF EXISTS ${adminRole}`);
+    await admin.query(
+      `CREATE ROLE ${adminRole} LOGIN PASSWORD 'test'
+         NOSUPERUSER NOCREATEDB CREATEROLE NOINHERIT BYPASSRLS NOREPLICATION`,
+    );
+    await admin.query(`CREATE DATABASE ${freshDatabase} OWNER ${adminRole}`);
+    const baseUrl = `postgresql://postgres:postgres@127.0.0.1:${port}/${freshDatabase}`;
+    const fresh = new pg.Client({ connectionString: baseUrl });
+    await fresh.connect();
+    try {
+      // Apply all pre-notification schema files inside the new database.
+      for (const file of STOREFRONT_COMMERCE_SCHEMA_FILES.slice(0, -3)) {
+        await fresh.query(readFileSync(path.join(root, file), "utf8"));
+      }
+      await fresh.query(
+        `GRANT bomi_notification_owner TO ${adminRole} WITH ADMIN OPTION, INHERIT TRUE, SET TRUE`,
+      );
+      await fresh.query(
+        `GRANT bomi_notification_worker TO ${adminRole} WITH ADMIN OPTION, INHERIT TRUE, SET TRUE`,
+      );
+      await fresh.query(`GRANT SELECT, INSERT ON public.permissions TO ${adminRole}`);
+      await fresh.query(`GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON ALL TABLES IN SCHEMA public TO ${adminRole}`);
+      await fresh.query(`ALTER SCHEMA bomi OWNER TO ${adminRole}`);
+      await fresh.query(`ALTER SCHEMA public OWNER TO ${adminRole}`);
+    } finally {
+      await fresh.end().catch(() => {});
+    }
+
+    const adminUrl = baseUrl.replace("postgres:postgres@", `${adminRole}:test@`);
+    migrationAdmin = new pg.Client({ connectionString: adminUrl });
+    await migrationAdmin.connect();
+    const identity = await scalar(
+      migrationAdmin,
+      "SELECT current_user AS role, rolsuper, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname=current_user",
+    );
+    record(
+      identity.role === adminRole &&
+        identity.rolsuper === false &&
+        identity.rolcreaterole === true &&
+        identity.rolbypassrls === true,
+      "non-superuser notification migration admin has CREATEROLE+BYPASSRLS",
+    );
+    for (const file of [
+      "database/migrations/0036_storefront_notifications.sql",
+      "database/functions/006_storefront_notifications.sql",
+      "database/policies/031_storefront_notifications_rls.sql",
+    ]) {
+      await migrationAdmin.query(readFileSync(path.join(root, file), "utf8"));
+    }
+    const state = await scalar(
+      migrationAdmin,
+      `SELECT
+         (SELECT count(*)::int FROM permissions WHERE code LIKE 'commerce.notification.%') AS permissions,
+         (SELECT count(*)::int FROM pg_proc proc
+            JOIN pg_namespace n ON n.oid=proc.pronamespace
+           WHERE n.nspname='bomi' AND proc.proname = ANY($1::text[])
+             AND proc.proowner::regrole::text='bomi_notification_owner'
+             AND proc.prosecdef=true) AS owner_functions,
+         has_function_privilege('bomi_app','bomi.commerce_enqueue_notification_intent(uuid,uuid,text)','EXECUTE') AS app_enqueue,
+         has_function_privilege('bomi_notification_worker','bomi.notification_claim_due(integer,integer)','EXECUTE') AS worker_claim,
+         has_function_privilege('bomi_login','bomi.commerce_enqueue_notification_intent(uuid,uuid,text)','EXECUTE') AS login_enqueue`,
+      [NOTIFICATION_FUNCTIONS],
+    );
+    record(
+      state.permissions === 2 &&
+        state.owner_functions === NOTIFICATION_FUNCTIONS.length &&
+        state.app_enqueue === true &&
+        state.worker_claim === true &&
+        state.login_enqueue === false,
+      "non-superuser migration admin applies 0036/006/031 and transfers function ownership",
+    );
+
+    // Legacy ACL reconciliation on rerun as non-superuser admin.
+    const freshSuperUrl = baseUrl;
+    const superFresh = new pg.Client({ connectionString: freshSuperUrl });
+    await superFresh.connect();
+    try {
+      await superFresh.query(
+        "GRANT EXECUTE ON FUNCTION bomi.commerce_enqueue_notification_intent(uuid,uuid,text) TO bomi_login",
+      );
+      await superFresh.query(
+        "GRANT EXECUTE ON FUNCTION bomi.notification_claim_due(integer,integer) TO bomi_app",
+      );
+    } finally {
+      await superFresh.end().catch(() => {});
+    }
+    for (const file of [
+      "database/functions/006_storefront_notifications.sql",
+      "database/policies/031_storefront_notifications_rls.sql",
+    ]) {
+      await migrationAdmin.query(readFileSync(path.join(root, file), "utf8"));
+    }
+    const reconciled = await scalar(
+      migrationAdmin,
+      `SELECT
+         has_function_privilege('bomi_login','bomi.commerce_enqueue_notification_intent(uuid,uuid,text)','EXECUTE') AS login_enqueue,
+         has_function_privilege('bomi_app','bomi.notification_claim_due(integer,integer)','EXECUTE') AS app_claim,
+         has_function_privilege('bomi_app','bomi.commerce_enqueue_notification_intent(uuid,uuid,text)','EXECUTE') AS app_enqueue,
+         has_function_privilege('bomi_notification_worker','bomi.notification_claim_due(integer,integer)','EXECUTE') AS worker_claim,
+         (SELECT proc.proowner::regrole::text FROM pg_proc proc
+           WHERE proc.oid='bomi.notification_claim_due(integer,integer)'::regprocedure) AS claim_owner`,
+    );
+    record(
+      reconciled.login_enqueue === false &&
+        reconciled.app_claim === false &&
+        reconciled.app_enqueue === true &&
+        reconciled.worker_claim === true &&
+        reconciled.claim_owner === "bomi_notification_owner",
+      "non-superuser admin rerun reconciles legacy ACL grants while preserving owner",
+    );
+  } finally {
+    await migrationAdmin?.end().catch(() => {});
+    await admin.query(`DROP DATABASE IF EXISTS ${freshDatabase}`).catch(() => {});
+    await admin.query(`REVOKE bomi_notification_owner FROM ${adminRole}`).catch(() => {});
+    await admin.query(`REVOKE bomi_notification_worker FROM ${adminRole}`).catch(() => {});
+    await admin.query(`DROP ROLE IF EXISTS ${adminRole}`).catch(() => {});
   }
 }
 
