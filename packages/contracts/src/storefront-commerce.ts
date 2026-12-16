@@ -11,6 +11,9 @@ export const commercePermissionCodes = [
   "commerce.order.manage",
   "commerce.notification.read",
   "commerce.notification.operate",
+  "commerce.payment.read",
+  "commerce.payment.configure",
+  "commerce.payment.operate",
 ] as const;
 
 export type CommercePermissionCode = (typeof commercePermissionCodes)[number];
@@ -402,6 +405,24 @@ export type CommerceNotificationStatus =
   | "dead_letter"
   | "suppressed"
   | "cancelled";
+
+export const commercePaymentIntentStatuses = [
+  "created",
+  "requires_action",
+  "processing",
+  "succeeded",
+  "failed",
+  "abandoned",
+  "refund_pending",
+  "refunded_partial",
+  "refunded_full",
+] as const;
+
+export type CommercePaymentIntentStatus = (typeof commercePaymentIntentStatuses)[number];
+
+export const commercePaymentProviders = ["mock", "paystack", "flutterwave"] as const;
+
+export type CommercePaymentProvider = (typeof commercePaymentProviders)[number];
 
 export const commerceNotificationEventCodes = [
   "order_placed",
