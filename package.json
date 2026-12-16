@@ -80,6 +80,7 @@
     "db:verify-sc-not-worker-login": "WORKER_LOGIN_VERIFY_ONLY=1 node scripts/database/provision-sc-not-worker-login.mjs",
     "test:hosted-sc-not-staging": "node scripts/hosted/hosted-sc-not-staging-verification.mjs",
     "test:hosted-sc-not-h5b-acceptance": "node scripts/hosted/hosted-sc-not-h5b-final-acceptance.mjs",
+    "test:hosted-storefront-focused-regression": "node scripts/hosted/hosted-storefront-focused-staging-regression.mjs",
     "db:grant-sc-not-staging-operator": "node scripts/database/grant-sc-not-staging-operator.mjs",
     "db:verify-sc-not-staging-grants": "GRANT_SC_NOT_VERIFY_ONLY=1 node scripts/database/grant-sc-not-staging-operator.mjs",
     "db:geography-import-approved": "node scripts/database/import-approved-nigeria-geography.mjs",

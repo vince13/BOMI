@@ -41,6 +41,8 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-HOSTED-STAGING-VERIFICATION-001.md` | Hosted staging migration 0035/security evidence and final deployed verification at `5fee48c` (historical pre-deployment stage preserved) |
 | `BOMI-STOREFRONT-COMMERCE-DEFECT-001-MISSING-STOREFRONT-HTTP-404.md` | `SC-DEF-001` closure record (`58790f6`) |
 | `BOMI-STOREFRONT-COMMERCE-SC-DEF-001-HOSTED-VERIFICATION-001.md` | Hosted Vercel 404/200 verification (16 Dec 2026) |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-REGRESSION-AND-ASSESSMENT-REPORT-001.md` | Focused staging regression + SC-PAY assessment summary (16 Dec 2026) |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-ENGINEERING-ASSESSMENT-001.md` | SC-PAY implementation-ready engineering assessment |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-ARCHITECTURE-AND-IMPLEMENTATION-PROPOSAL-002.md` | SC-NOT (planning label H) architecture proposal (revision 001 preserved); engineering decisions in §16 |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5-HOSTED-STAGING-VERIFICATION-001.md` | H5 staging migration apply + postflight (16 Dec 2026) |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5B-FINAL-ACCEPTANCE-001.md` | H5b final hosted acceptance — grants, API, Vercel opt-out, PWA, SSL, mock-only (16 Dec 2026) |
