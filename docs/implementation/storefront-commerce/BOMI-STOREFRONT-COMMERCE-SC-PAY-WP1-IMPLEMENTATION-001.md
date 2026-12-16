@@ -19,7 +19,7 @@
 | Mock provider contract + registry (TS) | `payment-types.ts`, `payment-adapters.ts`, `payment-provider-registry.ts` |
 | Contracts permissions | `packages/contracts/src/storefront-commerce.ts` |
 | Disposable matrix | `scripts/database/sc-pay-wp1-disposable-test.mjs` |
-| Hosted apply gate (not run) | `scripts/database/apply-sc-pay-wp1-migration.mjs` |
+| Hosted apply/verify gate (not run) | `scripts/database/apply-sc-pay-wp1-migration.mjs`, `scripts/database/sc-pay-wp1-verify.mjs` |
 
 **Not delivered (WP2+):** HTTP controllers, storefront checkout UI, Paystack/Flutterwave adapters, webhooks route, operator PWA screens.
 

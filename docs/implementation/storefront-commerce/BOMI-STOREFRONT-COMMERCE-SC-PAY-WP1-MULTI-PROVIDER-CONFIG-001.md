@@ -90,8 +90,9 @@ Monnify documents a **conventional web checkout** path unrelated to POS-only flo
 
 | Command | Result |
 |---------|--------|
-| `pnpm test:sc-pay-wp1-disposable` | **37/37 PASS** (post-audit) |
-| `pnpm exec jest …/payment-adapters.spec.ts …/payment-provider-registry.spec.ts …/payment-checkout-eligibility.spec.ts` | **11/11 PASS** (post-audit) |
+| `pnpm test:sc-pay-wp1-disposable` | **37/37 PASS** |
+| `pnpm test:sc-pay-wp1-verify-disposable` | **6/6 PASS** (preflight/verify success + expected pre-apply failure) |
+| `pnpm exec jest …/payment-adapters.spec.ts …/payment-provider-registry.spec.ts …/payment-checkout-eligibility.spec.ts` | **11/11 PASS** |
 
 ---
 
@@ -101,6 +102,17 @@ No hosted Supabase SQL, Render/Vercel changes, provider credentials, sandbox tra
 
 ---
 
-## 8. Stop line
+## 8. Hosted apply (execution preparation)
 
-WP2 (HTTP checkout, webhooks, live adapters) **not started**. Owner review of this amendment required before commit/hosted apply.
+| Step | Command |
+|------|---------|
+| Backup (mandatory) | `BACKUP_LABEL=pre-sc-pay-wp1-<date> node scripts/database/hosted-free-backup.mjs` |
+| Preflight (read-only) | `SC_PAY_WP1_PREFLIGHT_ONLY=1 node scripts/database/apply-sc-pay-wp1-migration.mjs` |
+| Apply (authorised) | `HOSTED_EXECUTION_APPROVED=1 node scripts/database/apply-sc-pay-wp1-migration.mjs` |
+| Postflight | `pnpm db:verify-sc-pay-wp1` |
+
+**Transaction safety:** All five SQL files run in **one `BEGIN`…`COMMIT`** with in-transaction verify; any failure **rolls back** the full bundle. Requires **`DATABASE_ADMIN_URL` on a session/direct connection** (Supabase session pooler or direct — not transaction-pooling mode). Stages: `0037` → `0038` → `0039` → `007` → `032`.
+
+## 9. Stop line
+
+WP2 (HTTP checkout, webhooks, live adapters) **not started**. Hosted apply remains a separate owner gate.
