@@ -17,7 +17,13 @@
 | Staging smoke storefront | `82a0aa37-cbb4-4a6c-97ce-f2be7a6efae3` (`staging-smoke-mxnoso8g`) |
 | Staging operator (user account) | `11111111-1111-4111-8111-111111111111` (JWT `sub` `33333333-3333-4333-8333-333333333333`) |
 
-Git follow-up for this pass: commit on `main` after this document (nav-access + acceptance automation). Prior H5b commits: `ccba7b4`, `dc74828`, `bf8c1c4`.
+| Git / deploy | Reference |
+|--------------|-----------|
+| Acceptance automation + nav | `8e476201ff23eda653f03473b784514349525fbc` (Vercel) |
+| Effective-permissions commerce union | `2bbf18b3241f4e3beed141da99132743b9346512` — Render deploy `dep-dches5fb9u1s73ae3beg` **live** |
+| Prior H5b | `ccba7b4`, `dc74828`, `bf8c1c4` |
+
+Final orchestrator run: **12/12 PASS** (`hosted_sc_not_h5b_final_acceptance`) after `2bbf18b` live.
 
 ---
 
