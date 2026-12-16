@@ -1,58 +1,83 @@
 # BOMI Storefront Commerce — defect 001: missing storefront returns HTTP 200 instead of 404
 
-**Defect ID:** `SC-DEF-001`
-**Date recorded:** 16 December 2026
-**Package affected:** Storefront Commerce public template routing (SC-INT-PRE-01 adjacent, but **not** an SC-INT-PRE-01 acceptance failure)
-**Status:** **OPEN — SEPARATELY TRACKED DEFECT; NOT ACCEPTED OR CLOSED; REQUIRED TO BE RESOLVED BEFORE ANY PRODUCTION-READY DECLARATION**
-**Owner command:** Create a separate tracked defect for the missing storefront HTTP 200 issue; do not reopen SC-INT-PRE-01 for it; no unrelated routing changes.
-**Severity:** Medium (HTTP/SEO/caching correctness; customer not-found UX renders correctly; production-readiness blocker for public storefront routing semantics)
+**Defect ID:** `SC-DEF-001`  
+**Date recorded:** 16 December 2026  
+**Date resolved:** 16 December 2026 (local fix + regression evidence; **not** deployed to Render/Vercel under this authorization)  
+**Package affected:** Storefront Commerce public template routing (SC-INT-PRE-01 adjacent, but **not** an SC-INT-PRE-01 acceptance failure)  
+**Status:** **RESOLVED — LOCAL FIX VERIFIED** (hosted staging unchanged until separate deploy authorization)
 
 ---
 
 ## 1. Description and observed evidence
 
-When a customer requests a missing or unpublished storefront slug under `/store/[slug]`, the route renders the genuine route-specific “Storefront not found.” UI, but the HTTP response status is **200** instead of **404**.
+When a customer requested a missing or unpublished storefront slug under `/store/[slug]`, the route rendered the genuine route-specific “Storefront not found.” UI, but the HTTP response status was **200** instead of **404**.
 
-- Hosted staging browser verification (`2026-12-15`, final deployed commit `5fee48c24429a33deccfd25f586da6aba70c3b06`): missing slug request returned **HTTP 200** with `found: true` for the not-found state (`.local/evidence/sc-int-pre-01-hosted-browser-20261215.json`, result 1).
-- Existing published storefront (`/store/staging-smoke-mxnoso8g`) returned HTTP 200 and rendered correctly (same evidence set; media/delivery/browser checks 13/13, 7/7, 17/17).
-- Local implementation assessment originally recorded the behaviour as a known limitation without changing the root loading boundary (`BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-IMPLEMENTATION-001.md` §1 item 7 and §3.4).
+- Hosted staging browser verification (`2026-12-15`, commit `5fee48c`): missing slug HTTP **200** with not-found UI (`.local/evidence/sc-int-pre-01-hosted-browser-20261215.json`).
+- Existing published storefront returned HTTP **200** with correct content.
+
+---
 
 ## 2. Root cause
 
-`apps/web/src/app/loading.tsx` is a root-level Next.js App Router `loading.tsx` file. It wraps all routes in a streaming Suspense boundary. The public storefront page (`apps/web/src/app/store/[slug]/page.tsx`) performs an async storefront load and then calls `notFound()` when the upstream reports not-found/unpublished. By the time `notFound()` executes, the root streaming boundary has already committed the HTTP **200** response shell; Next.js renders `apps/web/src/app/store/[slug]/not-found.tsx` inside that already-committed 200 streaming response. The route-specific not-found component itself works; the defect is HTTP status/streaming-boundary timing.
+`apps/web/src/app/loading.tsx` was a **root-level** App Router `loading.tsx`. It wrapped **all** routes (including `/store/[slug]`) in a streaming Suspense boundary. The storefront page (`apps/web/src/app/store/[slug]/page.tsx`) loads data and calls `notFound()` when the slug does not match the configured template or upstream reports not-found. By then the root streaming boundary had already committed an HTTP **200** shell; Next.js rendered `store/[slug]/not-found.tsx` inside that response. UI was correct; HTTP status was wrong.
 
-The existing resilience E2E test documents and tolerates this (`apps/web/tests/storefront-public-resilience.spec.ts`, around line 230: `expect([200, 404]).toContain(response?.status())`), so it would not catch a regression either way after correction.
+---
 
-## 3. Required resolution and acceptance criteria
+## 3. Correction (implemented)
 
-The defect is open until **all** of the following are satisfied:
+| Action | Detail |
+|--------|--------|
+| Remove root boundary | Deleted `apps/web/src/app/loading.tsx` |
+| Preserve loading UX elsewhere | Added route-level `loading.tsx` for `login/`, `register/`, `storefront-studio/`, and `f/` using shared `PublicRouteLoading` |
+| **No** `/store/loading.tsx` | Avoid reintroducing a streaming shell on the storefront segment that would break strict `notFound()` status |
+| Workspace | Unchanged — `(app)/loading.tsx` and `(app)/orders/loading.tsx` remain |
 
-1. **Missing storefront returns HTTP 404.** A non-existent storefront slug (and an unpublished/not-found storefront projected by the upstream as `not_found`) returns HTTP status **404** while still rendering the intended not-found experience.
-2. **Existing storefront returns HTTP 200.** A valid published storefront returns HTTP status **200** with its catalogue/product/checkout content intact; `/store/demo` and other sample surfaces continue to return 200 as applicable.
-3. **Not-found UX intact.** `apps/web/src/app/store/[slug]/not-found.tsx` (heading “Storefront not found.”, explanatory copy, links to `/store/demo` and `/storefront`) renders correctly for the missing slug and preserves accessibility and existing styling.
-4. **No loading/error/valid rendering regression.** Removing or relocating the root loading boundary must not regress loading shells, error states, or valid rendering for affected public routes (`/store/*`, `/store/demo`, `/storefront-studio`, auth routes such as `/login`/`/register`, and public form routes) or the authenticated workspace (which already has its own `(app)/loading.tsx`). Root/route-group loading and error boundaries must remain intentional and verified.
-5. **Automated integration/E2E tests cover both cases.**
-   - Missing storefront case asserts strict **HTTP 404** and presence of not-found UI.
-   - Existing storefront case asserts **HTTP 200** and valid storefront rendering (and valid loading/error/UI states as applicable).
-   - Update the existing resilience test that currently accepts `[200, 404]` to assert the strict contract, and add/adjust coverage so a future regression to a streaming 200 fails the test.
-   - Browser tests must confirm no horizontal overflow/UX regression on the existing storefront at representative viewports (390/768/1280 px) and that no API/secret exposure or behavioural change is introduced.
-6. **Root cause and correction documented.** Record the chosen boundary correction, tests run, exact results, and any residual trade-offs (e.g., route-group loading placements) in a defect-closure/implementation note and reconcile the acceptance/register/evidence records when fixed under separate authorisation.
+Storefront logic (`page.tsx`, `not-found.tsx`, BFF, API) unchanged except boundary placement.
 
-## 4. Scope boundary (strict)
+---
 
-- **In scope:** the public storefront not-found HTTP status / root streaming-boundary issue and the minimal loading-boundary relocation needed to correct it, plus its tests and documentation.
-- **Out of scope / do not change:** unrelated routing, middleware rewrites, API contracts, commerce/migration SQL, media/delivery/order behaviour, authentication flows, D Sams, or accepted package scope. Do not use a middleware slug pre-check as a substitute for proper route-level status handling; it duplicates template slug/session semantics and does not cover upstream not-found responses (per SC-INT-PRE-01 §3.4 assessment).
-- **Relationship to SC-INT-PRE-01:** this defect is separately tracked; its existence is explicitly retained as a limitation in `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`. It does **not** reopen SC-INT-PRE-01 and must not be used to reopen accepted SC-INT-PRE-01 implementation/media/delivery scope.
-- **Production gate:** no production-ready declaration may be made while `SC-DEF-001` remains open. Staging acceptance of SC-INT-PRE-01 does not imply resolution of this defect.
-- **Authorization/execution boundary:** no code change, commit, push, deployment or hosted mutation is performed by recording this defect. The fix must be implemented and verified locally first under separate owner authorization; any later deployment/staging verification requires separate authorization.
+## 4. Regression evidence
 
-## 5. Suggested remediation path (from SC-INT-PRE-01 §3.4 — proposed, not implemented)
+| Command | Result |
+|---------|--------|
+| `pnpm --filter @bomi/web typecheck` | **PASS** |
+| `pnpm --filter @bomi/web build` | **PASS** |
+| Production `next start` + `curl` wrong slug / template slug | **404** / **200** (local, env: `STOREFRONT_TEMPLATE_*`, `BOMI_API_URL`) |
+| `pnpm exec jest --runInBand --testPathPatterns=storefront-public.server` | **19/19 PASS** |
+| Playwright `tests/storefront-public-resilience.spec.ts` (env: `BOMI_STOREFRONT_RESILIENCE_E2E=1`, template env, mock API `:4000`) | **11/11 PASS** — includes strict **404** missing/malformed slug, refresh on missing, **200** valid storefront + reload, demo, timeout/503, checkout/delivery, responsive overflow |
 
-The assessed safe direction is to **remove/relocate the root `apps/web/src/app/loading.tsx` streaming boundary** (which currently wraps `/store/*`, `/login`, `/register`, `/storefront-studio` and public forms) and add targeted loading shells inside appropriate route groups (the authenticated `(app)` group already has `(app)/loading.tsx`). Verify `/store/[slug]` missing → 404, existing → 200, `/store/demo` → 200, `/storefront-studio`, auth and public forms, workspace loading, error states and responsive browser behaviour; add/update integration and E2E assertions accordingly. No middleware pre-check or unrelated routing redesign is recommended.
+**Not run under this authorization:** hosted Render/Vercel redeploy; disposable `pnpm test:storefront-disposable`; full monorepo Jest; SC-NOT hosted acceptance.
 
-## 6. Verification and closure requirements
+---
 
-- Local typecheck/build/ESLint/Prettier and relevant Jest/integration suites pass.
-- Local Playwright/E2E assertions prove missing storefront returns 404 with not-found UX and existing storefront returns 200 without loading/error/valid rendering regressions.
-- If separately authorised for staging, verify the same strict status contract against deployed staging without mutating hosted fixtures/data; document commit and deployment references and residual limitations.
-- Close `SC-DEF-001` only when evidence is recorded and owner accepts the closure; update acceptance/approval/implementation/risks registers and the SC-INT-PRE-01 limitation list accordingly.
+## 5. Acceptance criteria (met locally)
+
+1. Missing slug → **HTTP 404** + “Storefront not found.” UI ✅  
+2. Valid template slug → **HTTP 200** + catalogue ✅  
+3. Malformed / non-matching slug → **404** without upstream calls ✅  
+4. Not-found UX unchanged ✅  
+5. Auth/public-form loading shells preserved on non-store routes ✅  
+6. Automated tests assert strict status contract ✅  
+
+---
+
+## 6. Residual risks / limitations
+
+- **Hosted staging** may still return **200** for missing slugs until a Vercel deploy includes this commit (explicitly out of scope here).
+- Opt-out route `/store/[slug]/notifications/opt-out` for a wrong slug still returns **200** with “link not valid” UX (by design; separate from catalogue `notFound()`).
+
+---
+
+## 7. Scope boundary (unchanged)
+
+No middleware slug pre-check, no API/SQL/commerce behaviour changes, no SC-NOT/SC-INT functional changes, no D Sams/zList changes, no production deploy.
+
+**Relationship to SC-INT-PRE-01:** defect was separately tracked; resolution does not reopen SC-INT-PRE-01 acceptance scope.
+
+---
+
+## 8. References
+
+- Implementation: commit on `main` (SC-DEF-001 closure push)
+- Tests: `apps/web/tests/storefront-public-resilience.spec.ts`
+- Prior assessment: `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-IMPLEMENTATION-001.md` §3.4

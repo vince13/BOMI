@@ -223,17 +223,37 @@ test.describe("public storefront resilience", () => {
     expect(requests.length).toBeGreaterThan(0);
     expect(requests.every((entry) => entry.method === "GET")).toBe(true);
     expect(requests.every((entry) => entry.path.startsWith("/api/v1/storefront/"))).toBe(true);
+    const reloaded = await page.reload();
+    expect(reloaded?.status()).toBe(200);
+    await expect(page.getByText("Resilience Kitchen").first()).toBeVisible();
   });
 
-  test("returns a genuine not-found response for an incorrect slug", async ({ page }) => {
+  test("returns HTTP 404 and genuine not-found UI for an incorrect slug", async ({ page }) => {
     const response = await page.goto("/store/incorrect-slug");
-    // The existing root loading.tsx streaming boundary may commit HTTP 200 before notFound();
-    // the route-specific genuine not-found UI must still render without API calls.
-    expect([200, 404]).toContain(response?.status());
+    expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Storefront not found." })).toBeVisible();
     await expect(page.getByText("This storefront is temporarily unavailable.")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Open design preview" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Storefront setup" })).toBeVisible();
+    expect(requests).toHaveLength(0);
+  });
+
+  test("returns HTTP 404 for a malformed slug without calling the upstream API", async ({
+    page,
+  }) => {
+    const response = await page.goto("/store/!!not-a-valid-slug!!");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Storefront not found." })).toBeVisible();
+    expect(requests).toHaveLength(0);
+  });
+
+  test("keeps HTTP 404 after direct refresh on a missing storefront", async ({ page }) => {
+    const first = await page.goto("/store/incorrect-slug");
+    expect(first?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Storefront not found." })).toBeVisible();
+    const second = await page.reload();
+    expect(second?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Storefront not found." })).toBeVisible();
     expect(requests).toHaveLength(0);
   });
 
@@ -366,7 +386,8 @@ test.describe("public storefront resilience", () => {
     page,
   }) => {
     mode = "503";
-    await page.goto("/store/demo");
+    const response = await page.goto("/store/demo");
+    expect(response?.status()).toBe(200);
     await expect(
       page.getByRole("heading", { name: "Food with a little fire in it." }),
     ).toBeVisible();
