@@ -793,3 +793,97 @@ export const commerceNotificationOptOutSchema = z
   .strict();
 
 export type CommerceNotificationOptOutInput = z.infer<typeof commerceNotificationOptOutSchema>;
+
+export const commercePaymentCheckoutModes = [
+  "redirect",
+  "inline",
+  "pos_push",
+  "terminal",
+  "transfer_notification",
+] as const;
+
+export const commercePaymentProviderEnablementSchema = z
+  .object({
+    provider: z
+      .string()
+      .trim()
+      .min(2)
+      .max(32)
+      .regex(/^[a-z][a-z0-9_]{1,31}$/),
+    enabled: z.boolean(),
+    config: record.optional().default({}),
+  })
+  .strict();
+
+export const commercePaymentSettingsQuerySchema = z
+  .object({
+    storefrontId: uuid,
+  })
+  .strict();
+
+export type CommercePaymentSettingsQueryInput = z.infer<typeof commercePaymentSettingsQuerySchema>;
+
+export const commercePaymentSettingsUpdateSchema = z
+  .object({
+    storefrontId: uuid,
+    enabled: z.boolean(),
+    preferredProvider: z
+      .string()
+      .trim()
+      .regex(/^[a-z][a-z0-9_]{1,31}$/),
+    providerEnablements: z.array(commercePaymentProviderEnablementSchema).min(1).max(32),
+  })
+  .strict();
+
+export type CommercePaymentSettingsUpdateInput = z.infer<
+  typeof commercePaymentSettingsUpdateSchema
+>;
+
+export const commercePaymentCheckoutPreviewQuerySchema = z
+  .object({
+    storefrontId: uuid,
+    currencyCode: currency,
+    checkoutMode: z.enum(commercePaymentCheckoutModes),
+    paymentMethod: z.string().trim().min(1).max(64).optional(),
+  })
+  .strict();
+
+export type CommercePaymentCheckoutPreviewQueryInput = z.infer<
+  typeof commercePaymentCheckoutPreviewQuerySchema
+>;
+
+export const commercePaymentProvidersForOrderQuerySchema = z
+  .object({
+    orderId: uuid,
+    checkoutMode: z.enum(commercePaymentCheckoutModes),
+    paymentMethod: z.string().trim().min(1).max(64).optional(),
+  })
+  .strict();
+
+export type CommercePaymentProvidersForOrderQueryInput = z.infer<
+  typeof commercePaymentProvidersForOrderQuerySchema
+>;
+
+export const commercePaymentIntentCreateSchema = z
+  .object({
+    orderId: uuid,
+    checkoutMode: z.enum(commercePaymentCheckoutModes),
+    paymentMethod: z.string().trim().min(1).max(64).optional(),
+    selectedProvider: z
+      .string()
+      .trim()
+      .regex(/^[a-z][a-z0-9_]{1,31}$/)
+      .optional(),
+  })
+  .strict();
+
+export type CommercePaymentIntentCreateInput = z.infer<typeof commercePaymentIntentCreateSchema>;
+
+export const commercePaymentIntentQuerySchema = z
+  .object({
+    storefrontId: uuid,
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+  })
+  .strict();
+
+export type CommercePaymentIntentQueryInput = z.infer<typeof commercePaymentIntentQuerySchema>;

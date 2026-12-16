@@ -31,6 +31,11 @@ import {
   commerceNotificationSuppressionCreateSchema,
   commerceNotificationSuppressionQuerySchema,
   commerceNotificationSuppressionRevokeSchema,
+  commercePaymentCheckoutPreviewQuerySchema,
+  commercePaymentIntentQuerySchema,
+  commercePaymentProvidersForOrderQuerySchema,
+  commercePaymentSettingsQuerySchema,
+  commercePaymentSettingsUpdateSchema,
   commerceOperatorOrderQuerySchema,
   commerceOrderAssignSchema,
   commerceOrderOperatorsQuerySchema,
@@ -72,6 +77,11 @@ import {
   type CommerceNotificationSuppressionCreateInput,
   type CommerceNotificationSuppressionQuery,
   type CommerceNotificationSuppressionRevokeInput,
+  type CommercePaymentCheckoutPreviewQueryInput,
+  type CommercePaymentIntentQueryInput,
+  type CommercePaymentProvidersForOrderQueryInput,
+  type CommercePaymentSettingsQueryInput,
+  type CommercePaymentSettingsUpdateInput,
   type CommerceOperatorOrderQuery,
   type CommerceOrderAssignInput,
   type CommerceOrderOperatorsQuery,
@@ -112,6 +122,7 @@ import * as catalogueOperations from "../modules/commerce/application/catalogue-
 import * as mediaUpload from "../modules/commerce/application/media-upload";
 import * as mediaLifecycle from "../modules/commerce/application/media-lifecycle";
 import * as notifications from "../modules/commerce/application/notifications";
+import * as payments from "../modules/commerce/application/payments";
 
 @ApiTags("commerce")
 @ApiBearerAuth()
@@ -746,6 +757,75 @@ export class CommerceController {
   async cancelNotification(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) =>
       notifications.cancelNotification(client, id),
+    );
+  }
+
+  @Get("payments/providers/registry")
+  async paymentProviderRegistry(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      payments.listPaymentProviderRegistry(client),
+    );
+  }
+
+  @Get("payments/settings")
+  async paymentSettings(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commercePaymentSettingsQuerySchema))
+    query: CommercePaymentSettingsQueryInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      payments.getStorefrontPaymentSettings(client, query),
+    );
+  }
+
+  @Put("payments/settings")
+  async updatePaymentSettings(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commercePaymentSettingsUpdateSchema))
+    body: CommercePaymentSettingsUpdateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      payments.updateStorefrontPaymentSettings(client, body),
+    );
+  }
+
+  @Get("payments/checkout-preview")
+  async paymentCheckoutPreview(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commercePaymentCheckoutPreviewQuerySchema))
+    query: CommercePaymentCheckoutPreviewQueryInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      payments.previewStorefrontCheckout(client, query),
+    );
+  }
+
+  @Get("payments/order-providers")
+  async paymentOrderProviders(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commercePaymentProvidersForOrderQuerySchema))
+    query: CommercePaymentProvidersForOrderQueryInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      payments.listOrderEligiblePaymentProviders(client, query),
+    );
+  }
+
+  @Get("payments/intents")
+  async paymentIntents(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commercePaymentIntentQuerySchema))
+    query: CommercePaymentIntentQueryInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      payments.listPaymentIntents(client, query),
+    );
+  }
+
+  @Get("payments/intents/:id")
+  async paymentIntentDetail(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      payments.getPaymentIntent(client, id),
     );
   }
 

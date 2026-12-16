@@ -5,11 +5,13 @@ import {
   commercePublicDeliveryQuerySchema,
   commercePublicOrderCreateSchema,
   commercePublicQuoteCreateSchema,
+  commercePaymentIntentCreateSchema,
   commerceNotificationOptOutSchema,
   type CommercePublicCatalogueQuery,
   type CommercePublicDeliveryQuery,
   type CommercePublicOrderCreateInput,
   type CommercePublicQuoteCreateInput,
+  type CommercePaymentIntentCreateInput,
   type CommerceNotificationOptOutInput,
 } from "@bomi/validation";
 import {
@@ -23,6 +25,7 @@ import * as customers from "../modules/commerce/application/customers";
 import * as quotes from "../modules/commerce/application/quotes";
 import * as orders from "../modules/commerce/application/orders";
 import * as notifications from "../modules/commerce/application/notifications";
+import * as payments from "../modules/commerce/application/payments";
 import * as catalogueOperations from "../modules/commerce/application/catalogue-operations";
 
 /** Storefront Commerce public API. Authentication is the storefront service credential, not a user JWT. */
@@ -111,6 +114,29 @@ export class StorefrontPublicController {
   ) {
     return this.runner.withStorefrontSession(request, async ({ client }) =>
       orders.getGuestOrder(client, reference, token),
+    );
+  }
+
+  @Post("payments/intents")
+  @HttpCode(201)
+  async createPaymentIntent(
+    @Req() request: StorefrontRequestLike,
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Body(new ZodValidationPipe(commercePaymentIntentCreateSchema))
+    body: CommercePaymentIntentCreateInput,
+  ) {
+    return this.runner.withStorefrontSession(request, async ({ client }) =>
+      payments.createPaymentIntent(client, body, idempotencyKey, { storefrontSession: true }),
+    );
+  }
+
+  @Get("payments/intents/:reference")
+  async paymentIntentStatus(
+    @Req() request: StorefrontRequestLike,
+    @Param("reference") reference: string,
+  ) {
+    return this.runner.withStorefrontSession(request, async ({ client }) =>
+      payments.getPaymentIntentForStorefront(client, reference),
     );
   }
 

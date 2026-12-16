@@ -2,7 +2,9 @@ import type {
   CommercePaymentProviderKey,
   CommercePaymentIntentStatus,
 } from "@bomi/contracts";
-import { createMockPaymentAdapter, MockPaymentAdapter } from "./payment-adapters";
+import { createMockPaymentAdapter } from "./payment-adapters";
+import { createMoniepointPaymentAdapter } from "./moniepoint-adapter";
+import { createPaystackPaymentAdapter } from "./paystack-adapter";
 import type {
   NormalizedProviderPaymentEvent,
   PaymentInitializeInput,
@@ -123,7 +125,7 @@ export function createDefaultPaymentProviderRegistry(): PaymentProviderRegistry 
       splitSettlement: "unverified_pos_platform",
       onlineRedirectCheckout: "unconfirmed_separate_from_monnify",
     },
-    createAdapter: () => new UnimplementedProviderAdapter("moniepoint", "Moniepoint"),
+    createAdapter: () => createMoniepointPaymentAdapter(),
   });
 
   registry.register({
@@ -138,7 +140,7 @@ export function createDefaultPaymentProviderRegistry(): PaymentProviderRegistry 
       refunds: true,
       splitSettlement: "subaccount_and_split_code",
     },
-    createAdapter: () => new UnimplementedProviderAdapter("paystack", "Paystack"),
+    createAdapter: () => createPaystackPaymentAdapter(),
   });
 
   return registry;

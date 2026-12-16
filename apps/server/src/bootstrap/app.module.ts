@@ -4,6 +4,7 @@ import { ApiExceptionFilter } from "../api/api-exception.filter";
 import { AuditController } from "../api/audit.controller";
 import { BusinessControlController } from "../api/business-control.controller";
 import { CommerceController } from "../api/commerce.controller";
+import { CommercePaymentWebhookController } from "../api/commerce-payment-webhook.controller";
 import { AuthController } from "../api/auth.controller";
 import { EvidenceController } from "../api/evidence.controller";
 import { FoodAndBeverageController } from "../api/food-and-beverage.controller";
@@ -48,6 +49,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     FormsController,
     FormsPublicController,
     CommerceController,
+    CommercePaymentWebhookController,
     StorefrontPublicController,
   ],
   providers: [
