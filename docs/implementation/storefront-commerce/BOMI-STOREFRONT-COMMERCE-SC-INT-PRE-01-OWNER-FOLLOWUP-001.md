@@ -3,7 +3,7 @@
 **Date:** 15 December 2026
 **Package:** SC-INT-PRE-01 owner review follow-up
 **Mode:** Local implementation/tests only; hosted read-only only; no commit/push/merge/deploy/hosted SQL
-**Status:** Local implementation and follow-up evidence **ACCEPTED BY OWNER (LOCAL)** 15 December 2026 (`BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`); historical local-only/hosted-pending status below describes the review stage. Hosted verification tracked separately and not implied.
+**Status:** Local implementation and follow-up evidence **ACCEPTED BY OWNER** 15 December 2026 (`BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`); acceptance reconciled 16 December 2026 to the implemented and verified hosted staging scope at final deployed commit `5fee48c24429a33deccfd25f586da6aba70c3b06` (see §11); historical local-only/hosted-pending status below describes the review stage. Hosted verification and retained limitations are recorded separately; separate defect `SC-DEF-001` is open.
 
 ---
 
@@ -85,4 +85,8 @@ Hosted staging migration/verification is separately authorised and recorded sepa
 
 ## 10. Hosted staging migration 0035 addendum (15 December 2026)
 
-Migration 0035 was subsequently applied and security-verified on hosted staging under owner authority; see `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-HOSTED-STAGING-VERIFICATION-001.md`. Historical §7 statement that 0035 was not applied described the earlier local review stage. Maintenance login/`DATABASE_URL_MAINTENANCE`, hosted application deployment, fixture SQL and hosted R2 remediation remain separate owner-controlled actions.
+Migration 0035 was subsequently applied and security-verified on hosted staging under owner authority; see `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-HOSTED-STAGING-VERIFICATION-001.md`. Historical §7 statement that 0035 was not applied described the earlier local review stage. Maintenance login/`DATABASE_URL_MAINTENANCE`, fixture SQL and hosted R2 remediation remain separate owner-controlled actions.
+
+## 11. Final staging deployment and acceptance reconciliation addendum (16 December 2026)
+
+The SC-INT-PRE-01 application package was committed/pushed/deployed to staging at final commit `5fee48c24429a33deccfd25f586da6aba70c3b06` (commits `86e91b7`, `3a08ed5`, `c4c1e24`, `5fee48c`); Render healthy/246 OpenAPI paths (deployment ID not independently retrieved), Vercel `dpl_NCfWkkuxXnqok1zcMNDRwvQmHKSy` READY; hosted media lifecycle 13/13, delivery 7/7, responsive browser/reliability 17/17, security regression 7/7; final local Jest 77/344 (397 total). Owner acceptance is reconciled to this implemented and verified staging scope (`BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`, `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-HOSTED-STAGING-VERIFICATION-001.md`). Historical §7 limitations are retained and updated: synthetic fixture (1 coverage area + 7 active slots) and 2 open synthetic quotes remain staged; hosted R2 remediation not performed; maintenance login/`DATABASE_URL_MAINTENANCE` unconfigured and scheduled cleanup inactive; positive collection with active point, delivery-disabled negative and hosted timeout/503 injection not hosted-tested; Render deployment ID not independently retrieved; no hosted order/payment/notification journey; production readiness/full commerce activation not implied. Strict HTTP 404 remains a **separately tracked open defect `SC-DEF-001`** (`BOMI-STOREFRONT-COMMERCE-DEFECT-001-MISSING-STOREFRONT-HTTP-404.md`), not part of SC-INT-PRE-01 acceptance and not reopening it; it must be resolved before any production-ready declaration. No hosted mutations, fixture alterations, synthetic-record removal, maintenance credentials or provider activation were performed in this reconciliation.

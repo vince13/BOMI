@@ -1,21 +1,33 @@
 # BOMI Storefront Commerce — SC-INT-PRE-01 hosted staging migration and verification 001
 
-**Date:** 15 December 2026
-**Scope:** Owner-authorised hosted staging migration 0035, hosted database security verification, and non-destructive hosted staging integration tests
+**Date:** 15 December 2026 (migration/security and final staging verification); reconciled 16 December 2026
+**Scope:** Owner-authorised hosted staging migration 0035, hosted database security verification, SC-INT-PRE-01 hosted application deployment and controlled synthetic staging verification at final commit `5fee48c24429a33deccfd25f586da6aba70c3b06`
 **Hosted project:** BOMI hosted staging Supabase project `wadhuazwjgyvdcfceunu` (database `postgres`), hosted API `https://bomi-gtxf.onrender.com`, hosted web `https://bomi-murex.vercel.app`
-**Mode:** Hosted staging only; no production, no commit/push/merge/deployment, no hosted maintenance login/secret, no hosted R2 object mutation, no real order/payment/notification/customer data
-**Status:** Migration 0035 **APPLIED AND VERIFIED** on hosted staging. Hosted application code remains the prior deployment (SC-INT-PRE-01 local application code was not deployed under this mandate), so application-behaviour staging tests show expected pre-fix failures/blockers listed in §6. Local acceptance remains as recorded separately.
+**Mode:** Hosted staging only; no production, no hosted maintenance login/secret, no hosted R2 object mutation, no real order/payment/notification/customer data. Synthetic fixture/quotes created for controlled SC-INT-PRE-01 verification remain in staging.
+**Status:** Migration 0035 **APPLIED AND VERIFIED** on hosted staging. SC-INT-PRE-01 application **DEPLOYED AND VERIFIED** at final commit `5fee48c24429a33deccfd25f586da6aba70c3b06`; owner acceptance reconciled to this staging scope on 16 December 2026. This does **not** imply production readiness or full commerce activation. Defect `SC-DEF-001` (missing storefront returns HTTP 200 instead of 404) remains **separately tracked and open**.
 
 ---
 
 ## 1. Environment and connection identity
 
 - **Hosted API:** `https://bomi-gtxf.onrender.com` (`GET /health` `200`; `GET /health/ready` `200` with `database_url: ok`, `r2_credentials: ok`, `otel_exporter: not_configured`).
-- **Hosted web:** `https://bomi-murex.vercel.app` (`/store/demo` `200`; `/store/staging-smoke-mxnoso8g` `200`).
+- **Hosted web:** `https://bomi-murex.vercel.app` (`/store/demo` `200`; `/store/staging-smoke-mxnoso8g` `200`; missing slug renders not-found UI with HTTP 200 — `SC-DEF-001`).
 - **Database connection:** existing server-side `DATABASE_ADMIN_URL`; Supavisor pooler host `aws-0-eu-west-1.pooler.supabase.com:5432`, database `postgres`, session/current role `postgres`.
 - **Hosted server:** PostgreSQL `17.12` (server_version_num `170012`), UTF8, UTC; cluster `system_identifier` `7709921036448056681`.
 - **Admin role facts:** `postgres` is `LOGIN NOSUPERUSER CREATEDB CREATEROLE INHERIT BYPASSRLS REPLICATION`; `bomi` schema owned by `postgres` with admin `USAGE, CREATE`; `commerce_media` owned by `postgres`; `createrole_self_grant` default empty, context `user`.
 - **No hosted maintenance login or `DATABASE_URL_MAINTENANCE` was created/configured.**
+
+### 1.1 Final deployment references
+
+| Surface | Final reference |
+| --- | --- |
+| Final deployed commit | `5fee48c24429a33deccfd25f586da6aba70c3b06` on `origin/main` |
+| Package commits | `86e91b7` initial accepted package (73 files); `3a08ed5` redeploy trigger; `c4c1e24` bigint `byte_size` normalisation fix; `5fee48c` tenant-prefixed public media URLs |
+| Render API | `https://bomi-gtxf.onrender.com`; live/healthy; **246 OpenAPI paths** with new media routes; commit `5fee48c` behaviourally verified. Render deployment ID not independently retrievable (no Render API token; `rndr-id` is per-request ID). |
+| Vercel web | Deployment `dpl_NCfWkkuxXnqok1zcMNDRwvQmHKSy` (`https://bomi-7w2txc13g-vincents-projects-634c172c.vercel.app`, alias `https://bomi-murex.vercel.app`) **READY** for `5fee48c`; public bundle marker scan clean. |
+| Migration 0035 | Applied and verified on hosted staging 15 December 2026; **do not reapply**. |
+
+---
 
 ## 2. Pre-migration checks and recorded baseline
 
@@ -30,11 +42,16 @@
 - **Transactional capability:** migration was applied inside `BEGIN ... COMMIT`; migration contains only transactional PostgreSQL DDL (no `CREATE DATABASE`/non-transactional command). Exact-hosted-role model (non-superuser CREATEROLE/BYPASSRLS, default `createrole_self_grant`) locally reproduced the `ALTER FUNCTION ... OWNER` dependency on `SET ROLE` membership, and confirmed a failure inside a transaction rolled back created roles/functions with no partial privileges.
 - **Hosted Supabase compatibility prerequisite:** because hosted `createrole_self_grant` was empty, the applying transaction used session-local `SET LOCAL createrole_self_grant = 'set,inherit'` (context `user`; verified writable on hosted session and rolled back in a probe) so the creating admin receives the SET/INHERIT membership required by the accepted ownership-transfer design. The migration file was **not modified**. This leaves PostgreSQL's automatic creator `ADMIN OPTION` membership plus the migration-admin self-grant `INHERIT/SET` membership rows on the maintenance roles (documented as an owner-controlled migration-admin prerequisite; no application role membership).
 
+---
+
 ## 3. Migration 0035 application
 
 - Applied the exact accepted migration file in one transaction via the hosted admin connection with `SET LOCAL createrole_self_grant='set,inherit'`; pre/post assertions inside the transaction; committed successfully.
 - **Evidence:** `.local/evidence/sc-int-pre-01-hosted-migration-20261215.json`; migration hash above; backup path above.
 - **Migration ledger:** no hosted BOMI ledger table exists; successful application recorded in `BOMI-MIGRATION-REGISTER-001.md` and this report, consistent with the established BOMI migration process.
+- **Do not reapply.** Migration 0035 remains applied and verified; rerun is not required.
+
+---
 
 ## 4. Hosted database security verification (post-commit read-only checks)
 
@@ -60,41 +77,72 @@
 - Retention bound validation: `candidates(0)`, `candidates(721)`, `candidates(NULL)`, `expire(<uuid>,0)`, `expire(<uuid>,721)`, and `expire(<uuid>,NULL)` all raised expected `23514` validation errors; each test transaction was rolled back.
 - `storefront_media_quarantine_expire(<non-existent uuid>,24)` returned `false`; no hosted record was changed.
 - Existing hosted media: 1 synthetic record (`external` bucket, `approved`, public); defined function predicates require `status='pending' AND bucket <> 'external' AND created_at < cutoff`; query count of eligible pending managed media older than 24h = **0**. No hosted `commerce_media` row was expired, inserted, or deleted.
-- No hosted fixture rows were created or deleted; no cleanup was run.
+- No hosted fixture rows were created or deleted during migration verification; no cleanup was run.
 
-## 5. Hosted staging integration tests (non-destructive, existing synthetic storefront)
+### 4.2 Final hosted security regression (7/7 PASS)
 
-Synthetic staging fixture used read-only/existing state: tenant `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa`, storefront `82a0aa37-cbb4-4a6c-97ce-f2be7a6efae3` (`staging-smoke-mxnoso8g`), product `97d17989-8f09-4836-95c1-b2f2c08a9735`, variant `03cf77c1-640d-4487-8ca5-47b3c52b411c`, zone `4d0eff71-b3c4-4422-9962-599db2555831`; delivery capability true, collection capability false; coverage areas 0, slots 0, collection points 0; 1 approved external media; 0 quotes/orders.
+Re-verified after application deployment: maintenance roles/function ownership/ACL/schema/retention intact; `bomi_media_maintenance` caller cannot directly read `commerce_media`; retention bounds `1..720` reject `0/721/NULL`; hosted API authentication and tenant isolation enforced (`401` unauthenticated; own tenant `200`; cross-tenant `403 tenant_not_authorised`). Evidence: `.local/evidence/sc-int-pre-01-hosted-security-regression-20261215.json`.
 
-| Area | Result / evidence |
+---
+
+## 5. Hosted staging integration tests
+
+### 5.1 Historical pre-deployment baseline (15 December 2026 — preserved for audit history)
+
+Before the SC-INT-PRE-01 application package was committed/pushed/deployed, the hosted staging application still ran the prior release. Tests against that prior deployment recorded expected pre-fix blockers: public-bucket upload intent instead of private quarantine, missing preview/reject/withdraw/cleanup routes, collection capability over-promise, and mobile header overflow at 390 px. Hosted mutations were avoided at that stage (quotes `0→0`, orders `0→0`, media `1→1`); no R2 objects were uploaded/copied/deleted/listed. These historical pre-deployment findings were **resolved by deployment of the accepted SC-INT-PRE-01 package and fixes (`5fee48c`, with `c4c1e24`)** and are superseded for application behaviour by §5.2. Hosted migration 0035/security evidence in §§2–4 remains valid and unchanged.
+
+### 5.2 Final deployed verification at commit `5fee48c24429a33deccfd25f586da6aba70c3b06`
+
+Final deployment references are in §1.1. Two application defects found during staged verification were corrected before final acceptance: `c4c1e24` normalised PostgreSQL `bigint` `byte_size` strings; `5fee48c` added tenant prefix to public media URLs across preview/catalogue/workspace/remediation.
+
+| Area | Final result / evidence |
 | --- | --- |
-| Public storefront rendering | PASS: `/store/staging-smoke-mxnoso8g` `200`; title `BOMI Staging Smoke Storefront — Staging verification`, product `Staging Smoke Dish` present, approved external image URL present; `/store/demo` `200` sample; mobile 390/desktop 1280 menu/bag present |
-| Public resilience/not-found | Healthy `200` PASS; missing slug `/store/sc-int-pre-01-missing-slug` returns `200` with genuine `Storefront not found` UI (known root streaming-boundary limitation; strict 404 remains separate); hosted timeout/503 injection not performed (no failure-injection authorisation); local mock resilience 9/9 accepted |
-| Product catalogue/media visibility | PASS: operator `GET /api/v1/commerce/media` `200` shows 1 approved public external media; `GET /api/v1/commerce/products` `200` shows 1 active product; public HTML shows approved product/image; pending/private hiding not exercised hosted because no pending/private fixture exists (fixture creation requires separate approval; local disposable verified) |
-| Media upload quarantine / pending | **FAIL on hosted deployed code:** operator `POST /api/v1/commerce/media/upload-intent` `200` returned metadata bucket `bomi-public-bucket`, object key `<tenant>/commerce/<uuid>.jpg` (direct public bucket) instead of private quarantine/pending flow. No object was uploaded, no R2/DB mutation. SC-INT-PRE-01 local code fixes this but is not deployed (deployment excluded from mandate) |
-| Authorized preview/approval | **NOT DEPLOYED / NOT EXECUTED:** hosted OpenAPI 242 paths exposes old `media/{id}/approve` but `preview`, `reject`, `withdraw`, `cleanup-quarantine` return `404`; public media quarantine storage config not verified; no hosted media mutation performed |
-| Delivery availability/coverage | Existing config has delivery capability true but 0 coverage areas/0 slots; backend quote out-of-coverage delivery returned `409 delivery_unavailable` PASS; successful delivery quote not tested (needs hosted fixture creation approval) |
-| Collection-point availability | Existing config has collection capability false and 0 points, but hosted UI renders `Collection available` (**FAIL** — known SC-INT-PRE-01 UI fix not deployed); backend quote collection returned `409 collection_unavailable` PASS; capability-disabled-with-point behavior not hosted-tested (needs fixture/point creation approval) |
-| Mobile rendering/layout | **FAIL on hosted deployed code:** at 390×844 `scrollWidth=462` vs `innerWidth=390` horizontal overflow; menu/bag present. Desktop 1280 no overflow PASS. Local SC-INT-PRE-01 mobile header fix is in uncommitted working tree, not deployed |
-| Backend rejection unavailable fulfilment | PASS for current unconfigured availability: delivery `409 delivery_unavailable`, collection `409 collection_unavailable`; DB quotes/orders remained 0 before/after; no hosted order/quote created |
+| Hosted media lifecycle | **13/13 PASS** (`.local/evidence/sc-int-pre-01-hosted-media-lifecycle-20261215.json`): upload-intent targets private quarantine (`bomi-evidence-staging`, tenant `commerce-quarantine/` prefix, `approvalRequired: true`); caller-supplied approval status rejected with no row; new record pending; unauthorized preview/approve denied (`401`/`404`); authorized preview returns signed quarantine image; approval copies to public bucket and public URL serves matching bytes; withdraw removes public object and marks `withdrawn`; pending absent from public; reject removes quarantine object; cleanup endpoint non-destructive; audit events match media lifecycle actions. |
+| Hosted delivery availability | **7/7 PASS** (`.local/evidence/sc-int-pre-01-hosted-delivery-20261215.json`; fixture evidence `sc-int-pre-01-delivery-fixture-20261215.json`): owner-approved synthetic fixture applied at `2026-12-15T22:34:46.661Z` with 1 locality coverage area (Ebonyi/Abakaliki/Achara Nkaleke) and 7 active daily 09:00–17:00 slots (cutoff 15, capacity 5); collection capability remained false with 0 points; positive delivery quote `201` with subtotal `500000` + delivery fee `50000` = total `550000`; out-of-coverage `409 delivery_unavailable`; invalid slot `409 slot_unavailable`; collection capability-disabled `409 collection_unavailable`; rejected attempts created no extra quotes/orders; orders remained `0`. Positive collection with active point, delivery-disabled negative scenario and hosted timeout/503 injection were **not** hosted-tested. |
+| Hosted browser/responsive/reliability | **17/17 PASS** at 390/768/1280 px (`.local/evidence/sc-int-pre-01-hosted-browser-20261215.json`): storefront renders catalogue/product details/prices; no horizontal overflow at 390/768/1280 (`scrollWidth === innerWidth`); mobile menu opens/closes; header/menu/bag controls usable; product detail usable; add-to-bag/checkout usable with delivery coverage/slots shown and collection disabled/hidden; demo preview makes no live API calls; genuine missing-slug UI rendered. **Missing slug returned HTTP `200`** with not-found UI — known root streaming-boundary defect, tracked separately as `SC-DEF-001`. |
+| Hosted security regression | **7/7 PASS** (see §4.2). |
+| Local final regression | Full Jest **77 passed suites, 12 skipped; 344 passed tests, 53 skipped; 397 total**; disposable **110/110** script checks plus embedded Jest **4 suites / 25 tests**; local Playwright resilience **9/9**, demo **4/4**, workspace docs **2/2**; `pnpm typecheck`, `pnpm build`, ESLint, Prettier and `git diff --check` passed. |
 
-All hosted mutations avoided: before/after checks confirmed quotes `0→0`, orders `0→0`, media `1→1`; no R2 objects uploaded/copied/deleted/listed; no hosted fixtures inserted/deleted; no payment/notification/real customer activity.
+Final hosted data counts (`.local/evidence/sc-int-pre-01-hosted-final-counts-20261215.json`, captured `2026-12-15T23:20:47.432Z`): media `1 → 13` (1 existing approved external + 12 withdrawn synthetic), audit events `485 → 515`, quotes `0 → 2` open synthetic, quote lines `2`, orders `0`, order events `0`, fixture coverage areas `0 → 1`, active slots `0 → 7`, collection points `0`, product-media links `1`, credentials `1`, tenants `4` unchanged.
 
-## 6. Blockers, deviations and residual risks
+### 5.3 Synthetic records left in hosted staging
 
-1. **Application code not deployed:** SC-INT-PRE-01 local code remains uncommitted/unpushed/undeployed per mandate. Hosted staging therefore still exposes old behavior: public-bucket upload intent (no quarantine/pending), absent preview/reject/withdraw/cleanup routes, collection capability overpromise, and mobile header overflow. These are deployment-boundary blockers, not new local code defects; local package tests pass. Deployment requires separate owner approval.
-2. **Hosted admin compatibility:** applying 0035 required session-local `createrole_self_grant='set,inherit'` because hosted `postgres` is non-superuser with empty default self-grant. The migration file was not modified; resulting migration-admin `ADMIN OPTION` + `INHERIT/SET` memberships on both maintenance roles remain (expected prerequisite for ownership transfer/idempotent rerun, must remain owner-controlled). If owner wants migration admin membership removed after rerun capability is no longer needed, that requires separate owner decision/cleanup.
-3. **No hosted migration ledger table:** application migration recording remains repository register + verification evidence; if an external Supabase migration ledger is expected, owner must define/approve it separately.
-4. **Maintenance login / `DATABASE_URL_MAINTENANCE` not created/configured:** scheduled cross-tenant cleanup remains inactive; login creation, secret custody, and Supabase pooler compatibility for the future maintenance login require separate owner approval/verification.
-5. **Hosted fixture/API configuration gaps:** delivery coverage/slots/collection point fixture not applied (requires separate approval); public media quarantine/public bucket config and authorized preview/approval hosted flow remain unverified; strict HTTP 404 streaming-boundary and timeout/503 hosted fault injection remain separate tasks.
-6. **No hosted R2 remediation/inventory:** not executed or authorised; no hosted R2 access performed.
-7. **No production claim:** production launch, payments, notifications, real customer orders and D Sams changes remain outside scope.
+The synthetic delivery coverage/slots fixture and 2 open synthetic quotes remain in hosted staging, along with the withdrawn synthetic media records from the controlled media lifecycle tests. These records are retained as staging evidence; **do not remove synthetic records, alter hosted fixtures, create maintenance credentials or make additional hosted mutations without separate authorization**.
 
-## 7. Git and deployment state
+---
 
-- Branch `main`, HEAD `f1618a0` (`Harden public storefront failure states and timeout budget`); local SC-INT-PRE-01 application/migration/test/docs changes and acceptance/hosted evidence remain uncommitted working-tree changes.
-- No commit, push, merge, branch change, deployment, production change, secret/env change, maintenance credential, or D Sams modification. `DSams Oven & Table/` remains clean at `ef0f3a5`; `zList` untouched.
+## 6. Blockers, deviations and residual limitations
+
+### 6.1 Historical blockers superseded by deployment
+
+The pre-deployment blockers recorded at the initial staging stage (public-bucket upload intent, missing preview/reject/withdraw/cleanup routes, collection over-promise, mobile overflow, and pending application deployment) were resolved by commits `86e91b7`→`5fee48c` and verified in §5.2. Historical pre-deployment evidence is preserved in §5.1 and is not erased.
+
+### 6.2 Outstanding limitations and separately tracked defect (not waived)
+
+1. **`SC-DEF-001` — missing storefront HTTP 200 instead of 404:** root `apps/web/src/app/loading.tsx` commits a streaming 200 before route-level `notFound()`; genuine “Storefront not found.” UI renders. Separately tracked in `BOMI-STOREFRONT-COMMERCE-DEFECT-001-MISSING-STOREFRONT-HTTP-404.md`; does not reopen SC-INT-PRE-01; must be resolved with strict 404/200 tests before any production-ready declaration.
+2. **Positive collection checkout with active collection point not hosted-tested:** collection capability false and 0 points; only negative `409 collection_unavailable` hosted-verified.
+3. **Delivery-disabled negative scenario not hosted-tested:** hosted storefront delivery capability remained enabled.
+4. **Hosted timeout/503 fault injection not performed:** local mock resilience (9/9) only.
+5. **Maintenance login / `DATABASE_URL_MAINTENANCE` not created/configured:** scheduled cross-tenant cleanup remains inactive; login creation, secret custody and Supabase pooler compatibility require separate owner approval/verification.
+6. **Hosted admin compatibility:** migration 0035 required session-local `createrole_self_grant='set,inherit'`; resulting migration-admin `ADMIN OPTION` + `INHERIT/SET` memberships on both maintenance roles remain owner-controlled. No hosted BOMI migration ledger table exists; repository register + evidence remain authoritative.
+7. **No hosted R2 remediation/inventory:** broad R2 inventory, legacy-media remediation, copy/delete/list of hosted R2 objects were not executed or authorised; remediation/orphan-inventory tooling is accepted local implementation only.
+8. **Render deployment ID not independently retrieved:** no Render API token; `rndr-id` is a per-request ID. Deployed commit `5fee48c` verified behaviourally.
+9. **Synthetic staging records remain:** fixture (1 coverage area + 7 active slots), 2 open synthetic quotes, 2 quote lines, 12 withdrawn synthetic media, audit total 515; retain without separate authorisation.
+10. **No full hosted order/payment journey or production claim:** orders `0`, order events `0`; no hosted order placement, payments, notifications, receipts, registered customer accounts, production launch or D Sams changes. Subscription/notifications/payments remain separately gated.
+
+---
+
+## 7. Git and deployment state at reconciliation
+
+- Branch `main`, HEAD `5fee48c24429a33deccfd25f586da6aba70c3b06`; package commits pushed to `origin/main`.
+- Final Render (`bomi-gtxf.onrender.com`) and Vercel (`dpl_NCfWkkuxXnqok1zcMNDRwvQmHKSy`, alias `bomi-murex.vercel.app`) deployments verified for `5fee48c`.
+- Acceptance reconciliation, defect tracking and SC-NOT planning are documentation-only working-tree changes; no commit/push, deployment, hosted SQL/data mutation, credential/env change, provider activation or D Sams modification was performed during reconciliation. Pre-existing untracked `DSams Oven & Table/` (clean at `ef0f3a5`) and `zList` remain untouched.
+
+---
 
 ## 8. Recommended next task
 
-Obtain owner approval to commit/push and deploy the accepted SC-INT-PRE-01 application package to staging (Render API + Vercel web), then rerun hosted staging tests for quarantine upload/pending, authorized preview/approve/reject/withdraw, capability-driven delivery/collection and mobile header layout. Separately decide/approve hosted synthetic delivery fixture SQL, public media quarantine bucket configuration, and maintenance-login/`DATABASE_URL_MAINTENANCE` setup (including pooler compatibility). No hosted readiness is claimed until those steps are completed and verified.
+1. Resolve separately tracked defect `SC-DEF-001` locally (strict HTTP 404 for missing storefront, 200 for existing storefront, intact UX/loading/error states, updated integration/E2E tests) under separate authorization; no unrelated routing changes.
+2. If hosted verification of remaining SC-INT scenarios is desired, obtain separate owner authorization for controlled fixture/test additions covering positive collection with active collection point, delivery-disabled negative scenario, and timeout/503 fault injection (without altering retained synthetic fixtures destructively).
+3. Owner decisions for maintenance login/`DATABASE_URL_MAINTENANCE`, pooler compatibility, migration-admin membership cleanup, and approved R2 legacy-media/orphan remediation.
+4. Review the SC-NOT architecture and implementation proposal (`BOMI-STOREFRONT-COMMERCE-SC-NOT-ARCHITECTURE-AND-IMPLEMENTATION-PROPOSAL-002.md`) and record required owner decisions before any SC-NOT implementation, migrations, provider activation or secrets.

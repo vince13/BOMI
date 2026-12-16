@@ -2,8 +2,8 @@
 
 **Date:** 15 December 2026
 **Package:** SC-INT-PRE-01 — Commerce Integration Readiness Remediation
-**Mode:** Local implementation and tests only; read-only hosted verification only
-**Status:** Local implementation **OWNER-ACCEPTED (LOCAL)** 15 December 2026 (`BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`); not committed/pushed/deployed. Historical implementation-stage status below preserved; hosted staging migration 0035 and verification tracked separately and not implied by local acceptance.
+**Mode:** Local implementation and tests only; read-only hosted verification only at implementation stage
+**Status:** Local implementation initially **OWNER-ACCEPTED (LOCAL)** 15 December 2026; acceptance **RECONCILED 16 DECEMBER 2026** to the **implemented and verified hosted staging scope at final deployed commit `5fee48c24429a33deccfd25f586da6aba70c3b06`** (`BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md`, `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-HOSTED-STAGING-VERIFICATION-001.md`). Historical implementation-stage status below preserved; hosted staging migration 0035/application deployment/verification and retained limitations are recorded in the acceptance/verification addenda. Separate open defect `SC-DEF-001` (missing storefront HTTP 200 instead of 404) does not reopen SC-INT-PRE-01 and must be resolved before any production-ready declaration.
 
 ---
 
@@ -270,7 +270,7 @@ Updated/included:
 
 ---
 
-## 11. Remaining risks and blockers
+## 11. Remaining risks and blockers (historical implementation-stage record — superseded by §14 final deployment reconciliation)
 - Hosted staging still runs previous release; new code not deployed/pushed (authorization boundary). Hosted read-only checks only confirm existing state unchanged/healthy.
 - Proposed migration 0035 not applied; scheduled abandoned cleanup inactive until owner applies it (operator endpoint/unit cleanup available). Core media workflow does not require schema change.
 - Synthetic fixture not applied; hosted storefront still shows no delivery coverage and collection hidden after new deployment until owner runs fixture SQL.
@@ -282,10 +282,14 @@ Updated/included:
 
 ---
 
-## 12. Changed-file inventory and local Git status
-See final report for exact list. Changes remain uncommitted on `main`; pre-existing untracked `DSams Oven & Table/` and `zList` untouched.
+## 12. Changed-file inventory and local Git status (historical implementation stage — superseded by §14)
+See final report for exact list. Changes remained uncommitted at the implementation stage; final commits `86e91b7`→`5fee48c` and pre-existing untracked `DSams Oven & Table/` / `zList` boundaries are recorded in §14.
 
 ---
 
 ## 13. Authorization confirmation
-No hosted SQL, hosted DB mutation/schema/policy/RLS change, R2 upload, hosted quote/order/customer/consent/audit creation, payment, notification, deployment, push, merge, credential/env change, or D Sams modification occurred. Hosted reads were read-only; local disposable PostgreSQL container tests only.
+No hosted SQL, hosted DB mutation/schema/policy/RLS change, R2 upload, hosted quote/order/customer/consent/audit creation, payment, notification, deployment, push, merge, credential/env change, or D Sams modification occurred during the original local implementation stage. Hosted reads were read-only; local disposable PostgreSQL container tests only.
+
+## 14. Final deployment and acceptance reconciliation addendum (16 December 2026)
+
+Historical §§1–13 describe the local implementation and initial review stage; several statements there (for example deployment pending, migration/fixture not applied) were superseded by separately authorised later execution and are preserved as history. Final state: final deployed commit `5fee48c24429a33deccfd25f586da6aba70c3b06` on `origin/main` (commits `86e91b7`, `3a08ed5`, `c4c1e24`, `5fee48c`); Render healthy/246 OpenAPI paths (deployment ID not independently retrieved); Vercel `dpl_NCfWkkuxXnqok1zcMNDRwvQmHKSy` READY; migration 0035 applied/security-verified on hosted staging 15 December 2026 (do not reapply); hosted media lifecycle 13/13, delivery 7/7, responsive browser/reliability 17/17, security regression 7/7; final local Jest 77/344 (397 total), disposable 110/110 + embedded 4 suites/25 tests. Owner acceptance is reconciled to this implemented and verified staging scope, limited to SC-INT-PRE-01 scope and not implying production readiness/full commerce activation. All limitations remain explicit and open: positive collection with active point not hosted-tested; delivery-disabled negative not hosted-tested; hosted timeout/503 injection not performed; maintenance login/`DATABASE_URL_MAINTENANCE` unconfigured and scheduled cross-tenant cleanup inactive; broad hosted R2 inventory/legacy-media remediation not performed; Render deployment ID not independently retrieved; synthetic fixture (1 coverage area + 7 active slots), 2 open synthetic quotes and 12 withdrawn synthetic media retained in staging (no removal/alteration without separate authorisation); no hosted order/payment/notification journey. The §3.4 strict HTTP 404 limitation is now separately tracked as open defect `SC-DEF-001` (`BOMI-STOREFRONT-COMMERCE-DEFECT-001-MISSING-STOREFRONT-HTTP-404.md`): root `apps/web/src/app/loading.tsx` streaming boundary; required local resolution and automated 404/missing + 200/existing tests with intact UX/loading/error states and no unrelated routing changes; must be resolved before any production-ready declaration; does not reopen SC-INT-PRE-01. No additional hosted mutation or code change occurred in this reconciliation. SC-NOT architecture/implementation proposal is submitted for owner review only; no implementation/provider activation/secrets/messages authorised.

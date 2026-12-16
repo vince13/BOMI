@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — governance package 001 (registered)
 
-**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**
-**Date:** 14 December 2026  
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD **OWNER-ACCEPTED — LOCAL IMPLEMENTATION**; SC-INT-PRE-01 **OWNER-ACCEPTED — IMPLEMENTED AND VERIFIED STAGING SCOPE (FINAL DEPLOYED COMMIT `5fee48c24429a33deccfd25f586da6aba70c3b06`)**; separate defect `SC-DEF-001` open; SC-NOT proposal submitted for owner review only; hosted migrations 0030–0035 applied/verified staging; production launch/payments/notifications/real customer commerce not performed
+**Date:** 14 December 2026; reconciled 16 December 2026
 **Workstream identifier:** G — **Storefront Commerce**  
 **Identifier:** Workstream G  
 **Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
@@ -142,3 +142,7 @@ No application code, migration, SQL, environment, account, deployment or Git com
 Workstream G is registered and Phase 1 was approved as design/contract only and then authorised for local implementation on 14 December 2026.
 
 No further governance decision is required for routine Phase 1 technical details. A separate owner authorisation is required before Phase 1 engineering implementation, migrations, hosted changes, deployment or payment/provider work.
+
+## 11. Reconciliation addendum (16 December 2026)
+
+Historical §§1–10 describe the 14 December 2026 registration/Phase 1 stage and are preserved. Current status: SC-REG/SC-CAT/SC-DEL/SC-ORD are owner-accepted local implementations; SC-INT-PRE-01 owner acceptance is reconciled to the implemented and verified hosted staging scope at final deployed commit `5fee48c24429a33deccfd25f586da6aba70c3b06` (migration 0035 applied/security-verified on hosted staging 15 December 2026 — do not reapply; hosted media 13/13, delivery 7/7, browser 17/17, security regression 7/7; final local Jest 77/344, 397 total; Render healthy/246 OpenAPI paths, deployment ID not independently retrieved; Vercel `dpl_NCfWkkuxXnqok1zcMNDRwvQmHKSy` READY). Acceptance is limited to that scope and does not imply production readiness or full commerce activation; retained limitations remain open (positive collection with active point not hosted-tested; delivery-disabled negative not hosted-tested; hosted timeout/503 injection not performed; maintenance login/`DATABASE_URL_MAINTENANCE` unconfigured and scheduled cleanup inactive; broad hosted R2 inventory/legacy remediation not performed; Render deployment ID not independently retrieved; synthetic fixture 1 coverage area/7 active slots, 2 open synthetic quotes and 12 withdrawn synthetic media retained; no hosted order/payment/notification journey). Separate defect `SC-DEF-001` (missing storefront returns HTTP 200 instead of 404; root `apps/web/src/app/loading.tsx` streaming boundary) is open and must be resolved before any production-ready declaration; it does not reopen SC-INT-PRE-01 (`BOMI-STOREFRONT-COMMERCE-DEFECT-001-MISSING-STOREFRONT-HTTP-404.md`). SC-NOT architecture and implementation proposal submitted for owner review only (`BOMI-STOREFRONT-COMMERCE-SC-NOT-ARCHITECTURE-AND-IMPLEMENTATION-PROPOSAL-002.md`); no SC-NOT implementation, migration, provider activation, secrets, real messages or provider costs authorised; OD-27 and related decisions remain open.

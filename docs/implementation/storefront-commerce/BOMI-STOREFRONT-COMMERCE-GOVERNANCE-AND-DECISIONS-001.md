@@ -1,12 +1,14 @@
 # BOMI Storefront Commerce — governance and owner-decision register (registered)
 
-**Status:** PHASE 1 IMPLEMENTED LOCALLY — DISPOSABLE VERIFICATION PASSED; HOSTED APPLICATION/DEPLOYMENT NOT PERFORMED
-**Date:** 14 December 2026  
+**Status:** SC-FND/SC-REG/SC-CAT/SC-DEL/SC-ORD local implementations accepted; SC-INT-PRE-01 **OWNER-ACCEPTED — IMPLEMENTED AND VERIFIED STAGING SCOPE at final commit `5fee48c24429a33deccfd25f586da6aba70c3b06`**; separate defect `SC-DEF-001` open; SC-NOT proposal submitted for owner review only; hosted migrations 0030–0035 applied/verified staging; production launch/payments/notifications/real customer commerce not performed. Historical Phase 1 review stage noted below preserved.
+**Date:** 14 December 2026; reconciled 16 December 2026
 **Implementation authority:** Local engineering granted 14 December 2026; hosted staging deployment separately authorised 14 December 2026; production launch not performed
 
 ---
 
-> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed.
+> **Implementation addendum (14 December 2026):** Phase 1 engineering was authorised on 14 December 2026 and completed locally with disposable verification. See `BOMI-STOREFRONT-COMMERCE-PHASE-1-IMPLEMENTATION-001.md`. Hosted migrations, deployment, live commerce, payments and D Sams changes were not performed at that stage.
+>
+> **Staging acceptance / defect / SC-NOT proposal addendum (16 December 2026):** SC-INT-PRE-01 owner acceptance is reconciled to the implemented and verified hosted staging scope at final deployed commit `5fee48c24429a33deccfd25f586da6aba70c3b06`; hosted migration 0035 applied/verified 15 December 2026 (do not reapply); separate defect `SC-DEF-001` (missing storefront HTTP 200 → 404) is open and must be resolved before any production-ready declaration; retained SC-INT limitations remain explicit and open (positive collection/delivery-disabled/hosted timeout tests not performed; maintenance login/`DATABASE_URL_MAINTENANCE` unconfigured and scheduled cleanup inactive; hosted R2 remediation not performed; Render deployment ID not independently retrieved; synthetic fixture/2 open quotes/12 withdrawn media retained; no hosted order/payment/notification journey; no production readiness/full commerce activation). **SC-NOT** architecture and implementation proposal submitted for owner review only (`BOMI-STOREFRONT-COMMERCE-SC-NOT-ARCHITECTURE-AND-IMPLEMENTATION-PROPOSAL-002.md`); OD-27 and related SC-NOT owner decisions remain open; no SC-NOT implementation, migration, provider activation, secrets, real messages or provider costs authorised. This addendum reconciles status only; historical governance rows below are preserved.
 
 ## 1. Governance status
 
@@ -118,7 +120,7 @@ The owner approved formal registration and Phase 1 on 14 December 2026.
 | OD-24 | Shared template scope/branding/onboarding                                             | Before SC-INT implementation                    | **OPEN**                                        | Owner/product                         |
 | OD-25 | Permanent domain strategy and D Sams long-term frontend model                         | Before SC-INT/D Sams production                 | **OPEN**                                        | No bomi.com dependency                |
 | OD-26 | Customer data across businesses/tenants                                               | Before SC-CUS implementation                    | **OPEN**                                        | Per-tenant default recommended        |
-| OD-27 | Notification provider/templates                                                       | Before SC-NOT implementation                    | **OPEN**                                        | Email/SMS approval                    |
+| OD-27 | Notification provider/templates                                                       | Before SC-NOT implementation                    | **OPEN — SC-NOT proposal submitted 16 Dec 2026 for owner review; implementation not authorised** | Email/SMS provider, templates, consent/privacy, queue/worker, tracking-link and related decisions listed in `BOMI-STOREFRONT-COMMERCE-SC-NOT-ARCHITECTURE-AND-IMPLEMENTATION-PROPOSAL-002.md`; no provider account/secrets/messages/costs |
 | OD-28 | Staging/production hosting and monitoring for storefront                              | Before staging/production gate                  | **OPEN**                                        | Workstream B/F dependencies           |
 
 ## 6. Decision timing principles

@@ -546,6 +546,8 @@ Add a provider-neutral payment lifecycle and a Monnify/Moniepoint adapter withou
 ## 9. SC-NOT — Notifications
 
 > **SC-FND delivered:** no notification capability. SC-NOT owns the entire notification scope below.
+>
+> **Proposal status (16 December 2026):** Revision 002 is the final architecture proposal (`BOMI-STOREFRONT-COMMERCE-SC-NOT-ARCHITECTURE-AND-IMPLEMENTATION-PROPOSAL-002.md`; revision 001 preserved as historical) and is **implementation-ready for the initial mock-only local scope (H1–H4)**, awaiting only explicit owner implementation authorisation; engineering decisions are resolved in revision 002 §16. Initial scope is mock email + mock SMS interface, built-in templates only, local/disposable verification; real sends/provider activation/template editing/test sends/tracking Option B/payment events/hosted changes remain separate gates. No SC-NOT implementation, migration, permission seed, role/function, provider secrets, real messages or provider costs are authorised yet.
 
 **Planning label:** H
 

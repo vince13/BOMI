@@ -250,7 +250,7 @@ The browser now uploads to the **private quarantine bucket** (default `R2_BUCKET
 
 ### 2.5 Upload, quarantine preview, approval, publication and withdrawal verification
 
-Current application behaviour (implemented locally in SC-INT-PRE-01; requires authorised deployment before hosted staging reflects it):
+Current application behaviour (SC-INT-PRE-01 was committed/deployed to hosted staging at final commit `5fee48c24429a33deccfd25f586da6aba70c3b06` and verified there; see `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-HOSTED-STAGING-VERIFICATION-001.md`; retained limitations including unconfigured maintenance login/`DATABASE_URL_MAINTENANCE` and inactive scheduled cleanup remain):
 
 1. **Upload intent:** an authorised operator with `commerce.media.write` calls `POST /api/v1/commerce/media/upload-intent` (Media library UI). The API requires distinct configured quarantine and public buckets and R2 credentials; it returns a 5-minute presigned PUT URL for the **private quarantine** key `<tenant-id>/commerce-quarantine/<uuid>.<ext>` plus planned `publicPath` `commerce/<uuid>.<ext>`. It never presigns a PUT to the public bucket.
 2. **Upload:** the browser PUTs the image with the returned `Content-Type` to the private quarantine location. Objects in quarantine are not anonymously retrievable (keep bucket public access off; signed GET is required). Keep CORS restricted to trusted origins.
