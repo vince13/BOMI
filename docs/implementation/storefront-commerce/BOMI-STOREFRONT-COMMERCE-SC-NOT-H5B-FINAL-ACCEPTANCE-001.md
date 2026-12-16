@@ -1,8 +1,8 @@
 # BOMI Storefront Commerce — SC-NOT H5b final hosted acceptance 001
 
 **Recorded:** 2026-12-16 (UTC)  
-**Status:** **H5b FULLY VERIFIED — READY FOR OWNER ACCEPTANCE (MOCK-ONLY)**  
-**Authority:** Owner authorization — H5b final hosted acceptance pass (verification + narrow remediation)
+**Status:** **OWNER-ACCEPTED — H5b HOSTED STAGING (MOCK-ONLY)**  
+**Authority:** Owner authorization — H5b final hosted acceptance pass (verification + narrow remediation); **owner acceptance recorded 16 December 2026**
 
 ---
 
@@ -135,7 +135,16 @@ No real messages sent; no provider activation.
 
 ## 10. Owner acceptance
 
-H5b hosted integration (mock-only worker, API, Vercel opt-out, operator workspace, grants, SSL posture) is **fully verified** per this record. **Ready for owner acceptance** of H5b as a staging milestone. **H6** remains a separate authorization.
+| Field | Value |
+|-------|--------|
+| Decision | **OWNER-ACCEPTED — H5b HOSTED STAGING (MOCK-ONLY)** |
+| Date | 16 December 2026 |
+| Scope accepted | Existing BOMI staging (Render + Vercel): mock-only notification delivery, worker, operator APIs/PWA path, public opt-out POST, durable smoke-operator grants, SSL posture per §6 |
+| Out of scope | **H6**, real provider credentials, external messages, production changes, payment notifications |
+| Configuration | **Preserve** current staging configuration and accepted implementation; do not reapply migrations or widen provider/message scope without separate approval |
+| Exclusions | **`SC-DEF-001`** remains **open** and unchanged; **`DSams Oven & Table/`** and **`zList`** excluded from staging/commits/pushes unless separately authorized |
+
+H5b acceptance does **not** authorize H6 or production notification activation.
 
 ---
 

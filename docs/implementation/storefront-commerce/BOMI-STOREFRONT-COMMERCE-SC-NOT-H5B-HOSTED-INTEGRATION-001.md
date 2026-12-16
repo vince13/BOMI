@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — SC-NOT H5b hosted integration 001
 
 **Recorded:** 2026-12-16 (UTC)  
-**Status:** **H5b FULLY VERIFIED — READY FOR OWNER ACCEPTANCE (MOCK-ONLY)** — see `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5B-FINAL-ACCEPTANCE-001.md`  
+**Status:** **OWNER-ACCEPTED — H5b HOSTED STAGING (MOCK-ONLY)** — see `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5B-FINAL-ACCEPTANCE-001.md` §10  
 **Authority:** Owner explicit authorization 16 December 2026
 
 ---

@@ -1,8 +1,8 @@
 # BOMI Storefront Commerce — SC-NOT owner acceptance record 001
 
-**Recorded:** 2026-12-16 (UTC) — owner acceptance of H1–H4 local mock-only scope  
-**Package:** SC-NOT — Notifications (H1–H4)  
-**Status:** **OWNER-ACCEPTED — LOCAL IMPLEMENTATION (H1–H4 MOCK-ONLY)**
+**Recorded:** 2026-12-16 (UTC) — H1–H4 local mock-only; **H5b hosted staging mock-only owner acceptance (same date)**  
+**Package:** SC-NOT — Notifications  
+**Status:** **OWNER-ACCEPTED — H1–H4 LOCAL + H5b HOSTED STAGING (MOCK-ONLY)**
 
 ---
 
@@ -56,12 +56,22 @@ The owner accepts **SC-NOT H1–H4** as a **locally implemented, disposable-veri
 
 ---
 
-## 5. H5 and next authorisation
+## 5. H5 schema on staging
 
-**H5 (16 December 2026):** Completed — see `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5-HOSTED-STAGING-VERIFICATION-001.md`.
+**H5 (16 December 2026):** Completed — `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5-HOSTED-STAGING-VERIFICATION-001.md`.
 
-**Precise next gates:**
+## 6. H5b owner acceptance (hosted staging, mock-only)
 
-1. **Worker login + Render env** — create/provision `bomi_notification_worker_login` if needed, `DATABASE_URL_NOTIFICATION_WORKER`, `NOTIFICATION_RECIPIENT_HASH_SECRET`, optional `BOMI_NOTIFICATION_WORKER=1` (no real providers in this gate).  
-2. **Staging app deploy** — ship server/web SC-NOT routes and operator PWA to staging for hosted API/UI verification.  
-3. **H6** — provider activation, real messages, legal/commercial gates.
+| Field | Value |
+|-------|--------|
+| Decision | **OWNER-ACCEPTED — H5b HOSTED STAGING (MOCK-ONLY)** |
+| Date | 16 December 2026 |
+| Evidence | `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5B-FINAL-ACCEPTANCE-001.md` — orchestrator **12/12**; commits through `b4e6202` on `main` |
+| Accepted environment | Existing BOMI staging (Render API + Vercel web); mock-only delivery preserved |
+| Not authorised | **H6**, real provider credentials, external messages, production changes, payment notifications |
+
+Owner instruction: preserve current staging configuration and accepted implementation; keep **`SC-DEF-001`** open; exclude **`DSams Oven & Table/`** and **`zList`** from staging/commits/pushes unless separately authorized.
+
+## 7. Next authorisation (separate gates)
+
+**H6 only** — provider selection, credentials, domain/auth, real message policy, payment-tied notifications, and production rollout. No H6 work without explicit owner approval.
