@@ -74,7 +74,8 @@ Local pooler TLS: `SUPABASE_POOLER_SSL_NO_VERIFY=1` is **opt-in for operator lap
 ## 5. PWA operator workspace (hosted)
 
 - **Session:** `POST /api/session` with minted HS256 operator JWT (same path as operator assurance form). Operator assurance **UI** remains hidden on Vercel (`NODE_ENV=production`, `BOMI_OPERATOR_LOGIN_ENABLED` not `true`) — intentional production posture.
-- **Nav gate remediation:** `commerce.notification.read` added to `/storefront` module rule in `apps/web/src/lib/nav-access.ts` so notification-only operators can open the Notifications workspace without unrelated commerce grants. **Requires Vercel deploy** from this commit.
+- **Nav gate remediation:** `commerce.notification.read` added to `/storefront` module rule in `apps/web/src/lib/nav-access.ts`.
+- **Effective permissions remediation:** `commerce_permission_grants` included in `effectivePermissionsForSessionActor` union (`list-effective-permission-grants.ts`) so the PWA receives commerce grants for module gating. **Requires Render + Vercel deploy** from follow-up commit including this change.
 
 ---
 
