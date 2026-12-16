@@ -3,7 +3,8 @@
 REVOKE ALL ON TABLE
   public.commerce_storefront_payment_settings,
   public.commerce_payment_intents,
-  public.commerce_payment_provider_events
+  public.commerce_payment_provider_events,
+  public.commerce_payment_provider_registry
 FROM PUBLIC;
 
 DO $revoke_other_roles$
@@ -19,7 +20,8 @@ BEGIN
         'REVOKE ALL ON TABLE
            public.commerce_storefront_payment_settings,
            public.commerce_payment_intents,
-           public.commerce_payment_provider_events
+           public.commerce_payment_provider_events,
+           public.commerce_payment_provider_registry
          FROM %I',
         role_name
       );
@@ -31,7 +33,8 @@ $revoke_other_roles$;
 GRANT SELECT ON TABLE
   public.commerce_storefront_payment_settings,
   public.commerce_payment_intents,
-  public.commerce_payment_provider_events
+  public.commerce_payment_provider_events,
+  public.commerce_payment_provider_registry
 TO bomi_app;
 
 ALTER TABLE public.commerce_storefront_payment_settings ENABLE ROW LEVEL SECURITY;
@@ -41,6 +44,14 @@ ALTER TABLE public.commerce_payment_provider_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_storefront_payment_settings FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_payment_intents FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_payment_provider_events FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE public.commerce_payment_provider_registry ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.commerce_payment_provider_registry FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS commerce_payment_provider_registry_select ON public.commerce_payment_provider_registry;
+CREATE POLICY commerce_payment_provider_registry_select ON public.commerce_payment_provider_registry
+  FOR SELECT TO bomi_app
+  USING (bomi.is_active_member(bomi.current_tenant_id()));
 
 DROP POLICY IF EXISTS commerce_storefront_payment_settings_select ON public.commerce_storefront_payment_settings;
 CREATE POLICY commerce_storefront_payment_settings_select ON public.commerce_storefront_payment_settings

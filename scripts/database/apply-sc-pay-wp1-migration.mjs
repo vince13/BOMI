@@ -27,6 +27,7 @@ if (!url || (!verifyOnly && !approved)) {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const files = [
   "database/migrations/0037_storefront_payments_foundation.sql",
+  "database/migrations/0038_storefront_payment_provider_registry.sql",
   "database/functions/007_storefront_payments.sql",
   "database/policies/032_storefront_payments_rls.sql",
 ];
@@ -52,7 +53,10 @@ try {
   const perms = await client.query(
     `SELECT count(*)::int AS c FROM permissions WHERE code LIKE 'commerce.payment.%'`,
   );
-  const ok = tables.rows[0].c === 3 && perms.rows[0].c === 3;
+  const registry = await client.query(
+    `SELECT count(*)::int AS c FROM commerce_payment_provider_registry WHERE status='active'`,
+  );
+  const ok = tables.rows[0].c === 3 && perms.rows[0].c === 3 && registry.rows[0].c >= 3;
   console.log(
     JSON.stringify({
       event: verifyOnly ? "sc_pay_wp1_verify" : "sc_pay_wp1_apply",

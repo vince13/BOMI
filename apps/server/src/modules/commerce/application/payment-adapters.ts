@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { CommercePaymentProviderKey } from "@bomi/contracts";
 import type {
   NormalizedProviderPaymentEvent,
   PaymentInitializeInput,
@@ -6,8 +7,11 @@ import type {
   PaymentProviderAdapter,
 } from "./payment-types";
 
+export type { PaymentProviderAdapter } from "./payment-types";
+export { createDefaultPaymentProviderRegistry } from "./payment-provider-registry";
+
 export class MockPaymentAdapter implements PaymentProviderAdapter {
-  readonly provider = "mock" as const;
+  readonly provider: CommercePaymentProviderKey = "mock";
 
   readonly seenIdempotencyKeys = new Set<string>();
 

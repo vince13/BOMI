@@ -200,7 +200,7 @@ Comparison for **multi-tenant marketplace** (BOMI platform, per-business settlem
 | Integration complexity | Mature Node SDK, clear initialize + verify | Mature SDK; slightly more payload variance |
 | Platform risk | Split settlement reduces platform float | Docs emphasise merchant vetting/disputes on platform |
 
-**Recommendation:** **Paystack first** for MVP — subaccount/split model maps cleanly to `business_id` → `subaccount_code`, webhook story is well documented, and team familiarity is typically high in Nigeria. Keep **Flutterwave** as second adapter behind the same interface for redundancy/owner choice (**OD-PAY-04**).
+**Recommendation (superseded 2026-12-16):** Owner policy is **Moniepoint first**, **Paystack second**, N-provider registry — see `BOMI-STOREFRONT-COMMERCE-SC-PAY-PROVIDER-STRATEGY-AND-WP1-COMPATIBILITY-001.md`. Paystack remains the documented **online checkout / split** reference; Moniepoint integration path must be validated for web vs POS (**OD-PAY-04** revised).
 
 **MVP merchant model:** Start with **single platform Paystack account + subaccount per business** on staging sandbox; production may require per-business KYC — track as owner/legal gate.
 

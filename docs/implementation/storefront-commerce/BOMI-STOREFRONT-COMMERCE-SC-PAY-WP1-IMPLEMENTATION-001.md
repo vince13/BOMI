@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — SC-PAY WP1 implementation 001
 
-**Status:** **IMPLEMENTED — LOCAL / DISPOSABLE VERIFIED** (WP1 only)  
+**Status:** **IMPLEMENTED — LOCAL / DISPOSABLE VERIFIED** (WP1 + provider-registry amendment)  
 **Recorded:** 2026-12-16  
 **Authority:** Owner authorization SC-PAY-WP1 — no hosted apply, no provider credentials, no WP2+
 
@@ -11,10 +11,11 @@
 | Item | Location |
 |------|----------|
 | Additive migration `0037` | `database/migrations/0037_storefront_payments_foundation.sql` |
+| Provider registry `0038` | `database/migrations/0038_storefront_payment_provider_registry.sql` |
 | SECURITY DEFINER functions | `database/functions/007_storefront_payments.sql` |
 | RLS policies | `database/policies/032_storefront_payments_rls.sql` |
 | Schema registry | `scripts/database/storefront-commerce-schema.mjs` |
-| Mock provider contract (TS) | `apps/server/src/modules/commerce/application/payment-types.ts`, `payment-adapters.ts` |
+| Mock provider contract + registry (TS) | `payment-types.ts`, `payment-adapters.ts`, `payment-provider-registry.ts` |
 | Contracts permissions | `packages/contracts/src/storefront-commerce.ts` |
 | Disposable matrix | `scripts/database/sc-pay-wp1-disposable-test.mjs` |
 | Hosted apply gate (not run) | `scripts/database/apply-sc-pay-wp1-migration.mjs` |
@@ -90,7 +91,7 @@ Enforced in SQL: `bomi.payment_intent_transition_allowed` and `bomi.commerce_app
 
 | Command | Result (2026-12-16) |
 |---------|---------------------|
-| `pnpm test:sc-pay-wp1-disposable` | **21/21 PASS** |
+| `pnpm test:sc-pay-wp1-disposable` | **25/25 PASS** (post Moniepoint-first registry amendment) |
 | `pnpm exec jest --runInBand apps/server/src/modules/commerce/application/payment-adapters.spec.ts` | **3/3 PASS** |
 
 Disposable matrix covers: upgrade path 0036→0037, idempotent migration rerun, intent amount/currency integrity, idempotency key, payment_status guard, processing→succeeded path, audit rows, duplicate provider events, wrong amount, terminal conflict after succeeded, tenant isolation, function ownership, webhook role execute privilege.

@@ -32,6 +32,7 @@ const ORDER_REF = "ORD-A1B2C3D4";
 
 const WP1_FILES = [
   "database/migrations/0037_storefront_payments_foundation.sql",
+  "database/migrations/0038_storefront_payment_provider_registry.sql",
   "database/functions/007_storefront_payments.sql",
   "database/policies/032_storefront_payments_rls.sql",
 ];
@@ -216,6 +217,22 @@ async function main() {
     );
     record(perms.rows[0].c === 3, "payment permissions seeded", String(perms.rows[0].c));
 
+    const registry = await admin.query(
+      `SELECT provider_key, status FROM commerce_payment_provider_registry ORDER BY sort_order`,
+    );
+    const keys = registry.rows.map((r) => r.provider_key);
+    record(keys.includes("moniepoint") && keys.includes("paystack"), "registry includes moniepoint and paystack");
+    record(
+      registry.rows.find((r) => r.provider_key === "flutterwave")?.status === "inactive",
+      "flutterwave registered inactive (future adapter)",
+    );
+
+    await admin.query(
+      `UPDATE commerce_storefront_payment_settings SET provider='moniepoint', enabled=true
+        WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid`,
+      [A, SF_A],
+    );
+
     const intentId = await withApp(A, UA, SF_A, async (client) =>
       (
         await client.query(`SELECT bomi.commerce_create_payment_intent($1::uuid, $2) AS id`, [
@@ -225,6 +242,32 @@ async function main() {
       ).rows[0].id,
     );
     record(!!intentId, "create payment intent");
+
+    const providerOnIntent = (
+      await admin.query(`SELECT provider FROM commerce_payment_intents WHERE id=$1::uuid`, [intentId])
+    ).rows[0].provider;
+    record(providerOnIntent === "moniepoint", "intent uses server-configured provider", providerOnIntent);
+
+    let inactiveBlocked = false;
+    await admin.query(
+      `UPDATE commerce_storefront_payment_settings SET provider='flutterwave' WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid`,
+      [A, SF_A],
+    );
+    try {
+      await withApp(A, UA, SF_A, async (client) => {
+        await client.query(`SELECT bomi.commerce_create_payment_intent($1::uuid, $2)`, [
+          ORDER_A,
+          "pay-idem-inactive",
+        ]);
+      });
+    } catch {
+      inactiveBlocked = true;
+    }
+    record(inactiveBlocked, "inactive registry provider rejected at intent create");
+    await admin.query(
+      `UPDATE commerce_storefront_payment_settings SET provider='moniepoint' WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid`,
+      [A, SF_A],
+    );
 
     const intentRow = await admin.query(
       `SELECT amount_minor, currency_code, provider FROM commerce_payment_intents WHERE id=$1::uuid`,
@@ -250,6 +293,7 @@ async function main() {
         intentId,
       ])
     ).rows[0].provider_reference;
+    const payProvider = providerOnIntent;
 
     let blocked = false;
     try {
@@ -268,8 +312,9 @@ async function main() {
       (
         await client.query(
           `SELECT bomi.commerce_apply_payment_provider_event(
-             'mock',$1,$2,'payment_processing','processing',$3::bigint,$4,$5) AS r`,
+             $1::text,$2,$3,'payment_processing','processing',$4::bigint,$5,$6) AS r`,
           [
+            payProvider,
             `evt-proc-${randomBytes(4).toString("hex")}`,
             providerRef,
             50000,
@@ -285,8 +330,9 @@ async function main() {
       (
         await client.query(
           `SELECT bomi.commerce_apply_payment_provider_event(
-             'mock',$1,$2,'payment_succeeded','succeeded',$3::bigint,$4,$5) AS r`,
+             $1::text,$2,$3,'payment_succeeded','succeeded',$4::bigint,$5,$6) AS r`,
           [
+            payProvider,
             `evt-${randomBytes(4).toString("hex")}`,
             providerRef,
             50000,
@@ -314,8 +360,8 @@ async function main() {
       (
         await client.query(
           `SELECT bomi.commerce_apply_payment_provider_event(
-             'mock','evt-dup-fixed',$1,'payment_succeeded','succeeded',$2::bigint,$3,$4) AS r`,
-          [providerRef, 50000, "NGN", digest({ dup: 1 })],
+             $1::text,'evt-dup-fixed',$2,'payment_succeeded','succeeded',$3::bigint,$4,$5) AS r`,
+          [payProvider, providerRef, 50000, "NGN", digest({ dup: 1 })],
         )
       ).rows[0].r,
     );
@@ -323,8 +369,8 @@ async function main() {
       (
         await client.query(
           `SELECT bomi.commerce_apply_payment_provider_event(
-             'mock','evt-dup-fixed',$1,'payment_succeeded','succeeded',$2::bigint,$3,$4) AS r`,
-          [providerRef, 50000, "NGN", digest({ dup: 2 })],
+             $1::text,'evt-dup-fixed',$2,'payment_succeeded','succeeded',$3::bigint,$4,$5) AS r`,
+          [payProvider, providerRef, 50000, "NGN", digest({ dup: 2 })],
         )
       ).rows[0].r,
     );
@@ -340,8 +386,8 @@ async function main() {
       (
         await client.query(
           `SELECT bomi.commerce_apply_payment_provider_event(
-             'mock',$1,$2,'payment_succeeded','succeeded',1::bigint,$3,$4) AS r`,
-          [`evt-bad-amt-${randomBytes(3).toString("hex")}`, providerRef, "NGN", digest({})],
+             $1::text,$2,$3,'payment_succeeded','succeeded',1::bigint,$4,$5) AS r`,
+          [payProvider, `evt-bad-amt-${randomBytes(3).toString("hex")}`, providerRef, "NGN", digest({})],
         )
       ).rows[0].r,
     );
@@ -351,8 +397,9 @@ async function main() {
       (
         await client.query(
           `SELECT bomi.commerce_apply_payment_provider_event(
-             'mock',$1,$2,'payment_failed','failed',$3::bigint,$4,$5) AS r`,
+             $1::text,$2,$3,'payment_failed','failed',$4::bigint,$5,$6) AS r`,
           [
+            payProvider,
             `evt-terminal-${randomBytes(3).toString("hex")}`,
             providerRef,
             50000,

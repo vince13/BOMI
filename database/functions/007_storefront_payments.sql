@@ -12,6 +12,7 @@ GRANT SELECT, INSERT, UPDATE ON TABLE
   public.commerce_payment_intents,
   public.commerce_payment_provider_events
 TO bomi_payment_owner;
+GRANT SELECT ON TABLE public.commerce_payment_provider_registry TO bomi_payment_owner;
 
 REVOKE ALL ON TABLE
   public.commerce_orders,
@@ -39,6 +40,7 @@ GRANT INSERT (tenant_id, actor_user_account_id, action, object_type, object_id, 
 
 GRANT EXECUTE ON FUNCTION bomi.record_commerce_audit(text, text, uuid, jsonb) TO bomi_payment_owner;
 GRANT EXECUTE ON FUNCTION bomi.commerce_business_write_allowed(uuid, text) TO bomi_payment_owner;
+GRANT EXECUTE ON FUNCTION bomi.commerce_payment_provider_is_active(text) TO bomi_payment_owner;
 GRANT EXECUTE ON FUNCTION bomi.current_user_account_id() TO bomi_payment_owner;
 GRANT EXECUTE ON FUNCTION bomi.current_tenant_id() TO bomi_payment_owner;
 GRANT EXECUTE ON FUNCTION bomi.current_storefront_id() TO bomi_payment_owner;
@@ -189,6 +191,10 @@ BEGIN
     v_provider := v_settings.provider;
   END IF;
 
+  IF NOT bomi.commerce_payment_provider_is_active(v_provider) THEN
+    RAISE EXCEPTION 'payment provider is not active' USING ERRCODE = '23514';
+  END IF;
+
   IF v_order.total_minor IS NULL OR v_order.total_minor <= 0 THEN
     RAISE EXCEPTION 'order amount is not payable' USING ERRCODE = '23514';
   END IF;
@@ -251,6 +257,10 @@ DECLARE
   v_apply_result text := 'pending';
   v_existing_result text;
 BEGIN
+  IF NOT bomi.commerce_payment_provider_is_active(target_provider) THEN
+    RAISE EXCEPTION 'payment provider is not active' USING ERRCODE = '23514';
+  END IF;
+
   IF target_provider IS NULL
      OR target_provider_event_id IS NULL
      OR target_provider_reference IS NULL

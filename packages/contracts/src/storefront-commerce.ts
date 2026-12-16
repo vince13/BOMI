@@ -420,9 +420,20 @@ export const commercePaymentIntentStatuses = [
 
 export type CommercePaymentIntentStatus = (typeof commercePaymentIntentStatuses)[number];
 
-export const commercePaymentProviders = ["mock", "paystack", "flutterwave"] as const;
+/** Stable provider keys; the database registry is authoritative for active/inactive status. */
+export const commercePaymentProviderKeysRegistered = [
+  "mock",
+  "moniepoint",
+  "paystack",
+  "flutterwave",
+] as const;
 
-export type CommercePaymentProvider = (typeof commercePaymentProviders)[number];
+export type CommercePaymentProviderKey =
+  | (typeof commercePaymentProviderKeysRegistered)[number]
+  | (string & {});
+
+/** @deprecated Use CommercePaymentProviderKey — registry supports N providers. */
+export type CommercePaymentProvider = CommercePaymentProviderKey;
 
 export const commerceNotificationEventCodes = [
   "order_placed",
