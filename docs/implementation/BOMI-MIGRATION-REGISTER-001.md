@@ -1,6 +1,6 @@
 # BOMI — Migration register 001
 
-**Updated:** 16 December 2026 (Workstream G SC-FND through SC-ORD **OWNER-ACCEPTED — LOCAL**; SC-INT-PRE-01 **OWNER-ACCEPTED — STAGING SCOPE** at `5fee48c`; **SC-NOT H1–H4 LOCAL IMPLEMENTATION** — `0036`/`006`/`031` verified disposable **149/149** + Jest **30/30**, **not hosted-applied**; migration `0035` on staging — **do not reapply**; `SC-DEF-001` open; **no production launch**). **Purpose:** human-readable evidence index; not a second source of truth.
+**Updated:** 16 December 2026 (Workstream G SC-FND through SC-ORD **OWNER-ACCEPTED — LOCAL**; SC-INT-PRE-01 **OWNER-ACCEPTED — STAGING SCOPE** at `5fee48c`; **SC-NOT H1–H4 LOCAL IMPLEMENTATION** — `0036`/`006`/`031` verified disposable **149/149** + Jest **30/30**, **not hosted-applied**; migration `0035` on staging — **do not reapply**; `SC-DEF-001` closed; **no production launch**). **Purpose:** human-readable evidence index; not a second source of truth.
 
 **Authoritative checks (executable):**
 
