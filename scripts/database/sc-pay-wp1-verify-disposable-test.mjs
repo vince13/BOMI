@@ -25,6 +25,7 @@ const WP1_FILES = [
   "database/functions/007_storefront_payments.sql",
   "database/policies/032_storefront_payments_rls.sql",
 ];
+const OWNERSHIP_REMEDIATION = "database/migrations/0040_storefront_payment_function_ownership.sql";
 
 const results = [];
 const record = (ok, name, extra = "") =>
@@ -95,8 +96,16 @@ async function main() {
       for (const file of SC_PAY_WP1_APPLY_FILES) {
         await admin.query(readFileSync(path.join(root, file), "utf8"));
       }
+      const verifyWp1Only = await verifyScPayWp1(admin);
+      const ownerOnlyFailures = verifyWp1Only.failures.filter((f) => f.includes("_owner"));
+      record(
+        !verifyWp1Only.ok && ownerOnlyFailures.length > 0,
+        "verify fails WP1-only on owner checks before 0040",
+        ownerOnlyFailures[0] ?? "",
+      );
+      await admin.query(readFileSync(path.join(root, OWNERSHIP_REMEDIATION), "utf8"));
       const verifyMid = await verifyScPayWp1(admin);
-      record(verifyMid.ok, "verify passes inside transaction before commit");
+      record(verifyMid.ok, "verify passes inside transaction after 0040 before commit");
       if (!verifyMid.ok) throw new Error("mid verify failed");
       await admin.query("COMMIT");
     } catch (error) {

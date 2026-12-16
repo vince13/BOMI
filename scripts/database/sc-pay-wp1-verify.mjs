@@ -24,6 +24,14 @@ const EXPECTED_POLICIES = [
   "commerce_payment_provider_events_select",
 ];
 
+/** @param {Record<string, boolean | number | object>} checks */
+export function recordVerificationCheck(checks, failures, key, ok, detail) {
+  checks[key] = ok;
+  if (!ok) {
+    failures.push(detail ? `${key}: ${detail}` : key);
+  }
+}
+
 const REQUIRED_FUNCTIONS = [
   {
     name: "commerce_create_payment_intent",
@@ -65,9 +73,24 @@ const REQUIRED_FUNCTIONS = [
     args: "text",
     appExecute: true,
     webhookExecute: true,
-    owner: null,
+    owner: "bomi_payment_owner",
+  },
+  {
+    name: "commerce_payment_registry_capability_includes",
+    args: "jsonb, text, text",
+    appExecute: true,
+    webhookExecute: false,
+    owner: "bomi_payment_owner",
+    securityDefiner: false,
   },
 ];
+
+const FUNCTION_SECURITY_DEFINER_EXPECTED = {
+  commerce_list_checkout_payment_providers: true,
+  commerce_payment_checkout_provider_eligible: true,
+  commerce_payment_provider_is_active: true,
+  commerce_payment_registry_capability_includes: false,
+};
 
 /**
  * @param {import("pg").Client} client
@@ -77,10 +100,7 @@ export async function verifyScPayWp1(client) {
   const checks = {};
   const failures = [];
 
-  const fail = (key, ok, detail) => {
-    checks[key] = ok;
-    if (!ok && detail) failures.push(`${key}: ${detail}`);
-  };
+  const fail = (key, ok, detail) => recordVerificationCheck(checks, failures, key, ok, detail);
 
   const tableRows = await client.query(
     `SELECT c.relname,
@@ -166,12 +186,26 @@ export async function verifyScPayWp1(client) {
       const ownerRow = await client.query(
         `SELECT pg_get_userbyid(p.proowner) AS owner
            FROM pg_proc p
-           JOIN pg_namespace n ON n.oid = p.pronamespace
-          WHERE n.nspname = 'bomi' AND p.proname = $1
-            AND pg_get_function_identity_arguments(p.oid) = $2`,
-        [fn.name, fn.args],
+          WHERE p.oid = to_regprocedure($1::text)`,
+        [`bomi.${fn.name}(${fn.args})`],
       );
-      fail(`${key}_owner`, ownerRow.rows[0]?.owner === fn.owner);
+      fail(
+        `${key}_owner`,
+        ownerRow.rows[0]?.owner === fn.owner,
+        ownerRow.rows[0]?.owner ? `got=${ownerRow.rows[0].owner}` : "missing",
+      );
+    }
+    if (Object.hasOwn(FUNCTION_SECURITY_DEFINER_EXPECTED, fn.name)) {
+      const definerRow = await client.query(
+        `SELECT p.prosecdef AS security_definer
+           FROM pg_proc p
+          WHERE p.oid = to_regprocedure($1::text)`,
+        [`bomi.${fn.name}(${fn.args})`],
+      );
+      fail(
+        `${key}_security_definer`,
+        definerRow.rows[0]?.security_definer === FUNCTION_SECURITY_DEFINER_EXPECTED[fn.name],
+      );
     }
     if (fn.appExecute) {
       const appExec = await client.query(
