@@ -2,9 +2,10 @@
 
 **Defect ID:** `SC-DEF-001`  
 **Date recorded:** 16 December 2026  
-**Date resolved:** 16 December 2026 (local fix + regression evidence; **not** deployed to Render/Vercel under this authorization)  
+**Date resolved (local):** 16 December 2026 — commit `58790f6`  
+**Date resolved (hosted staging):** 16 December 2026 — see `BOMI-STOREFRONT-COMMERCE-SC-DEF-001-HOSTED-VERIFICATION-001.md`  
 **Package affected:** Storefront Commerce public template routing (SC-INT-PRE-01 adjacent, but **not** an SC-INT-PRE-01 acceptance failure)  
-**Status:** **RESOLVED — LOCAL FIX VERIFIED** (hosted staging unchanged until separate deploy authorization)
+**Status:** **CLOSED — LOCAL + HOSTED STAGING VERIFIED** (owner acceptance: local implementation; hosted HTTP 404/200 confirmed on Vercel after auto-deploy)
 
 ---
 
@@ -61,14 +62,19 @@ Storefront logic (`page.tsx`, `not-found.tsx`, BFF, API) unchanged except bounda
 
 ---
 
-## 6. Residual risks / limitations
+## 6. Hosted staging verification (16 December 2026)
 
-- **Hosted staging** may still return **200** for missing slugs until a Vercel deploy includes this commit (explicitly out of scope here).
-- Opt-out route `/store/[slug]/notifications/opt-out` for a wrong slug still returns **200** with “link not valid” UX (by design; separate from catalogue `notFound()`).
+After `58790f6` reached `origin/main`, Vercel (`bomi-murex.vercel.app`) returned **404** for unknown/malformed `/store/[slug]` and **200** for `staging-smoke-mxnoso8g`. Render API deploy `dep-dchficvf3r2c739nknf0` (same commit) live; `/health` **200**.
+
+Evidence: `BOMI-STOREFRONT-COMMERCE-SC-DEF-001-HOSTED-VERIFICATION-001.md`.
+
+## 7. Residual / separate tracking
+
+- Opt-out route `/store/[slug]/notifications/opt-out` for a wrong slug may return **HTTP 200** with “link not valid” UX — **separate** from SC-DEF-001; do not reopen this defect.
 
 ---
 
-## 7. Scope boundary (unchanged)
+## 8. Scope boundary (unchanged)
 
 No middleware slug pre-check, no API/SQL/commerce behaviour changes, no SC-NOT/SC-INT functional changes, no D Sams/zList changes, no production deploy.
 
@@ -76,7 +82,7 @@ No middleware slug pre-check, no API/SQL/commerce behaviour changes, no SC-NOT/S
 
 ---
 
-## 8. References
+## 9. References
 
 - Implementation: commit on `main` (SC-DEF-001 closure push)
 - Tests: `apps/web/tests/storefront-public-resilience.spec.ts`
