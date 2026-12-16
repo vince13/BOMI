@@ -5,14 +5,40 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { loadEnvLocal, pgSslOption } from "../database/load-env-local.mjs";
 
+process.env.SUPABASE_POOLER_SSL_NO_VERIFY =
+  process.env.SUPABASE_POOLER_SSL_NO_VERIFY?.trim() || "1";
 loadEnvLocal();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function resolveStagingAppDatabaseUrl() {
+  const override = process.env.BOMI_STAGING_DATABASE_URL_APP?.trim();
+  if (override) return override;
+  const file = path.join(root, ".env.local");
+  if (!existsSync(file)) {
+    return process.env.DATABASE_URL_APP?.trim() ?? "";
+  }
+  let lastApp = "";
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    const i = t.indexOf("=");
+    if (i < 1) continue;
+    if (t.slice(0, i) === "DATABASE_URL_APP") {
+      let v = t.slice(i + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+        v = v.slice(1, -1);
+      }
+      lastApp = v;
+    }
+  }
+  return lastApp || process.env.DATABASE_URL_APP?.trim() || "";
+}
 const apiBase = (process.env.BOMI_API_URL ?? "https://bomi-gtxf.onrender.com").replace(/\/$/, "");
 const webBase = (process.env.BOMI_WEB_URL ?? "https://bomi-murex.vercel.app").replace(/\/$/, "");
 const TENANT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -95,13 +121,21 @@ async function main() {
   if (notifPaths.length < 8) fail("openapi_notifications", `count=${notifPaths.length}`);
   pass("openapi_notifications", `paths=${notifPaths.length}`);
 
+  const stagingSsl = { rejectUnauthorized: false };
   const admin = new pg.Client({
     connectionString: process.env.DATABASE_ADMIN_URL,
-    ssl: pgSslOption(),
+    ssl: stagingSsl,
   });
+  const appDatabaseUrl = resolveStagingAppDatabaseUrl();
+  if (!appDatabaseUrl || appDatabaseUrl.includes("127.0.0.1")) {
+    fail("staging_app_database_url", "set BOMI_STAGING_DATABASE_URL_APP or duplicate-free .env.local");
+  }
+  const appUrl = new URL(appDatabaseUrl.replace(/^postgresql:/, "postgres:"));
+  appUrl.searchParams.delete("sslmode");
+  appUrl.searchParams.set("uselibpqcompat", "true");
   const app = new pg.Client({
-    connectionString: process.env.DATABASE_URL_APP,
-    ssl: pgSslOption(),
+    connectionString: appUrl.toString().replace(/^postgres:/, "postgresql:"),
+    ssl: pgSslOption() ?? stagingSsl,
   });
   const grantIds = [];
   let customerId;
@@ -116,16 +150,16 @@ async function main() {
     const grantInsert = await admin.query(
       `INSERT INTO commerce_permission_grants
          (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
-       SELECT $1::uuid, $2::uuid, p.id, 'business', $3::uuid, 'active', $2::uuid
+       SELECT $1::uuid, $2::uuid, p.id, 'tenant', NULL, 'active', $2::uuid
          FROM permissions p
         WHERE p.code IN ('commerce.notification.read', 'commerce.notification.operate')
           AND NOT EXISTS (
             SELECT 1 FROM commerce_permission_grants g
              WHERE g.tenant_id=$1::uuid AND g.actor_user_account_id=$2::uuid
-               AND g.permission_id=p.id AND g.scope_type='business' AND g.scope_id=$3::uuid AND g.status='active'
+               AND g.permission_id=p.id AND g.scope_type='tenant' AND g.scope_id IS NULL AND g.status='active'
           )
        RETURNING id`,
-      [TENANT, OPERATOR_USER, BUSINESS],
+      [TENANT, OPERATOR_USER],
     );
     grantIds.push(...grantInsert.rows.map((r) => r.id));
 
@@ -158,10 +192,10 @@ async function main() {
     customerId = (
       await admin.query(
         `INSERT INTO commerce_customers
-           (tenant_id, business_id, email, phone, status, created_by)
-         VALUES ($1::uuid,$2::uuid,$3,'0800${STAMP.slice(-7)}','active',$4::uuid)
+           (tenant_id, business_id, full_name, email, phone, status)
+         VALUES ($1::uuid,$2::uuid,'SC-NOT H5b',$3,'0800${STAMP.slice(-7)}','guest')
          RETURNING id`,
-        [TENANT, BUSINESS, TEST_EMAIL, OPERATOR_USER],
+        [TENANT, BUSINESS, TEST_EMAIL],
       )
     ).rows[0].id;
     await admin.query(
@@ -205,10 +239,10 @@ async function main() {
     ).rows[0].id;
     eventId = (
       await admin.query(
-        `INSERT INTO commerce_order_events (tenant_id, order_id, event_type, payload, actor_user_account_id)
-         VALUES ($1::uuid,$2::uuid,'order_placed','{}'::jsonb,$3::uuid)
+        `INSERT INTO commerce_order_events (tenant_id, order_id, event_type, actor_type, payload)
+         VALUES ($1::uuid,$2::uuid,'order_placed','system','{}'::jsonb)
          RETURNING id`,
-        [TENANT, orderId, OPERATOR_USER],
+        [TENANT, orderId],
       )
     ).rows[0].id;
 
