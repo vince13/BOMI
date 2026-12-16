@@ -125,7 +125,11 @@ Stop for **owner authorization** before starting WP1.
 
 ## 8. Commit and push
 
-To be recorded after commit: hash on `origin/main`.
+| Item | Value |
+|------|--------|
+| Commit | `b878b6f37090a4934bef39ab44ef284865f82295` |
+| Remote | `origin/main` — pushed 2026-12-16 |
+| Message | Add focused staging regression and SC-PAY engineering assessment |
 
 ---
 
