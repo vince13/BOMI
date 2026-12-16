@@ -12,11 +12,16 @@ import type {
 
 export interface PaymentProviderCapabilities {
   integrationTier: "test" | "primary" | "secondary" | "future";
+  /** Presentation path: redirect, inline, pos_push, terminal — not the same as paymentMethods. */
   checkoutModes: string[];
+  /** Instrument/channel: card, bank_transfer, ussd, pos, etc. */
+  paymentMethods: string[];
   webhook: { signature: string };
   currencies: string[];
   refunds: boolean | "adapter_gated";
   splitSettlement: string;
+  /** Moniepoint: POS registry path; Monnify web checkout is documented separately — not implied here. */
+  onlineRedirectCheckout?: string;
 }
 
 export interface PaymentProviderRegistration {
@@ -96,6 +101,7 @@ export function createDefaultPaymentProviderRegistry(): PaymentProviderRegistry 
     capabilities: {
       integrationTier: "test",
       checkoutModes: ["inline"],
+      paymentMethods: ["mock"],
       webhook: { signature: "none" },
       currencies: ["NGN"],
       refunds: false,
@@ -110,10 +116,12 @@ export function createDefaultPaymentProviderRegistry(): PaymentProviderRegistry 
     capabilities: {
       integrationTier: "primary",
       checkoutModes: ["pos_push", "terminal", "transfer_notification"],
+      paymentMethods: ["pos", "terminal", "bank_transfer_notification"],
       webhook: { signature: "subscription_secret" },
       currencies: ["NGN"],
       refunds: "adapter_gated",
       splitSettlement: "unverified_pos_platform",
+      onlineRedirectCheckout: "unconfirmed_separate_from_monnify",
     },
     createAdapter: () => new UnimplementedProviderAdapter("moniepoint", "Moniepoint"),
   });
@@ -123,7 +131,8 @@ export function createDefaultPaymentProviderRegistry(): PaymentProviderRegistry 
     displayName: "Paystack",
     capabilities: {
       integrationTier: "secondary",
-      checkoutModes: ["redirect", "inline", "bank", "ussd"],
+      checkoutModes: ["redirect", "inline"],
+      paymentMethods: ["card", "bank_transfer", "ussd", "wallet"],
       webhook: { signature: "hmac_sha512_v1" },
       currencies: ["NGN"],
       refunds: true,

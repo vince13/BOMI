@@ -69,6 +69,7 @@ export const STOREFRONT_COMMERCE_SCHEMA_FILES = [
   "database/policies/031_storefront_notifications_rls.sql",
   "database/migrations/0037_storefront_payments_foundation.sql",
   "database/migrations/0038_storefront_payment_provider_registry.sql",
+  "database/migrations/0039_storefront_payment_multi_provider_config.sql",
   "database/functions/007_storefront_payments.sql",
   "database/policies/032_storefront_payments_rls.sql",
 ];

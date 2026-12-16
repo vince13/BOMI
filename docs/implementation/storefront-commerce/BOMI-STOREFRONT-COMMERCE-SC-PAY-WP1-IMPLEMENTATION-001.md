@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — SC-PAY WP1 implementation 001
 
-**Status:** **IMPLEMENTED — LOCAL / DISPOSABLE VERIFIED** (WP1 + provider-registry amendment)  
+**Status:** **IMPLEMENTED — LOCAL / DISPOSABLE VERIFIED** (WP1 + provider-registry + multi-provider config amendment — multi-provider doc pending owner review, uncommitted)  
 **Recorded:** 2026-12-16  
 **Authority:** Owner authorization SC-PAY-WP1 — no hosted apply, no provider credentials, no WP2+
 
@@ -12,6 +12,7 @@
 |------|----------|
 | Additive migration `0037` | `database/migrations/0037_storefront_payments_foundation.sql` |
 | Provider registry `0038` | `database/migrations/0038_storefront_payment_provider_registry.sql` |
+| Multi-provider config `0039` | `database/migrations/0039_storefront_payment_multi_provider_config.sql` |
 | SECURITY DEFINER functions | `database/functions/007_storefront_payments.sql` |
 | RLS policies | `database/policies/032_storefront_payments_rls.sql` |
 | Schema registry | `scripts/database/storefront-commerce-schema.mjs` |
@@ -28,7 +29,8 @@
 
 ### Tables
 
-- **`commerce_storefront_payment_settings`** — per-storefront `enabled`, `provider` (`mock` \| `paystack` \| `flutterwave`), `config` jsonb.
+- **`commerce_storefront_payment_settings`** — per-storefront `enabled`, `preferred_provider` (+ legacy `provider` synced), `config` jsonb.
+- **`commerce_storefront_payment_provider_enablements`** — per-storefront per-provider `enabled` + `config`.
 - **`commerce_payment_intents`** — binds `order_id`; **amount_minor** and **currency_code** copied from order at creation; `provider_reference` unique per provider; optional `idempotency_key` per storefront.
 - **`commerce_payment_provider_events`** — append-only log; **unique (`provider`, `provider_event_id`)** for webhook idempotency.
 
@@ -73,7 +75,9 @@ Enforced in SQL: `bomi.payment_intent_transition_allowed` and `bomi.commerce_app
 
 | Function | Caller | Purpose |
 |----------|--------|---------|
-| `bomi.commerce_create_payment_intent(order_id, idempotency_key)` | `bomi_app` + tenant/storefront context | Create intent; amount from order; audit `commerce.payment_intent_created` |
+| `bomi.commerce_configure_storefront_payment(storefront, enabled, preferred, enablements_json)` | `bomi_app` + operator + `commerce.payment.configure` | Upsert settings + enablements; audit `commerce.payment_settings_configured` |
+| `bomi.commerce_list_checkout_payment_providers(storefront, currency, checkout_mode)` | `bomi_app` + tenant/storefront context | Eligible checkout choices |
+| `bomi.commerce_create_payment_intent(order_id, idempotency_key, selected_provider, checkout_mode)` | `bomi_app` + tenant/storefront context | Create intent; validate provider; amount from order; audit `commerce.payment_intent_created` |
 | `bomi.commerce_apply_payment_provider_event(...)` | `bomi_app`, `bomi_payment_webhook` | Idempotent ingest; transition intent; authorized order `payment_status`; audit on success |
 | `bomi.payment_operator_assert` | internal | Permission check for configure path |
 

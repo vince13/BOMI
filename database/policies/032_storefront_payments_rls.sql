@@ -2,6 +2,7 @@
 
 REVOKE ALL ON TABLE
   public.commerce_storefront_payment_settings,
+  public.commerce_storefront_payment_provider_enablements,
   public.commerce_payment_intents,
   public.commerce_payment_provider_events,
   public.commerce_payment_provider_registry
@@ -19,6 +20,7 @@ BEGIN
       EXECUTE pg_catalog.format(
         'REVOKE ALL ON TABLE
            public.commerce_storefront_payment_settings,
+           public.commerce_storefront_payment_provider_enablements,
            public.commerce_payment_intents,
            public.commerce_payment_provider_events,
            public.commerce_payment_provider_registry
@@ -32,16 +34,19 @@ $revoke_other_roles$;
 
 GRANT SELECT ON TABLE
   public.commerce_storefront_payment_settings,
+  public.commerce_storefront_payment_provider_enablements,
   public.commerce_payment_intents,
   public.commerce_payment_provider_events,
   public.commerce_payment_provider_registry
 TO bomi_app;
 
 ALTER TABLE public.commerce_storefront_payment_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.commerce_storefront_payment_provider_enablements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_payment_intents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_payment_provider_events ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.commerce_storefront_payment_settings FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.commerce_storefront_payment_provider_enablements FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_payment_intents FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.commerce_payment_provider_events FORCE ROW LEVEL SECURITY;
 
@@ -55,6 +60,17 @@ CREATE POLICY commerce_payment_provider_registry_select ON public.commerce_payme
 
 DROP POLICY IF EXISTS commerce_storefront_payment_settings_select ON public.commerce_storefront_payment_settings;
 CREATE POLICY commerce_storefront_payment_settings_select ON public.commerce_storefront_payment_settings
+  FOR SELECT TO bomi_app
+  USING (
+    bomi.is_active_member(tenant_id)
+    AND tenant_id = bomi.current_tenant_id()
+    AND bomi.commerce_storefront_write_allowed(storefront_id, 'commerce.payment.read')
+  );
+
+DROP POLICY IF EXISTS commerce_storefront_payment_provider_enablements_select
+  ON public.commerce_storefront_payment_provider_enablements;
+CREATE POLICY commerce_storefront_payment_provider_enablements_select
+  ON public.commerce_storefront_payment_provider_enablements
   FOR SELECT TO bomi_app
   USING (
     bomi.is_active_member(tenant_id)

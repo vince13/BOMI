@@ -26,6 +26,7 @@ describe("payment provider registry (SC-PAY)", () => {
       capabilities: {
         integrationTier: "future",
         checkoutModes: ["redirect"],
+        paymentMethods: ["card"],
         webhook: { signature: "custom" },
         currencies: ["NGN"],
         refunds: false,

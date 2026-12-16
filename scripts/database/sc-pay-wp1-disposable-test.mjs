@@ -28,11 +28,14 @@ const SF_A = "a5000000-0000-4000-8000-000000000001";
 const BRANCH_A = "a3000000-0000-4000-8000-000000000001";
 const CUSTOMER_A = "ca000000-0000-4000-8000-0000000000a1";
 const ORDER_A = "cb000000-0000-4000-8000-0000000000a1";
+const ORDER_B = "cb000000-0000-4000-8000-0000000000b2";
 const ORDER_REF = "ORD-A1B2C3D4";
+const ORDER_REF_B = "ORD-B2C3D4E5";
 
 const WP1_FILES = [
   "database/migrations/0037_storefront_payments_foundation.sql",
   "database/migrations/0038_storefront_payment_provider_registry.sql",
+  "database/migrations/0039_storefront_payment_multi_provider_config.sql",
   "database/functions/007_storefront_payments.sql",
   "database/policies/032_storefront_payments_rls.sql",
 ];
@@ -127,9 +130,17 @@ async function seedMinimal(admin) {
 async function seedPaymentFixture(admin) {
   await admin.query(
     `INSERT INTO commerce_storefront_payment_settings
-       (tenant_id, business_id, storefront_id, enabled, provider)
-     VALUES ($1::uuid,$2::uuid,$3::uuid,true,'mock')
-     ON CONFLICT (tenant_id, storefront_id) DO UPDATE SET enabled = true`,
+       (tenant_id, business_id, storefront_id, enabled, provider, preferred_provider)
+     VALUES ($1::uuid,$2::uuid,$3::uuid,true,'mock','mock')
+     ON CONFLICT (tenant_id, storefront_id) DO UPDATE
+       SET enabled = true, provider = 'mock', preferred_provider = 'mock'`,
+    [A, BIZ_A, SF_A],
+  );
+  await admin.query(
+    `INSERT INTO commerce_storefront_payment_provider_enablements
+       (tenant_id, business_id, storefront_id, provider, enabled)
+     VALUES ($1::uuid,$2::uuid,$3::uuid,'mock',true)
+     ON CONFLICT (tenant_id, storefront_id, provider) DO UPDATE SET enabled = true`,
     [A, BIZ_A, SF_A],
   );
   await admin.query(
@@ -151,6 +162,28 @@ async function seedPaymentFixture(admin) {
      ON CONFLICT DO NOTHING`,
     [ORDER_A, A, SF_A, BIZ_A, BRANCH_A, CUSTOMER_A, ORDER_REF],
   );
+  await admin.query(
+    `INSERT INTO commerce_orders
+       (id, tenant_id, storefront_id, business_id, branch_id, customer_id, public_reference,
+        status, payment_status, currency_code, subtotal_minor, total_minor, fulfilment_method,
+        contact_name, contact_email, guest_access_token_hash, guest_access_token_expires_at, request_fingerprint)
+     VALUES
+       ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::uuid,$7,
+        'pending','pending','NGN',32000,32000,'collection',
+        'Payer B','payer-b@example.test','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+        now() + interval '7 days','sc-pay-wp1-b')
+     ON CONFLICT DO NOTHING`,
+    [ORDER_B, A, SF_A, BIZ_A, BRANCH_A, CUSTOMER_A, ORDER_REF_B],
+  );
+}
+
+async function configureStorefrontPayment(tenantId, userId, storefrontId, body) {
+  return withApp(tenantId, userId, null, async (client) => {
+    await client.query(
+      `SELECT bomi.commerce_configure_storefront_payment($1::uuid, $2::boolean, $3::text, $4::jsonb)`,
+      [storefrontId, body.enabled, body.preferred, JSON.stringify(body.providers)],
+    );
+  });
 }
 
 async function main() {
@@ -210,6 +243,23 @@ async function main() {
     await applyFiles(admin, WP1_FILES);
     record(true, "0037/007/032 idempotent rerun");
 
+    for (const [tenantId, userId] of [
+      [A, UA],
+      [B, UB],
+    ]) {
+      await admin.query("SELECT set_config('bomi.tenant_id',$1,false)", [tenantId]);
+      await admin.query(
+        `INSERT INTO commerce_permission_grants
+           (tenant_id,actor_user_account_id,permission_id,scope_type,scope_id,status,owner_user_account_id)
+         SELECT $1,$2,permission.id,'tenant',NULL,'active',$2
+           FROM permissions AS permission
+          WHERE permission.code LIKE 'commerce.payment.%'
+         ON CONFLICT DO NOTHING`,
+        [tenantId, userId],
+      );
+    }
+    await admin.query("SELECT set_config('bomi.tenant_id','',false)");
+
     await seedPaymentFixture(admin);
 
     const perms = await admin.query(
@@ -227,18 +277,12 @@ async function main() {
       "flutterwave registered inactive (future adapter)",
     );
 
-    await admin.query(
-      `UPDATE commerce_storefront_payment_settings SET provider='moniepoint', enabled=true
-        WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid`,
-      [A, SF_A],
-    );
-
     const intentId = await withApp(A, UA, SF_A, async (client) =>
       (
-        await client.query(`SELECT bomi.commerce_create_payment_intent($1::uuid, $2) AS id`, [
-          ORDER_A,
-          "pay-idem-0001",
-        ])
+        await client.query(
+          `SELECT bomi.commerce_create_payment_intent($1::uuid, $2, NULL, 'inline') AS id`,
+          [ORDER_A, "pay-idem-0001"],
+        )
       ).rows[0].id,
     );
     record(!!intentId, "create payment intent");
@@ -246,28 +290,203 @@ async function main() {
     const providerOnIntent = (
       await admin.query(`SELECT provider FROM commerce_payment_intents WHERE id=$1::uuid`, [intentId])
     ).rows[0].provider;
-    record(providerOnIntent === "moniepoint", "intent uses server-configured provider", providerOnIntent);
+    record(providerOnIntent === "mock", "intent uses eligible default provider (mock inline)", providerOnIntent);
 
-    let inactiveBlocked = false;
-    await admin.query(
-      `UPDATE commerce_storefront_payment_settings SET provider='flutterwave' WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid`,
-      [A, SF_A],
+    await configureStorefrontPayment(A, UA, SF_A, {
+      enabled: true,
+      preferred: "moniepoint",
+      providers: [
+        { provider: "moniepoint", enabled: true },
+        { provider: "paystack", enabled: true },
+      ],
+    });
+
+    const redirectChoices = await withApp(A, UA, SF_A, async (client) =>
+      (
+        await client.query(
+          `SELECT provider_key, is_preferred FROM bomi.commerce_list_checkout_payment_providers($1::uuid, $2, $3)`,
+          [SF_A, "NGN", "redirect"],
+        )
+      ).rows,
     );
+    const redirectKeys = redirectChoices.map((row) => row.provider_key);
+    record(
+      redirectKeys.includes("paystack") && !redirectKeys.includes("moniepoint"),
+      "redirect checkout lists paystack only (checkout mode — moniepoint not redirect)",
+      redirectKeys.join(","),
+    );
+
+    const ussdChoices = await withApp(A, UA, SF_A, async (client) =>
+      (
+        await client.query(
+          `SELECT provider_key FROM bomi.commerce_list_checkout_payment_providers($1::uuid, $2, $3, $4)`,
+          [SF_A, "NGN", "redirect", "ussd"],
+        )
+      ).rows,
+    );
+    record(
+      ussdChoices.length === 1 && ussdChoices[0].provider_key === "paystack",
+      "payment method ussd filters to paystack",
+    );
+
+    let methodRejected = false;
     try {
       await withApp(A, UA, SF_A, async (client) => {
-        await client.query(`SELECT bomi.commerce_create_payment_intent($1::uuid, $2)`, [
-          ORDER_A,
-          "pay-idem-inactive",
-        ]);
+        await client.query(
+          `SELECT bomi.commerce_create_payment_intent($1::uuid, $2, $3, 'redirect', $4)`,
+          [ORDER_B, "pay-method-mismatch", "paystack", "pos"],
+        );
       });
     } catch {
-      inactiveBlocked = true;
+      methodRejected = true;
     }
-    record(inactiveBlocked, "inactive registry provider rejected at intent create");
-    await admin.query(
-      `UPDATE commerce_storefront_payment_settings SET provider='moniepoint' WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid`,
-      [A, SF_A],
+    record(methodRejected, "incompatible payment method rejected at intent create");
+
+    const posChoices = await withApp(A, UA, SF_A, async (client) =>
+      (
+        await client.query(
+          `SELECT provider_key, is_preferred FROM bomi.commerce_list_checkout_payment_providers($1::uuid, $2, $3)`,
+          [SF_A, "NGN", "pos_push"],
+        )
+      ).rows,
     );
+    record(
+      posChoices.some((row) => row.provider_key === "moniepoint" && row.is_preferred),
+      "pos_push lists moniepoint as preferred",
+    );
+
+    const defaultRedirectIntent = await withApp(A, UA, SF_A, async (client) =>
+      (
+        await client.query(
+          `SELECT bomi.commerce_create_payment_intent($1::uuid, $2, NULL, 'redirect') AS id`,
+          [ORDER_B, "pay-multi-default"],
+        )
+      ).rows[0].id,
+    );
+    const defaultRedirectProvider = (
+      await admin.query(`SELECT provider FROM commerce_payment_intents WHERE id=$1::uuid`, [
+        defaultRedirectIntent,
+      ])
+    ).rows[0].provider;
+    record(defaultRedirectProvider === "paystack", "default redirect intent prefers paystack when moniepoint ineligible");
+
+    const paystackExplicit = await withApp(A, UA, SF_A, async (client) =>
+      (
+        await client.query(
+          `SELECT bomi.commerce_create_payment_intent($1::uuid, $2, $3, 'redirect') AS id`,
+          [ORDER_B, "pay-multi-paystack", "paystack"],
+        )
+      ).rows[0].id,
+    );
+    record(!!paystackExplicit, "customer-selected paystack intent");
+
+    await admin.query(
+      `INSERT INTO commerce_payment_provider_registry
+         (provider_key, display_name, status, capabilities, sort_order)
+       VALUES (
+         'future_provider',
+         'Future Gateway',
+         'active',
+         '{"integrationTier":"future","checkoutModes":["redirect"],"paymentMethods":["card"],"webhook":{"signature":"custom"},"currencies":["NGN"],"refunds":false,"splitSettlement":"none"}'::jsonb,
+         15
+       )
+       ON CONFLICT (provider_key) DO UPDATE SET status = 'active'`,
+    );
+    await configureStorefrontPayment(A, UA, SF_A, {
+      enabled: true,
+      preferred: "moniepoint",
+      providers: [
+        { provider: "moniepoint", enabled: true },
+        { provider: "paystack", enabled: true },
+        { provider: "future_provider", enabled: true },
+      ],
+    });
+    const futureIntent = await withApp(A, UA, SF_A, async (client) =>
+      (
+        await client.query(
+          `SELECT bomi.commerce_create_payment_intent($1::uuid, $2, $3, 'redirect') AS id`,
+          [ORDER_B, "pay-future", "future_provider"],
+        )
+      ).rows[0].id,
+    );
+    record(!!futureIntent, "future registry provider selectable without schema change");
+
+    let disabledRejected = false;
+    await configureStorefrontPayment(A, UA, SF_A, {
+      enabled: true,
+      preferred: "moniepoint",
+      providers: [
+        { provider: "moniepoint", enabled: true },
+        { provider: "paystack", enabled: false },
+      ],
+    });
+    try {
+      await withApp(A, UA, SF_A, async (client) => {
+        await client.query(
+          `SELECT bomi.commerce_create_payment_intent($1::uuid, $2, $3, 'redirect')`,
+          [ORDER_B, "pay-disabled", "paystack"],
+        );
+      });
+    } catch {
+      disabledRejected = true;
+    }
+    record(disabledRejected, "disabled storefront provider rejected at intent create");
+
+    let inactiveConfigureBlocked = false;
+    try {
+      await configureStorefrontPayment(A, UA, SF_A, {
+        enabled: true,
+        preferred: "flutterwave",
+        providers: [{ provider: "flutterwave", enabled: true }],
+      });
+    } catch {
+      inactiveConfigureBlocked = true;
+    }
+    record(inactiveConfigureBlocked, "inactive registry provider rejected at configure");
+
+    await configureStorefrontPayment(A, UA, SF_A, {
+      enabled: true,
+      preferred: "moniepoint",
+      providers: [
+        { provider: "moniepoint", enabled: true },
+        { provider: "paystack", enabled: true },
+      ],
+    });
+
+    let arbitraryRejected = false;
+    try {
+      await withApp(A, UA, SF_A, async (client) => {
+        await client.query(
+          `SELECT bomi.commerce_create_payment_intent($1::uuid, $2, $3, 'redirect')`,
+          [ORDER_B, "pay-arbitrary", "evil_gateway"],
+        );
+      });
+    } catch {
+      arbitraryRejected = true;
+    }
+    record(arbitraryRejected, "arbitrary client provider rejected");
+
+    let currencyFiltered = 0;
+    await withApp(A, UA, SF_A, async (client) => {
+      const rows = await client.query(
+        `SELECT count(*)::int AS c FROM bomi.commerce_list_checkout_payment_providers($1::uuid, $2, $3)`,
+        [SF_A, "USD", "redirect"],
+      );
+      currencyFiltered = rows.rows[0].c;
+    });
+    record(currencyFiltered === 0, "currency incompatibility filters all providers");
+
+    let crossTenantConfigure = false;
+    try {
+      await configureStorefrontPayment(B, UB, SF_A, {
+        enabled: true,
+        preferred: "paystack",
+        providers: [{ provider: "paystack", enabled: true }],
+      });
+    } catch {
+      crossTenantConfigure = true;
+    }
+    record(crossTenantConfigure, "cross-tenant payment configure rejected");
 
     const intentRow = await admin.query(
       `SELECT amount_minor, currency_code, provider FROM commerce_payment_intents WHERE id=$1::uuid`,
@@ -280,10 +499,10 @@ async function main() {
 
     const idem2 = await withApp(A, UA, SF_A, async (client) =>
       (
-        await client.query(`SELECT bomi.commerce_create_payment_intent($1::uuid, $2) AS id`, [
-          ORDER_A,
-          "pay-idem-0001",
-        ])
+        await client.query(
+          `SELECT bomi.commerce_create_payment_intent($1::uuid, $2, NULL, 'inline') AS id`,
+          [ORDER_A, "pay-idem-0001"],
+        )
       ).rows[0].id,
     );
     record(idem2 === intentId, "intent idempotency key returns same intent");
@@ -410,6 +629,26 @@ async function main() {
       ).rows[0].r,
     );
     record(terminal === "rejected_terminal_conflict", "no downgrade after succeeded", terminal);
+
+    let providerMismatch = false;
+    try {
+      await withApp(A, null, SF_A, async (client) => {
+        await client.query(
+          `SELECT bomi.commerce_apply_payment_provider_event(
+             'paystack',$1,$2,'payment_processing','processing',$3::bigint,$4,$5)`,
+          [
+            `evt-mismatch-${randomBytes(3).toString("hex")}`,
+            providerRef,
+            50000,
+            "NGN",
+            digest({ mismatch: true }),
+          ],
+        );
+      });
+    } catch {
+      providerMismatch = true;
+    }
+    record(providerMismatch, "provider event bound to intent provider (mismatch rejected)");
 
     await admin.query(`GRANT bomi_payment_webhook TO bomi_app`);
     const webhookRole = await withApp(A, null, SF_A, async (client) => {
