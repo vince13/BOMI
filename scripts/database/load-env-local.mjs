@@ -23,8 +23,25 @@ export function loadEnvLocal() {
   }
 }
 
+/**
+ * Optional local/CI bypass for Supabase pooler TLS chain issues.
+ * **Not used on Render** — production/staging services use `sslmode=require` on the
+ * connection string and do not set this variable (certificate verification remains on).
+ */
 export function pgSslOption() {
   return process.env.SUPABASE_POOLER_SSL_NO_VERIFY === "1"
     ? { rejectUnauthorized: false }
     : undefined;
+}
+
+/** Normalise Supabase pooler URLs for the `pg` driver (libpq compatibility). */
+export function poolerPgClientOptions(connectionString) {
+  const url = new URL(connectionString.trim().replace(/^postgresql:/, "postgres:"));
+  if (!url.searchParams.has("sslmode")) {
+    url.searchParams.set("sslmode", "require");
+  }
+  url.searchParams.set("uselibpqcompat", "true");
+  const normalized = url.toString().replace(/^postgres:/, "postgresql:");
+  const ssl = pgSslOption();
+  return { connectionString: normalized, ssl };
 }

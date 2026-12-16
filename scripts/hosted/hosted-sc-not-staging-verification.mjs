@@ -9,10 +9,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { loadEnvLocal, pgSslOption } from "../database/load-env-local.mjs";
+import { loadEnvLocal, poolerPgClientOptions } from "../database/load-env-local.mjs";
 
-process.env.SUPABASE_POOLER_SSL_NO_VERIFY =
-  process.env.SUPABASE_POOLER_SSL_NO_VERIFY?.trim() || "1";
 loadEnvLocal();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -121,23 +119,12 @@ async function main() {
   if (notifPaths.length < 8) fail("openapi_notifications", `count=${notifPaths.length}`);
   pass("openapi_notifications", `paths=${notifPaths.length}`);
 
-  const stagingSsl = { rejectUnauthorized: false };
-  const admin = new pg.Client({
-    connectionString: process.env.DATABASE_ADMIN_URL,
-    ssl: stagingSsl,
-  });
+  const admin = new pg.Client(poolerPgClientOptions(process.env.DATABASE_ADMIN_URL));
   const appDatabaseUrl = resolveStagingAppDatabaseUrl();
   if (!appDatabaseUrl || appDatabaseUrl.includes("127.0.0.1")) {
     fail("staging_app_database_url", "set BOMI_STAGING_DATABASE_URL_APP or duplicate-free .env.local");
   }
-  const appUrl = new URL(appDatabaseUrl.replace(/^postgresql:/, "postgres:"));
-  appUrl.searchParams.delete("sslmode");
-  appUrl.searchParams.set("uselibpqcompat", "true");
-  const app = new pg.Client({
-    connectionString: appUrl.toString().replace(/^postgres:/, "postgresql:"),
-    ssl: pgSslOption() ?? stagingSsl,
-  });
-  const grantIds = [];
+  const app = new pg.Client(poolerPgClientOptions(appDatabaseUrl));
   let customerId;
   let orderId;
   let eventId;
@@ -146,22 +133,6 @@ async function main() {
   try {
     await admin.connect();
     await app.connect();
-
-    const grantInsert = await admin.query(
-      `INSERT INTO commerce_permission_grants
-         (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
-       SELECT $1::uuid, $2::uuid, p.id, 'tenant', NULL, 'active', $2::uuid
-         FROM permissions p
-        WHERE p.code IN ('commerce.notification.read', 'commerce.notification.operate')
-          AND NOT EXISTS (
-            SELECT 1 FROM commerce_permission_grants g
-             WHERE g.tenant_id=$1::uuid AND g.actor_user_account_id=$2::uuid
-               AND g.permission_id=p.id AND g.scope_type='tenant' AND g.scope_id IS NULL AND g.status='active'
-          )
-       RETURNING id`,
-      [TENANT, OPERATOR_USER],
-    );
-    grantIds.push(...grantInsert.rows.map((r) => r.id));
 
     const jwt = mintJwt(OPERATOR_SUBJECT);
     if (!jwt) fail("mint_jwt", "no token");
@@ -372,9 +343,6 @@ async function main() {
         ?.query(`DELETE FROM commerce_customer_storefronts WHERE customer_id=$1::uuid`, [customerId])
         .catch(() => {});
       await admin?.query(`DELETE FROM commerce_customers WHERE id=$1::uuid`, [customerId]).catch(() => {});
-    }
-    for (const id of grantIds) {
-      await admin?.query(`DELETE FROM commerce_permission_grants WHERE id=$1::uuid`, [id]).catch(() => {});
     }
     await admin?.query(
       `DELETE FROM commerce_notification_settings WHERE tenant_id=$1::uuid AND storefront_id=$2::uuid`,

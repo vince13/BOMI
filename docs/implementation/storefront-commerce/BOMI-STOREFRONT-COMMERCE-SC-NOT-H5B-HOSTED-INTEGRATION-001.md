@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — SC-NOT H5b hosted integration 001
 
 **Recorded:** 2026-12-16 (UTC)  
-**Status:** **H5b COMPLETE — STAGING INTEGRATED (MOCK-ONLY)**  
+**Status:** **H5b FULLY VERIFIED — READY FOR OWNER ACCEPTANCE (MOCK-ONLY)** — see `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5B-FINAL-ACCEPTANCE-001.md`  
 **Authority:** Owner explicit authorization 16 December 2026
 
 ---
@@ -13,7 +13,7 @@
 | **Primary commit** | `ccba7b43eb2decdfdb8608786718522972e506ef` — SC-NOT implementation + deployment integration |
 | **Follow-up** | `dc74828` — hosted staging verification script fixes |
 | **Branch** | `main` → `origin/main` |
-| **Render service** | `BOMI` (`srv-dcbdslflk1mc73d6v2qg`) — **live** deploy `dep-dchdv1gu01pc73aja92g` (commit `ccba7b4`) |
+| **Render service** | `BOMI` (`srv-dcbdslflk1mc73d6v2qg`) — **live** deploy `dep-dcheanbncjis739kbepg` (commit `bf8c1c4`; SC-NOT code from `ccba7b4`) |
 | **Render URL** | https://bomi-gtxf.onrender.com |
 | **Vercel** | https://bomi-murex.vercel.app (auto-deploy from `main`; storefront + opt-out routes **HTTP 200**) |
 
@@ -78,13 +78,9 @@ In-process worker runs on the **same** web service (authorized); no separate pai
 | 9 | Storefront regression `staging-smoke-mxnoso8g` | PASS 200 |
 | 10 | Opt-out page | PASS 200 |
 
-Synthetic customer/order/notification rows **deleted** in script `finally`; temporary tenant-scoped notification permission grants removed; notification settings for test storefront cleared.
+Synthetic customer/order/notification rows **deleted** in script `finally`; notification settings for test storefront may be toggled during runs.
 
-**Not automated in this script (limitations):**
-
-- Browser login to operator **Notifications** workspace (`/storefront/:id/notifications`)
-- Full signed opt-out **POST** through Vercel BFF (page GET only)
-- Playwright suite against hosted URLs (remains local mock-API evidence)
+**Superseded by final acceptance (16 Dec 2026):** `pnpm test:hosted-sc-not-h5b-acceptance` — durable business-scoped grants, full Vercel opt-out POST, hosted PWA Playwright, SSL investigation. Record: `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5B-FINAL-ACCEPTANCE-001.md`.
 
 Local evidence retained: disposable **149/149**, Playwright **10/10**, component **3/3**.
 
@@ -100,7 +96,7 @@ No production DB/deploy; no real email/SMS; no provider keys; no SC-PAY; no 0035
 
 | Item | Notes |
 |------|--------|
-| Operator notification grants on staging | Verification inserts **temporary** tenant grants; production grant templates unchanged |
+| Operator notification grants on staging | **Durable** business-scoped grants for smoke operator via `pnpm db:grant-sc-not-staging-operator`; not template-wide |
 | Secret rotation | Owner should copy Render secrets to vault; rotate worker password if any intermediary saw provisioning artefacts |
 | H6 | Provider activation and real messages remain gated |
 | SC-DEF-001 | Unchanged; opt-out/storefront HTTP semantics unaffected |

@@ -38,6 +38,7 @@ export const MODULE_ACCESS: ReadonlyArray<{
       "commerce.catalogue.read",
       "commerce.delivery.write",
       "commerce.order.read",
+      "commerce.notification.read",
     ],
   },
   { prefix: "/orders", anyOf: ["commerce.order.read", "commerce.order.manage"] },
