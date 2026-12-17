@@ -2,7 +2,7 @@
 
 **Package version:** WP7 (17 December 2026)  
 **Technical readiness baseline:** WP6 `9619913…`, WP6.1 disposable gate `5d28b13…`  
-**Deploy-at-approval SHA:** record exact `main` HEAD when owner signs (current preparation: `5d28b130e405e3603ff68362aac765e5eb1f826c`)  
+**Deploy-at-approval SHA:** record exact `main` HEAD when owner signs (current preparation: `e626f3e8a7ae7936704ab5d9df70cf1c1437f8d6`)  
 
 **This document is a proposal only.** Empty ☐ boxes mean **no decision has been made**. Merging code, completing WP7 preparation, or reviewing this file does **not** authorize execution.
 
