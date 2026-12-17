@@ -2,6 +2,8 @@
 
 **Do not perform these steps until the owner has explicitly approved all items in §Owner decisions required of `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-AUTHORIZATION-PROPOSAL-001.md`.**
 
+**Current pause (17 Dec 2026):** Deploy and fail-closed checks are **done** — see `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-EXECUTION-RUN-LOG-001.md`. Resume at **Gate A** (Render test secrets + `secrets ready`); do not repeat deploy verification unless a new deploy occurs. Backup (step 4) requires **Gate B**; opening the window and transactions require **Gate C**.
+
 **Stop immediately** on unexpected behavior: disable outbound (`PAYMENT_ADAPTERS_OUTBOUND_ENABLED=0`, set `EXPIRES_AT` to past), report failure. Do not expand into live/production systems.
 
 | Step | Action | Success criterion | Failure |

@@ -6,6 +6,8 @@
 
 **This document is a proposal only.** Empty ☐ boxes mean **no decision has been made**. Merging code, completing WP7 preparation, or reviewing this file does **not** authorize execution.
 
+**WP7 execution (live):** Owner approved the six decision categories in project conversation (17 December 2026). **Current posture:** paused at **Gate A** — authoritative state, Gates A/B/C, and resumption in `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-EXECUTION-RUN-LOG-001.md`. The six-part approval does **not** authorize Supabase backup (§F) or transactions until Gates B and C are explicitly satisfied.
+
 ---
 
 ## Owner decisions required (approve each independently)

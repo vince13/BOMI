@@ -2,6 +2,8 @@
 
 Store artifacts outside git (owner-approved secure location). **Never** include secret values.
 
+**Execution posture:** WP7 paused at **Gate A** — see `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-EXECUTION-RUN-LOG-001.md` for deploy IDs, gates, and resumption. Artifacts #3–#12 apply after the corresponding gates are satisfied.
+
 ## Required artifacts
 
 | # | Artifact | Contents (sanitized) |

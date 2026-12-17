@@ -63,7 +63,8 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-TECHNICAL-PREFLIGHT-001.md` | Local technical preflight (mock-only) |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-TEST-REPORT-001.md` | WP6 regression test report |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-ROLLBACK-CLEANUP-CHECKLIST-001.md` | Post-sandbox rollback and cleanup |
-| `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-IMPLEMENTATION-001.md` | WP7 execution package — awaiting owner authorization |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-IMPLEMENTATION-001.md` | WP7 package index — execution **paused at Gate A** |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-EXECUTION-RUN-LOG-001.md` | **Authoritative** WP7 execution state, gates A/B/C, resumption |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-PRE-EXECUTION-CHECKLIST-001.md` | WP7 technical pre-execution confirmation |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-EXECUTION-RUNBOOK-001.md` | Post-approval staging execution steps |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-EVIDENCE-001.md` | Sandbox evidence capture plan |
