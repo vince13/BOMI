@@ -1,21 +1,28 @@
-# Owner decision register — SC-PAY architecture
+# Owner decision register — SC-PAY architecture (final)
 
-| ID | Decision | Options | Blocks |
-|----|----------|---------|--------|
-| **OD-ARCH-01** | Adopt ADP business-owned connections | Approve / revise | INT-01a, production Paystack |
-| **OD-ARCH-02** | Multiple connections per provider per business | Allow / deny | Connection schema |
-| **OD-CRED-01** | Master encryption key custody (Render env) | Approve PAYMENT_CREDENTIAL_KEYS | Secret storage |
-| **OD-CRED-02** | Live merchant keys in BOMI | Approve with rotation SLA / deny | Live pilot |
-| **OD-PAY-01** | Fulfilment vs payment method policy | See proposal doc | Fulfilment gates |
-| **OD-CONN-01** | Webhook URL strategy | Single URL / per-connection | Dashboard setup |
-| **OD-MONIE-01** | Moniepoint POS webhook contract acceptance | Proceed after docs / hold | SC-PAY-MONIEPOINT-CONN-01 |
-| **OD-MONIE-02** | Moniepoint before Paystack for pilot businesses | Yes (D Sams class) / neutral | Roadmap phase 6 vs 5 |
-| **OD-PAYSTACK-01** | WP7 platform sandbox as transitional only | Confirm / reject | WP7 interpretation |
-| **OD-SETTLE-01** | Settlement always business merchant account | Confirm | Legal copy |
-| **OD-REFUND-01** | Refunds in scope for v1 launch | Yes / defer | PAY-AUDIT-040 |
-| **OD-COD-01** | Cash on delivery default for new storefronts | On / off / per business | OD-PAY-01 |
-| **OD-EXCEPTION-01** | Break-glass payment exception permission | New perm / dual approval | OD-PAY-01 §5 |
-| **OD-CAP-01** | Unlock `online_payment` DB capability | Approve migration relax `0030` CHECK | PAY-AUDIT-015 |
-| **OD-INT-01** | Authorize SC-PAY-INT-01 implementation start | After OD-ARCH + OD-PAY-01 | Development |
+**Revision:** Final closure  
+**Legend:** **ACCEPTED** = owner architecture direction (Dec 2026 review). **SIGN-OFF** = required before implementation of that row.
 
-Record approvals in governance register when owner signs.
+| ID | Topic | Status | Recommendation | Sign-off question |
+|----|-------|--------|----------------|-------------------|
+| **OD-ARCH-01** | Business-owned connections | **ACCEPTED** | Implement ADP-01–08 | — |
+| **OD-ARCH-02** | Multiple providers per business | **ACCEPTED** | Yes | — |
+| **OD-ARCH-03** | Multiple accounts per provider per business | **ACCEPTED** | Allow where necessary; one enablement per provider per storefront default | — |
+| **OD-SETTLE-01** | Settlement to business merchant account | **ACCEPTED** | BOMI not fund holder | — |
+| **OD-PAYSTACK-01** | WP7 platform keys transitional only | **ACCEPTED** | Synthetic staging connection; not production | — |
+| **OD-CONN-01** | Webhook routing | **SIGN-OFF** | Common ingress + reference resolution; per-connection URL only if required (Moniepoint) | Approve routing design? |
+| **OD-CRED-01** | `PAYMENT_CREDENTIAL_KEYS` on Render | **SIGN-OFF** | Mirror storefront key pattern | Approve key custody? |
+| **OD-CRED-02** | Live keys in BOMI | Deferred | Approve before live pilot with rotation SLA | — |
+| **OD-CRED-03** | Rotation grace window (default 24h) | **SIGN-OFF** | 24h dual webhook secret | Approve or set interval? |
+| **OD-PAY-01** | Payment/fulfilment policy | **SIGN-OFF** | Final OD-PAY-01 proposal tables | Approve OD-PAY-01 doc? |
+| **OD-EXCEPTION-01** | `commerce.payment.exception` | **SIGN-OFF** | Dedicated permission + audit | Approve? |
+| **OD-COD-01** | COD default off | **SIGN-OFF** | Business master; storefront restrict-only | Approve? |
+| **OD-INT-01** | Start SC-PAY-INT-01 | **SIGN-OFF** | After OD-PAY-01 + OD-CRED-01 + OD-CONN-01 | Authorize implementation? |
+| **OD-MONIE-01** | Moniepoint webhook contract | Deferred | Hold prod until official signature evidence | — |
+| **OD-MONIE-02** | Moniepoint before Paystack for chosen pilots | **SIGN-OFF** | Per-business provider choice | Approve roadmap priority? |
+| **OD-REFUND-01** | Refunds v1 | Deferred | Defer | — |
+| **OD-CAP-01** | `online_payment` capability DB unlock | Deferred | After INT-01 | — |
+
+**Removed / merged:** `OD-CONN-02` merged into **OD-ARCH-03**.
+
+Record signatures in governance register when SIGN-OFF rows are approved.

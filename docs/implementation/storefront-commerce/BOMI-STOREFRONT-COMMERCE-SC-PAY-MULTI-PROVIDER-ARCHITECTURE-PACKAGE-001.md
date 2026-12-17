@@ -1,7 +1,9 @@
 # SC-PAY — Multi-provider architecture package (owner review)
 
-**Status:** **ARCHITECTURE & DOCUMENTATION ONLY** — no implementation authorized  
+**Status:** **DESIGN CLOSURE REVISION** — documentation only; no implementation authorized  
 **Recorded:** 17 December 2026  
+**Closure revision baseline:** `455265d7ce8f2a72e2994063ea5daa80eef36d0d`  
+**Owner:** ADP direction accepted; OD-PAY-01 pending sign-off ([register](BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-DECISION-REGISTER-ARCH-001.md))  
 **Supersedes:** Paystack-first sequencing in the informal Pre-Paystack Integration Readiness Audit (chat, Dec 2026)  
 **Preserves:** WP1–WP7 foundations, disposable evidence, WP7 paused at **Gate A** ([execution run log](BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-EXECUTION-RUN-LOG-001.md))  
 **Mandate:** Business-owned, multi-provider payments; **Moniepoint priority** for provider design (not D Sams app changes)
@@ -35,8 +37,9 @@ Each **business** must independently select, connect, configure and manage its p
 | 8 | [AUDIT-FINDINGS-REGISTER-002](BOMI-STOREFRONT-COMMERCE-SC-PAY-AUDIT-FINDINGS-REGISTER-002.md) | Revised PAY-AUDIT-* |
 | 9 | [INT-01-SCOPE-REVISION-002](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT-01-SCOPE-REVISION-002.md) | Provider-neutral checkout package |
 | 10 | [ROADMAP-MULTI-PROVIDER-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-ROADMAP-MULTI-PROVIDER-001.md) | Sequencing and blockers |
-| 11 | [MIGRATION-IMPACT-ASSESSMENT-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-MIGRATION-IMPACT-ASSESSMENT-001.md) | Schema and cutover |
-| 12 | [OWNER-DECISION-REGISTER-ARCH-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-DECISION-REGISTER-ARCH-001.md) | Decisions before build |
+| 11 | [MIGRATION-IMPACT-ASSESSMENT-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-MIGRATION-IMPACT-ASSESSMENT-001.md) | Schema 0043–0049, RLS, cutover |
+| 12 | [OWNER-DECISION-REGISTER-ARCH-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-DECISION-REGISTER-ARCH-001.md) | ACCEPTED vs SIGN-OFF |
+| 13 | [WEBHOOK-ROUTING-DESIGN-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-WEBHOOK-ROUTING-DESIGN-001.md) | Reference-based connection resolution |
 
 ## What we keep (do not rebuild)
 
@@ -54,6 +57,12 @@ Each **business** must independently select, connect, configure and manage its p
 - Customer checkout and operator UX **provider-neutral first**; Paystack WP7 sandbox remains a **narrow platform-credential exception** until connections ship.
 - OD-PAY-01 fulfilment gates **per order payment method**, not global provider toggle.
 
+## Design closure (revision 002.1)
+
+- Payment methods include `pos_prepaid`; COD business-default-off; intent failure ≠ order failure; late success → review case; degraded blocks init only.
+- Webhook routing: intent `provider_reference` → `connection_id` → secret (see webhook design doc).
+- Migrations 0043–0049 specified in migration assessment (not applied).
+
 ## Stop condition
 
-Owner reviews this package and approves ADP + OD-PAY-01 + owner decision register **before** SC-PAY-INT-01 implementation. WP7 Gate A unchanged by this package.
+Owner **SIGN-OFF** rows in decision register (OD-PAY-01, OD-INT-01, OD-CRED-01, OD-CONN-01, etc.) **before** SC-PAY-INT-01. WP7 Gate A unchanged.

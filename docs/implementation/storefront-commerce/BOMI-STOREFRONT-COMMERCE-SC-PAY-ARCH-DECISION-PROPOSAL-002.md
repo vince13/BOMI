@@ -1,61 +1,65 @@
 # Architecture Decision Proposal 002 — Business-owned multi-provider SC-PAY
 
-**Status:** Proposed — owner approval required  
-**Replaces:** Implicit Paystack-first / platform-env merchant model for production
+**Revision:** 002.1 — design closure (17 December 2026)  
+**Package commit baseline:** `455265d7ce8f2a72e2994063ea5daa80eef36d0d`
 
-## Decision summary
+## Accepted architecture direction (owner — not subject to re-litigation)
 
-| ID | Decision | Recommendation |
-|----|----------|----------------|
-| ADP-01 | Merchant ownership | **Business-owned** provider connections; BOMI stores encrypted secrets and enforces policy, does not own settlement |
-| ADP-02 | Configuration layers | **Three layers:** (1) business merchant connection, (2) storefront provider enablement, (3) order checkout method |
-| ADP-03 | Multiple providers | **Allow multiple** active connections per business; storefront selects enabled subset; checkout picks eligible method per order |
-| ADP-04 | Credential plane | **Server-only** encrypted credential vault keyed by connection id; deprecate platform `PAYSTACK_*` for multi-tenant prod (retain for WP7 sandbox transitional path) |
-| ADP-05 | Webhook ingress | **Neutral route** `.../webhooks/payments/:provider` retained; resolve signing secret by **connection** via provider reference / merchant metadata (extend ingest, not N URLs per tenant on provider dashboard where avoidable) |
-| ADP-06 | Adapter boundary | All provider quirks in **adapters** implementing `PaymentProviderAdapter` + capability registry sync |
-| ADP-07 | Moniepoint priority | **First-class** POS/transfer path before Paystack customer UI; online redirect for Moniepoint **disabled** until evidenced (see gap assessment) |
-| ADP-08 | Fulfilment | **OD-PAY-01** order-method-specific payment requirements before auto-gating fulfilment |
+| ID | Decision | Status |
+|----|----------|--------|
+| ADP-01 | **Business-owned** merchant connections; BOMI encrypts and enforces policy | **Accepted** |
+| ADP-02 | Three layers: connection → storefront enablement → order payment method | **Accepted** |
+| ADP-03 | Multiple **providers** per business; **multiple merchant accounts per provider** where necessary | **Accepted** |
+| ADP-04 | Server-only encrypted vault per connection; platform `PAYSTACK_*` **transitional test only** (WP7) | **Accepted** |
+| ADP-05 | Provider-neutral payment core preserved (`007` apply, webhook role, adapters) | **Accepted** |
+| ADP-06 | Provider behaviour only in adapters + capability registry | **Accepted** |
+| ADP-07 | Moniepoint POS-class paths first-class; Moniepoint online redirect remains disabled until evidenced | **Accepted** |
+| ADP-08 | Fulfilment gated by **per-order payment method** (OD-PAY-01) | **Accepted direction** — policy detail requires OD-PAY-01 sign-off |
+
+**Settlement:** Funds settle to the **business provider merchant account**. BOMI does not own merchant funds.
+
+## Decision summary (technical implementation of accepted direction)
+
+| ID | Implementation choice |
+|----|------------------------|
+| ADP-09 | Connection lifecycle includes `degraded`: **no new checkout**; webhooks for in-flight payments still apply |
+| ADP-10 | Webhook ingress: **primary** common URL + cryptographic reference resolution; **optional** per-connection URL where provider requires |
+| ADP-11 | Permissions: `commerce.payment.connect`, `commerce.payment.configure`, `commerce.payment.operate`, **`commerce.payment.exception`** |
+| ADP-12 | Late provider success on **cancelled** order → **review case**, never auto-resume fulfilment |
 
 ## Current state (evidence)
 
-- **Platform env credentials:** `apps/server/src/modules/commerce/application/payment-env.ts` — `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SIGNING_SECRET`, `MONIEPOINT_WEBHOOK_SECRET`.
-- **Status helper not exposed:** `resolveProviderCredentialStatus()` in `payment-credentials.ts` — global env only.
-- **Storefront-scoped enablement:** `commerce_storefront_payment_provider_enablements` (`0039`) — `config jsonb` redacted on read (`payment-config-validation.ts`), not encrypted merchant secrets today.
-- **Intent creation:** `commerce_create_payment_intent` selects provider from storefront settings + eligibility helpers (`007`) — no business connection id on intent row today.
-- **Registry capabilities:** DB seed in `0039` aligns with `payment-provider-registry.ts`.
+Unchanged from revision 002: `payment-env.ts`, `0039` enablements, no `connection_id` on intents (`007`), registry in `payment-provider-registry.ts`.
 
 ## Target state
 
 ```text
-Business ──< MerchantConnection (provider, status, merchant ids, encrypted secrets)
+Business ──< PaymentConnection (1..n per provider allowed)
     │
-    └──< StorefrontEnablement (which connections/modes allowed on this storefront)
-              │
-              └── Checkout (order.payment_method + provider connection) → Intent → Adapter
+    ├── encrypted secrets (RLS SELECT-denied; DEFINER decrypt path)
+    └── audit events
+
+Storefront ──< Enablement (connection_id, checkout modes); COD restrict-only vs business
+
+Order ── payment_method, payment_status, fulfilment status (orthogonal where policy says so)
+
+Intent ── connection_id, provider_reference (immutable), idempotency_key; ≤1 non-terminal per order
 ```
 
-## Rationale
+## Trade-offs (unchanged rationale)
 
-- **PAY-AUDIT-020** (platform vs business merchant) becomes a **hard blocker** for multi-business production under current env model.
-- D Sams / Moniepoint preference requires **connection model** before Paystack redirect checkout.
-- WP7 bounded sandbox may continue with **transitional platform test keys** without adopting that as production architecture.
+Paystack-first checkout rejected; platform-only merchant rejected; per-tenant Render env rejected.
 
 ## Consequences
 
-- New migrations for connections + intent `connection_id` (see migration impact).
-- Adapter factory receives `ConnectionContext` (ids, decrypted secrets in memory only during request).
-- Operator onboarding UX for connect/disconnect/rotate — not Paystack-only forms.
+Migrations `0043`–`0048` ([detailed assessment](BOMI-STOREFRONT-COMMERCE-SC-PAY-MIGRATION-IMPACT-ASSESSMENT-001.md)). Adapter `ConnectionContext` factory. Operator + customer UX in INT-01.
 
 ## Alternatives considered
 
-| Alternative | Rejected because |
-|-------------|------------------|
-| Paystack-first checkout, Moniepoint later | Violates mandate; duplicative checkout refactors |
-| BOMI platform merchant only | Wrong settlement ownership for independent businesses |
-| Per-tenant env vars on Render | Does not scale; leaks ops model |
+Documented in revision 002 — unchanged.
 
-## Approval
+## ADP approval record
 
-| Approver | ADP-01–08 | Date |
-|----------|-----------|------|
-| Owner | ☐ | |
+| Approver | ADP-01–08 direction | ADP-09–12 design closure | Date |
+|----------|---------------------|--------------------------|------|
+| Owner | **Accepted** (review Dec 2026) | ☐ Final sign-off on closure revision | |

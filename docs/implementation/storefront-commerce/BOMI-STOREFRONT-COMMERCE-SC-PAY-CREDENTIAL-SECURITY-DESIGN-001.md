@@ -1,61 +1,51 @@
 # Credential security design 001
 
+**Revision:** 1.1 — RLS and decryption closure
+
 ## Principles
 
-1. Provider secrets **never** in browser, API JSON, logs, git, or docs.
-2. Decryption only in **server process** during initialize / webhook / verify worker.
-3. **Business-scoped** ACL: `commerce.payment.connect` (proposed) + existing `commerce.payment.configure`.
-4. Rotation **without** downtime: versioned secret rows, active pointer on connection.
+Unchanged: secrets never in client/logs/git; business-scoped ACL; versioned rotation.
 
-## Reference pattern (existing)
+## Encryption
 
-Storefront HMAC credentials: `commerce_storefront_credentials` + `credential-crypto.ts` with `STOREFRONT_CREDENTIAL_KEYS` / version env (`commerce.controller.ts` credential routes). **Reuse same KMS/versioning approach** for payment connection secrets.
+| Item | Design |
+|------|--------|
+| Algorithm | AEAD (same family as `credential-crypto.ts` for storefront credentials) |
+| Master keys | `PAYMENT_CREDENTIAL_KEYS` + `PAYMENT_CREDENTIAL_KEY_VERSION` on Render only (OD-CRED-01) |
+| Plaintext shape | Provider-specific JSON bundle encrypted as one blob per version |
+| Slots | Paystack: `api_secret`, `webhook_secrets[]`; Moniepoint: `subscription_secret`, future `api_secret` |
 
-## Proposed storage
+## Secret table access model
 
-| Column / store | Content |
-|----------------|---------|
-| `connection_secret.ciphertext` | AEAD encrypt(api_secret, webhook_secret bundles per provider) |
-| `connection_secret.key_version` | Matches platform `PAYMENT_CREDENTIAL_KEY_VERSION` |
-| `connection_secret.active` | Single active version per slot type |
+| Role | `connection` table | `connection_secret` table |
+|------|-------------------|---------------------------|
+| `bomi_app` (operator session) | SELECT via RLS (business scope) | **No direct SELECT** |
+| `bomi_payment_webhook` | No | **No direct SELECT** |
+| `bomi_payment_owner` DEFINER | Mutations | Decrypt inside DEFINER functions only |
 
-**Render / env:** platform master keys only (`PAYMENT_CREDENTIAL_KEYS` comma-separated, analogous to storefront). **Not** per-business keys in Render.
+**RLS (proposed `0049` policy file):**
 
-## Access paths
+- `commerce_business_payment_connection`: SELECT where `business_id` passes operator read or storefront session join.
+- `commerce_business_payment_connection_secret`: **FORCE RLS**; policy **deny all** for `bomi_app`; no policy for direct access — only DEFINER `bomi.payment_connection_decrypt(connection_id, slot)` returns void and sets session GUC for adapter factory one-shot use (never returns secret to SQL client).
 
-| Operation | Actor | Mechanism |
-|-----------|-------|-----------|
-| Create connection | Operator JWT | INSERT draft + encrypt secrets server-side |
-| Rotate | Operator | New secret row; mark old inactive after grace |
-| Revoke | Operator | `revoked` + zeroize active secret row |
-| Initialize payment | Storefront HMAC | Resolve connection id from enablement; decrypt in adapter factory |
-| Webhook | Provider | Lookup connection by reference; decrypt signing secret |
-| Read status | Operator | `outboundReady` / `webhookReady` / `missing[]` — **same shape as** `ProviderCredentialStatus` (`payment-credentials.ts`) per connection |
+**Decryption authorization:**
 
-## Paystack-specific slots
+| Caller | Path |
+|--------|------|
+| `commerce_create_payment_intent` path | DEFINER after enablement check |
+| Webhook ingest | DEFINER after intent resolved |
+| Verify/reconcile worker | DEFINER + `commerce.payment.operate` assert |
+| Operator | **Never** — status API only |
 
-- `api_secret` → `sk_test_` / `sk_live_` per connection environment.
-- `webhook_secret` → `whsec_` list (rotation).
-- **WP7 transitional:** platform env may satisfy a designated **staging sandbox connection profile** until business connections exist — document as exception, not target.
+## Rotation and revocation
 
-## Moniepoint-specific slots
+- New `connection_secret` row → `active=true`; previous `active=false` after webhook grace window (configurable minutes, default 24h).
+- Revoke: set connection `revoked`; delete ciphertext or overwrite; audit `revoked`.
 
-- `subscription_secret` / POS webhook secret — **contract unverified** (`moniepoint-webhook-security.ts` fail-closed).
-- Outbound API keys: **not wired** (`payment-credentials.ts` sets `outboundReady: false`).
+## WP7 transitional profile
 
-## Logging
-
-Continue `redactProviderConfig` patterns; extend to connection audit. Never log decrypted material; Paystack evidence helper pattern (`redactPaystackEvidence` in harness).
+Platform env may back **synthetic** `connection_id` on staging for Paystack sandbox only (OD-PAYSTACK-01 accepted); not used for production connections.
 
 ## Failure modes
 
-| Condition | Behavior |
-|-----------|----------|
-| Missing secret | Connection `draft`; checkout hidden |
-| Decrypt failure | 503 operational alert; fail-closed |
-| Revoked connection | Webhook 401; init 409 `connection_revoked` |
-| Wrong tenant lookup | 404 / 401 uniform |
-
-## Owner decisions
-
-See OD-CRED-01..03 in owner decision register (key custody, live key approval, rotation SLA).
+Unchanged from 001 + decrypt failure → connection `degraded`, alert ops, no new checkout.

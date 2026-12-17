@@ -1,60 +1,58 @@
 # Merchant connection model 001
 
-## Entities (proposed)
+**Revision:** 1.1 — design closure
 
-| Entity | Scope | Purpose |
-|--------|-------|---------|
-| `commerce_business_payment_connection` | tenant + business | One logical link to a provider merchant account |
-| `commerce_business_payment_connection_secret` | connection | Encrypted credential material (versioned rows) |
-| `commerce_business_payment_connection_event` | connection | Audit: created, verified, rotated, revoked, failed_verify |
-| `commerce_storefront_payment_provider_enablements` | storefront | **Existing** — which providers/modes are offered (references connection id in proposed amendment) |
-| `commerce_payment_intents` | order | **Existing** — add `connection_id`, `payment_method`, `checkout_mode` |
+## Entities
 
-### Relationship rules
+| Table | Scope | Purpose |
+|-------|-------|---------|
+| `commerce_business_payment_connection` | tenant + business | Provider link; public merchant ids; `environment` test/live; `status` |
+| `commerce_business_payment_connection_secret` | connection | Encrypted credential blobs (versioned) |
+| `commerce_business_payment_connection_event` | connection | Audit trail |
+| `commerce_business_payment_policy` | business | `cod_allowed` default false (proposed `0046`) |
+| `commerce_storefront_payment_policy` | storefront | `cod_restricted` — may only tighten COD |
+| `commerce_storefront_payment_provider_enablements` | storefront | **Existing** + `connection_id`, allowed `checkout_modes` |
+| `commerce_payment_intents` | order | **Existing** + `connection_id`, `payment_method`, `checkout_mode` |
+| `commerce_payment_late_success_review` | order/intent | Late success after terminal order state (proposed `0046b`) |
 
-- A **business** may have **multiple** connections (e.g. Moniepoint POS + Paystack online), possibly multiple per provider only if owner approves OD-CONN-02.
-- A **storefront** enablement references **at most one connection per provider key** for a given checkout mode family (configurable).
-- An **order** records the **payment method policy** at placement (cash-on-delivery, online_prepaid, manual_offline) — drives OD-PAY-01.
-- An **intent** binds to **one connection** + provider reference; retries may create **new** intent rows (OD-PAY-01).
+## Multiple providers and accounts
+
+| Rule | Detail |
+|------|--------|
+| Multiple providers | **Allowed** (e.g. Moniepoint + Paystack) — owner accepted |
+| Multiple connections **same provider** | **Allowed** where necessary (e.g. two outlets); enablement picks **one connection per provider per storefront** unless OD-ARCH-03 limits raised |
+| Checkout mode family | `online` (redirect/inline), `pos` (pos_push/terminal/transfer_notification) — one active connection per family per storefront enablement set |
 
 ## Connection lifecycle
 
-| State | Meaning | Checkout |
-|-------|---------|----------|
-| `draft` | Started, secrets incomplete | Hidden |
-| `pending_verification` | Secrets saved, verify job not passed | Hidden |
-| `active` | Verify succeeded | Eligible if capability + storefront enabled |
-| `degraded` | Verify stale / provider error | Fail-closed or last-known per policy |
-| `revoked` | Owner disabled | Hidden; webhooks rejected |
-| `expired` | Rotation deadline missed | Hidden |
+| Status | New checkout | Webhooks for existing intents |
+|--------|--------------|-------------------------------|
+| `draft` | No | No |
+| `pending_verification` | No | No |
+| `active` | Yes (if capability + enablement) | Yes |
+| `degraded` | **No** (owner refinement) | **Yes** — verify signature with **active** secret version; apply if valid |
+| `revoked` | No | **No** — 401; events logged |
+| `expired` | No | No (rotation deadline) |
+
+**Degraded entry:** verify job failure, provider outage flag, or approaching secret expiry — operator notified.
+
+**Revocation:** immediate; zeroize secrets; intents in-flight rely on already-posted events only.
 
 ## Ownership checks
 
-Every lookup: `tenant_id` + `business_id` from session context must match connection row. Storefront paths: connection must be **enabled** for order's storefront via enablement join. Webhook ingest: resolve intent → connection → secret; reject if business/storefront revoked.
-
-**Pattern:** mirror `commerce_payment_operator_assert` / `bomi.payment_operator_assert` (`007`) for configure; extend for `commerce.payment.connect`.
-
-## Merchant identifiers (non-secret)
-
-Store in connection row (plaintext ok): provider merchant id, terminal group id (Moniepoint), Paystack business id, webhook endpoint id if provider assigns one, display label, environment (`test`|`live`).
+- JWT operators: `tenant_id` + `business_id` match connection.
+- Storefront HMAC: order's storefront enablement must reference connection id.
+- Webhook: resolve intent by `provider_reference` → `connection_id` → tenant; reject cross-tenant.
+- DEFINER: `bomi.payment_connection_assert(business_id, permission)` (proposed `0048`).
 
 ## Webhook association
 
-**Today:** single URL per provider on staging (`BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-EXECUTION-RUN-LOG-001.md`).  
-**Target:** provider sends to BOMI URL; BOMI uses **reference + optional merchant id in payload** to locate connection. Paystack: subaccount/ metadata on initialize (adapter). Moniepoint: POS contract TBD — may require per-merchant subscription URL (flag in gap assessment).
+See [webhook routing design](BOMI-STOREFRONT-COMMERCE-SC-PAY-WEBHOOK-ROUTING-DESIGN-001.md).
 
-## Settlement ownership
+## Settlement
 
-Document in business connection terms: funds settle to **business merchant account** per provider agreement. BOMI does not hold funds. Platform fees (if any) are **OD-SETTLE-01** — outside SC-PAY adapter.
+Business merchant account per provider agreement; BOMI records transaction state only.
 
-## Audit
+## Audit events
 
-Append-only `connection_event` with actor, reason, redacted diff (key ids rotated, not values).
-
-## Mapping from current schema
-
-| Today | Tomorrow |
-|-------|----------|
-| `payment_settings.enabled` | Storefront still has master payments on/off |
-| `enablements.config` jsonb | Non-secret provider options only |
-| Env `PAYSTACK_*` | Connection secret or WP7 transitional platform profile |
+`created`, `secrets_updated`, `verified`, `verify_failed`, `degraded`, `rotated`, `revoked`, `reactivated`.
