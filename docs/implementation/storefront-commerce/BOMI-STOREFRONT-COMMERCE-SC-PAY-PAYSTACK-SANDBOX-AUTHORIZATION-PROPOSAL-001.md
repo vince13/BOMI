@@ -1,19 +1,49 @@
 # Owner authorization — bounded Paystack sandbox on BOMI staging
 
-**Package version:** WP6 (17 December 2026)  
-**Baseline commit at package preparation:** `6fc940f6a82c655b2d358180c873eea25a12e1a1`  
-**Record at approval:** exact `main` SHA deployed to Render staging API  
+**Package version:** WP7 (17 December 2026)  
+**Technical readiness baseline:** WP6 `9619913…`, WP6.1 disposable gate `5d28b13…`  
+**Deploy-at-approval SHA:** record exact `main` HEAD when owner signs (current preparation: `5d28b130e405e3603ff68362aac765e5eb1f826c`)  
 
-**This document is a proposal only.** Checking boxes or merging code does **not** authorize execution.
+**This document is a proposal only.** Empty ☐ boxes mean **no decision has been made**. Merging code, completing WP7 preparation, or reviewing this file does **not** authorize execution.
 
 ---
 
-## Decision summary
+## Owner decisions required (approve each independently)
+
+| # | Decision | Owner |
+|---|----------|-------|
+| 1 | Permission to **obtain** Paystack **test-mode** credentials (`sk_test_`, `whsec_`) for BOMI staging | ☐ Approve ☐ Decline |
+| 2 | Permission to **install** those test secrets on the **existing Render staging API** only | ☐ Approve ☐ Decline |
+| 3 | Permission to **deploy** the owner-approved `main` commit SHA to Render staging API | ☐ Approve ☐ Decline |
+| 4 | Permission to **register** the Paystack **test** webhook at the URL in §D | ☐ Approve ☐ Decline |
+| 5 | Permission to execute **no more than two** synthetic test checkouts (NGN **100** target each) | ☐ Approve ☐ Decline |
+| 6 | Confirmation that the **execution window is two hours maximum** (`EXPIRES_AT` − `STARTED_AT` ≤ 7200s) | ☐ Confirm |
+
+**Execution runbook (after all required approvals):** `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-EXECUTION-RUNBOOK-001.md`
+
+---
+
+## Fixed exclusions (not part of this authorization)
+
+| Excluded | |
+|----------|--|
+| Live credentials (`sk_live_`) and live transactions | Fixed |
+| Moniepoint activation | Fixed |
+| Refunds and transfers | Fixed |
+| Vercel deployment | Fixed |
+| Production customer data | Fixed |
+| Production deployment | Fixed |
+| Hosted Supabase migrations or SQL | Fixed |
+| New paid infrastructure or subscriptions | Fixed |
+| Full database restore without separate approval | Fixed |
+
+---
+
+## Summary questions (for owner record)
 
 | Question | Owner decision |
 |----------|----------------|
-| Run first Paystack **test-mode** sandbox on existing BOMI staging? | ☐ Approve ☐ Decline |
-| Maximum **two** synthetic checkout transactions (NGN **100** each target)? | ☐ Approve ☐ Decline |
+| Proceed with bounded Paystack **test-mode** sandbox on BOMI staging? | ☐ Approve ☐ Decline |
 | **Exclude refunds** from this run? | ☐ Confirm excluded |
 
 ---
@@ -154,9 +184,11 @@ Set only on the **staging** API service. Purpose and enforcement:
 
 ---
 
-## I. Technical controls (preflight — WP6)
+## I. Technical controls (preflight — WP6 / WP6.1)
 
-Verified locally (see `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-TECHNICAL-PREFLIGHT-001.md`):
+Verified locally (`BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-TECHNICAL-PREFLIGHT-001.md`, `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-PRE-EXECUTION-CHECKLIST-001.md`):
+
+Disposable regressions WP6.1: **37/37**, **4/4**, **10/10** (`BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-TEST-REPORT-001.md`).
 
 - `sk_live_` blocked for sandbox outbound  
 - Host allowlist `api.paystack.co`  
@@ -172,4 +204,4 @@ Verified locally (see `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-TECHNICAL-PREFLIGHT-0
 
 Live payments, `sk_live_`, Moniepoint, Vercel deploy, refunds in this run, production changes, and interpreting this document as execution approval.
 
-**After owner approval:** execute only per `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-STAGING-TEST-PLAN-001.md` and record SHA + evidence.
+**After explicit owner approval:** execute only per `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-EXECUTION-RUNBOOK-001.md`; capture evidence per `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-EVIDENCE-001.md`.
