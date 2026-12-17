@@ -1,17 +1,19 @@
 # SC-PAY-INT-01 scope revision 002
 
-**Revision:** 002.1 — aligned to design closure
+**Revision:** 002.2 — **OD-INT-01 APPROVED** (17 December 2026)
 
-## Preconditions
+**Status:** **AUTHORIZED — implementation in progress** (local/repo/disposable only).  
+**Approval:** [OWNER-APPROVAL-RECORD-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-APPROVAL-RECORD-001.md)
 
-| Gate | Requirement |
-|------|-------------|
-| Architecture | ADP-01–08 **accepted** |
-| Policy | **OD-PAY-01 sign-off** on final tables |
-| Secrets | OD-CRED-01 **sign-off** |
-| Implementation start | **OD-INT-01** sign-off |
+## Preconditions (satisfied)
 
-WP7 **not** a prerequisite.
+| Gate | Status |
+|------|--------|
+| Architecture ADP-01–08 | Accepted |
+| OD-PAY-01, OD-CRED-01 (staging), OD-CRED-03, OD-CONN-01, OD-EXCEPTION-01, OD-COD-01, OD-MONIE-02 | Approved |
+| OD-INT-01 | Approved (bounded) |
+
+WP7 **not** a prerequisite. **Not authorized:** hosted SQL, deploy, credentials, provider APIs, webhooks, transactions, WP7 gates.
 
 ## Implementation sequence
 

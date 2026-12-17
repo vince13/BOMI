@@ -49,3 +49,11 @@ Platform env may back **synthetic** `connection_id` on staging for Paystack sand
 ## Failure modes
 
 Unchanged from 001 + decrypt failure → connection `degraded`, alert ops, no new checkout.
+
+## Credential recovery (owner obligation — INT-01)
+
+Document for operators (no secrets in doc):
+
+1. **Master key rotation:** re-wrap all `connection_secret` ciphertext with new `PAYMENT_CREDENTIAL_KEY_VERSION` using offline/admin tool.
+2. **Master key loss:** connections marked `degraded`; merchants must re-submit secrets via connect UI; audit `secrets_updated`.
+3. **Staging vs production:** OD-CRED-01 approved **staging only**; production keys require OD-CRED-02 isolation before live pilot.

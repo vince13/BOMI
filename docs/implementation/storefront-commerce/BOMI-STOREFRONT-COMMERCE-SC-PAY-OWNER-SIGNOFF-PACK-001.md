@@ -318,18 +318,18 @@ All Part B SIGN-OFF rows.
 
 ## Part H — Owner signature record
 
+**Superseded by** [OWNER-APPROVAL-RECORD-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-APPROVAL-RECORD-001.md) (17 December 2026).
+
 | ID | Approved (date) | Notes |
 |----|-----------------|-------|
-| OD-PAY-01 | ☐ | |
-| OD-CRED-01 | ☐ | |
-| OD-CRED-03 | ☐ | |
-| OD-CONN-01 | ☐ | |
-| OD-EXCEPTION-01 | ☐ | |
-| OD-COD-01 | ☐ | |
-| OD-MONIE-02 | ☐ | |
-| OD-INT-01 | ☐ | |
-
-*Do not treat completion of this pack as approval.*
+| OD-PAY-01 | **Yes** 2026-12-17 | POS qualification |
+| OD-CRED-01 | **Staging** 2026-12-17 | Production → OD-CRED-02 |
+| OD-CRED-03 | **Yes** 2026-12-17 | 24h grace |
+| OD-CONN-01 | **Yes** 2026-12-17 | Revoked in-flight path |
+| OD-EXCEPTION-01 | **Yes** 2026-12-17 | |
+| OD-COD-01 | **Yes** 2026-12-17 | |
+| OD-MONIE-02 | **Yes** 2026-12-17 | Not prod webhooks |
+| OD-INT-01 | **Yes** 2026-12-17 | Exclusions in approval record |
 
 ---
 

@@ -3,7 +3,7 @@
 **Status:** **DESIGN CLOSURE REVISION** — documentation only; no implementation authorized  
 **Recorded:** 17 December 2026  
 **Closure revision baseline:** `455265d7ce8f2a72e2994063ea5daa80eef36d0d`  
-**Owner:** ADP direction accepted; OD-PAY-01 pending sign-off ([register](BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-DECISION-REGISTER-ARCH-001.md))  
+**Owner:** Sign-offs recorded [OWNER-APPROVAL-RECORD-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-APPROVAL-RECORD-001.md); **SC-PAY-INT-01 authorized** (local/disposable)  
 **Supersedes:** Paystack-first sequencing in the informal Pre-Paystack Integration Readiness Audit (chat, Dec 2026)  
 **Preserves:** WP1–WP7 foundations, disposable evidence, WP7 paused at **Gate A** ([execution run log](BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-EXECUTION-RUN-LOG-001.md))  
 **Mandate:** Business-owned, multi-provider payments; **Moniepoint priority** for provider design (not D Sams app changes)
@@ -66,4 +66,4 @@ Each **business** must independently select, connect, configure and manage its p
 
 ## Stop condition
 
-Owner **SIGN-OFF** rows in decision register (OD-PAY-01, OD-INT-01, OD-CRED-01, OD-CONN-01, etc.) **before** SC-PAY-INT-01. WP7 Gate A unchanged.
+SC-PAY-INT-01 implementation completes with **completion report** — then stop before hosted activation or external provider activity. WP7 Gate A unchanged.

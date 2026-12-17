@@ -1,7 +1,7 @@
 # OD-PAY-01 — Payment and fulfilment policy (final proposal)
 
 **Revision:** Final design closure  
-**Status:** **Pending explicit owner sign-off** (architecture direction accepted; tables below are proposed implementation contract)  
+**Status:** **APPROVED** (17 December 2026) — implementation contract. **Qualification:** POS (`pos_prepaid`) must not be marked paid without authoritative provider verification or authorized, evidenced operator confirmation.  
 **Implements:** ADP-08; owner-directed refinements Dec 2026
 
 ## Payment methods (provider-neutral)
@@ -111,11 +111,4 @@ Audit payload: actor, order id, intent id, reason, before/after `payment_status`
 
 ## Owner sign-off (implementation gate)
 
-| Item | Approve |
-|------|---------|
-| Payment method taxonomy (incl. `pos_prepaid`) | ☐ |
-| Order/intent/late-success tables above | ☐ |
-| COD business-default-off + storefront restrict-only | ☐ |
-| No auto order-fail on intent failure | ☐ |
-| Late success → review case, no silent fulfilment | ☐ |
-| `commerce.payment.exception` for fulfilment break-glass | ☐ |
+**Recorded in** [OWNER-APPROVAL-RECORD-001](BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-APPROVAL-RECORD-001.md) — **OD-PAY-01 APPROVED** 17 December 2026.
