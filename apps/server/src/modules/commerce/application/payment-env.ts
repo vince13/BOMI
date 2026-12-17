@@ -4,10 +4,26 @@ export function paystackSecretKey(): string | null {
   return value || null;
 }
 
-export function paystackWebhookSecret(): string | null {
-  const webhook = process.env.PAYSTACK_WEBHOOK_SECRET?.trim();
-  if (webhook) return webhook;
+/** Legacy webhook HMAC (secret key or explicit PAYSTACK_WEBHOOK_SECRET). */
+export function paystackLegacyWebhookSecret(): string | null {
+  const legacy = process.env.PAYSTACK_WEBHOOK_SECRET?.trim();
+  if (legacy) return legacy;
   return paystackSecretKey();
+}
+
+/** @deprecated use paystackLegacyWebhookSecret */
+export function paystackWebhookSecret(): string | null {
+  return paystackLegacyWebhookSecret();
+}
+
+/** Paystack-Signature `whsec_` signing secrets (comma-separated for rotation). */
+export function paystackWebhookSigningSecrets(): string[] {
+  const raw = process.env.PAYSTACK_WEBHOOK_SIGNING_SECRET?.trim();
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith("whsec_"));
 }
 
 export function moniepointWebhookSecret(): string | null {

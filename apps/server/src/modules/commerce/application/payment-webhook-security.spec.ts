@@ -17,6 +17,7 @@ describe("payment webhook security", () => {
   afterEach(() => {
     delete process.env.PAYMENT_WEBHOOK_MOCK_MODE;
     delete process.env.PAYSTACK_WEBHOOK_SECRET;
+    delete process.env.PAYSTACK_WEBHOOK_SIGNING_SECRET;
     delete process.env.MONIEPOINT_WEBHOOK_SECRET;
   });
 

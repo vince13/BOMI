@@ -4,7 +4,8 @@ import type { CommercePaymentProviderKey } from "@bomi/contracts";
 import {
   moniepointWebhookSecret,
   paystackSecretKey,
-  paystackWebhookSecret,
+  paystackLegacyWebhookSecret,
+  paystackWebhookSigningSecrets,
 } from "./payment-env";
 
 export type ProviderCredentialSlot =
@@ -28,11 +29,13 @@ export function resolveProviderCredentialStatus(
       return { provider, outboundReady: true, webhookReady: true, missing: [] };
     case "paystack": {
       if (!paystackSecretKey()) missing.push("api_secret");
-      if (!paystackWebhookSecret()) missing.push("webhook_secret");
+      const signing = paystackWebhookSigningSecrets();
+      const legacy = paystackLegacyWebhookSecret();
+      if (!signing.length && !legacy) missing.push("webhook_secret");
       return {
         provider,
         outboundReady: !missing.includes("api_secret"),
-        webhookReady: !missing.includes("webhook_secret"),
+        webhookReady: signing.length > 0 || Boolean(legacy),
         missing,
       };
     }
@@ -41,7 +44,7 @@ export function resolveProviderCredentialStatus(
       return {
         provider,
         outboundReady: false,
-        webhookReady: !missing.includes("subscription_secret"),
+        webhookReady: false,
         missing,
       };
     }

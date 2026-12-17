@@ -1,12 +1,12 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import type {
   NormalizedProviderPaymentEvent,
   PaymentInitializeInput,
   PaymentInitializeResult,
   PaymentProviderAdapter,
 } from "./payment-types";
-import { moniepointWebhookSecret } from "./payment-env";
 import { isExplicitMockWebhook } from "./payment-webhook-security";
+import { verifyMoniepointPosWebhook } from "./moniepoint-webhook-security";
 import type {
   TransactionVerificationInput,
   TransactionVerificationResult,
@@ -61,19 +61,7 @@ export class MoniepointPaymentAdapter implements PaymentProviderAdapter {
     if (isExplicitMockWebhook(headers)) {
       return true;
     }
-    const secret = moniepointWebhookSecret();
-    if (!secret) {
-      return false;
-    }
-    const provided =
-      headers["x-moniepoint-signature"] ?? headers["x-webhook-signature"] ?? headers["signature"];
-    if (!provided) return false;
-    const digest = createHash("sha256").update(`${rawBody}:${secret}`, "utf8").digest("hex");
-    try {
-      return timingSafeEqual(Buffer.from(digest), Buffer.from(provided));
-    } catch {
-      return false;
-    }
+    return verifyMoniepointPosWebhook(headers, rawBody);
   }
 
   normalizeWebhookEvent(payload: unknown): NormalizedProviderPaymentEvent | null {

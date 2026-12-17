@@ -50,6 +50,10 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP2-IMPLEMENTATION-001.md` | SC-PAY WP2 payment APIs, adapters, webhooks (local mock-only) |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP3-IMPLEMENTATION-001.md` | SC-PAY WP3 provider readiness (contracts, verification, mock-only tests; providers not activated) |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-PROVIDER-CAPABILITY-MATRIX-001.md` | Moniepoint + Paystack evidence-backed capability matrix |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP4-IMPLEMENTATION-001.md` | SC-PAY WP4 activation readiness (Paystack signatures + gated outbound; Moniepoint fail-closed) |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-PROVIDER-ONBOARDING-GUIDE-001.md` | Operator onboarding checklist |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-HOSTED-ACTIVATION-PACKAGE-001.md` | Owner approval package for hosted/provider activation |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-REFUND-RECONCILIATION-MATRIX-001.md` | Refund/reconciliation capability matrix |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-ARCHITECTURE-AND-IMPLEMENTATION-PROPOSAL-002.md` | SC-NOT (planning label H) architecture proposal (revision 001 preserved); engineering decisions in §16 |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5-HOSTED-STAGING-VERIFICATION-001.md` | H5 staging migration apply + postflight (16 Dec 2026) |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5B-FINAL-ACCEPTANCE-001.md` | H5b final hosted acceptance — grants, API, Vercel opt-out, PWA, SSL, mock-only (16 Dec 2026) |

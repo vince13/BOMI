@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import type {
   NormalizedProviderPaymentEvent,
   PaymentInitializeInput,
@@ -6,16 +6,23 @@ import type {
   PaymentProviderAdapter,
 } from "./payment-types";
 import {
+  paystackLegacyWebhookSecret,
   paystackSecretKey,
-  paystackWebhookSecret,
+  paystackWebhookSigningSecrets,
   paymentAdaptersOutboundEnabled,
 } from "./payment-env";
+import { verifyPaystackWebhook } from "./paystack-webhook-signature";
+import { paystackInitializePayment, paystackVerifyTransaction } from "./paystack-outbound";
+import { parsePaystackRefundWebhook } from "./payment-refunds";
 import { isExplicitMockWebhook } from "./payment-webhook-security";
 import type {
   TransactionVerificationInput,
   TransactionVerificationResult,
 } from "./payment-types";
-import { PaymentProviderUnsupportedError } from "./payment-provider-errors";
+import {
+  PaymentProviderConfigurationError,
+  PaymentProviderUnsupportedError,
+} from "./payment-provider-errors";
 
 const PAYSTACK_CHECKOUT_MODES = new Set(["redirect", "inline"]);
 
@@ -38,11 +45,11 @@ export class PaystackPaymentAdapter implements PaymentProviderAdapter {
         `Paystack does not support checkout mode "${checkoutMode}".`,
       );
     }
-    const secret = paystackSecretKey();
-    if (secret && paymentAdaptersOutboundEnabled()) {
-      throw new Error(
-        "Outbound Paystack initialization is disabled in this environment (WP2 mock-only).",
-      );
+    if (paymentAdaptersOutboundEnabled()) {
+      if (!paystackSecretKey()) {
+        throw new PaymentProviderConfigurationError("Paystack secret key is not configured.");
+      }
+      return paystackInitializePayment(input);
     }
     const reference = input.providerReference;
     return {
@@ -65,18 +72,12 @@ export class PaystackPaymentAdapter implements PaymentProviderAdapter {
     if (isExplicitMockWebhook(headers)) {
       return true;
     }
-    const secret = paystackWebhookSecret();
-    if (!secret) {
-      return false;
-    }
-    const signature = headers["x-paystack-signature"];
-    if (!signature) return false;
-    const digest = createHmac("sha512", secret).update(rawBody, "utf8").digest("hex");
-    try {
-      return timingSafeEqual(Buffer.from(digest), Buffer.from(signature));
-    } catch {
-      return false;
-    }
+    return verifyPaystackWebhook({
+      headers,
+      rawBody,
+      signingSecrets: paystackWebhookSigningSecrets(),
+      legacySecret: paystackLegacyWebhookSecret(),
+    });
   }
 
   normalizeWebhookEvent(payload: unknown): NormalizedProviderPaymentEvent | null {
@@ -100,7 +101,10 @@ export class PaystackPaymentAdapter implements PaymentProviderAdapter {
           : "";
     let normalizedStatus: NormalizedProviderPaymentEvent["normalizedStatus"] = "processing";
     const eventName = typeof body.event === "string" ? body.event : "";
-    if (eventName === "charge.success" || body.normalizedStatus === "succeeded") {
+    const refundOutcome = typeof eventName === "string" ? parsePaystackRefundWebhook(eventName) : null;
+    if (refundOutcome === "succeeded") {
+      normalizedStatus = "refund_pending";
+    } else if (eventName === "charge.success" || body.normalizedStatus === "succeeded") {
       normalizedStatus = "succeeded";
     } else if (eventName.includes("failed") || body.normalizedStatus === "failed") {
       normalizedStatus = "failed";
@@ -133,7 +137,7 @@ export class PaystackPaymentAdapter implements PaymentProviderAdapter {
   }
 
   async verifyTransaction(
-    _input: TransactionVerificationInput,
+    input: TransactionVerificationInput,
   ): Promise<TransactionVerificationResult> {
     if (!paymentAdaptersOutboundEnabled()) {
       return {
@@ -144,10 +148,7 @@ export class PaystackPaymentAdapter implements PaymentProviderAdapter {
     if (!paystackSecretKey()) {
       return { outcome: "inconclusive", investigationHint: "paystack_secret_missing" };
     }
-    return {
-      outcome: "inconclusive",
-      investigationHint: "paystack_http_verify_not_wired_without_owner_activation",
-    };
+    return paystackVerifyTransaction(input);
   }
 }
 

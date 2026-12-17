@@ -36,6 +36,12 @@ describe("MoniepointPaymentAdapter", () => {
     expect(adapter.verifyWebhook({}, "{}")).toBe(false);
   });
 
+  it("rejects webhook when secret is configured but POS contract is unverified", () => {
+    process.env.MONIEPOINT_WEBHOOK_SECRET = "sub_secret_example";
+    expect(adapter.verifyWebhook({ "x-webhook-signature": "deadbeef" }, "{}")).toBe(false);
+    delete process.env.MONIEPOINT_WEBHOOK_SECRET;
+  });
+
   it("does not claim online redirect capability", () => {
     expect(adapter.supportsCapability?.("online_redirect_checkout")).toBe(false);
     expect(adapter.supportsCapability?.("pos_push")).toBe(true);
