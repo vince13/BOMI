@@ -23,6 +23,12 @@ function precheck() {
   if (process.env.PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED !== "1") {
     blockers.push("PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED!=1");
   }
+  const expiresRaw = process.env.PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT?.trim();
+  const expires = expiresRaw && /^[0-9]{10,12}$/.test(expiresRaw) ? Number(expiresRaw) : null;
+  if (!expires) blockers.push("PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT missing/invalid");
+  else if (Math.floor(Date.now() / 1000) >= expires) {
+    blockers.push("PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT in the past");
+  }
   const key = process.env.PAYSTACK_SECRET_KEY?.trim() ?? "";
   if (!key.startsWith("sk_test_")) blockers.push("PAYSTACK_SECRET_KEY must be sk_test_");
   if (key.startsWith("sk_live_")) blockers.push("sk_live_ blocked");

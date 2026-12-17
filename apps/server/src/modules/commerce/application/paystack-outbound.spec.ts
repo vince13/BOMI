@@ -49,6 +49,7 @@ describe("paystack outbound (mock HTTP)", () => {
     process.env.PAYSTACK_SANDBOX_MODE = "1";
     process.env.PAYSTACK_SANDBOX_RUN_ID = "run_test_01";
     delete process.env.PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED;
+    delete process.env.PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT;
     await expect(
       paystackInitializePayment({
         amountMinor: 100,

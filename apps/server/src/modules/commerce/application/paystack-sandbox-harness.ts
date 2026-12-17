@@ -5,6 +5,7 @@ import {
   classifyPaystackSecretKey,
   paystackSandboxModeEnabled,
   paystackSandboxExecutionAuthorized,
+  paystackSandboxExecutionExpiresAt,
 } from "./paystack-sandbox-guard";
 import { paystackSecretKey } from "./payment-env";
 import { paymentAdaptersOutboundEnabled } from "./payment-env";
@@ -54,7 +55,13 @@ export function precheckPaystackSandboxHarness(): PaystackHarnessPrecheck {
   if (!paystackSandboxModeEnabled()) blockers.push("PAYSTACK_SANDBOX_MODE!=1");
   if (!paystackSandboxRunId()) blockers.push("PAYSTACK_SANDBOX_RUN_ID missing/invalid");
   if (!paystackSandboxExecutionAuthorized()) {
-    blockers.push("PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED!=1 (external execution not approved)");
+    if (process.env.PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED !== "1") {
+      blockers.push("PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED!=1 (external execution not approved)");
+    } else if (!paystackSandboxExecutionExpiresAt()) {
+      blockers.push("PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT missing/invalid");
+    } else {
+      blockers.push("Paystack sandbox execution window inactive or expired");
+    }
   }
   const key = paystackSecretKey();
   if (classifyPaystackSecretKey(key) !== "test") blockers.push("PAYSTACK_SECRET_KEY must be sk_test_");

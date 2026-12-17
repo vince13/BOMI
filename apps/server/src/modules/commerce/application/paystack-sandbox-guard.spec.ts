@@ -31,6 +31,27 @@ describe("paystack sandbox guard", () => {
     expect(() => assertPaystackNetworkOutboundAllowed()).toThrow(/EXECUTION_AUTHORIZED/);
   });
 
+  it("blocks network when execution window expired", () => {
+    process.env.PAYSTACK_SECRET_KEY = "sk_test_abc123";
+    process.env.PAYSTACK_SANDBOX_MODE = "1";
+    process.env.PAYSTACK_SANDBOX_RUN_ID = "run_wp6_exp";
+    process.env.PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED = "1";
+    process.env.PAYSTACK_SANDBOX_EXECUTION_STARTED_AT = String(1_700_000_000);
+    process.env.PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT = String(1_700_000_100);
+    expect(() => assertPaystackNetworkOutboundAllowed()).toThrow(/expired/);
+  });
+
+  it("allows network only inside active window with expiry set", () => {
+    const now = Math.floor(Date.now() / 1000);
+    process.env.PAYSTACK_SECRET_KEY = "sk_test_abc123";
+    process.env.PAYSTACK_SANDBOX_MODE = "1";
+    process.env.PAYSTACK_SANDBOX_RUN_ID = "run_wp6_ok";
+    process.env.PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED = "1";
+    process.env.PAYSTACK_SANDBOX_EXECUTION_STARTED_AT = String(now);
+    process.env.PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT = String(now + 3_600);
+    expect(() => assertPaystackNetworkOutboundAllowed()).not.toThrow();
+  });
+
   it("blocks live keys even when sandbox mode is set", () => {
     process.env.PAYSTACK_SECRET_KEY = "sk_live_abc123";
     process.env.PAYSTACK_SANDBOX_MODE = "1";

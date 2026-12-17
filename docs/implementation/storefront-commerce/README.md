@@ -59,6 +59,10 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-STAGING-TEST-PLAN-001.md` | Controlled staging test steps (not executed in WP5) |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-AUTHORIZATION-PROPOSAL-001.md` | Owner approval checklist for staging sandbox |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-INIT-IDEMPOTENCY-RUNBOOK-001.md` | Initialize idempotency and retry recovery |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-IMPLEMENTATION-001.md` | WP6 owner-ready sandbox authorization package |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-TECHNICAL-PREFLIGHT-001.md` | Local technical preflight (mock-only) |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-TEST-REPORT-001.md` | WP6 regression test report |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-ROLLBACK-CLEANUP-CHECKLIST-001.md` | Post-sandbox rollback and cleanup |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-ARCHITECTURE-AND-IMPLEMENTATION-PROPOSAL-002.md` | SC-NOT (planning label H) architecture proposal (revision 001 preserved); engineering decisions in §16 |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5-HOSTED-STAGING-VERIFICATION-001.md` | H5 staging migration apply + postflight (16 Dec 2026) |
 | `BOMI-STOREFRONT-COMMERCE-SC-NOT-H5B-FINAL-ACCEPTANCE-001.md` | H5b final hosted acceptance — grants, API, Vercel opt-out, PWA, SSL, mock-only (16 Dec 2026) |

@@ -16,8 +16,60 @@ export function paystackSandboxModeEnabled(): boolean {
   return process.env.PAYSTACK_SANDBOX_MODE === "1";
 }
 
-export function paystackSandboxExecutionAuthorized(): boolean {
+/** Maximum owner-approved sandbox window (2 hours). */
+export const PAYSTACK_SANDBOX_MAX_WINDOW_SECONDS = 7_200;
+
+export function paystackSandboxExecutionAuthorizedFlag(): boolean {
   return process.env.PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED === "1";
+}
+
+export function paystackSandboxExecutionExpiresAt(): number | null {
+  const raw = process.env.PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT?.trim();
+  if (!raw || !/^[0-9]{10,12}$/.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+export function paystackSandboxExecutionStartedAt(): number | null {
+  const raw = process.env.PAYSTACK_SANDBOX_EXECUTION_STARTED_AT?.trim();
+  if (!raw || !/^[0-9]{10,12}$/.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+export function paystackSandboxExecutionAuthorized(nowSeconds = Math.floor(Date.now() / 1000)): boolean {
+  if (!paystackSandboxExecutionAuthorizedFlag()) return false;
+  const expiresAt = paystackSandboxExecutionExpiresAt();
+  if (expiresAt === null) return false;
+  if (nowSeconds >= expiresAt) return false;
+  const startedAt = paystackSandboxExecutionStartedAt();
+  if (startedAt !== null && expiresAt - startedAt > PAYSTACK_SANDBOX_MAX_WINDOW_SECONDS) {
+    return false;
+  }
+  return true;
+}
+
+export function assertPaystackSandboxExecutionWindow(nowSeconds = Math.floor(Date.now() / 1000)): void {
+  if (!paystackSandboxExecutionAuthorizedFlag()) {
+    throw new PaymentProviderConfigurationError(
+      "PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED=1 is required before contacting Paystack.",
+    );
+  }
+  const expiresAt = paystackSandboxExecutionExpiresAt();
+  if (expiresAt === null) {
+    throw new PaymentProviderConfigurationError(
+      "PAYSTACK_SANDBOX_EXECUTION_EXPIRES_AT (unix seconds) is required when execution is authorized.",
+    );
+  }
+  const startedAt = paystackSandboxExecutionStartedAt();
+  if (startedAt !== null && expiresAt - startedAt > PAYSTACK_SANDBOX_MAX_WINDOW_SECONDS) {
+    throw new PaymentProviderConfigurationError(
+      "Paystack sandbox window exceeds the maximum allowed duration.",
+    );
+  }
+  if (nowSeconds >= expiresAt) {
+    throw new PaymentProviderConfigurationError("Paystack sandbox execution window has expired.");
+  }
 }
 
 export function paystackSandboxRunId(): string | null {
@@ -61,11 +113,7 @@ export function assertPaystackNetworkOutboundAllowed(): void {
   if (!paystackSandboxRunId()) {
     throw new PaymentProviderConfigurationError("PAYSTACK_SANDBOX_RUN_ID must be set for sandbox runs.");
   }
-  if (!paystackSandboxExecutionAuthorized()) {
-    throw new PaymentProviderConfigurationError(
-      "PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED=1 is required before contacting Paystack.",
-    );
-  }
+  assertPaystackSandboxExecutionWindow();
 }
 
 export function redactPaystackEvidence(text: string, secret: string | null): string {
