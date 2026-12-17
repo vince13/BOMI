@@ -82,9 +82,15 @@ DROP POLICY IF EXISTS commerce_payment_intents_select ON public.commerce_payment
 CREATE POLICY commerce_payment_intents_select ON public.commerce_payment_intents
   FOR SELECT TO bomi_app
   USING (
-    bomi.is_active_member(tenant_id)
-    AND tenant_id = bomi.current_tenant_id()
-    AND bomi.commerce_storefront_write_allowed(storefront_id, 'commerce.payment.read')
+    (
+      bomi.is_active_member(tenant_id)
+      AND tenant_id = bomi.current_tenant_id()
+      AND bomi.commerce_storefront_write_allowed(storefront_id, 'commerce.payment.read')
+    )
+    OR (
+      tenant_id = bomi.current_tenant_id()
+      AND storefront_id = bomi.current_storefront_id()
+    )
   );
 
 DROP POLICY IF EXISTS commerce_payment_provider_events_select ON public.commerce_payment_provider_events;

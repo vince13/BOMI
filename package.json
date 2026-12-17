@@ -85,6 +85,8 @@
     "test:sc-pay-wp1-verify-disposable": "node scripts/database/sc-pay-wp1-verify-disposable-test.mjs",
     "test:sc-pay-wp1-verify": "node --test scripts/database/sc-pay-wp1-verify.test.mjs",
     "test:sc-pay-wp1-ownership-disposable": "node scripts/database/sc-pay-wp1-ownership-disposable-test.mjs",
+    "test:sc-pay-wp2-webhook-role-disposable": "node scripts/database/sc-pay-wp2-webhook-role-disposable-test.mjs",
+    "test:sc-pay-wp2-http-disposable": "node scripts/database/sc-pay-wp2-http-disposable-test.mjs",
     "db:preflight-sc-pay-wp1": "SC_PAY_WP1_PREFLIGHT_ONLY=1 node scripts/database/apply-sc-pay-wp1-migration.mjs",
     "db:verify-sc-pay-wp1": "SC_PAY_WP1_VERIFY_ONLY=1 node scripts/database/apply-sc-pay-wp1-migration.mjs",
     "db:verify-sc-pay-wp1-ownership": "SC_PAY_WP1_OWNERSHIP_VERIFY_ONLY=1 node scripts/database/apply-sc-pay-wp1-ownership-remediation.mjs",

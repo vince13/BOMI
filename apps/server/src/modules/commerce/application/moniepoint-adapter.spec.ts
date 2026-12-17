@@ -32,10 +32,15 @@ describe("MoniepointPaymentAdapter", () => {
     ).rejects.toThrow(/does not support checkout mode/);
   });
 
-  it("verifies mock webhook signature when secret unset", () => {
-    expect(
-      adapter.verifyWebhook({ "x-moniepoint-mock-signature": "test" }, "{}"),
-    ).toBe(true);
+  it("rejects webhook when secret unset and mock mode off", () => {
     expect(adapter.verifyWebhook({}, "{}")).toBe(false);
+  });
+
+  it("accepts explicit mock webhook only in mock mode", () => {
+    process.env.PAYMENT_WEBHOOK_MOCK_MODE = "1";
+    expect(
+      adapter.verifyWebhook({ "x-payment-webhook-mock-signature": "test" }, "{}"),
+    ).toBe(true);
+    delete process.env.PAYMENT_WEBHOOK_MOCK_MODE;
   });
 });

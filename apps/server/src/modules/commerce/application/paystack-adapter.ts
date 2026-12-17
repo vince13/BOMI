@@ -6,6 +6,7 @@ import type {
   PaymentProviderAdapter,
 } from "./payment-types";
 import { paystackSecretKey, paystackWebhookSecret, paymentAdaptersOutboundEnabled } from "./payment-env";
+import { isExplicitMockWebhook } from "./payment-webhook-security";
 
 export class PaystackPaymentAdapter implements PaymentProviderAdapter {
   readonly provider = "paystack" as const;
@@ -39,9 +40,12 @@ export class PaystackPaymentAdapter implements PaymentProviderAdapter {
   }
 
   verifyWebhook(headers: Record<string, string | undefined>, rawBody: string): boolean {
+    if (isExplicitMockWebhook(headers)) {
+      return true;
+    }
     const secret = paystackWebhookSecret();
     if (!secret) {
-      return headers["x-paystack-mock-signature"] === "test";
+      return false;
     }
     const signature = headers["x-paystack-signature"];
     if (!signature) return false;

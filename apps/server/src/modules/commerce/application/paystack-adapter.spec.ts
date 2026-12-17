@@ -38,8 +38,8 @@ describe("PaystackPaymentAdapter", () => {
     expect(event?.providerReference).toBe("paystack_ref");
   });
 
-  it("accepts mock signature when secret unset", () => {
-    expect(adapter.verifyWebhook({ "x-paystack-mock-signature": "test" }, "{}")).toBe(true);
+  it("rejects legacy mock header when secret unset and mock mode off", () => {
+    expect(adapter.verifyWebhook({ "x-paystack-mock-signature": "test" }, "{}")).toBe(false);
   });
 
   it("verifies HMAC when secret configured", () => {

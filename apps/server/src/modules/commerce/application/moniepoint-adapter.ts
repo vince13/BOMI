@@ -6,6 +6,7 @@ import type {
   PaymentProviderAdapter,
 } from "./payment-types";
 import { moniepointWebhookSecret } from "./payment-env";
+import { isExplicitMockWebhook } from "./payment-webhook-security";
 
 /**
  * Moniepoint POS / terminal / transfer-notification path only.
@@ -41,9 +42,12 @@ export class MoniepointPaymentAdapter implements PaymentProviderAdapter {
   }
 
   verifyWebhook(headers: Record<string, string | undefined>, rawBody: string): boolean {
+    if (isExplicitMockWebhook(headers)) {
+      return true;
+    }
     const secret = moniepointWebhookSecret();
     if (!secret) {
-      return headers["x-moniepoint-mock-signature"] === "test";
+      return false;
     }
     const provided =
       headers["x-moniepoint-signature"] ?? headers["x-webhook-signature"] ?? headers["signature"];

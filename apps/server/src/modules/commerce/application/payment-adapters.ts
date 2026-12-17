@@ -6,6 +6,7 @@ import type {
   PaymentInitializeResult,
   PaymentProviderAdapter,
 } from "./payment-types";
+import { isExplicitMockWebhook } from "./payment-webhook-security";
 
 export type { PaymentProviderAdapter } from "./payment-types";
 export { createDefaultPaymentProviderRegistry } from "./payment-provider-registry";
@@ -28,7 +29,7 @@ export class MockPaymentAdapter implements PaymentProviderAdapter {
     }
     return {
       providerReference: input.providerReference,
-      status: duplicate ? "processing" : "requires_action",
+      status: "processing",
       clientPayload: {
         mock: true,
         authorizeUrl: `/mock-pay/${encodeURIComponent(input.providerReference)}`,
@@ -37,8 +38,8 @@ export class MockPaymentAdapter implements PaymentProviderAdapter {
     };
   }
 
-  verifyWebhook(_headers: Record<string, string | undefined>, _rawBody: string): boolean {
-    return true;
+  verifyWebhook(headers: Record<string, string | undefined>, _rawBody: string): boolean {
+    return isExplicitMockWebhook(headers);
   }
 
   normalizeWebhookEvent(payload: unknown): NormalizedProviderPaymentEvent | null {

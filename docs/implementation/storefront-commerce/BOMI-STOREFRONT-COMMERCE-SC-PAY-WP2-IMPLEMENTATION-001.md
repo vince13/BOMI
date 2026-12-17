@@ -1,7 +1,7 @@
 # BOMI Storefront Commerce — SC-PAY WP2 implementation 001
 
-**Status:** **LOCAL IMPLEMENTATION** (mock-only provider I/O; no hosted DB/deploy)  
-**Baseline:** `906f4a4` WP1 + `0040` hosted verified  
+**Status:** **LOCAL IMPLEMENTATION** (mock-only provider I/O; security hardening + HTTP integration tests)  
+**Baseline:** WP2 APIs `5760e06`; hardening commit on `main`  
 **Date:** 17 December 2026
 
 ## 1. Scope delivered
@@ -14,7 +14,7 @@
 | WP2-D | Webhook route with signature verification → `bomi.commerce_apply_payment_provider_event` |
 | WP2-E | Stable `paymentErrorCodes` + HTTP mapping |
 
-**No new SQL migrations** — WP2 uses existing WP1 functions and RLS only.
+**Migrations prepared, not hosted:** `0041` (`GRANT bomi_payment_webhook TO bomi_app` for `SET LOCAL ROLE` only); `0042` (storefront credential SELECT on `commerce_payment_intents`, aligned with `commerce_orders_select`).
 
 ## 2. HTTP API contracts
 
@@ -41,7 +41,7 @@
 
 | Method | Path | Auth |
 |--------|------|------|
-| POST | `/:provider` | Provider signature (mock headers or env secrets) |
+| POST | `/:provider` | Provider HMAC secret, or **`PAYMENT_WEBHOOK_MOCK_MODE=1`** + `x-payment-webhook-mock-signature: test` in tests only |
 
 ## 3. Provider capabilities and limitations
 
@@ -55,15 +55,48 @@ Secrets: `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `MONIEPOINT_WEBHOOK_S
 
 ## 4. Security
 
+### 4.1 Webhook fail-closed verification
+
+- Missing `PAYSTACK_WEBHOOK_SECRET` / `MONIEPOINT_WEBHOOK_SECRET` **rejects** webhooks (no implicit mock).
+- Mock acceptance requires **`PAYMENT_WEBHOOK_MOCK_MODE=1`** and header **`x-payment-webhook-mock-signature: test`** (`payment-webhook-security.ts`).
+- Legacy per-provider `*-mock-signature: test` without mock mode is **rejected**.
+- Webhook payloads and secrets are not logged.
+
+### 4.2 Database privilege boundary
+
+- HTTP webhooks use `PaymentWebhookRequestRunner`: `BEGIN` → **`SET LOCAL ROLE bomi_payment_webhook`** → `commerce_apply_payment_provider_event` only → `COMMIT`/`ROLLBACK`.
+- `bomi_payment_webhook` has **no** direct `INSERT`/`UPDATE` on payment or order tables; mutations occur inside SECURITY DEFINER `bomi_payment_owner` functions.
+- Operator/storefront paths remain on `bomi_app` with RLS + DEFINER helpers (`commerce_create_payment_intent`, `commerce_configure_storefront_payment`).
+- **`0041`** restores `GRANT bomi_payment_webhook TO bomi_app` (revoked in `0037`) for transaction-local role assumption only.
+- **`0042`** allows signed storefront sessions (`bomi.storefront_id`) to read intents for checkout polling; no direct DML.
+
+### 4.4 Integration verification (17 Dec 2026)
+
+| Check | Result |
+|-------|--------|
+| Payment Jest (security + adapters) | 23 passed |
+| `test:sc-pay-wp2-webhook-role-disposable` | 4/4 |
+| `test:sc-pay-wp2-http-disposable` | 7/7 |
+| `test:sc-pay-wp1-disposable` | 37/37 |
+
+### 4.3 General
+
 - Tenant/storefront scope from session + RLS; configure via `commerce_configure_storefront_payment`.
 - Intent amounts from order rows inside `commerce_create_payment_intent`.
-- Webhook: verify before normalize; apply only through DEFINER; duplicates return `duplicate_ignored`; terminal downgrade → `rejected_terminal_conflict`.
+- Duplicates return `duplicate_ignored`; terminal downgrade → `rejected_terminal_conflict`.
 - Provider enablement config redacts `*secret*` keys in operator GET responses.
 
 ## 5. Tests (local)
 
-- Jest: adapter, registry, eligibility (existing), config validation, webhook registry.
-- Disposable WP1 matrix unchanged (`pnpm test:sc-pay-wp1-disposable`).
+| Suite | Command |
+|-------|---------|
+| Payment Jest unit | `pnpm exec jest apps/server/src/modules/commerce/application/payment-*.spec.ts apps/server/src/modules/commerce/application/*adapter*.spec.ts` |
+| Webhook security unit | `payment-webhook-security.spec.ts` |
+| WP2 webhook role disposable | `pnpm test:sc-pay-wp2-webhook-role-disposable` |
+| WP2 HTTP integration | `pnpm test:sc-pay-wp2-http-disposable` |
+| WP1 disposable | `pnpm test:sc-pay-wp1-disposable` (37 checks) |
+
+HTTP integration covers: operator configure, permission denial, intent amount from order, idempotency, mock webhook ingest, signature rejection, duplicate events, provider mismatch, no downgrade after `paid`.
 
 ## 6. Remaining owner gates
 

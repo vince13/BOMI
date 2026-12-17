@@ -5,7 +5,9 @@ export function paystackSecretKey(): string | null {
 }
 
 export function paystackWebhookSecret(): string | null {
-  return process.env.PAYSTACK_WEBHOOK_SECRET?.trim() || paystackSecretKey();
+  const webhook = process.env.PAYSTACK_WEBHOOK_SECRET?.trim();
+  if (webhook) return webhook;
+  return paystackSecretKey();
 }
 
 export function moniepointWebhookSecret(): string | null {
