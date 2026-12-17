@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+/** SC-PAY INT-01 connection + webhook routing disposable tests (local container only). */
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+import {
+  STOREFRONT_COMMERCE_SCHEMA_FILES,
+  STOREFRONT_COMMERCE_SC_PAY_INT01_FILES,
+  STOREFRONT_COMMERCE_SC_PAY_WP1_FILES,
+} from "./storefront-commerce-schema.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const container = "bomi-sc-pay-conn-test";
+const port = 54350;
+const database = "bomi_sc_pay_conn";
+const url = `postgresql://postgres:postgres@127.0.0.1:${port}/${database}`;
+
+const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const UA = "11111111-1111-4111-8111-111111111111";
+const LEGAL_A = "a1000000-0000-4000-8000-000000000001";
+const BIZ_A = "a2000000-0000-4000-8000-000000000001";
+const SF_A = "a5000000-0000-4000-8000-000000000001";
+const BRANCH_A = "a3000000-0000-4000-8000-000000000001";
+const ORDER_A = "cb000000-0000-4000-8000-0000000000a1";
+const CUSTOMER_A = "ca000000-0000-4000-8000-0000000000a1";
+
+const PAYMENT_CREDENTIAL_KEY = "a".repeat(64);
+process.env.PAYMENT_CREDENTIAL_KEY = PAYMENT_CREDENTIAL_KEY;
+process.env.PAYMENT_CREDENTIAL_KEY_VERSION = "1";
+
+const results = [];
+const record = (ok, name, extra = "") =>
+  results.push([ok ? "PASS" : "FAIL", name + (extra ? ": " + extra : "")]);
+
+const docker = (args) => execFileSync("docker", args, { stdio: "ignore" });
+
+async function applyFiles(admin, files) {
+  for (const file of files) {
+    await admin.query(readFileSync(path.join(root, file), "utf8"));
+  }
+}
+
+async function withApp(tenantId, userId, fn) {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SET LOCAL ROLE bomi_app");
+    await client.query("SELECT set_config('bomi.tenant_id', $1, true)", [tenantId]);
+    if (userId) await client.query("SELECT set_config('bomi.user_account_id', $1, true)", [userId]);
+    const out = await fn(client);
+    await client.query("COMMIT");
+    return out;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
+async function main() {
+  try {
+    docker(["rm", "-f", container]);
+  } catch {
+    /* ignore */
+  }
+  docker([
+    "run",
+    "-d",
+    "--name",
+    container,
+    "-e",
+    "POSTGRES_PASSWORD=postgres",
+    "-p",
+    `127.0.0.1:${port}:5432`,
+    "-e",
+    `POSTGRES_DB=${database}`,
+    "postgres:16-alpine",
+  ]);
+  let db;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const probe = new pg.Client({ connectionString: url });
+    try {
+      await probe.connect();
+      db = probe;
+      break;
+    } catch {
+      await probe.end().catch(() => {});
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  if (!db) throw new Error("database not ready");
+
+  await applyFiles(db, STOREFRONT_COMMERCE_SCHEMA_FILES);
+  await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_WP1_FILES);
+  await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_INT01_FILES);
+
+  await db.query(`INSERT INTO tenants (id, legal_name, status) VALUES ($1,'Tenant A','active')`, [A]);
+  await db.query(`INSERT INTO user_accounts (id,status) VALUES ($1,'active')`, [UA]);
+  await db.query(
+    `INSERT INTO tenant_memberships (tenant_id,user_account_id,status) VALUES ($1,$2,'active')`,
+    [A, UA],
+  );
+  await db.query(
+    `INSERT INTO legal_entities (id,tenant_id,name,status,owner_user_account_id) VALUES ($1,$2,'Legal A','active',$3)`,
+    [LEGAL_A, A, UA],
+  );
+  await db.query(
+    `INSERT INTO businesses (id,tenant_id,legal_entity_id,name,status,owner_user_account_id) VALUES ($1,$2,$3,'Business A','active',$4)`,
+    [BIZ_A, A, LEGAL_A, UA],
+  );
+  await db.query(
+    `INSERT INTO branches (id,tenant_id,business_id,name,status,owner_user_account_id) VALUES ($1,$2,$3,'Branch A','active',$4)`,
+    [BRANCH_A, A, BIZ_A, UA],
+  );
+  await db.query(
+    `INSERT INTO commerce_storefronts
+       (id,tenant_id,business_id,branch_id,name,slug,status,publication_state,default_currency,time_zone,created_by)
+     VALUES ($1,$2,$3,$4,'Store A','store-a','active','published','NGN','Africa/Lagos',$5)`,
+    [SF_A, A, BIZ_A, BRANCH_A, UA],
+  );
+  await db.query("SELECT set_config('bomi.tenant_id',$1,false)", [A]);
+  await db.query(
+    `INSERT INTO commerce_permission_grants
+       (tenant_id,actor_user_account_id,permission_id,scope_type,scope_id,status,owner_user_account_id)
+     SELECT $1,$2,permission.id,'tenant',NULL,'active',$2
+       FROM permissions AS permission WHERE permission.code LIKE 'commerce.%'`,
+    [A, UA],
+  );
+  await db.query("SELECT set_config('bomi.tenant_id','',false)");
+  await db.query(
+    `INSERT INTO commerce_customers (id, tenant_id, business_id, full_name, email, status)
+     VALUES ($1,$2,$3,'Conn Customer','conn@example.test','guest') ON CONFLICT DO NOTHING`,
+    [CUSTOMER_A, A, BIZ_A],
+  );
+  await db.query(
+    `INSERT INTO commerce_orders (
+       id, tenant_id, storefront_id, business_id, branch_id, customer_id, public_reference, status,
+       payment_status, payment_method, currency_code, subtotal_minor, total_minor,
+       fulfilment_method, contact_name, contact_email, time_zone, guest_access_token_hash, guest_access_token_expires_at, request_fingerprint
+     ) VALUES (
+       $1,$2,$3,$4,$6,$5,'ORD-A1B2C3D4','pending','not_required','online_prepaid','NGN',1000,1000,
+       'collection','Guest','conn@example.test','Africa/Lagos',
+       'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', now() + interval '7 days','conn-test'
+     ) ON CONFLICT DO NOTHING`,
+    [ORDER_A, A, SF_A, BIZ_A, CUSTOMER_A, BRANCH_A],
+  );
+
+  const secretSelect = await withApp(A, UA, async (client) => {
+    try {
+      await client.query(`SELECT count(*) FROM commerce_business_payment_connection_secret`);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  record(secretSelect === false, "connection secrets table blocked for bomi_app SELECT");
+
+  const encrypted = {
+    ciphertext: "AA==",
+    iv: "BB==",
+    tag: "CC==",
+    keyVersion: 1,
+  };
+
+  let connectionId;
+  await withApp(A, UA, async (client) => {
+    const created = await client.query(
+      `SELECT bomi.commerce_create_payment_connection($1::uuid,'mock','Mock conn','test') AS id`,
+      [BIZ_A],
+    );
+    connectionId = created.rows[0].id;
+    await client.query(
+      `SELECT bomi.commerce_store_payment_connection_secret($1::uuid,'webhook_secret',1,$2::jsonb)`,
+      [connectionId, JSON.stringify(encrypted)],
+    );
+  });
+  record(Boolean(connectionId), "create connection and store encrypted secret");
+
+  const payloads = await db.query(
+    `SELECT bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret') AS p`,
+    [connectionId],
+  );
+  const list = payloads.rows[0]?.p;
+  record(Array.isArray(list) && list.length === 1, "webhook role can load secret payloads via DEFINER");
+
+  await db.query(
+    `INSERT INTO commerce_payment_intents (
+       tenant_id, business_id, storefront_id, order_id, order_public_reference,
+       provider, provider_reference, status, currency_code, amount_minor, connection_id
+     ) VALUES ($1,$2,$3,$4,'ORD-A1B2C3D4','mock','mock_a1b2c3d4e5f6','created','NGN',1000,$5)`,
+    [A, BIZ_A, SF_A, ORDER_A, connectionId],
+  );
+  const resolved = await db.query(
+    `SELECT connection_id FROM bomi.commerce_payment_webhook_resolve_intent('mock','mock_a1b2c3d4e5f6')`,
+  );
+  record(resolved.rows[0]?.connection_id === connectionId, "webhook resolves intent connection by reference");
+
+  const tableCheck = await db.query(
+    `SELECT to_regclass('public.commerce_payment_late_success_review') AS reg`,
+  );
+  record(Boolean(tableCheck.rows[0]?.reg), "late success review table exists");
+
+  await db.end();
+  try {
+    docker(["rm", "-f", container]);
+  } catch {
+    /* ignore */
+  }
+
+  const failed = results.filter(([s]) => s === "FAIL");
+  for (const [status, name] of results) console.log(`${status} ${name}`);
+  if (failed.length) process.exit(1);
+  console.log(`SC-PAY INT-01 connection disposable: ${results.length} checks passed`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

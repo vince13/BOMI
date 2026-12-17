@@ -14,6 +14,8 @@ export const commercePermissionCodes = [
   "commerce.payment.read",
   "commerce.payment.configure",
   "commerce.payment.operate",
+  "commerce.payment.connect",
+  "commerce.payment.exception",
 ] as const;
 
 export type CommercePermissionCode = (typeof commercePermissionCodes)[number];
@@ -231,6 +233,7 @@ export interface CommerceOrderResult {
   reference: string;
   status: CommerceOrderStatus;
   paymentStatus: string;
+  paymentMethod?: string;
   currencyCode: string;
   subtotalMinor: number;
   deliveryFeeMinor: number;
@@ -264,6 +267,7 @@ export interface CommerceGuestOrderResult {
   reference: string;
   status: CommerceOrderStatus;
   paymentStatus: string;
+  paymentMethod?: string;
   contactName: string;
   currencyCode: string;
   subtotalMinor: number;

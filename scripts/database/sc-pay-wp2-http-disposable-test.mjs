@@ -6,7 +6,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { STOREFRONT_COMMERCE_SCHEMA_FILES } from "./storefront-commerce-schema.mjs";
+import {
+  STOREFRONT_COMMERCE_SCHEMA_FILES,
+  STOREFRONT_COMMERCE_SC_PAY_WP1_FILES,
+} from "./storefront-commerce-schema.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-sc-pay-wp2-http";
@@ -14,16 +17,7 @@ const port = 54353;
 const database = "bomi_sc_pay_wp2_http";
 const url = `postgresql://postgres:postgres@127.0.0.1:${port}/${database}`;
 
-const WP1 = [
-  "database/migrations/0037_storefront_payments_foundation.sql",
-  "database/migrations/0038_storefront_payment_provider_registry.sql",
-  "database/migrations/0039_storefront_payment_multi_provider_config.sql",
-  "database/functions/007_storefront_payments.sql",
-  "database/policies/032_storefront_payments_rls.sql",
-  "database/migrations/0040_storefront_payment_function_ownership.sql",
-  "database/migrations/0041_storefront_payment_webhook_role_membership.sql",
-  "database/migrations/0042_storefront_payment_intent_storefront_rls.sql",
-];
+const WP1 = STOREFRONT_COMMERCE_SC_PAY_WP1_FILES;
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const UA = "11111111-1111-4111-8111-111111111111";

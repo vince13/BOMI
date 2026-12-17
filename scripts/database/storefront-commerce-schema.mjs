@@ -73,3 +73,27 @@ export const STOREFRONT_COMMERCE_SCHEMA_FILES = [
   "database/functions/007_storefront_payments.sql",
   "database/policies/032_storefront_payments_rls.sql",
 ];
+
+/** SC-PAY WP1 amendments (apply after base storefront commerce schema). */
+export const STOREFRONT_COMMERCE_SC_PAY_WP1_FILES = [
+  "database/migrations/0037_storefront_payments_foundation.sql",
+  "database/migrations/0038_storefront_payment_provider_registry.sql",
+  "database/migrations/0039_storefront_payment_multi_provider_config.sql",
+  "database/functions/007_storefront_payments.sql",
+  "database/policies/032_storefront_payments_rls.sql",
+  "database/migrations/0040_storefront_payment_function_ownership.sql",
+  "database/migrations/0041_storefront_payment_webhook_role_membership.sql",
+  "database/migrations/0042_storefront_payment_intent_storefront_rls.sql",
+];
+
+/** SC-PAY INT-01 (apply after WP1 payment bundle). */
+export const STOREFRONT_COMMERCE_SC_PAY_INT01_FILES = [
+  "database/migrations/0043_commerce_payment_connections.sql",
+  "database/migrations/0044_commerce_payment_connection_secrets.sql",
+  "database/migrations/0045_commerce_payment_intents_connection.sql",
+  "database/migrations/0046_commerce_payment_policy_and_methods.sql",
+  "database/migrations/0047_commerce_payment_enablements_connection.sql",
+  "database/migrations/0048_commerce_payment_int01_permissions.sql",
+  "database/functions/008_payment_connections.sql",
+  "database/policies/033_commerce_payment_connections_rls.sql",
+];

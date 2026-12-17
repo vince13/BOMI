@@ -36,6 +36,11 @@ import {
   commercePaymentProvidersForOrderQuerySchema,
   commercePaymentSettingsQuerySchema,
   commercePaymentSettingsUpdateSchema,
+  commercePaymentConnectionCreateSchema,
+  commercePaymentConnectionMockActivateSchema,
+  commercePaymentConnectionRevokeSchema,
+  commercePaymentReconcileSchema,
+  commercePaymentExceptionSchema,
   commerceOperatorOrderQuerySchema,
   commerceOrderAssignSchema,
   commerceOrderOperatorsQuerySchema,
@@ -82,6 +87,11 @@ import {
   type CommercePaymentProvidersForOrderQueryInput,
   type CommercePaymentSettingsQueryInput,
   type CommercePaymentSettingsUpdateInput,
+  type CommercePaymentConnectionCreateInput,
+  type CommercePaymentConnectionMockActivateInput,
+  type CommercePaymentConnectionRevokeInput,
+  type CommercePaymentReconcileInput,
+  type CommercePaymentExceptionInput,
   type CommerceOperatorOrderQuery,
   type CommerceOrderAssignInput,
   type CommerceOrderOperatorsQuery,
@@ -123,6 +133,8 @@ import * as mediaUpload from "../modules/commerce/application/media-upload";
 import * as mediaLifecycle from "../modules/commerce/application/media-lifecycle";
 import * as notifications from "../modules/commerce/application/notifications";
 import * as payments from "../modules/commerce/application/payments";
+import * as paymentConnections from "../modules/commerce/application/payment-connections";
+import * as paymentOperations from "../modules/commerce/application/payment-operations";
 
 @ApiTags("commerce")
 @ApiBearerAuth()
@@ -826,6 +838,85 @@ export class CommerceController {
   async paymentIntentDetail(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) =>
       payments.getPaymentIntent(client, id),
+    );
+  }
+
+  @Get("businesses/:businessId/payment-connections")
+  async listPaymentConnections(
+    @Req() request: RequestLike,
+    @Param("businessId") businessId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      paymentConnections.listBusinessPaymentConnections(client, businessId),
+    );
+  }
+
+  @Post("businesses/:businessId/payment-connections")
+  async createPaymentConnection(
+    @Req() request: RequestLike,
+    @Param("businessId") businessId: string,
+    @Body(new ZodValidationPipe(commercePaymentConnectionCreateSchema))
+    body: CommercePaymentConnectionCreateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      paymentConnections.createBusinessPaymentConnection(client, businessId, body),
+    );
+  }
+
+  @Post("businesses/:businessId/payment-connections/mock-activate")
+  async activateMockPaymentConnection(
+    @Req() request: RequestLike,
+    @Param("businessId") businessId: string,
+    @Body(new ZodValidationPipe(commercePaymentConnectionMockActivateSchema))
+    body: CommercePaymentConnectionMockActivateInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      paymentConnections.activateMockPaymentConnection(client, businessId, body),
+    );
+  }
+
+  @Post("businesses/:businessId/payment-connections/revoke")
+  @HttpCode(200)
+  async revokePaymentConnection(
+    @Req() request: RequestLike,
+    @Param("businessId") businessId: string,
+    @Body(new ZodValidationPipe(commercePaymentConnectionRevokeSchema))
+    body: CommercePaymentConnectionRevokeInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      paymentConnections.revokeBusinessPaymentConnection(client, businessId, body),
+    );
+  }
+
+  @Get("payments/late-success-reviews")
+  async lateSuccessReviews(
+    @Req() request: RequestLike,
+    @Query("businessId") businessId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      paymentOperations.listOpenLateSuccessReviews(client, businessId),
+    );
+  }
+
+  @Post("payments/reconcile")
+  @HttpCode(200)
+  async reconcilePayment(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commercePaymentReconcileSchema)) body: CommercePaymentReconcileInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      paymentOperations.reconcileOrderPayment(client, body),
+    );
+  }
+
+  @Post("payments/exception")
+  @HttpCode(200)
+  async paymentException(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(commercePaymentExceptionSchema)) body: CommercePaymentExceptionInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      paymentOperations.applyPaymentException(client, body),
     );
   }
 

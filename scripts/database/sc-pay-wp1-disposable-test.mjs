@@ -8,7 +8,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { STOREFRONT_COMMERCE_SCHEMA_FILES } from "./storefront-commerce-schema.mjs";
+import {
+  STOREFRONT_COMMERCE_SCHEMA_FILES,
+  STOREFRONT_COMMERCE_SC_PAY_WP1_FILES as WP1_FILES,
+} from "./storefront-commerce-schema.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-sc-pay-wp1-test";
@@ -31,14 +34,6 @@ const ORDER_A = "cb000000-0000-4000-8000-0000000000a1";
 const ORDER_B = "cb000000-0000-4000-8000-0000000000b2";
 const ORDER_REF = "ORD-A1B2C3D4";
 const ORDER_REF_B = "ORD-B2C3D4E5";
-
-const WP1_FILES = [
-  "database/migrations/0037_storefront_payments_foundation.sql",
-  "database/migrations/0038_storefront_payment_provider_registry.sql",
-  "database/migrations/0039_storefront_payment_multi_provider_config.sql",
-  "database/functions/007_storefront_payments.sql",
-  "database/policies/032_storefront_payments_rls.sql",
-];
 
 const results = [];
 const record = (ok, name, extra = "") =>
@@ -265,7 +260,7 @@ async function main() {
     const perms = await admin.query(
       `SELECT count(*)::int AS c FROM permissions WHERE code LIKE 'commerce.payment.%'`,
     );
-    record(perms.rows[0].c === 3, "payment permissions seeded", String(perms.rows[0].c));
+    record(perms.rows[0].c >= 3, "payment permissions seeded", String(perms.rows[0].c));
 
     const registry = await admin.query(
       `SELECT provider_key, status FROM commerce_payment_provider_registry ORDER BY sort_order`,

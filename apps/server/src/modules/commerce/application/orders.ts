@@ -47,6 +47,13 @@ import {
   recordAudit,
   requireCommercePermission,
 } from "./commerce-common";
+import {
+  COMMERCE_ORDER_PAYMENT_METHODS,
+  FULFILMENT_ADVANCE_STATUSES,
+  isCashOnDeliveryMethod,
+  isPrepaidCommercePaymentMethod,
+  type CommerceOrderPaymentMethod,
+} from "./payment-policy";
 
 interface QuoteRow {
   [key: string]: unknown;
@@ -93,6 +100,7 @@ interface OrderRow {
   public_reference: string;
   status: CommerceOrderStatus;
   payment_status: string;
+  payment_method: string;
   currency_code: string;
   subtotal_minor: number;
   delivery_fee_minor: number;
@@ -135,7 +143,7 @@ interface OrderLineRow {
 
 const ORDER_SELECT = `
   SELECT id, storefront_id, business_id, branch_id, customer_id, quote_id,
-         public_reference, status, payment_status, currency_code, subtotal_minor,
+         public_reference, status, payment_status, payment_method, currency_code, subtotal_minor,
          delivery_fee_minor, discount_minor, tax_minor, total_minor, fulfilment_method,
          delivery_zone_id, delivery_slot_id, collection_point_id, delivery_address,
          requested_for, time_zone, contact_name, contact_email, contact_phone,
@@ -358,20 +366,26 @@ export async function createOrder(
       : 30;
   const tokenExpiresAt = new Date(Date.now() + tokenDays * 86_400_000);
   const reference = generateOrderReference();
+  const paymentMethod = await resolveOrderPaymentMethod(client, {
+    storefrontId: storefront.id,
+    businessId: quote.business_id,
+    requested: input.paymentMethod,
+    fulfilmentMethod: quote.fulfilment_method,
+  });
 
   let order: OrderRow | null = null;
   try {
     const inserted = await client.query<OrderRow>(
       `INSERT INTO commerce_orders
          (tenant_id, storefront_id, business_id, branch_id, customer_id, quote_id,
-          public_reference, status, payment_status, currency_code, subtotal_minor,
+          public_reference, status, payment_status, payment_method, currency_code, subtotal_minor,
           delivery_fee_minor, discount_minor, tax_minor, total_minor, fulfilment_method,
           delivery_zone_id, delivery_slot_id, collection_point_id, delivery_address,
           requested_for, time_zone, contact_name, contact_email, contact_phone,
           guest_access_token_hash, guest_access_token_expires_at, idempotency_key, request_fingerprint)
        VALUES
          (bomi.current_tenant_id(), $1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid,
-          $6, 'pending', 'not_required', $7, $8, $9, $10, $11, $12, $13,
+          $6, 'pending', 'not_required', $27, $7, $8, $9, $10, $11, $12, $13,
           $14::uuid, $15::uuid, $16::uuid, $17::jsonb, $18::timestamptz, $19,
           $20, $21, $22, $23, $24::timestamptz, $25, $26)
        ON CONFLICT (storefront_id, idempotency_key) WHERE idempotency_key IS NOT NULL
@@ -404,6 +418,7 @@ export async function createOrder(
         tokenExpiresAt.toISOString(),
         context.idempotencyKey,
         fingerprint,
+        paymentMethod,
       ],
     );
     order = inserted.rows[0] ?? null;
@@ -581,6 +596,17 @@ export async function updateOrderStatus(
       409,
       "order_status_not_allowed",
       `Order cannot move from ${order.status} to ${input.status}.`,
+    );
+  }
+  if (
+    FULFILMENT_ADVANCE_STATUSES.has(input.status) &&
+    isPrepaidCommercePaymentMethod(locked.payment_method) &&
+    locked.payment_status !== "paid"
+  ) {
+    throw new ApiException(
+      409,
+      "payment_required",
+      "Prepaid orders cannot advance fulfilment until payment is confirmed.",
     );
   }
   if (input.status === "out_for_delivery" && order.fulfilment_method !== "delivery") {
@@ -942,6 +968,7 @@ async function loadOrderView(
     reference: order.public_reference,
     status: order.status,
     paymentStatus: order.payment_status,
+    paymentMethod: order.payment_method,
     currencyCode: order.currency_code.trim(),
     subtotalMinor: numberOrZero(order.subtotal_minor),
     deliveryFeeMinor: numberOrZero(order.delivery_fee_minor),
@@ -1028,6 +1055,7 @@ async function loadGuestOrderView(
     reference: view.reference,
     status: view.status,
     paymentStatus: view.paymentStatus,
+    paymentMethod: view.paymentMethod,
     contactName: view.contactName,
     currencyCode: view.currencyCode,
     subtotalMinor: view.subtotalMinor,
@@ -1147,4 +1175,54 @@ async function decorateOrders(
         : null,
     };
   });
+}
+
+async function resolveOrderPaymentMethod(
+  client: SessionQueryClient,
+  input: {
+    storefrontId: string;
+    businessId: string;
+    requested?: CommerceOrderPaymentMethod;
+    fulfilmentMethod: "delivery" | "collection";
+  },
+): Promise<CommerceOrderPaymentMethod> {
+  const settings = await client.query<{ enabled: boolean }>(
+    `SELECT enabled FROM commerce_storefront_payment_settings
+      WHERE storefront_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+    [input.storefrontId],
+  );
+  const paymentsEnabled = settings.rows[0]?.enabled === true;
+  let method: CommerceOrderPaymentMethod = input.requested ?? "not_required";
+  if (!input.requested && paymentsEnabled) {
+    method = "online_prepaid";
+  }
+  if (!COMMERCE_ORDER_PAYMENT_METHODS.includes(method)) {
+    throw new ApiException(400, "validation_failed", "Payment method is not supported.");
+  }
+  if (isCashOnDeliveryMethod(method)) {
+    const expectedCod =
+      input.fulfilmentMethod === "delivery" ? "cash_on_delivery" : "cash_on_collection";
+    if (method !== expectedCod) {
+      throw new ApiException(409, "payment_method_not_allowed", "COD method does not match fulfilment.");
+    }
+    const policy = await client.query<{ cod_allowed: boolean }>(
+      `SELECT cod_allowed FROM commerce_business_payment_policy
+        WHERE business_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+      [input.businessId],
+    );
+    const storefrontPolicy = await client.query<{ cod_restricted: boolean }>(
+      `SELECT cod_restricted FROM commerce_storefront_payment_policy
+        WHERE storefront_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+      [input.storefrontId],
+    );
+    const codAllowed = policy.rows[0]?.cod_allowed === true;
+    const codRestricted = storefrontPolicy.rows[0]?.cod_restricted === true;
+    if (!codAllowed || codRestricted) {
+      throw new ApiException(409, "cod_not_allowed", "Cash on delivery is not available for this store.");
+    }
+  }
+  if (!paymentsEnabled && (method === "online_prepaid" || method === "pos_prepaid")) {
+    throw new ApiException(409, "payments_disabled", "Online payment is not enabled for this storefront.");
+  }
+  return method;
 }

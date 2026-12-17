@@ -20,6 +20,8 @@ import {
 } from "./payment-config-validation";
 import { mapPaymentDatabaseError, paymentDenied, paymentErrorCodes } from "./payment-errors";
 import { createDefaultPaymentProviderRegistry } from "./payment-provider-registry";
+import { peekPaymentWebhookProviderReference } from "./payment-webhook-peek";
+import { verifyPaymentProviderWebhook } from "./payment-webhook-verify";
 
 const registry = createDefaultPaymentProviderRegistry();
 
@@ -540,13 +542,22 @@ export async function ingestPaymentProviderWebhook(
       "Payment provider is not registered.",
     );
   }
-  const adapter = registry.resolveAdapter(providerKey);
-  if (!adapter.verifyWebhook?.(headers, rawBody)) {
+  const providerReference = peekPaymentWebhookProviderReference(providerKey, parsedBody);
+  const verified = await verifyPaymentProviderWebhook(
+    client,
+    providerKey,
+    headers,
+    rawBody,
+    parsedBody,
+    providerReference,
+  );
+  if (!verified) {
     throw paymentDenied(
       paymentErrorCodes.webhook_signature_invalid,
       "Webhook signature verification failed.",
     );
   }
+  const adapter = registry.resolveAdapter(providerKey);
   const normalized = adapter.normalizeWebhookEvent?.(parsedBody);
   if (!normalized) {
     throw paymentDenied(

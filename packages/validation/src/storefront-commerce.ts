@@ -59,6 +59,15 @@ export const commercePaymentStatuses = [
   "refunded",
   "failed",
 ] as const;
+
+export const commerceOrderPaymentMethods = [
+  "online_prepaid",
+  "pos_prepaid",
+  "cash_on_delivery",
+  "cash_on_collection",
+  "manual_offline",
+  "not_required",
+] as const;
 export const commerceDeliveryCoverageLevels = ["state", "lga", "locality"] as const;
 export const commerceMediaContentTypes = [
   "image/jpeg",
@@ -533,6 +542,7 @@ export type CommerceMediaUploadIntentInput = z.infer<typeof commerceMediaUploadI
 export const commercePublicOrderCreateSchema = z
   .object({
     quoteId: uuid,
+    paymentMethod: z.enum(commerceOrderPaymentMethods).optional(),
     customer: z
       .object({
         fullName: z.string().trim().min(1).max(160),
@@ -887,3 +897,64 @@ export const commercePaymentIntentQuerySchema = z
   .strict();
 
 export type CommercePaymentIntentQueryInput = z.infer<typeof commercePaymentIntentQuerySchema>;
+
+export const commercePaymentConnectionCreateSchema = z
+  .object({
+    provider: z
+      .string()
+      .trim()
+      .regex(/^[a-z][a-z0-9_]{1,31}$/),
+    displayName: z.string().trim().min(1).max(120),
+    environment: z.enum(["test", "live"]).default("test"),
+  })
+  .strict();
+
+export type CommercePaymentConnectionCreateInput = z.infer<
+  typeof commercePaymentConnectionCreateSchema
+>;
+
+export const commercePaymentConnectionMockActivateSchema = z
+  .object({
+    connectionId: uuid,
+    storefrontId: uuid.optional(),
+    linkEnablement: z.boolean().optional(),
+    webhookSecret: z.string().trim().min(16).max(256).optional(),
+  })
+  .strict();
+
+export type CommercePaymentConnectionMockActivateInput = z.infer<
+  typeof commercePaymentConnectionMockActivateSchema
+>;
+
+export const commercePaymentConnectionRevokeSchema = z
+  .object({
+    connectionId: uuid,
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+export type CommercePaymentConnectionRevokeInput = z.infer<
+  typeof commercePaymentConnectionRevokeSchema
+>;
+
+export const commercePaymentReconcileSchema = z
+  .object({
+    orderId: uuid,
+    markPaid: z.boolean().optional(),
+    reviewId: uuid.optional(),
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+export type CommercePaymentReconcileInput = z.infer<typeof commercePaymentReconcileSchema>;
+
+export const commercePaymentExceptionSchema = z
+  .object({
+    orderId: uuid,
+    paymentStatus: z.enum(commercePaymentStatuses),
+    reason: z.string().trim().min(3).max(1000),
+    allowFulfilmentAdvance: z.boolean().optional(),
+  })
+  .strict();
+
+export type CommercePaymentExceptionInput = z.infer<typeof commercePaymentExceptionSchema>;

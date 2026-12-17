@@ -16,7 +16,9 @@ export type CommercePermissionCode =
   | "commerce.notification.operate"
   | "commerce.payment.read"
   | "commerce.payment.configure"
-  | "commerce.payment.operate";
+  | "commerce.payment.operate"
+  | "commerce.payment.connect"
+  | "commerce.payment.exception";
 
 export async function requireCommercePermission(
   client: SessionQueryClient,
