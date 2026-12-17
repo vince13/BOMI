@@ -9,11 +9,11 @@
 | | SHA |
 |---|-----|
 | **Start (authorized baseline)** | `c4c1ce4e2b8d14a9abfa33e5d1dd8fd83ee03832` |
-| **Final (this implementation)** | _see `git rev-parse HEAD` after merge commit_ |
+| **Final (this implementation)** | `ba7d77a4777d84d5778fec01755f98171c206529` |
 
 ## 2. Commits and files changed
 
-Single implementation commit on top of owner approval baseline (local workspace). Major paths:
+Commit `ba7d77a4777d84d5778fec01755f98171c206529` (30 files, +2903 / −27). Major paths:
 
 - `database/migrations/0043`–`0048` — connections, secrets, intents, policy, enablements, permissions
 - `database/functions/008_payment_connections.sql` — connection CRUD, webhook lookup, OD-PAY-01 intent/apply updates
