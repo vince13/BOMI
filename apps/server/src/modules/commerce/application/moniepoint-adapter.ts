@@ -7,19 +7,35 @@ import type {
 } from "./payment-types";
 import { moniepointWebhookSecret } from "./payment-env";
 import { isExplicitMockWebhook } from "./payment-webhook-security";
+import type {
+  TransactionVerificationInput,
+  TransactionVerificationResult,
+} from "./payment-types";
+import { PaymentProviderUnsupportedError } from "./payment-provider-errors";
+import { paymentAdaptersOutboundEnabled } from "./payment-env";
 
 /**
  * Moniepoint POS / terminal / transfer-notification path only.
  * Monnify-hosted online redirect checkout is a separate product — not implemented here.
  */
+const MONIEPOINT_MODES = new Set(["pos_push", "terminal", "transfer_notification"]);
+
 export class MoniepointPaymentAdapter implements PaymentProviderAdapter {
   readonly provider = "moniepoint" as const;
 
+  supportsCapability(capability: string): boolean {
+    if (capability === "pos_push" || capability === "terminal" || capability === "transfer_notification") {
+      return true;
+    }
+    if (capability === "online_redirect_checkout" || capability === "redirect") return false;
+    if (capability === "merchant_status_lookup") return true;
+    return false;
+  }
+
   async initializePayment(input: PaymentInitializeInput): Promise<PaymentInitializeResult> {
     const checkoutMode = input.metadata?.checkoutMode ?? "pos_push";
-    const allowed = ["pos_push", "terminal", "transfer_notification"];
-    if (!allowed.includes(checkoutMode)) {
-      throw new Error(
+    if (!MONIEPOINT_MODES.has(checkoutMode)) {
+      throw new PaymentProviderUnsupportedError(
         `Moniepoint does not support checkout mode "${checkoutMode}" (online redirect is not confirmed for Moniepoint).`,
       );
     }
@@ -91,6 +107,21 @@ export class MoniepointPaymentAdapter implements PaymentProviderAdapter {
       amountMinor,
       currencyCode,
       payloadDigest: digest,
+    };
+  }
+
+  async verifyTransaction(
+    _input: TransactionVerificationInput,
+  ): Promise<TransactionVerificationResult> {
+    if (!paymentAdaptersOutboundEnabled()) {
+      return {
+        outcome: "inconclusive",
+        investigationHint: "outbound_disabled_use_webhook_or_pos_status",
+      };
+    }
+    return {
+      outcome: "inconclusive",
+      investigationHint: "moniepoint_http_verify_not_wired_without_owner_activation",
     };
   }
 }

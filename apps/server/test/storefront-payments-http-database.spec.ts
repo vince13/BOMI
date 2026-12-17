@@ -191,12 +191,32 @@ describePayments("SC-PAY WP2 payment HTTP + database integration", () => {
   });
 
   it("denies configuration without payment permission", async () => {
-    await op("put", "/api/v1/commerce/payments/settings", SUBJECT_NOPERM, {
+    const res = await op("put", "/api/v1/commerce/payments/settings", SUBJECT_NOPERM, {
       storefrontId: SF_A,
       enabled: true,
       preferredProvider: "mock",
       providerEnablements: [{ provider: "mock", enabled: true }],
     }).expect(403);
+    expect(res.body.code).toBe("permission_denied");
+  });
+
+  it("signed public catalogue probe", async () => {
+    const path = "/api/v1/storefront/catalogue";
+    const headers = signedHeaders(credential, "GET", path, null);
+    const res = await request(app.getHttpServer()).get(path).set(headers).expect(200);
+    expect(res.body.storefront?.id ?? res.body.storefrontId).toBeTruthy();
+  });
+
+  it("signed public delivery options probe", async () => {
+    const path = "/api/v1/storefront/delivery/options";
+    const headers = signedHeaders(credential, "GET", path, null);
+    await request(app.getHttpServer()).get(path).set(headers).expect(200);
+  });
+
+  it("signed public geography probe", async () => {
+    const path = "/api/v1/storefront/geography";
+    const headers = signedHeaders(credential, "GET", path, null);
+    await request(app.getHttpServer()).get(path).set(headers).expect(200);
   });
 
   it("creates payment intent with server-derived order amount", async () => {

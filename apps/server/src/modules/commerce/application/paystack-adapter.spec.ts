@@ -42,6 +42,20 @@ describe("PaystackPaymentAdapter", () => {
     expect(adapter.verifyWebhook({ "x-paystack-mock-signature": "test" }, "{}")).toBe(false);
   });
 
+  it("declares supported capabilities", () => {
+    expect(adapter.supportsCapability?.("online_redirect_checkout")).toBe(true);
+    expect(adapter.supportsCapability?.("pos_push")).toBe(false);
+  });
+
+  it("returns inconclusive verification when outbound disabled", async () => {
+    const result = await adapter.verifyTransaction!({
+      providerReference: "ref",
+      expectedAmountMinor: 100,
+      expectedCurrencyCode: "NGN",
+    });
+    expect(result.outcome).toBe("inconclusive");
+  });
+
   it("verifies HMAC when secret configured", () => {
     const secret = "sk_test_example";
     const body = '{"event":"charge.success"}';

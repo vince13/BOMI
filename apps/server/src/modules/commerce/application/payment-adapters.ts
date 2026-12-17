@@ -42,6 +42,17 @@ export class MockPaymentAdapter implements PaymentProviderAdapter {
     return isExplicitMockWebhook(headers);
   }
 
+  supportsCapability(capability: string): boolean {
+    return capability === "mock_checkout" || capability === "mock_webhook";
+  }
+
+  async verifyTransaction() {
+    return {
+      outcome: "inconclusive" as const,
+      investigationHint: "mock_provider_use_webhook",
+    };
+  }
+
   normalizeWebhookEvent(payload: unknown): NormalizedProviderPaymentEvent | null {
     if (!payload || typeof payload !== "object") return null;
     const body = payload as Record<string, unknown>;

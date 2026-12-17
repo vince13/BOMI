@@ -76,7 +76,7 @@ Secrets: `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, `MONIEPOINT_WEBHOOK_S
 |-------|--------|
 | Payment Jest (security + adapters) | 23 passed |
 | `test:sc-pay-wp2-webhook-role-disposable` | 4/4 |
-| `test:sc-pay-wp2-http-disposable` | 7/7 |
+| `test:sc-pay-wp2-http-disposable` | 10/10 (WP3: +permission_denied code, public catalogue/delivery/geography probes) |
 | `test:sc-pay-wp1-disposable` | 37/37 |
 
 ### 4.3 General

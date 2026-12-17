@@ -5,16 +5,38 @@ import type {
   PaymentInitializeResult,
   PaymentProviderAdapter,
 } from "./payment-types";
-import { paystackSecretKey, paystackWebhookSecret, paymentAdaptersOutboundEnabled } from "./payment-env";
+import {
+  paystackSecretKey,
+  paystackWebhookSecret,
+  paymentAdaptersOutboundEnabled,
+} from "./payment-env";
 import { isExplicitMockWebhook } from "./payment-webhook-security";
+import type {
+  TransactionVerificationInput,
+  TransactionVerificationResult,
+} from "./payment-types";
+import { PaymentProviderUnsupportedError } from "./payment-provider-errors";
+
+const PAYSTACK_CHECKOUT_MODES = new Set(["redirect", "inline"]);
 
 export class PaystackPaymentAdapter implements PaymentProviderAdapter {
   readonly provider = "paystack" as const;
 
+  supportsCapability(capability: string): boolean {
+    if (capability === "online_redirect_checkout" || capability === "redirect") return true;
+    if (capability === "inline") return true;
+    if (capability === "transaction_verify") return true;
+    if (capability === "webhook_hmac_sha512") return true;
+    if (capability === "refunds") return true;
+    return false;
+  }
+
   async initializePayment(input: PaymentInitializeInput): Promise<PaymentInitializeResult> {
     const checkoutMode = input.metadata?.checkoutMode ?? "redirect";
-    if (checkoutMode !== "redirect" && checkoutMode !== "inline") {
-      throw new Error(`Paystack does not support checkout mode "${checkoutMode}".`);
+    if (!PAYSTACK_CHECKOUT_MODES.has(checkoutMode)) {
+      throw new PaymentProviderUnsupportedError(
+        `Paystack does not support checkout mode "${checkoutMode}".`,
+      );
     }
     const secret = paystackSecretKey();
     if (secret && paymentAdaptersOutboundEnabled()) {
@@ -107,6 +129,24 @@ export class PaystackPaymentAdapter implements PaymentProviderAdapter {
       amountMinor,
       currencyCode,
       payloadDigest: digest,
+    };
+  }
+
+  async verifyTransaction(
+    _input: TransactionVerificationInput,
+  ): Promise<TransactionVerificationResult> {
+    if (!paymentAdaptersOutboundEnabled()) {
+      return {
+        outcome: "inconclusive",
+        investigationHint: "outbound_disabled_use_webhook_or_enable_outbound",
+      };
+    }
+    if (!paystackSecretKey()) {
+      return { outcome: "inconclusive", investigationHint: "paystack_secret_missing" };
+    }
+    return {
+      outcome: "inconclusive",
+      investigationHint: "paystack_http_verify_not_wired_without_owner_activation",
     };
   }
 }

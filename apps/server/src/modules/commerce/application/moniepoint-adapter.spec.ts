@@ -36,6 +36,11 @@ describe("MoniepointPaymentAdapter", () => {
     expect(adapter.verifyWebhook({}, "{}")).toBe(false);
   });
 
+  it("does not claim online redirect capability", () => {
+    expect(adapter.supportsCapability?.("online_redirect_checkout")).toBe(false);
+    expect(adapter.supportsCapability?.("pos_push")).toBe(true);
+  });
+
   it("accepts explicit mock webhook only in mock mode", () => {
     process.env.PAYMENT_WEBHOOK_MOCK_MODE = "1";
     expect(

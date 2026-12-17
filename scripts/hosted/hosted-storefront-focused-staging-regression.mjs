@@ -17,6 +17,24 @@ import { loadEnvLocal } from "../database/load-env-local.mjs";
 loadEnvLocal();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+function loadLocalStorefrontTemplateEnv() {
+  const file = path.join(root, ".local/storefront-template.env");
+  if (!existsSync(file)) return;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    const i = t.indexOf("=");
+    if (i < 1) continue;
+    const key = t.slice(0, i);
+    let value = t.slice(i + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    if (!process.env[key]?.trim()) process.env[key] = value;
+  }
+}
+loadLocalStorefrontTemplateEnv();
+
 const apiBase = (process.env.BOMI_API_URL ?? "https://bomi-gtxf.onrender.com").replace(/\/$/, "");
 const webBase = (process.env.BOMI_WEB_URL ?? "https://bomi-murex.vercel.app").replace(/\/$/, "");
 const SLUG = process.env.STOREFRONT_REGRESSION_SLUG?.trim() || "staging-smoke-mxnoso8g";

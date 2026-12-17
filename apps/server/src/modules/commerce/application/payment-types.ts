@@ -51,11 +51,35 @@ export interface NormalizedProviderPaymentEvent {
   payloadDigest: string;
 }
 
+export type TransactionVerificationOutcome =
+  | "verified"
+  | "pending"
+  | "failed"
+  | "inconclusive"
+  | "amount_mismatch"
+  | "currency_mismatch"
+  | "reference_mismatch";
+
+export interface TransactionVerificationInput {
+  providerReference: string;
+  expectedAmountMinor: number;
+  expectedCurrencyCode: string;
+}
+
+export interface TransactionVerificationResult {
+  outcome: TransactionVerificationOutcome;
+  providerStatus?: string;
+  normalizedEvent?: NormalizedProviderPaymentEvent;
+  investigationHint?: string;
+}
+
 export interface PaymentProviderAdapter {
   readonly provider: CommercePaymentProvider;
   initializePayment(input: PaymentInitializeInput): Promise<PaymentInitializeResult>;
   verifyWebhook?(headers: Record<string, string | undefined>, rawBody: string): boolean;
   normalizeWebhookEvent?(payload: unknown): NormalizedProviderPaymentEvent | null;
+  verifyTransaction?(input: TransactionVerificationInput): Promise<TransactionVerificationResult>;
+  supportsCapability?(capability: string): boolean;
 }
 
 export function paymentIntentTransitionAllowed(
