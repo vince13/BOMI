@@ -375,6 +375,14 @@ export async function createPaymentIntent(
     }
     const adapter = registry.resolveAdapter(intent.provider);
     let clientPayload: Record<string, unknown>;
+    if (intent.status !== "created") {
+      return mapIntent(intent, {
+        provider: intent.provider,
+        providerReference: intent.provider_reference,
+        idempotentReplay: true,
+        status: intent.status,
+      });
+    }
     try {
       const initialized = await adapter.initializePayment({
         amountMinor: numberOrZero(intent.amount_minor),

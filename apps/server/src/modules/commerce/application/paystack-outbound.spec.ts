@@ -38,8 +38,26 @@ describe("paystack outbound (mock HTTP)", () => {
       idempotencyKey: "idem-1",
       customerEmail: "p@test.com",
     });
-    expect(result.clientPayload.mode).toBe("live");
+    expect(result.clientPayload.mode).toBe("test");
     expect(result.clientPayload.authorizationUrl).toContain("checkout.paystack.com");
+  });
+
+  it("blocks real fetch without sandbox execution authorization", async () => {
+    setPaystackHttpClientForTests(null);
+    process.env.PAYMENT_ADAPTERS_OUTBOUND_ENABLED = "1";
+    process.env.PAYSTACK_SECRET_KEY = "sk_test_blocked";
+    process.env.PAYSTACK_SANDBOX_MODE = "1";
+    process.env.PAYSTACK_SANDBOX_RUN_ID = "run_test_01";
+    delete process.env.PAYSTACK_SANDBOX_EXECUTION_AUTHORIZED;
+    await expect(
+      paystackInitializePayment({
+        amountMinor: 100,
+        currencyCode: "NGN",
+        providerReference: "ref_block",
+        idempotencyKey: "k",
+      }),
+    ).rejects.toThrow(/EXECUTION_AUTHORIZED/);
+    setPaystackHttpClientForTests(async () => ({ status: 200, text: "{}" }));
   });
 
   it("verifies transaction via mocked verify payload", async () => {

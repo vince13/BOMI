@@ -3,6 +3,11 @@ import { parsePaystackVerifyPayload } from "./paystack-verification";
 import type { PaymentInitializeInput, PaymentInitializeResult } from "./payment-types";
 import type { TransactionVerificationInput, TransactionVerificationResult } from "./payment-types";
 import { paystackSecretKey } from "./payment-env";
+import {
+  assertPaystackNetworkOutboundAllowed,
+  assertPaystackUrlAllowed,
+  classifyPaystackSecretKey,
+} from "./paystack-sandbox-guard";
 
 const PAYSTACK_API_BASE = "https://api.paystack.co";
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -30,12 +35,16 @@ async function paystackFetch(
     throw new PaymentProviderConfigurationError("Paystack secret key is not configured.");
   }
   const client = paystackHttpClientOverride ?? defaultFetch;
+  if (!paystackHttpClientOverride) {
+    assertPaystackNetworkOutboundAllowed();
+  }
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
     "Content-Type": "application/json",
   };
   const body = init.body !== undefined ? JSON.stringify(init.body) : undefined;
   const url = `${PAYSTACK_API_BASE}${path}`;
+  assertPaystackUrlAllowed(url);
   let lastError: unknown;
   const attempts = init.method === "GET" && init.retryOnGet ? MAX_RETRIES + 1 : 1;
   for (let i = 0; i < attempts; i += 1) {
@@ -111,7 +120,7 @@ export async function paystackInitializePayment(
     status: "requires_action",
     clientPayload: {
       provider: "paystack",
-      mode: "live",
+      mode: classifyPaystackSecretKey(paystackSecretKey()) === "test" ? "test" : "outbound",
       checkoutMode: input.metadata?.checkoutMode ?? "redirect",
       reference,
       authorizationUrl,
