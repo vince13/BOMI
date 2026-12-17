@@ -8,7 +8,7 @@
 |------|-------------|
 | Architecture | ADP-01–08 **accepted** |
 | Policy | **OD-PAY-01 sign-off** on final tables |
-| Secrets | OD-CRED-01 accepted |
+| Secrets | OD-CRED-01 **sign-off** |
 | Implementation start | **OD-INT-01** sign-off |
 
 WP7 **not** a prerequisite.
