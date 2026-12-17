@@ -90,7 +90,7 @@ pnpm lint
 | `pnpm exec jest apps/server/src/modules/commerce/application --runInBand` | **24 suites passed** (1 skipped), **128 tests passed**, 11 skipped |
 | `pnpm test:sc-pay-wp1-disposable` | **37/37 PASS** |
 | `pnpm test:sc-pay-wp2-webhook-role-disposable` | **4/4 PASS** |
-| `pnpm test:sc-pay-wp2-http-disposable` | **Blocked on runner:** Docker Postgres init failed (`No space left on device`); prior run before catalogue-path fix reported **9/10** (catalogue signature path corrected to match integration test). Re-run when disk available. |
+| `pnpm test:sc-pay-wp2-http-disposable` | **10/10 PASS** (17 Dec 2026 final regression: Docker volume prune ~19.33 GB; disposable seed adds `commerce_storefront_capabilities` for catalogue probe) |
 | `pnpm typecheck` | **PASS** (all workspace packages) |
 | `pnpm lint` (root) | Pre-existing monorepo ESLint debt; **WP3-touched commerce modules** pass scoped `eslint` |
 

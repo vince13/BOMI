@@ -72,6 +72,15 @@ async function seed(admin) {
     [SF_A, A, BIZ_A, BRANCH_A, UA],
   );
   await admin.query(
+    `INSERT INTO commerce_storefront_capabilities (tenant_id, storefront_id, capability, enabled) VALUES
+       ($1::uuid, $2::uuid, 'catalogue', true),
+       ($1::uuid, $2::uuid, 'delivery', true),
+       ($1::uuid, $2::uuid, 'collection', true),
+       ($1::uuid, $2::uuid, 'guest_checkout', true)
+     ON CONFLICT (storefront_id, capability) DO UPDATE SET enabled = EXCLUDED.enabled`,
+    [A, SF_A],
+  );
+  await admin.query(
     `INSERT INTO commerce_permission_grants
        (tenant_id,actor_user_account_id,permission_id,scope_type,scope_id,status,owner_user_account_id)
      SELECT $1,$2,permission.id,'tenant',NULL,'active',$2
