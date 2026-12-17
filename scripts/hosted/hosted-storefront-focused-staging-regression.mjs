@@ -343,14 +343,11 @@ async function main() {
   const openApi = await fetch(`${apiBase}/docs-json`, { signal: AbortSignal.timeout(60_000) });
   const spec = await openApi.json();
   const payPaths = Object.keys(spec.paths ?? {}).filter((p) => /payment/i.test(p));
-  const commercePay = payPaths.filter((p) => p.includes("/commerce/"));
-  if (commercePay.length > 0) {
-    fail("no_commerce_payment_api_yet", commercePay.join(","));
+  const commercePay = payPaths.filter((p) => p.includes("/commerce/payments") || p.includes("/webhooks/payments"));
+  if (commercePay.length < 3) {
+    fail("commerce_payment_openapi", `count=${commercePay.length}`);
   }
-  pass(
-    "no_commerce_payment_api_yet",
-    payPaths.length ? `finance-only paths=${payPaths.length}` : "0 paths",
-  );
+  pass("commerce_payment_openapi", `paths=${commercePay.length}`);
 
   const summary = {
     event: "hosted_storefront_focused_regression",

@@ -1,6 +1,6 @@
 # BOMI Storefront Commerce — SC-PAY WP2 implementation 001
 
-**Status:** **LOCAL IMPLEMENTATION** (mock-only provider I/O; security hardening + HTTP integration tests)  
+**Status:** **HOSTED STAGING ACTIVATED** (mock-only; see `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP2-HOSTED-STAGING-ACTIVATION-001.md`)  
 **Baseline:** WP2 APIs `5760e06`; hardening commit on `main`  
 **Date:** 17 December 2026
 
@@ -14,7 +14,7 @@
 | WP2-D | Webhook route with signature verification → `bomi.commerce_apply_payment_provider_event` |
 | WP2-E | Stable `paymentErrorCodes` + HTTP mapping |
 
-**Migrations prepared, not hosted:** `0041` (`GRANT bomi_payment_webhook TO bomi_app` for `SET LOCAL ROLE` only); `0042` (storefront credential SELECT on `commerce_payment_intents`, aligned with `commerce_orders_select`).
+**Migrations on staging (`0041`, `0042`):** Applied 17 Dec 2026; see hosted activation doc. Production not in scope.
 
 ## 2. HTTP API contracts
 
