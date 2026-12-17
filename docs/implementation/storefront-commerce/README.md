@@ -65,6 +65,19 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP6-ROLLBACK-CLEANUP-CHECKLIST-001.md` | Post-sandbox rollback and cleanup |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-IMPLEMENTATION-001.md` | WP7 package index — execution **paused at Gate A** |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-EXECUTION-RUN-LOG-001.md` | **Authoritative** WP7 execution state, gates A/B/C, resumption |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-MULTI-PROVIDER-ARCHITECTURE-PACKAGE-001.md` | **Owner review** — business-owned multi-provider architecture (Dec 2026) |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-ARCH-DECISION-PROPOSAL-002.md` | ADP: merchant connections, adapter boundaries |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-MERCHANT-CONNECTION-MODEL-001.md` | Connection entities, lifecycle, webhook association |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-CREDENTIAL-SECURITY-DESIGN-001.md` | Encrypted per-business secrets |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-PROVIDER-CONTRACT-AND-ADAPTER-BOUNDARIES-001.md` | Neutral payment domain vs adapters |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-PROVIDER-CAPABILITY-MATRIX-002.md` | Capability-aware checkout matrix |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-PROVIDER-GAP-ASSESSMENT-002.md` | Paystack & Moniepoint gaps |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-OD-PAY-01-PROPOSAL-001.md` | Payment vs fulfilment policy (proposed) |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-AUDIT-FINDINGS-REGISTER-002.md` | Revised PAY-AUDIT findings |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-INT-01-SCOPE-REVISION-002.md` | Provider-neutral INT-01 package |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-ROADMAP-MULTI-PROVIDER-001.md` | Phased roadmap; WP7 not prerequisite for INT-01 |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-MIGRATION-IMPACT-ASSESSMENT-001.md` | Proposed 0043+ migrations |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-DECISION-REGISTER-ARCH-001.md` | Architecture owner decisions |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-PRE-EXECUTION-CHECKLIST-001.md` | WP7 technical pre-execution confirmation |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-EXECUTION-RUNBOOK-001.md` | Post-approval staging execution steps |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-PAYSTACK-SANDBOX-EVIDENCE-001.md` | Sandbox evidence capture plan |
