@@ -64,6 +64,8 @@ interface Props {
   endpointToken?: string;
   /** When true, POST may use approved tenant-wide onboarding scope (scopeType tenant, no scopeId). */
   allowTenantScope?: boolean;
+  /** Browser confirm dialog before submitting (stock-changing actions). */
+  confirmBeforeSubmit?: string;
 }
 export function ApiForm({
   title,
@@ -79,6 +81,7 @@ export function ApiForm({
   testId,
   endpointField,
   endpointToken = "{taskId}",
+  confirmBeforeSubmit,
 }: Props) {
   const router = useRouter();
   const toast = useToast();
@@ -101,6 +104,9 @@ export function ApiForm({
   ];
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (confirmBeforeSubmit && typeof window !== "undefined" && !window.confirm(confirmBeforeSubmit)) {
+      return;
+    }
     setLoading(true);
     setError("");
     setMessage("");

@@ -90,6 +90,7 @@
     "test:sc-pay-conn-disposable": "node scripts/database/sc-pay-conn-disposable-test.mjs",
     "test:sc-pay-webhook-role-escalation-disposable": "node scripts/database/sc-pay-webhook-role-escalation-disposable-test.mjs",
     "test:sc-pay-webhook-secret-adversarial-disposable": "node scripts/database/sc-pay-webhook-secret-adversarial-disposable-test.mjs",
+    "test:inv-ops-01-pilot-http": "pnpm --filter @bomi/server exec jest test/inv-ops-01-pilot-http-database.spec.ts",
     "test:sc-pay-int01-gate-d-webhook-ingress": "node scripts/database/sc-pay-int01-gate-d-webhook-ingress-verify.mjs",
     "test:sc-pay-webhook-role-escalation-hosted-readonly": "node scripts/database/sc-pay-webhook-role-escalation-hosted-readonly.mjs",
     "test:sc-pay-bypassrls-isolation-disposable": "node scripts/database/sc-pay-bypassrls-isolation-disposable-test.mjs",

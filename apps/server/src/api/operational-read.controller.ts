@@ -18,6 +18,11 @@ import {
   type PermissionScopeType,
 } from "../modules/organisation/application/require-permission";
 import { effectivePermissionsForSessionActor } from "../modules/organisation/application/list-effective-permission-grants";
+import {
+  inventoryOperationalSummary,
+  listInventoryCountVariances,
+  listPurchaseOrderStatus,
+} from "../modules/inventory/application/operational-insights";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 
 const querySchema = operationalListQuerySchema;
@@ -471,6 +476,49 @@ export class OperationalReadController {
     return this.runner.withSession(request, async ({ client }) =>
       effectivePermissionsForSessionActor(client),
     );
+  }
+
+  @Get("inventory/operational-summary")
+  @ApiOkResponse({
+    description:
+      "Inventory and procurement visibility summary (counts only; no reorder thresholds in schema).",
+  })
+  async inventorySummary(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(querySchema)) query: Query,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await checkScope(client, query, "inventory.read", "inventory_permission_grants");
+      return inventoryOperationalSummary(client, query);
+    });
+  }
+
+  @Get("inventory/count-variances")
+  @ApiOkResponse({
+    description: "Stock counts where counted quantity differs from on-hand at count time.",
+  })
+  async countVariances(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(querySchema)) query: Query,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await checkScope(client, query, "inventory.read", "inventory_permission_grants");
+      return listInventoryCountVariances(client, query);
+    });
+  }
+
+  @Get("procurement/purchase-order-status")
+  @ApiOkResponse({
+    description: "Purchase orders with item and supplier names and receipt fulfillment status.",
+  })
+  async purchaseOrderStatus(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(querySchema)) query: Query,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await checkScope(client, query, "procurement.read", "procurement_permission_grants");
+      return listPurchaseOrderStatus(client, query);
+    });
   }
 
   @Get("inventory/stock-levels")

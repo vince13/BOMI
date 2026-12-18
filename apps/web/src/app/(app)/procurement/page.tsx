@@ -13,12 +13,13 @@ import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
 import { ContentSection } from "../../../components/ContentSection";
 import { ProcurementPrerequisites } from "../../../components/ProcurementPrerequisites";
+import { Callout } from "../../../components/Callout";
 import type { JsonRecord } from "../../../lib/records";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProcurementWorkspace() {
-  const [nodes, ps, suppliers, requisitions, orders, receipts, matches, items, invoices] =
+  const [nodes, ps, suppliers, requisitions, orders, receipts, matches, items, invoices, orderStatus] =
     await Promise.all([
       listNodes(),
       listPermissions(),
@@ -29,6 +30,7 @@ export default async function ProcurementWorkspace() {
       apiGet<JsonRecord[]>("/api/v1/operational/procurement/invoice-matches"),
       apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
       apiGet<JsonRecord[]>("/api/v1/operational/finance/invoices"),
+      apiGet<JsonRecord[]>("/api/v1/operational/procurement/purchase-order-status"),
     ]);
   const p = ps.ok ? ps.data : [];
   const itemOpts = items.ok ? inventoryItemsToOptions(items.data) : [];
@@ -46,6 +48,8 @@ export default async function ProcurementWorkspace() {
   const canOrder = canAny(p, "procurement.order", nodes);
   const canReceive = canAny(p, "procurement.receive", nodes);
   const canMatch = canAny(p, "procurement.match_invoice", nodes);
+  const receiveConfirm =
+    "Receiving posts stock for the full purchase order quantity. You cannot receive the same order twice.";
 
   const supplierForm = (
     <ApiForm
@@ -126,6 +130,7 @@ export default async function ProcurementWorkspace() {
       title="New goods receipt"
       endpoint="/api/bomi/business-control/procurement/goods-receipts"
       scope={false}
+      confirmBeforeSubmit={receiveConfirm}
       fields={[
         {
           name: "orderId",
@@ -176,15 +181,35 @@ export default async function ProcurementWorkspace() {
     <main>
       <PageHeader
         title="Procurement"
-        description="Suppliers, requisitions, orders, receipts and invoice matches. A receipt records stock; it does not create invoice, payment or journal."
+        description="Request stock, place orders, receive goods into inventory, and optionally match receipts to finance invoices."
       />
+      <Callout tone="info" title="How stock changes">
+        Creating a purchase order does not increase stock. Stock is posted only when you record a
+        goods receipt. Each order can be received once for its full quantity (partial receipts need a
+        future schema change).
+      </Callout>
       <ProcurementPrerequisites
         nodes={nodes}
         itemOptions={itemOpts}
         locationOptions={locOpts}
         canManageInventory={manageInventory}
       />
-      <ContentSection title="Procurement pipeline">
+      <ContentSection title="Order pipeline">
+        <DataPanel
+          title="Purchase orders (status)"
+          className="mt-0"
+          result={orderStatus}
+          columns={[
+            "item_name",
+            "supplier_name",
+            "quantity",
+            "fulfillment_status",
+            "created_at",
+          ]}
+          empty="No purchase orders yet."
+        />
+      </ContentSection>
+      <ContentSection title="Procurement records">
         <DataPanel
           title="Suppliers"
           className="mt-0"
