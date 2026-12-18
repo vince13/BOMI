@@ -8,8 +8,18 @@ import { mkdir } from "node:fs/promises";
 
 const screenshotDir = path.resolve(process.cwd(), "../../docs/implementation/frontend-screenshots/inv-ops-01");
 
-const tenant = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a101";
-const business = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a102";
+const tenant = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a10101";
+const business = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a10202";
+
+/** Middleware requires a JWT-shaped cookie with future `exp`; API mock does not verify the signature. */
+function mockOperatorAccessToken(subject = "11111111-1111-4111-8111-111111111111"): string {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const exp = Math.floor(Date.now() / 1000) + 7200;
+  const body = Buffer.from(JSON.stringify({ sub: subject, exp })).toString("base64url");
+  return `${header}.${body}.inv-ops-mock-signature`;
+}
+
+const operatorToken = mockOperatorAccessToken();
 
 let backend: http.Server;
 
@@ -123,11 +133,28 @@ test.afterAll(async () => {
   await new Promise<void>((resolve, reject) => backend.close((e) => (e ? reject(e) : resolve())));
 });
 
+async function operatorLogin(page: import("@playwright/test").Page) {
+  await expect(async () => {
+    await page.goto("/login?mode=operator");
+    await expect(page.getByLabel("Authorised tenant UUID")).toBeVisible();
+  }).toPass({ timeout: 180_000 });
+  await page.getByLabel("Authorised tenant UUID").fill(tenant);
+  await page.getByLabel("Bearer access token").fill(operatorToken);
+  const sessionPromise = page.waitForResponse(
+    (response) => response.url().endsWith("/api/session") && response.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const sessionResponse = await sessionPromise;
+  expect(sessionResponse.status()).toBe(201);
+  await page.waitForURL((u) => u.pathname === "/", { timeout: 90_000 });
+}
+
 test("inventory workspace shows names, metrics, and reorder callout", async ({ page }) => {
+  await operatorLogin(page);
   await page.goto("/inventory", { waitUntil: "domcontentloaded", timeout: 90_000 });
-  await expect(page.getByRole("heading", { name: "Inventory" })).toBeVisible();
-  await expect(page.getByText("Pilot flour")).toBeVisible();
-  await expect(page.getByText("Main store")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Inventory" })).toBeVisible();
+  await expect(page.getByTestId("table-Stock items").getByText("Pilot flour")).toBeVisible();
+  await expect(page.getByTestId("table-Stock levels").getByText("Main store")).toBeVisible();
   await expect(page.getByText("Low-stock thresholds are not configured")).toBeVisible();
   await page.screenshot({ path: path.join(screenshotDir, "inventory-desktop.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -135,9 +162,10 @@ test("inventory workspace shows names, metrics, and reorder callout", async ({ p
 });
 
 test("procurement workspace shows purchase-order status and partial-receipt callout", async ({ page }) => {
+  await operatorLogin(page);
   await page.goto("/procurement", { waitUntil: "domcontentloaded", timeout: 90_000 });
-  await expect(page.getByRole("heading", { name: "Procurement" })).toBeVisible();
-  await expect(page.getByText("Pilot oil")).toBeVisible();
-  await expect(page.getByText(/full purchase order quantity/i)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Procurement" })).toBeVisible();
+  await expect(page.getByText("Pilot oil").first()).toBeVisible();
+  await expect(page.getByText(/partial receipts need a future schema change/i)).toBeVisible();
   await page.screenshot({ path: path.join(screenshotDir, "procurement-desktop.png"), fullPage: true });
 });
