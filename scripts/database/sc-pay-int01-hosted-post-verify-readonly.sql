@@ -1,5 +1,6 @@
 -- SC-PAY INT-01 hosted staging post-apply verification (READ-ONLY).
--- Run after successful transactional apply at repo SHA 5385704… (or documented successor).
+-- Run after successful transactional R4-H COMMIT at repo SHA d327345… (or documented successor).
+-- Does not connect as bomi_payment_webhook_login; use sc-pay-int01-gate-d-webhook-ingress-verify.mjs after Gate W1+W2.
 
 -- Schema presence
 SELECT to_regclass('public.commerce_business_payment_connection') IS NOT NULL AS connections_ok,
@@ -65,7 +66,37 @@ SELECT p.proname,
 
 -- EXECUTE grants: PUBLIC revoked; bomi_app granted on commerce_public_cod_allowed
 SELECT has_function_privilege('bomi_app', 'bomi.commerce_public_cod_allowed(uuid)', 'EXECUTE') AS app_can_exec_cod_allowed,
+       has_function_privilege('bomi_app', 'bomi.commerce_payment_webhook_secret_payloads(uuid, text, text, text)', 'EXECUTE') AS app_can_exec_secret_payloads,
+       has_function_privilege('bomi_app', 'bomi.commerce_payment_webhook_resolve_intent(text, text)', 'EXECUTE') AS app_can_exec_resolve_intent,
        has_function_privilege('PUBLIC', 'bomi.commerce_payment_webhook_secret_payloads(uuid, text, text, text)', 'EXECUTE') AS public_can_exec_secret_payloads;
+
+SELECT pg_has_role('bomi_app', 'bomi_payment_webhook', 'MEMBER') AS app_member_of_webhook_role;
+
+-- Role attributes (0037 / 0050 intent)
+SELECT rolname,
+       rolcanlogin AS login,
+       rolsuper AS super,
+       rolbypassrls AS bypassrls,
+       rolinherit AS inherit
+  FROM pg_roles
+ WHERE rolname IN (
+   'bomi_payment_owner',
+   'bomi_payment_webhook',
+   'bomi_app',
+   'bomi_payment_webhook_login'
+ )
+ ORDER BY rolname;
+
+-- Webhook login membership (expect row only after Gate W1)
+SELECT pg_has_role('bomi_payment_webhook_login', 'bomi_payment_webhook', 'MEMBER') AS webhook_login_member,
+       pg_has_role('bomi_payment_webhook_login', 'bomi_app', 'MEMBER') AS webhook_login_has_app;
+
+-- secret_payloads signature (4-arg) and webhook-only EXECUTE
+SELECT pg_get_function_identity_arguments(p.oid) AS secret_payloads_args,
+       has_function_privilege('bomi_payment_webhook', p.oid, 'EXECUTE') AS webhook_can_exec_secret_payloads
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+ WHERE n.nspname = 'bomi' AND p.proname = 'commerce_payment_webhook_secret_payloads';
 
 -- commerce_public_cod_allowed: boolean return only (not row/credential leakage)
 SELECT pg_catalog.format_type(p.prorettype, NULL) = 'boolean' AS cod_allowed_returns_boolean

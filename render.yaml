@@ -64,6 +64,9 @@ services:
         value: "5"
       - key: DATABASE_URL_NOTIFICATION_WORKER
         sync: false
+      # Payment webhook HTTP only — bomi_payment_webhook_login pooler URL (Gate W2). No fallback to DATABASE_URL_APP.
+      - key: DATABASE_URL_PAYMENT_WEBHOOK
+        sync: false
       - key: NOTIFICATION_RECIPIENT_HASH_SECRET
         sync: false
       - key: BOMI_NOTIFICATION_WORKER

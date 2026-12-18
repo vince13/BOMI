@@ -1,7 +1,8 @@
 # SC-PAY INT-01 — R3/R4 consolidated remediation package 001
 
-**Status:** EXECUTION-READY (independent validation complete); **hosted R3/R4 NOT executed**  
-**Package verification baseline (starting committed HEAD for this mandate):** `895435c71910c684f6f6d1314b98d08993ea5e63`  
+**Status:** EXECUTION-READY (activation preparation `2026-12-18`); **hosted R3/R4/W NOT executed**  
+**Package verification baseline:** `d327345d29b03e90c22040f8522f5a059b8bd76b`  
+**Owner decision record:** [INT-01 hosted activation 002](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-HOSTED-ACTIVATION-OWNER-DECISION-RECORD-002.md)  
 **Staging project:** `wadhuazwjgyvdcfceunu`  
 **Gate A backup (pre–first Gate C):** `.local/backups/bomi-staging-pre-sc-pay-int01-20261218T050703Z.dump`  
 **Backup SHA-256:** `b859373ad470e1365e7b064260bc8f2341cb41a553be77b26bcdfe6d4592fca6`
@@ -27,9 +28,9 @@
 
 ## 2. Hosted state inventory (read-only)
 
-**Latest collected:** `2026-12-18T06:27:24.853Z` UTC  
-**Evidence (local, not committed):** `.local/sc-pay-int01-hosted-full-inventory-2026-12-18T06-27-24-853Z.json`  
-**Prior snapshot (same mandate):** `2026-12-18T05:17:37Z` — **no material object drift** (row counts, policies, partial object set unchanged).  
+**Latest collected:** `2026-12-18T07:48:05.145Z` UTC  
+**Evidence (local, not committed):** `.local/sc-pay-int01-hosted-full-inventory-2026-12-18T07-48-05-145Z.json`  
+**Prior snapshot:** `2026-12-18T06:27:24Z` — **no material object drift** (partial tables 0 rows, probe present, no INT-01 functions).  
 **Tool:** `scripts/database/sc-pay-int01-hosted-full-inventory-readonly.mjs`
 
 ### 2.1 Objects present
@@ -233,6 +234,8 @@ Report: `.local/sc-pay-bypassrls-isolation-report.json`
 | Rollback | **`ROLLBACK`** before `COMMIT` → no change |
 | WP1/WP2 accidental drop | **No** — only three named tables |
 
+**R3 cleanup script checksum:** `35dbf2e8cae385e0d1287f1d9c64fb408d7132f52907a3f160e78074f5eb3092`
+
 ### 4.3 R3-H execution sequence (hosted — **not authorized by this package**)
 
 1. Confirm Gate A backup or take **new** logical backup if staging changed materially since `20261218T050703Z`.
@@ -292,7 +295,7 @@ Report: `.local/sc-pay-bypassrls-isolation-report.json`
 
 [`scripts/database/sc-pay-int01-hosted-post-verify-readonly.sql`](../../../scripts/database/sc-pay-int01-hosted-post-verify-readonly.sql)
 
-Register proposal: add `0043`–`0049`, `008`, `033` as **applied** only after Gate D PASS and owner commits register change.
+Register proposal: add `0043`–`0050`, `008`, `033` as **applied** only after Gate D PASS and owner commits register change.
 
 ---
 
@@ -311,7 +314,7 @@ Register proposal: add `0043`–`0049`, `008`, `033` as **applied** only after G
 
 **Command:** `pnpm test:sc-pay-int01-r3r4-rehearsal`  
 **Report (local):** `.local/sc-pay-int01-r3r4-rehearsal-report.json`  
-**Last run:** `2026-12-18T06:36:43Z` — **`all_ok: true`**
+**Last run:** `2026-12-18` preparation mandate — **`all_ok: true`** (re-run: `pnpm test:sc-pay-int01-r3r4-rehearsal`)
 
 | Scenario | Description | Result |
 |----------|-------------|--------|
@@ -325,12 +328,16 @@ Verify checks: INT-01 tables + secret **FORCE RLS**; `late_success_review` CHECK
 
 | Suite | Result |
 |-------|--------|
-| `pnpm test:sc-pay-conn-disposable` | **12/12** |
+| `pnpm test:sc-pay-webhook-secret-adversarial-disposable` | **all_ok** |
+| `pnpm test:sc-pay-conn-disposable` | **14/14** |
+| `pnpm test:sc-pay-wp2-webhook-role-disposable` | **4/4** |
+| `pnpm test:sc-pay-bypassrls-isolation-disposable` | **all_ok** |
 | `pnpm test:sc-pay-int01r-residual-disposable` | **11/11** |
 | `pnpm test:sc-pay-wp1-disposable` | **37/37** |
-| `pnpm test:sc-pay-int01r-http-disposable` | **7/10** (pre-existing; see below) |
+| `pnpm test:sc-pay-wp2-http-disposable` | **10/10** |
+| `pnpm test:sc-pay-int01r-http-disposable` | **7/10** (COD baseline; see activation record 002) |
 
-**COD HTTP (out of R3/R4 scope):** same **3** R2 COD tests fail with **400** *inactive consent policy* on baseline and R1 — fixture mismatch, not migration regression. **Do not weaken consent validation.**
+**COD HTTP baseline (does not block R3/R4/W gates):** In `apps/server/test/sc-pay-int01r-residual-http-database.spec.ts`, **three** tests in **`R2 rejects COD order…`**, **`R2 allows COD when…`**, **`R2 rejects COD when storefront restricts…`** expect **409/201** but receive **400** (consent/policy fixture path). **Unrelated** to `DATABASE_URL_PAYMENT_WEBHOOK` or webhook secret authorization. **Do not weaken consent validation.**
 
 ---
 
@@ -364,17 +371,20 @@ Verify checks: INT-01 tables + secret **FORCE RLS**; `late_success_review` CHECK
 
 ## 10. Owner authorization decisions (explicit, separable)
 
-**Approving one row does not authorize any other row.**
+**Approving one row does not authorize any other row.** Full gate text: [INT-01 hosted activation owner decision record 002](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-HOSTED-ACTIVATION-OWNER-DECISION-RECORD-002.md).
 
-| ID | Owner authorization language (record in decision log when approving) | Prerequisites |
-|----|------------------------------------------------------------------------|---------------|
-| **R3-H** | *“I authorize execution of `sc-pay-int01-r3-cleanup-staging.sql` on Supabase staging `wadhuazwjgyvdcfceunu` after inventory matches package §2 and pre-cleanup read-only SQL passes.”* | §2 match; backup acceptable |
-| **R4-H** | *“I authorize a single transactional apply of INT-01 migrations at checksums §5.2 on `wadhuazwjgyvdcfceunu`, excluding WP1 re-apply, with COMMIT only if in-transaction checks pass.”* | **R3-H** complete; preflight PASS; checksums verified |
-| **D** | *“I authorize hosted post-apply read-only verification (`sc-pay-int01-hosted-post-verify-readonly.sql`) and, if PASS, commit to repo the migration register update listing `0043`–`0049`, `008`, `033` as applied on staging.”* | **R4-H** COMMIT success |
+| ID | Verdict (prep) | Owner authorization summary | Prerequisites |
+|----|----------------|----------------------------|---------------|
+| **R3-H** | **READY** | Partial-object cleanup script at checksum `35dbf2e8…` | Fresh inventory §2; backup; pre-cleanup SQL |
+| **R4-H** | **READY** | Transactional apply at checksums §5.2 (`0050` before `008`) | **R3-H** COMMIT; preflight PASS |
+| **D** | **READY** | Post-apply read-only SQL + register proposal | **R4-H** COMMIT |
+| **W1** | **READY** (spec) / **NOT AUTHORIZED** (exec) | Create `bomi_payment_webhook_login` least-privilege | **R4-H** COMMIT recommended |
+| **W2** | **READY** (spec) / **NOT AUTHORIZED** (exec) | Set `DATABASE_URL_PAYMENT_WEBHOOK` on `bomi-api-staging` | **W1** |
+| **W3** | **BLOCKED** until W1+W2+D | Dedicated pool + mock ingress verification | W1, W2, D PASS |
 
-**Not authorized by R3-H / R4-H / D:** Render/Vercel deploy, provider credentials, webhook registration, WP7 sandbox, production, refund/transfer operations.
+**Not authorized by any row above:** Hosted execution without explicit approval, Render secret values in repo, provider webhooks/charges, WP7, production.
 
-INT-02 owner record **Gate C** should be re-signed for **R4-H** at checksums §5.2.
+INT-02 **Gate C** must be re-signed for **R4-H** at checksums §5.2 (includes `0050`).
 
 ---
 
