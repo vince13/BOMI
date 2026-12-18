@@ -100,5 +100,5 @@ Do not renumber migrations or edit applied files. New work is additive and verif
 ## Open migration items
 
 - **0023** applied 12 Dec 2026 (pre-backup + reconcile evidence above).
-- **SC-PAY INT-01 webhook ingress (post-R4-H):** W1 `bomi_payment_webhook_login`, W2 `DATABASE_URL_PAYMENT_WEBHOOK`, Gate D hosted ingress verify, W3 E2E — **not executed**; separate owner authorization each.
+- **SC-PAY INT-01 webhook ingress (post-R4-H):** W1 `bomi_payment_webhook_login` and W2 Render `DATABASE_URL_PAYMENT_WEBHOOK` **complete** on staging (18 Dec 2026); formal Gate D script / W3 E2E / provider webhooks — **separate authorization**.
 - Hosted recovery is manual `pg_dump` only (Supabase Free; no PITR) — owner decisions **M3-O-09** (tier/PITR) and **M3-O-10** (paired restore drill) remain deferred.

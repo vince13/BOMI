@@ -18,12 +18,12 @@
 | **R3-H** | **Complete** (18 Dec 2026) |
 | **R4-H** | **Complete** (18 Dec 2026) |
 | **Migration register reconciliation** | **Complete** (documentation pass 18 Dec 2026) |
-| **W1** — dedicated webhook login | **Not authorized** |
-| **W2** — Render dedicated database URL | **Not authorized** |
-| **Gate D** — hosted ingress verification | **Pending W1/W2** |
+| **W1** — dedicated webhook login | **Complete** (18 Dec 2026) |
+| **W2** — Render dedicated database URL | **Complete** (18 Dec 2026) |
+| **Gate D** — formal hosted ingress script | **Not authorized** (separate gate) |
 | **W3** — end-to-end ingress verification | **Pending Gate D** |
 
-Database INT-01 activation is **complete** on staging. **Webhook HTTP ingress** is **not** operational until W1, W2, Gate D, and W3 complete under separate authorization.
+Database INT-01 activation and **dedicated webhook DB pool on staging API** are **complete**. **Provider webhook registration, Gate D formal script, W3 E2E, and payment/provider activity** remain separately authorized.
 
 ---
 
@@ -34,9 +34,9 @@ Database INT-01 activation is **complete** on staging. **Webhook HTTP ingress** 
 | **R3-H** | Hosted partial-object cleanup | **COMPLETE** | Executed | 2026-12-18 |
 | **R4-H** | Hosted transactional INT-01 apply | **COMPLETE** | Executed | 2026-12-18 |
 | **D** | Post-apply read-only SQL + register | **Admin SQL complete**; **ingress verify pending** | Partial | 2026-12-18 |
-| **W1** | Provision `bomi_payment_webhook_login` on Supabase | **NOT AUTHORIZED** (exec) | — | |
-| **W2** | Render `DATABASE_URL_PAYMENT_WEBHOOK` | **NOT AUTHORIZED** (exec) | — | |
-| **W3** | Webhook ingress activation (dedicated pool + provider boundaries) | **BLOCKED** until W1+W2+Gate D ingress | — | |
+| **W1** | Provision `bomi_payment_webhook_login` on Supabase | **COMPLETE** | Executed | 2026-12-18 |
+| **W2** | Render `DATABASE_URL_PAYMENT_WEBHOOK` | **COMPLETE** | Executed | 2026-12-18 |
+| **W3** | Webhook ingress activation (provider + E2E boundaries) | **BLOCKED** until Gate D + W3 authorization | — | |
 
 **Not implied:** WP7, provider credentials, webhook registration, deploy, production.
 
@@ -102,21 +102,21 @@ Database INT-01 activation is **complete** on staging. **Webhook HTTP ingress** 
 | Membership | **`bomi_payment_webhook` only** |
 | Must not be member of | `bomi_app`, `bomi_login`, `bomi_payment_owner` |
 
-**Current staging:** Role **does not exist** (correct for post-R4-H boundary).
-
-**Owner language:** *“I authorize creation of `bomi_payment_webhook_login` on staging with the specification above.”*
+**Staging evidence (18 Dec 2026):** Role **exists**; member of **`bomi_payment_webhook` only**; credential preflight **PASS** (protected file `.local/sc-pay-secrets/payment-webhook-login-2026-12-18T08-24-11-809Z.json`, mode **600**). Password values are not recorded in repo documentation.
 
 ---
 
-## Gate W2 — Render environment — **NOT AUTHORIZED**
+## Gate W2 — Render environment — **COMPLETE**
 
-**Service:** `bomi-api-staging` (`srv-dcbdslflk1mc73d6v2qg`)
+**Service:** `bomi-api-staging` (`srv-dcbdslflk1mc73d6v2qg`) · `https://bomi-gtxf.onrender.com`
 
-**Variable:** `DATABASE_URL_PAYMENT_WEBHOOK` — session pooler URI for **`bomi_payment_webhook_login`** only.
+**Variable:** `DATABASE_URL_PAYMENT_WEBHOOK` — **present** on service (value in Render secret store only; not in git).
 
-**Current staging:** Variable **not configured** (Nest webhook pool remains fail-closed without it).
+**Deployment after env update:** `dep-dcijqd6k1f9s73b9tvr0` · **live** · commit **`d8f253220bacb3501be06881f04e85cc77f61810`** · trigger **`service_updated`** (~2026-12-18T14:04:20Z).
 
-**Owner language:** *“I authorize setting `DATABASE_URL_PAYMENT_WEBHOOK` on staging API and accepting the resulting deploy.”*
+**Runtime checks:** Staging mock webhook returns **`webhook_signature_invalid` (401)** when unsigned/invalid signature (not **`database_not_configured` (503)**). Dedicated pool implementation: `PaymentWebhookDatabasePool` (`max: 8`, no fallback to app pool).
+
+**Formal Gate D script** (`sc-pay-int01-gate-d-webhook-ingress-verify.mjs`) was **not** run under W2; ingress-path SQL checks against configured credential **PASS** separately.
 
 ---
 
@@ -134,7 +134,8 @@ Database INT-01 activation is **complete** on staging. **Webhook HTTP ingress** 
 |-------|--------|
 | Disposable adversarial + conn + WP1/WP2 + INT01R SQL (R4-H report) | **PASS** at `c6d5070…` |
 | Hosted DB schema + ACL boundary (R4-H) | **COMPLETE** |
-| Hosted webhook **ingress** path (`DATABASE_URL_PAYMENT_WEBHOOK` + login) | **Outstanding** |
+| W1 login + W2 Render dedicated URL + staging API pool | **COMPLETE** (18 Dec 2026) |
+| Formal Gate D script + W3 provider E2E | **Separate authorization** |
 
 ---
 

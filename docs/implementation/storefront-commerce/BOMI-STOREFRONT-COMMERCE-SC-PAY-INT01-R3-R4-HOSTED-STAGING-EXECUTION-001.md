@@ -1,6 +1,6 @@
 # SC-PAY INT-01 — R3-H / R4-H hosted staging execution evidence 001
 
-**Status:** R3-H **COMPLETE**; R4-H **COMPLETE** (database activation only)  
+**Status:** R3-H **COMPLETE**; R4-H **COMPLETE**; W1 **COMPLETE**; W2 **COMPLETE** (staging API dedicated webhook DB pool)  
 **Date:** 18 December 2026 (UTC)  
 **Supabase project ref:** `wadhuazwjgyvdcfceunu`  
 **Database:** `postgres`  
@@ -8,7 +8,7 @@
 **Approved package commit:** `c6d5070cfbaa34eb63b15fa29396de157f7e30a2`  
 **Owner gates:** [Hosted activation owner decision record 002](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-HOSTED-ACTIVATION-OWNER-DECISION-RECORD-002.md)
 
-**This record does not authorize or imply:** W1 webhook login provisioning, W2 Render `DATABASE_URL_PAYMENT_WEBHOOK`, Gate D **hosted webhook ingress** verification, W3 end-to-end ingress, deploy, provider webhooks, or payment activity. Webhook HTTP ingress is **not** operational or production-ready until those gates complete.
+**This record does not authorize or imply:** Formal Gate D script execution, W3 end-to-end ingress, provider webhook registration, provider API calls, or payment/sandbox activity.
 
 ---
 
@@ -18,13 +18,25 @@
 |------|----------------|
 | **R3-H** — partial-object cleanup | **Complete** (18 Dec 2026) |
 | **R4-H** — transactional INT-01 apply | **Complete** (18 Dec 2026) |
-| **Migration register reconciliation** | Documented in `BOMI-MIGRATION-REGISTER-001.md` (this reconciliation pass) |
-| **W1** — dedicated `bomi_payment_webhook_login` | **Not authorized** / not executed |
-| **W2** — Render `DATABASE_URL_PAYMENT_WEBHOOK` | **Not authorized** / not configured |
-| **Gate D** — hosted webhook ingress verification (`sc-pay-int01-gate-d-webhook-ingress-verify.mjs`) | **Pending W1 + W2** |
-| **W3** — end-to-end webhook ingress verification | **Pending Gate D** |
+| **Migration register reconciliation** | Documented in `BOMI-MIGRATION-REGISTER-001.md` |
+| **W1** — dedicated `bomi_payment_webhook_login` | **Complete** (18 Dec 2026) |
+| **W2** — Render `DATABASE_URL_PAYMENT_WEBHOOK` | **Complete** (18 Dec 2026) |
+| **Gate D** — formal script `sc-pay-int01-gate-d-webhook-ingress-verify.mjs` | **Not authorized** (separate gate) |
+| **W3** — end-to-end webhook ingress verification | **Pending Gate D + W3** |
 
-**Post-R4-H read-only admin verification** (INT-01 objects, roles, ACLs) completed after R4-H **COMMIT**; that is **not** the same as hosted ingress verification above.
+---
+
+## 1b. W1 / W2 staging webhook DB ingress (18 Dec 2026)
+
+| Item | Evidence |
+|------|----------|
+| **W1 login** | `bomi_payment_webhook_login` on `wadhuazwjgyvdcfceunu`; credential preflight **PASS** (sanitized URI checks + `SET LOCAL ROLE bomi_payment_webhook`) |
+| **Secret reference** | `.local/sc-pay-secrets/payment-webhook-login-2026-12-18T08-24-11-809Z.json` (mode **600**; values not in repo) |
+| **GitHub / API code deploy** | `dep-dcihqteq1p3s73fhai1g` → **`d8f2532`** (includes `PaymentWebhookDatabasePool` from `a6a4093` ancestry) |
+| **Render env + restart** | `DATABASE_URL_PAYMENT_WEBHOOK` **key present** on `srv-dcbdslflk1mc73d6v2qg`; post-env deploy **`dep-dcijqd6k1f9s73b9tvr0`** **live** (`service_updated`) |
+| **Staging HTTP** | Unsigned / invalid-signature mock webhook → **401** `webhook_signature_invalid` (not **503** `database_not_configured`) |
+| **App pool isolation** | `bomi_app` ∉ webhook role; cannot EXECUTE webhook-only functions; `SET ROLE` escalation **42501** |
+| **Targeted tests** | `test:sc-pay-wp2-webhook-role-disposable` **4/4 PASS**; ingress-path SQL checks **all_ok** (local, same credential class as Render) |
 
 ---
 
