@@ -271,7 +271,15 @@ export default async function ManagementAccessPage() {
         description="Each create is validated on the server. You cannot grant permissions you do not hold."
         className="mt-10"
       >
-        <div data-testid="access-grant-create">
+        <Callout tone="info" title="Commerce and storefront access">
+          There is no separate commerce grant page. Assign codes such as{" "}
+          <code>commerce.storefront.write</code> or <code>commerce.catalogue.read</code> here under{" "}
+          <strong>Grant permissions</strong>, with <strong>Level = Business</strong> (not
+          tenant-wide). You cannot grant your own account; choose another user. If commerce codes
+          never appear, the API or database may need updating (commerce permission catalogue rows and
+          server grant routing).
+        </Callout>
+        <div data-testid="access-grant-create" className="mt-4">
           <AccessGrantForm
             userOptions={userOptions}
             permissions={permissionOptions}

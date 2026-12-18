@@ -20,6 +20,7 @@ export function permissionGroupLabel(code: string): string {
     ai: "Intelligence",
     asset: "Assets",
     construction: "Construction",
+    commerce: "Commerce and storefront",
     evidence: "Evidence and audit",
     fb: "Food and beverage",
     food_and_beverage: "Food and beverage",
@@ -67,6 +68,16 @@ export function PermissionPicker({
     [assignable, scopeType],
   );
   const hiddenAtThisLevel = assignable.length - scoped.length;
+  const commerceAssignableCount = useMemo(
+    () => assignable.filter((permission) => permission.code.startsWith("commerce.")).length,
+    [assignable],
+  );
+  const commerceHiddenAtTenant =
+    scopeType === "tenant" ? commerceAssignableCount : 0;
+  const commerceNotGrantableCount = useMemo(
+    () => permissions.filter((p) => p.code.startsWith("commerce.") && p.grantable === false).length,
+    [permissions],
+  );
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return scoped;
@@ -143,10 +154,28 @@ export function PermissionPicker({
           </button>
         </div>
       </div>
-      {hiddenAtThisLevel > 0 ? (
+      {commerceHiddenAtTenant > 0 ? (
+        <p className="mt-2 text-sm text-[var(--bomi-ink)]">
+          <strong>Commerce / storefront:</strong> {commerceHiddenAtTenant} permission
+          {commerceHiddenAtTenant === 1 ? "" : "s"} (for example{" "}
+          <code className="text-xs">commerce.storefront.write</code>) only appear when{" "}
+          <strong>Level</strong> is <strong>Business</strong>, not tenant-wide. Choose the business
+          that owns the storefront, then search &quot;commerce&quot;.
+        </p>
+      ) : null}
+      {hiddenAtThisLevel > 0 && commerceHiddenAtTenant < hiddenAtThisLevel ? (
         <p className="mt-2 text-xs text-[var(--bomi-muted)]">
-          {hiddenAtThisLevel} permission{hiddenAtThisLevel === 1 ? "" : "s"} must be granted at a
+          {hiddenAtThisLevel - commerceHiddenAtTenant} other permission
+          {hiddenAtThisLevel - commerceHiddenAtTenant === 1 ? "" : "s"} must be granted at a
           business or lower level. Switch the level to assign them.
+        </p>
+      ) : null}
+      {commerceNotGrantableCount > 0 ? (
+        <p className="mt-2 text-sm text-[#7a4a12]">
+          This API marks {commerceNotGrantableCount} commerce permission
+          {commerceNotGrantableCount === 1 ? "" : "s"} as not assignable here. The server must
+          include commerce grant routing (deploy API from commit <code className="text-xs">993f470</code>{" "}
+          or later), then refresh this page.
         </p>
       ) : null}
       {nonGrantable > 0 ? (
