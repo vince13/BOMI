@@ -11,6 +11,7 @@ import {
   STOREFRONT_COMMERCE_SC_PAY_INT01_FILES,
   STOREFRONT_COMMERCE_SC_PAY_WP1_FILES,
 } from "./storefront-commerce-schema.mjs";
+import { ensureDisposablePaymentPrincipals, webhookPoolUrl } from "./sc-pay-disposable-payment-principals.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-sc-pay-int01r-http";
@@ -165,6 +166,7 @@ async function main() {
     await apply(admin, STOREFRONT_COMMERCE_SCHEMA_FILES.filter((f) => !WP1.includes(f)));
     await apply(admin, WP1);
     await apply(admin, INT01);
+    await ensureDisposablePaymentPrincipals(admin, database);
     await seed(admin);
 
     await admin.query("DROP ROLE IF EXISTS bomi_test_login").catch(() => undefined);
@@ -194,6 +196,7 @@ async function main() {
           BOMI_STOREFRONT_TEST_APP_URL: appUrl,
           DATABASE_URL: appUrl,
           DATABASE_URL_APP: appUrl,
+          DATABASE_URL_PAYMENT_WEBHOOK: webhookPoolUrl(url),
           STOREFRONT_CREDENTIAL_KEY: keyB64,
           STOREFRONT_CREDENTIAL_KEYS: JSON.stringify({ 1: keyB64, 2: keyB64 }),
           STOREFRONT_CREDENTIAL_KEY_VERSION: "1",

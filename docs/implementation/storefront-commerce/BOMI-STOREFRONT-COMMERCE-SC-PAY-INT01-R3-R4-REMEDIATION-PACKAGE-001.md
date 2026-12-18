@@ -98,7 +98,7 @@ WP1 objects unchanged: `commerce_payment_intents` owner **`postgres`**; `commerc
 
 Ordered sequence (unchanged from INT-02):
 
-`0043` → `0044` → `0045` → `0046` → `0047` → `0048` → `0049` → `008_payment_connections.sql` → `033_commerce_payment_connections_rls.sql`
+`0043` → `0044` → `0045` → `0046` → `0047` → `0048` → `0049` → **`0050_commerce_payment_webhook_ingress_principal.sql`** → `008_payment_connections.sql` → `033_commerce_payment_connections_rls.sql`
 
 | Check | Result |
 |-------|--------|
@@ -129,7 +129,7 @@ Ordered sequence (unchanged from INT-02):
 | `bomi_app` | Application pool role (separate migration path) | `rolbypassrls: false` |
 
 `0037` grants: `USAGE, CREATE` on **`bomi`**; **`USAGE` only** on **`public`** (no `CREATE` on `public`).  
-`0041`: `GRANT bomi_payment_webhook TO bomi_app` (HTTP ingress uses `SET LOCAL ROLE bomi_payment_webhook` only).  
+`0041`: historical grant — **`0050` revokes `bomi_payment_webhook` from `bomi_app`**. Webhook HTTP uses **`bomi_payment_webhook_login`** + `DATABASE_URL_PAYMENT_WEBHOOK` (no fallback to app pool).  
 `REVOKE bomi_payment_owner FROM bomi_payment_webhook` (`0037`).
 
 **Conclusion on BYPASSRLS:** Hosted `bomi_payment_owner.rolbypassrls = true` is **intentional**, not accidental drift. Disabling it without new `bomi_payment_owner` RLS policies on **FORCE RLS** tables (registry, secrets) **breaks** DEFINER paths (disposable: `commerce_payment_provider_is_active` / `commerce_create_payment_connection` fail after `NOBYPASSRLS`). **Do not disable on staging** as part of R3/R4.
@@ -146,7 +146,8 @@ Ordered sequence (unchanged from INT-02):
 |------|-------|-----------|---------|-------|-------|
 | `postgres` | false | true | true | true | Supabase admin |
 | `bomi_payment_owner` | false | **true** | false | false | Payment DEFINER owner |
-| `bomi_app` | false | false | false | false | Member of `bomi_payment_webhook` (via `0041`) |
+| `bomi_app` | false | false | false | false | **Must not** be member of `bomi_payment_webhook` after `0050` |
+| `bomi_payment_webhook_login` | false | false | false | **true** (owner-provisioned) | Member of `bomi_payment_webhook` **only** |
 | `bomi_payment_webhook` | false | false | false | false | Webhook ingest role |
 
 ### SECURITY DEFINER inventory (payment-related, `bomi` schema)
@@ -160,33 +161,37 @@ Ordered sequence (unchanged from INT-02):
 | `commerce_store_payment_connection_secret` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Connection `tenant_id` match + assert |
 | `commerce_link_storefront_payment_connection` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Storefront + connection same business/tenant |
 | `commerce_revoke_payment_connection` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Connection `tenant_id` match |
-| `commerce_payment_webhook_resolve_intent` | `bomi_payment_owner` | `pg_catalog` | `bomi_app`, `bomi_payment_webhook` | Provider + reference (global); returns intent tenant |
-| `commerce_payment_webhook_secret_payloads` | `bomi_payment_owner` | `pg_catalog` | **`bomi_payment_webhook` only** (post-fix) | **4-arg:** provider + reference must **resolve** to `target_connection`; **tenant guard** when `bomi.tenant_id` set |
+| `commerce_payment_webhook_resolve_intent` | `bomi_payment_owner` | `pg_catalog` | **`bomi_payment_webhook` only** | Provider + reference (global); **not** callable from `bomi_app` |
+| `commerce_payment_webhook_secret_payloads` | `bomi_payment_owner` | `pg_catalog` | **`bomi_payment_webhook` only** | **4-arg** resolve binding; **`session_user`** must be webhook ingress (member of `bomi_payment_webhook`, **not** `bomi_app`/`bomi_login`) |
 | `commerce_public_cod_allowed` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Storefront `id` + `bomi.current_tenant_id()` |
 | `payment_operator_assert` / `payment_connection_assert` | `bomi_payment_owner` | `pg_catalog` | Internal / `bomi_app` | Permission + business scope |
 | `commerce_payment_provider_is_active` | `bomi_payment_owner` | `pg_catalog` | Internal | Registry read (DEFINER + BYPASSRLS) |
 
 INVOKER helpers (`payment_intent_transition_allowed`, registry capability SQL) are owned by `bomi_payment_owner` but execute with invoker rights.
 
-### Finding and remediation — `commerce_payment_webhook_secret_payloads`
+### Finding and remediation — webhook secret authorization vs compromised `bomi_app`
 
-| Issue | Evidence | Fix (in `008_payment_connections.sql` at R4) |
-|-------|----------|-----------------------------------------------|
-| **`bomi_app` direct EXECUTE** on DEFINER secret reader | Disposable: `permission denied` after revoke | `REVOKE EXECUTE` from `bomi_app`; grant **4-arg** function to `bomi_payment_webhook` only |
-| **Role escalation:** `0041` grants `bomi_payment_webhook` **TO** `bomi_app` with **`set_option=true`**; Nest `PaymentWebhookRequestRunner` uses **`SET LOCAL ROLE bomi_payment_webhook`** on the **app pool** connection — revoking direct EXECUTE **does not** block secret reads if the function allows arbitrary `connection_id` | Hosted (read-only): `pg_auth_members` → `admin_option=false`, `inherit_option=false`, **`set_option=true`**; `pg_has_role(..., 'SET')=true`. Disposable: **`bomi_app` + `SET LOCAL ROLE bomi_payment_webhook`** can EXECUTE; foreign-tenant payload **`len=0`** when provider/reference do not resolve to target connection | **Model A (chosen):** keep membership (required by webhook runner); enforce **resolve binding** (`commerce_payment_webhook_resolve_intent` must return `connection_id = target_connection`) plus optional **`bomi.tenant_id`** match on connection row; Nest sets tenant from resolve before `secret_payloads` (`payment-webhook-verify.ts`) |
-| **Model B (not chosen):** `REVOKE bomi_payment_webhook FROM bomi_app` | Would block pool-based `SET ROLE` unless a **separate DB login** runs webhooks only | Document for future hardening; **not** applied in repo (`0041` unchanged) |
+| Issue | Adversarial evidence | Fix |
+|-------|---------------------|-----|
+| **Pre-fix: NOT SAFE** — resolve binding + `bomi.tenant_id` are **not** an authorization boundary for a compromised app pool session | With `0041` + app pool: attacker learns tenant B’s **valid** `provider_reference`, calls `resolve_intent` as `bomi_app`, `SET LOCAL ROLE bomi_payment_webhook`, forges **`bomi.tenant_id`** (caller-writable GUC) or leaves it unset → **`secret_payloads` returns ciphertext** (`pnpm test:sc-pay-webhook-secret-adversarial-disposable` reproduces on pre-`0050` design) | **`0050`:** `REVOKE bomi_payment_webhook FROM bomi_app`; owner-provisioned **`bomi_payment_webhook_login`** (member of `bomi_payment_webhook` only) |
+| **App pool must not assume webhook role** | `pg_has_role('bomi_app','bomi_payment_webhook','MEMBER')` must be **false** after `0050` | Nest **`PaymentWebhookRequestRunner`** uses **`DATABASE_URL_PAYMENT_WEBHOOK` only** (no fallback to `DATABASE_URL_APP`) |
+| **DEFINER must distinguish ingress from app** | `session_user` membership guard in `008` `secret_payloads` | `session_user` ∈ `bomi_payment_webhook`, ∉ `bomi_app` / `bomi_login` |
+| **Resolve must not be app-callable** | `bomi_app` could map reference → `connection_id` without HTTP | `REVOKE EXECUTE` on `resolve_intent` from `bomi_app` |
 
-**Not required:** hosted `ALTER ROLE … NOBYPASSRLS`, broad grants, or weakening `032`/`033`.
+**Verdict (post-fix):** **Safe against a compromised application database session** when hosted has applied `0050` + hardened `008`, `bomi_payment_webhook_login` exists, and Render/env sets **`DATABASE_URL_PAYMENT_WEBHOOK`**.
 
-**Timing:** Fix ships in **R4** file `008` (same transaction as other INT-01 apply). **No separate hosted role migration.** R3 unchanged.
+**Owner requirements (hosted, separate from R4-H SQL transaction):** create **`bomi_payment_webhook_login`** (LOGIN, `NOINHERIT`, member of **`bomi_payment_webhook` only**); wire pool URL to Nest; verify Gate D SQL (`app_member_of_webhook_role = false`, `app_can_exec_resolve_intent = false`).
 
-**Webhook-role escalation evidence (read-only hosted):** `.local/sc-pay-webhook-role-escalation-hosted-2026-12-18T07-24-11-620Z.json` — `secret_payloads_acl: []` (function not yet on staging); admin session cannot `SET LOCAL ROLE bomi_app` (expected; simulation uses `postgres`, not pool user). Pool behaviour: `pnpm test:sc-pay-wp2-webhook-role-disposable`.
+**Rollback:** revert R4 transaction (drops `0050` effects only if rolled back with migration); re-granting `bomi_payment_webhook` to `bomi_app` restores old behaviour but **re-opens** secret escalation — do not rollback `0050` without disabling payment webhooks.
+
+**Evidence:** `.local/sc-pay-webhook-secret-adversarial.json` — `all_ok: true` after fix.
 
 ### Tenant-isolation disposable evidence
 
 | Suite | Result |
 |-------|--------|
-| `pnpm test:sc-pay-conn-disposable` | **14/14** (cross-tenant direct + **SET ROLE** escalation cases) |
+| `pnpm test:sc-pay-webhook-secret-adversarial-disposable` | **`all_ok: true`** (foreign reference + forged tenant GUC) |
+| `pnpm test:sc-pay-conn-disposable` | **14/14** (compromised app **cannot SET ROLE** webhook) |
 | `pnpm test:sc-pay-bypassrls-isolation-disposable` | **`all_ok: true`** (BYPASSRLS on vs `NOBYPASSRLS` impact) |
 | `pnpm test:sc-pay-int01r-residual-disposable` | **11/11** |
 | `pnpm test:sc-pay-wp1-disposable` | **37/37** |
@@ -198,7 +203,7 @@ Report: `.local/sc-pay-bypassrls-isolation-report.json`
 
 | Question | Answer |
 |----------|--------|
-| Is hosted BYPASSRLS a tenant-isolation blocker? | **No**, when DEFINER entrypoints enforce tenant/context (and after `008` secret fix). |
+| Is hosted BYPASSRLS a tenant-isolation blocker? | **No**, with `0050` ingress split + hardened `008` (not merely resolve binding on app pool). |
 | Must BYPASSRLS be disabled before R3/R4? | **No** — would break INT-01 without replacement policies. |
 | Extra hosted approval for role attributes? | **None** — staging matches `0037`. |
 
@@ -269,8 +274,9 @@ Report: `.local/sc-pay-bypassrls-isolation-report.json`
 | 5 | `database/migrations/0047_commerce_payment_enablements_connection.sql` | `7df916d101ab19dfb31b23e8d9ebf218754aca7f8757bd3ee13441353e0392bb` |
 | 6 | `database/migrations/0048_commerce_payment_int01_permissions.sql` | `9b02dfef7349b26c77b1df5525ba9357246e8d60ac458ae5caf0161bf87ad62c` |
 | 7 | `database/migrations/0049_commerce_payment_late_success_apply_result.sql` | `33fa98017ee7b7afe7dbca85d6e6ff8c70777c1efcbe3f36e5d4970e1ec86bd6` |
-| 8 | `database/functions/008_payment_connections.sql` | `8b40c0f24cb69dfe56cdc5852214465645b4880827d4cbc8af77e41cd56b9054` |
-| 9 | `database/policies/033_commerce_payment_connections_rls.sql` | `7b2a4cfd0d1da0119639ec6c42112840115c574bb22ac05cea82043e9c3b1627` |
+| 8 | `database/migrations/0050_commerce_payment_webhook_ingress_principal.sql` | `a6be2864c0182cbe3c2ab8323a557baab2efb1492fb9d67c2a0420196b5a3813` |
+| 9 | `database/functions/008_payment_connections.sql` | `d76de31fc7102a0de838c602b513043955fc922981703b8f32387f3c66e6b521` |
+| 10 | `database/policies/033_commerce_payment_connections_rls.sql` | `7b2a4cfd0d1da0119639ec6c42112840115c574bb22ac05cea82043e9c3b1627` |
 
 ### 5.3 R4-H execution sequence (hosted — **not authorized by this package**)
 

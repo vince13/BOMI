@@ -10,12 +10,18 @@ import {
   STOREFRONT_COMMERCE_SC_PAY_INT01_FILES,
   STOREFRONT_COMMERCE_SC_PAY_WP1_FILES,
 } from "./storefront-commerce-schema.mjs";
+import {
+  appPoolUrl,
+  ensureDisposablePaymentPrincipals,
+  withWebhookIngress,
+} from "./sc-pay-disposable-payment-principals.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-sc-pay-conn-test";
 const port = 54350;
 const database = "bomi_sc_pay_conn";
 const url = `postgresql://postgres:postgres@127.0.0.1:${port}/${database}`;
+const appUrl = appPoolUrl(url);
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const UA = "11111111-1111-4111-8111-111111111111";
@@ -45,7 +51,7 @@ async function applyFiles(admin, files) {
 }
 
 async function withApp(tenantId, userId, fn) {
-  const client = new pg.Client({ connectionString: url });
+  const client = new pg.Client({ connectionString: appUrl });
   await client.connect();
   try {
     await client.query("BEGIN");
@@ -99,6 +105,7 @@ async function main() {
   await applyFiles(db, STOREFRONT_COMMERCE_SCHEMA_FILES);
   await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_WP1_FILES);
   await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_INT01_FILES);
+  await ensureDisposablePaymentPrincipals(db, database);
 
   await db.query(`INSERT INTO tenants (id, legal_name, status) VALUES ($1,'Tenant A','active')`, [A]);
   await db.query(`INSERT INTO user_accounts (id,status) VALUES ($1,'active')`, [UA]);
@@ -190,18 +197,21 @@ async function main() {
     [A, BIZ_A, SF_A, ORDER_A, connectionId],
   );
 
-  await db.query(`SELECT set_config('bomi.tenant_id', $1, false)`, [A]);
-  const payloads = await db.query(
-    `SELECT bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock','mock_a1b2c3d4e5f6') AS p`,
-    [connectionId],
-  );
-  const list = payloads.rows[0]?.p;
-  record(Array.isArray(list) && list.length === 1, "webhook role can load secret payloads via DEFINER");
-  await db.query(`SELECT set_config('bomi.tenant_id', '', false)`);
-  const resolved = await db.query(
-    `SELECT connection_id FROM bomi.commerce_payment_webhook_resolve_intent('mock','mock_a1b2c3d4e5f6')`,
-  );
-  record(resolved.rows[0]?.connection_id === connectionId, "webhook resolves intent connection by reference");
+  const list = await withWebhookIngress(url, async (client) => {
+    const payloads = await client.query(
+      `SELECT bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock','mock_a1b2c3d4e5f6') AS p`,
+      [connectionId],
+    );
+    return payloads.rows[0]?.p;
+  });
+  record(Array.isArray(list) && list.length === 1, "webhook ingress can load secret payloads via DEFINER");
+  const resolved = await withWebhookIngress(url, async (client) => {
+    const row = await client.query(
+      `SELECT connection_id FROM bomi.commerce_payment_webhook_resolve_intent('mock','mock_a1b2c3d4e5f6')`,
+    );
+    return row.rows[0];
+  });
+  record(resolved?.connection_id === connectionId, "webhook resolves intent connection by reference");
 
   const tableCheck = await db.query(
     `SELECT to_regclass('public.commerce_payment_late_success_review') AS reg`,
@@ -275,9 +285,9 @@ async function main() {
     escalateForeignLen = -99;
   }
   record(
-    escalateForeignLen === 0 || escalateForeignLen === -99,
-    "bomi_app SET ROLE webhook cannot read foreign secrets without matching resolve binding",
-    escalateForeignLen === -99 ? "rejected" : `len=${escalateForeignLen}`,
+    escalateForeignLen === -99,
+    "compromised bomi_app cannot SET ROLE webhook after 0050",
+    escalateForeignLen === -99 ? "set role denied" : `unexpected len=${escalateForeignLen}`,
   );
 
   await withApp(A, UA, async (client) => {
@@ -402,13 +412,14 @@ async function main() {
       [connectionId, JSON.stringify({ ...encrypted, keyVersion: 2 })],
     );
   });
-  await db.query(`SELECT set_config('bomi.tenant_id', $1, false)`, [A]);
-  const gracePayloads = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock','mock_a1b2c3d4e5f6')) AS c`,
-    [connectionId],
-  );
-  await db.query(`SELECT set_config('bomi.tenant_id', '', false)`);
-  record(Number(gracePayloads.rows[0]?.c) >= 1, "rotation retains webhook secret within grace window");
+  const gracePayloads = await withWebhookIngress(url, async (client) => {
+    const row = await client.query(
+      `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock','mock_a1b2c3d4e5f6')) AS c`,
+      [connectionId],
+    );
+    return row.rows[0]?.c;
+  });
+  record(Number(gracePayloads) >= 1, "rotation retains webhook secret within grace window");
 
   await db.end();
   try {

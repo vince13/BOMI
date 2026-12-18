@@ -10,6 +10,7 @@ import {
   STOREFRONT_COMMERCE_SC_PAY_INT01_FILES,
   STOREFRONT_COMMERCE_SC_PAY_WP1_FILES,
 } from "./storefront-commerce-schema.mjs";
+import { ensureDisposablePaymentPrincipals, withWebhookIngress } from "./sc-pay-disposable-payment-principals.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-sc-pay-int01r-test";
@@ -107,6 +108,7 @@ async function main() {
   await applyFiles(db, STOREFRONT_COMMERCE_SCHEMA_FILES);
   await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_WP1_FILES);
   await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_INT01_FILES);
+  await ensureDisposablePaymentPrincipals(db, database);
 
   await db.query(`INSERT INTO tenants (id, legal_name, status) VALUES ($1,'Tenant A','active'),($2,'Tenant B','active')`, [
     A,
@@ -195,11 +197,14 @@ async function main() {
   );
 
   // WP-R1
-  const activeOnly = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
-    [connectionId, PRIMARY_REF],
-  );
-  record(payloadCount(activeOnly.rows) === 1, "R1 active webhook secret included in payloads");
+  const activeOnlyLen = await withWebhookIngress(url, async (client) => {
+    const row = await client.query(
+      `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
+      [connectionId, PRIMARY_REF],
+    );
+    return payloadCount(row.rows);
+  });
+  record(activeOnlyLen === 1, "R1 active webhook secret included in payloads");
 
   await withApp(A, UA, async (client) => {
     await client.query(
@@ -207,11 +212,14 @@ async function main() {
       [connectionId, JSON.stringify(encryptedV2)],
     );
   });
-  const graceTwo = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
-    [connectionId, PRIMARY_REF],
-  );
-  record(payloadCount(graceTwo.rows) >= 2, "R1 rotated secret retains prior within grace window");
+  const graceTwoLen = await withWebhookIngress(url, async (client) => {
+    const row = await client.query(
+      `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
+      [connectionId, PRIMARY_REF],
+    );
+    return payloadCount(row.rows);
+  });
+  record(graceTwoLen >= 2, "R1 rotated secret retains prior within grace window");
 
   await db.query(
     `UPDATE commerce_business_payment_connection_secret
@@ -219,16 +227,16 @@ async function main() {
       WHERE connection_id = $1::uuid AND slot = 'webhook_secret' AND key_version = 1`,
     [connectionId],
   );
-  const afterExpiry = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
-    [connectionId, PRIMARY_REF],
-  );
-  record(payloadCount(afterExpiry.rows) === 1, "R1 secret revoked beyond 24h excluded from payloads");
+  const afterExpiryLen = await withWebhookIngress(url, async (client) => {
+    const row = await client.query(
+      `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
+      [connectionId, PRIMARY_REF],
+    );
+    return payloadCount(row.rows);
+  });
+  record(afterExpiryLen === 1, "R1 secret revoked beyond 24h excluded from payloads");
 
-  record(
-    payloadCount(afterExpiry.rows) === 1,
-    "R1 automatic expiry enforced in SQL without operator revoke of aged secret",
-  );
+  record(afterExpiryLen === 1, "R1 automatic expiry enforced in SQL without operator revoke of aged secret");
 
   await db.query(
     `INSERT INTO commerce_storefront_payment_provider_enablements
@@ -258,11 +266,14 @@ async function main() {
     );
     return row.rows[0]?.id;
   });
-  const wrongConnPayloads = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
-    [connB, PRIMARY_REF],
-  );
-  record(payloadCount(wrongConnPayloads.rows) === 0, "R5 unrelated merchant connection has no webhook payloads");
+  const wrongConnLen = await withWebhookIngress(url, async (client) => {
+    const row = await client.query(
+      `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
+      [connB, PRIMARY_REF],
+    );
+    return payloadCount(row.rows);
+  });
+  record(wrongConnLen === 0, "R5 unrelated merchant connection has no webhook payloads");
 
   const legacyApply = await db.query(
     `SELECT bomi.commerce_apply_payment_provider_event(

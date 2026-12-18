@@ -305,10 +305,21 @@ AS $$
          AND connection.id = secret.connection_id
        WHERE secret.connection_id = target_connection
          AND secret.slot = target_slot
-         AND (
-           NULLIF(pg_catalog.current_setting('bomi.tenant_id', true), '') IS NULL
-           OR connection.tenant_id =
-             NULLIF(pg_catalog.current_setting('bomi.tenant_id', true), '')::uuid
+         AND EXISTS (
+           SELECT 1
+             FROM pg_catalog.pg_auth_members AS membership
+             JOIN pg_catalog.pg_roles AS member_role ON member_role.oid = membership.member
+             JOIN pg_catalog.pg_roles AS granted_role ON granted_role.oid = membership.roleid
+            WHERE member_role.rolname = session_user
+              AND granted_role.rolname = 'bomi_payment_webhook'
+         )
+         AND NOT EXISTS (
+           SELECT 1
+             FROM pg_catalog.pg_auth_members AS membership
+             JOIN pg_catalog.pg_roles AS member_role ON member_role.oid = membership.member
+             JOIN pg_catalog.pg_roles AS granted_role ON granted_role.oid = membership.roleid
+            WHERE member_role.rolname = session_user
+              AND granted_role.rolname IN ('bomi_app', 'bomi_login')
          )
          AND target_provider IS NOT NULL
          AND target_provider_reference IS NOT NULL
@@ -721,6 +732,6 @@ GRANT EXECUTE ON FUNCTION bomi.commerce_create_payment_connection(uuid, text, te
 GRANT EXECUTE ON FUNCTION bomi.commerce_store_payment_connection_secret(uuid, text, integer, jsonb) TO bomi_app;
 GRANT EXECUTE ON FUNCTION bomi.commerce_link_storefront_payment_connection(uuid, text, uuid) TO bomi_app;
 GRANT EXECUTE ON FUNCTION bomi.commerce_revoke_payment_connection(uuid, text) TO bomi_app;
-GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_resolve_intent(text, text) TO bomi_app, bomi_payment_webhook;
+GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_resolve_intent(text, text) TO bomi_payment_webhook;
 GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text, text, text) TO bomi_payment_webhook;
 GRANT EXECUTE ON FUNCTION bomi.commerce_public_cod_allowed(uuid) TO bomi_app;

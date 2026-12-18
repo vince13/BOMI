@@ -6,6 +6,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { STOREFRONT_COMMERCE_SCHEMA_FILES } from "./storefront-commerce-schema.mjs";
+import {
+  ensureDisposablePaymentPrincipals,
+  webhookPoolUrl,
+} from "./sc-pay-disposable-payment-principals.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-sc-pay-wp2-webhook-role";
@@ -22,6 +26,7 @@ const WP1 = [
   "database/migrations/0040_storefront_payment_function_ownership.sql",
   "database/migrations/0041_storefront_payment_webhook_role_membership.sql",
   "database/migrations/0042_storefront_payment_intent_storefront_rls.sql",
+  "database/migrations/0050_commerce_payment_webhook_ingress_principal.sql",
 ];
 
 const results = [];
@@ -79,25 +84,30 @@ async function main() {
     await apply(admin, STOREFRONT_COMMERCE_SCHEMA_FILES.filter((f) => !WP1.includes(f)));
     await apply(admin, WP1);
 
+    await ensureDisposablePaymentPrincipals(admin, database);
+
     const member = await admin.query(
       `SELECT pg_has_role('bomi_app', 'bomi_payment_webhook', 'MEMBER') AS ok`,
     );
-    record(member.rows[0]?.ok === true, "0041 grants bomi_payment_webhook to bomi_app");
+    record(member.rows[0]?.ok === false, "0050 revokes bomi_payment_webhook from bomi_app");
 
-    await admin.query("BEGIN");
-    await admin.query("SET LOCAL ROLE bomi_app");
+    const ingressUrl = webhookPoolUrl(url);
+    const ingress = new pg.Client({ connectionString: ingressUrl });
+    await ingress.connect();
+    await ingress.query("BEGIN");
     let assumeOk = false;
     try {
-      await admin.query("SET LOCAL ROLE bomi_payment_webhook");
-      const who = await admin.query("SELECT current_user AS u");
+      await ingress.query("SET LOCAL ROLE bomi_payment_webhook");
+      const who = await ingress.query("SELECT current_user AS u, session_user AS su");
       assumeOk = who.rows[0]?.u === "bomi_payment_webhook";
     } catch {
       assumeOk = false;
     }
-    await admin.query("ROLLBACK");
-    record(assumeOk, "bomi_app transaction can SET LOCAL ROLE bomi_payment_webhook");
+    await ingress.query("ROLLBACK");
+    await ingress.end();
+    record(assumeOk, "webhook ingress login can SET LOCAL ROLE bomi_payment_webhook");
 
-    const probe = new pg.Client({ connectionString: url });
+    const probe = new pg.Client({ connectionString: ingressUrl });
     await probe.connect();
     await probe.query("BEGIN");
     await probe.query("SET LOCAL ROLE bomi_payment_webhook");
@@ -111,7 +121,7 @@ async function main() {
     await probe.end();
     record(selectDenied, "webhook role cannot SELECT payment intents");
 
-    const execClient = new pg.Client({ connectionString: url });
+    const execClient = new pg.Client({ connectionString: ingressUrl });
     await execClient.connect();
     const canExec = await execClient.query(
       `SELECT has_function_privilege(

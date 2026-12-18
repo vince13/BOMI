@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ApiException, DatabaseNotConfiguredError } from "../../api/api-exception";
 import type { SessionQueryClient } from "./authorised-session";
-import { DatabasePool } from "./database-pool";
+import { PaymentWebhookDatabasePool } from "./payment-webhook-database-pool";
 
 /**
  * Transactional DB access for payment webhooks only.
@@ -9,10 +9,10 @@ import { DatabasePool } from "./database-pool";
  */
 @Injectable()
 export class PaymentWebhookRequestRunner {
-  constructor(private readonly database: DatabasePool) {}
+  constructor(private readonly database: PaymentWebhookDatabasePool) {}
 
   async withWebhookRole<T>(work: (client: SessionQueryClient) => Promise<T>): Promise<T> {
-    let connection: Awaited<ReturnType<DatabasePool["acquire"]>> | null = null;
+    let connection: Awaited<ReturnType<PaymentWebhookDatabasePool["acquire"]>> | null = null;
     let destroy = false;
     try {
       connection = await this.database.acquire();

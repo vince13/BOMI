@@ -13,6 +13,11 @@ import {
   STOREFRONT_COMMERCE_SC_PAY_WP1_FILES,
   STOREFRONT_COMMERCE_SC_PAY_INT01_FILES,
 } from "./storefront-commerce-schema.mjs";
+import {
+  appPoolUrl,
+  ensureDisposablePaymentPrincipals,
+  withWebhookIngress,
+} from "./sc-pay-disposable-payment-principals.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-sc-pay-bypassrls-test";
@@ -41,7 +46,8 @@ async function applyFiles(admin, files) {
 }
 
 async function withRole(role, tenantId, userId, fn) {
-  const client = new pg.Client({ connectionString: url });
+  const connectionString = role === "bomi_app" ? appPoolUrl(url) : url;
+  const client = new pg.Client({ connectionString });
   await client.connect();
   try {
     await client.query("BEGIN");
@@ -158,6 +164,7 @@ async function runScenario(bypassRls) {
     await applyFiles(db, STOREFRONT_COMMERCE_SCHEMA_FILES);
     await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_WP1_FILES);
     await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_INT01_FILES);
+    await ensureDisposablePaymentPrincipals(db, database);
     if (!bypassRls) await db.query(`ALTER ROLE bomi_payment_owner NOBYPASSRLS`);
     const bypass = await db.query(`SELECT rolbypassrls FROM pg_roles WHERE rolname='bomi_payment_owner'`);
     record(bypass.rows[0].rolbypassrls === bypassRls, "role rolbypassrls flag", String(bypass.rows[0].rolbypassrls));
@@ -224,16 +231,16 @@ async function runScenario(bypassRls) {
 
     let webhookPayloadLen = -1;
     try {
-      webhookPayloadLen = await withRole("bomi_payment_webhook", A, null, async (c) => {
+      webhookPayloadLen = await withWebhookIngress(url, async (c) => {
         const r = await c.query(
           `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS n`,
           [connectionId, PAY_REF],
         );
         return r.rows[0].n;
       });
-      record(webhookPayloadLen >= 1, "webhook role secret_payloads for valid connection", `len=${webhookPayloadLen}`);
+      record(webhookPayloadLen >= 1, "webhook ingress secret_payloads for valid connection", `len=${webhookPayloadLen}`);
     } catch (e) {
-      record(false, "webhook role secret_payloads for valid connection", e.message.slice(0, 100));
+      record(false, "webhook ingress secret_payloads for valid connection", e.message.slice(0, 100));
     }
 
     let storeForeign = false;
@@ -322,6 +329,7 @@ async function runDisabledImpactOnSameDb() {
     await applyFiles(db, STOREFRONT_COMMERCE_SCHEMA_FILES);
     await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_WP1_FILES);
     await applyFiles(db, STOREFRONT_COMMERCE_SC_PAY_INT01_FILES);
+    await ensureDisposablePaymentPrincipals(db, database);
     await seedConnFixture(db);
     let createOk = false;
     try {

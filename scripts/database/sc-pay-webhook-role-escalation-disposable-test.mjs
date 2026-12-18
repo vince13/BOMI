@@ -67,7 +67,7 @@ async function main() {
     }
 
     const member = await db.query(`SELECT pg_has_role('bomi_app','bomi_payment_webhook','MEMBER') AS ok`);
-    record(member.rows[0].ok === true, "0041 bomi_app member of bomi_payment_webhook");
+    record(member.rows[0].ok === false, "0050 bomi_app not member of bomi_payment_webhook after ingress split");
 
     const direct = await db.query(
       `SELECT has_function_privilege('bomi_app','bomi.commerce_payment_webhook_secret_payloads(uuid,text,text,text)','EXECUTE') AS ok`,
