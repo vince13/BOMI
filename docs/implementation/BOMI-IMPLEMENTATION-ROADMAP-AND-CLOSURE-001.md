@@ -2,6 +2,8 @@
 
 Reconciles P00–P21 accepted work, INV-OPS-01, SC (storefront commerce), SC-PAY deferral, and pilot release freeze. **No P22** — phases use existing workstream names.
 
+**Pilot Closure Programme (18 Dec 2026):** consolidated owner report `BOMI-PILOT-CLOSURE-PROGRAMME-OWNER-REPORT-001.md`; evidence `BOMI-PILOT-CLOSURE-EVIDENCE-REGISTER-001.md`; integration commit **`f898a3b`** (hosted commerce grant routing verified).
+
 ## Completed / accepted (stop — do not reopen without defect)
 
 | Package | Evidence |
