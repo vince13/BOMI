@@ -37,6 +37,8 @@
 | **Staging HTTP** | Unsigned / invalid-signature mock webhook → **401** `webhook_signature_invalid` (not **503** `database_not_configured`) |
 | **App pool isolation** | `bomi_app` ∉ webhook role; cannot EXECUTE webhook-only functions; `SET ROLE` escalation **42501** |
 | **Targeted tests** | `test:sc-pay-wp2-webhook-role-disposable` **4/4 PASS**; ingress-path SQL checks **all_ok** (local, same credential class as Render) |
+| **W2 governance commit** | `7529f741bee08cddff2a7e91cad9da45dfc82860` on **`origin/main`** |
+| **Live API deploy (post-push)** | `dep-dcik453l550s73b1oq60` · **live** · `7529f74` · `new_commit` (~2026-12-18T14:25:10Z) |
 
 ---
 

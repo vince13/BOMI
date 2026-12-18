@@ -33,7 +33,7 @@ Database INT-01 activation and **dedicated webhook DB pool on staging API** are 
 |------|----------|---------|----------------|------|
 | **R3-H** | Hosted partial-object cleanup | **COMPLETE** | Executed | 2026-12-18 |
 | **R4-H** | Hosted transactional INT-01 apply | **COMPLETE** | Executed | 2026-12-18 |
-| **D** | Post-apply read-only SQL + register | **Admin SQL complete**; **ingress verify pending** | Partial | 2026-12-18 |
+| **D** | Post-apply read-only SQL + register; **formal ingress script** | **Admin SQL complete**; **ingress script prerequisites met** (W1+W2); **script not run** | Partial | 2026-12-18 |
 | **W1** | Provision `bomi_payment_webhook_login` on Supabase | **COMPLETE** | Executed | 2026-12-18 |
 | **W2** | Render `DATABASE_URL_PAYMENT_WEBHOOK` | **COMPLETE** | Executed | 2026-12-18 |
 | **W3** | Webhook ingress activation (provider + E2E boundaries) | **BLOCKED** until Gate D + W3 authorization | — | |
@@ -74,7 +74,7 @@ Database INT-01 activation and **dedicated webhook DB pool on staging API** are 
 - `bomi_app` **cannot** EXECUTE `commerce_payment_webhook_secret_payloads` or `commerce_payment_webhook_resolve_intent`.
 - INT-01 secret table **FORCE RLS**; `bomi_app` **0** SELECT grants on secret table.
 - `bomi_payment_owner` **BYPASSRLS** retained (intentional). `bomi_payment_webhook` **NOBYPASSRLS**.
-- **`bomi_payment_webhook_login` not provisioned** (W1).
+- At R4-H commit time **`bomi_payment_webhook_login` not yet provisioned**; **W1 complete** afterward (18 Dec 2026).
 
 **Evidence:** [R3-H / R4-H execution 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md) §3; register `BOMI-MIGRATION-REGISTER-001.md`.
 
@@ -84,13 +84,13 @@ Database INT-01 activation and **dedicated webhook DB pool on staging API** are 
 
 **Read-only admin SQL (after R4-H COMMIT):** **Complete** 18 Dec 2026 — INT-01 objects, role membership, ACLs, FORCE RLS, and apply_result CHECK verified. On Supabase, prefer `information_schema.routine_privileges` over `has_function_privilege('PUBLIC', …)` (see execution doc §4).
 
-**Hosted webhook ingress verification:** `node scripts/database/sc-pay-int01-gate-d-webhook-ingress-verify.mjs` with **`DATABASE_URL_PAYMENT_WEBHOOK`** — **not run**; **pending W1 + W2**. Does not expose secrets when run; **not** a substitute for disposable adversarial tests, which validate implementation semantics locally.
+**Hosted webhook ingress verification:** `pnpm test:sc-pay-int01-gate-d-webhook-ingress` — **not run**; **W1 + W2 prerequisites satisfied** (18 Dec 2026). W2 ingress-path SQL checks returned **`all_ok: true`** (equivalent subset). Does not expose secrets when run; **not** a substitute for disposable adversarial tests. Readiness: [Gate D / W3 readiness package 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-GATE-D-W3-READINESS-PACKAGE-001.md).
 
 **Register update:** `0043`–`0050`, `008`, `033` recorded applied in `BOMI-MIGRATION-REGISTER-001.md` (documentation reconciliation 18 Dec 2026).
 
 ---
 
-## Gate W1 — Dedicated webhook login (Supabase) — **NOT AUTHORIZED**
+## Gate W1 — Dedicated webhook login (Supabase) — **COMPLETE**
 
 **Role name:** `bomi_payment_webhook_login`
 
@@ -112,7 +112,9 @@ Database INT-01 activation and **dedicated webhook DB pool on staging API** are 
 
 **Variable:** `DATABASE_URL_PAYMENT_WEBHOOK` — **present** on service (value in Render secret store only; not in git).
 
-**Deployment after env update:** `dep-dcijqd6k1f9s73b9tvr0` · **live** · commit **`d8f253220bacb3501be06881f04e85cc77f61810`** · trigger **`service_updated`** (~2026-12-18T14:04:20Z).
+**W2 evidence commit (git):** `7529f741bee08cddff2a7e91cad9da45dfc82860` · pushed **`origin/main`** 18 Dec 2026.
+
+**Deployments:** env update `dep-dcijqd6k1f9s73b9tvr0` (**live** `d8f2532`, `service_updated`); post-push `dep-dcik453l550s73b1oq60` (**live** `7529f74`, `new_commit`, docs-only — API behavior unchanged).
 
 **Runtime checks:** Staging mock webhook returns **`webhook_signature_invalid` (401)** when unsigned/invalid signature (not **`database_not_configured` (503)**). Dedicated pool implementation: `PaymentWebhookDatabasePool` (`max: 8`, no fallback to app pool).
 
