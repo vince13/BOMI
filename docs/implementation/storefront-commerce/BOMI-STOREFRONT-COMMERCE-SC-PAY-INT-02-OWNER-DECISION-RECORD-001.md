@@ -10,6 +10,21 @@
 
 INT-01 / INT-01R **implementation acceptance does not imply** any gate below.
 
+### Reconciliation with R3-H / R4-H (18 December 2026)
+
+Hosted INT-01 **database apply** was executed under **[R3-H / R4-H mandates](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md)** (not under deferred INT-02 Gate **C** approval alone). Mapping:
+
+| INT-02 gate | R3-H / R4-H outcome |
+|-------------|---------------------|
+| **A** (backup) | Satisfied by R3-H and R4-H Gate A dumps (see execution doc) |
+| **B** (preflight) | Satisfied before R4-H |
+| **C** (migrate) | **Superseded by R4-H COMMIT** at `c6d5070…` (`0043`–`0050`, `008`, `033`) |
+| **D** (post SQL) | **Admin read-only verification complete** after R4-H; **webhook ingress** verify still pending W1/W2 |
+| **E** (disposable) | Run at R4-H per execution doc §5 (COD HTTP **3** known failures tracked separately) |
+| **F–I** | **Unchanged — not authorized** |
+
+**Webhook ingress** (W1, W2, Gate D ingress script, W3) remains **outstanding** — see [owner decision record 002](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-HOSTED-ACTIVATION-OWNER-DECISION-RECORD-002.md).
+
 ---
 
 ## Global constraints

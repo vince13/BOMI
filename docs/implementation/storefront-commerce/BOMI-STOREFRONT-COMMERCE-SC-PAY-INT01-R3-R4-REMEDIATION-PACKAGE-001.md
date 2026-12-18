@@ -1,7 +1,9 @@
 # SC-PAY INT-01 — R3/R4 consolidated remediation package 001
 
-**Status:** EXECUTION-READY (activation preparation `2026-12-18`); **hosted R3/R4/W NOT executed**  
-**Package verification baseline:** `d327345d29b03e90c22040f8522f5a059b8bd76b`  
+**Status:** **R3-H COMPLETE**; **R4-H COMPLETE** (18 Dec 2026); W1/W2/Gate D ingress/W3 **not executed**  
+**Hosted execution evidence:** [R3-H / R4-H execution 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md)  
+**R4-H package commit:** `c6d5070cfbaa34eb63b15fa29396de157f7e30a2`  
+**Preparation baseline (historical):** `d327345d29b03e90c22040f8522f5a059b8bd76b`  
 **Owner decision record:** [INT-01 hosted activation 002](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-HOSTED-ACTIVATION-OWNER-DECISION-RECORD-002.md)  
 **Staging project:** `wadhuazwjgyvdcfceunu`  
 **Gate A backup (pre–first Gate C):** `.local/backups/bomi-staging-pre-sc-pay-int01-20261218T050703Z.dump`  
@@ -18,33 +20,33 @@
 | Item | State |
 |------|--------|
 | **R1** | Committed — `public` INT-01 tables stay **`postgres` owned**; `bomi` DEFINER functions **`bomi_payment_owner`**. |
-| **Hosted INT-01** | **Partial** — `0043` tables + debug probe only; **no** `0044`–`033`, **no** INT-01 functions. |
-| **RLS on partial tables** | **Supabase platform** (`ensure_rls` / `public.rls_auto_enable`), **not** BOMI `0043` or `033`. |
-| **R3 cleanup** | Audited; disposable **Scenario 2** PASS; **not run on hosted**. |
-| **R4 migrate** | Sequence audited at R1 checksums; Scenarios **1–3** PASS disposable; **not run on hosted**. |
-| **Blockers** | None for migration privileges after R1; **R3 required** before R4 on current staging. |
+| **Hosted INT-01** | **Complete (R4-H)** — `0043`–`0050`, `008`, `033` committed 18 Dec 2026 at `c6d5070…`. |
+| **R3 cleanup** | **COMPLETE** on staging — partial tables + probe dropped 18 Dec 2026. |
+| **R4 migrate** | **COMPLETE** — second txn **COMMIT**; first attempt **ROLLBACK** (verify `PUBLIC` quirk). |
+| **Webhook ingress** | **Database boundary only** — `bomi_payment_webhook_login` **not** created; Render `DATABASE_URL_PAYMENT_WEBHOOK` **not** set; ingress verify **pending**. |
+| **Blockers for ingress** | **W1, W2, Gate D (ingress script), W3** — separate authorization. |
 
 ---
 
 ## 2. Hosted state inventory (read-only)
 
-**Latest collected:** `2026-12-18T07:48:05.145Z` UTC  
-**Evidence (local, not committed):** `.local/sc-pay-int01-hosted-full-inventory-2026-12-18T07-48-05-145Z.json`  
-**Prior snapshot:** `2026-12-18T06:27:24Z` — **no material object drift** (partial tables 0 rows, probe present, no INT-01 functions).  
+**Pre-R4-H (Gate B):** `2026-12-18T08:08:47Z` UTC · `.local/sc-pay-int01-hosted-full-inventory-2026-12-18T08-08-47-164Z.json` — INT-01 absent; R3 targets absent; `bomi_app` ∈ `bomi_payment_webhook` (**pre-0050**).
+
+**Post-R4-H (after COMMIT):** `2026-12-18T08:09:47Z` UTC · `.local/sc-pay-int01-hosted-full-inventory-2026-12-18T08-09-47-611Z.json`
+
 **Tool:** `scripts/database/sc-pay-int01-hosted-full-inventory-readonly.mjs`
 
-### 2.1 Objects present
+### 2.1 Objects present (post-R4-H)
 
-| Object | Kind | Owner | Rows | RLS on | FORCE RLS | Policies |
-|--------|------|-------|------|--------|-----------|----------|
-| `commerce_business_payment_connection` | table | `postgres` | **0** | **true** | **false** | **none** |
-| `commerce_business_payment_connection_event` | table | `postgres` | **0** | **true** | **false** | **none** |
-| `_sc_pay_gate_c_probe` | table | `postgres` | n/a | **true** | **false** | **none** |
-| `commerce_business_payment_connection_secret` | — | — | — | — | — | **absent** |
-| INT-01 functions (`commerce_public_cod_allowed`, etc.) | — | — | — | — | — | **absent** |
-| `commerce_payment_intents.connection_id` | column | — | — | — | — | **absent** |
-| `enablements.connection_id` | column | — | — | — | — | **absent** |
-| `0049` `late_success_review` in CHECK | — | — | — | — | — | **absent** (pre-0049 CHECK) |
+| Object | State |
+|--------|--------|
+| `commerce_business_payment_connection` (+ event, secret, policy tables) | **Present**; owner **`postgres`**; **FORCE RLS** + policies (`033`) |
+| `_sc_pay_gate_c_probe` | **Absent** (R3-H) |
+| INT-01 functions (`commerce_public_cod_allowed`, webhook helpers, etc.) | **Present** (`008` after `0050`) |
+| `commerce_payment_intents.connection_id` | **Present**, nullable |
+| `0049` `late_success_review` in apply_result CHECK | **Present** |
+| `pg_has_role('bomi_app', 'bomi_payment_webhook', 'MEMBER')` | **false** |
+| `bomi_payment_webhook_login` | **Absent** (W1 not run) |
 
 WP1 objects unchanged: `commerce_payment_intents` owner **`postgres`**; `commerce_apply_payment_provider_event` owner **`bomi_payment_owner`**.
 
@@ -91,7 +93,7 @@ WP1 objects unchanged: `commerce_payment_intents` owner **`postgres`**; `commerc
 
 ### 2.5 Migration register
 
-`BOMI-MIGRATION-REGISTER-001.md` still lists **no** `0043`–`033` applied — consistent with failed Gate C (register not updated on hosted).
+`BOMI-MIGRATION-REGISTER-001.md` reconciled **18 Dec 2026** — `0043`–`0050`, `008`, `033` recorded **applied** on `wadhuazwjgyvdcfceunu` with R3-H/R4-H backup metadata.
 
 ---
 
@@ -295,7 +297,7 @@ Report: `.local/sc-pay-bypassrls-isolation-report.json`
 
 [`scripts/database/sc-pay-int01-hosted-post-verify-readonly.sql`](../../../scripts/database/sc-pay-int01-hosted-post-verify-readonly.sql)
 
-Register proposal: add `0043`–`0050`, `008`, `033` as **applied** only after Gate D PASS and owner commits register change.
+**Register:** `0043`–`0050`, `008`, `033` recorded **applied** in `BOMI-MIGRATION-REGISTER-001.md` (documentation reconciliation 18 Dec 2026). Hosted webhook **ingress** verification remains separate (W1/W2/Gate D script).
 
 ---
 
@@ -362,7 +364,7 @@ Verify checks: INT-01 tables + secret **FORCE RLS**; `late_success_review` CHECK
 | `scripts/database/sc-pay-bypassrls-isolation-disposable-test.mjs` | BYPASSRLS on/off isolation matrix |
 | `scripts/database/sc-pay-int01-hosted-full-inventory-readonly.mjs` | Hosted inventory collector |
 | `scripts/database/sc-pay-int01-r3-pre-cleanup-readonly.sql` | R3 preflight |
-| `scripts/database/sc-pay-int01-r3-cleanup-staging.sql` | R3 cleanup (**NOT EXECUTED on hosted**) |
+| `scripts/database/sc-pay-int01-r3-cleanup-staging.sql` | R3 cleanup (**executed R3-H** 18 Dec 2026) |
 | `scripts/database/sc-pay-int01-r3-r4-disposable-rehearsal.mjs` | Scenarios 1–3 |
 | `scripts/database/sc-pay-int01-hosted-preflight-readonly.sql` | R4 preflight |
 | `scripts/database/sc-pay-int01-hosted-post-verify-readonly.sql` | Gate D |
@@ -375,12 +377,12 @@ Verify checks: INT-01 tables + secret **FORCE RLS**; `late_success_review` CHECK
 
 | ID | Verdict (prep) | Owner authorization summary | Prerequisites |
 |----|----------------|----------------------------|---------------|
-| **R3-H** | **READY** | Partial-object cleanup script at checksum `35dbf2e8…` | Fresh inventory §2; backup; pre-cleanup SQL |
-| **R4-H** | **READY** | Transactional apply at checksums §5.2 (`0050` before `008`) | **R3-H** COMMIT; preflight PASS |
-| **D** | **READY** | Post-apply read-only SQL + register proposal | **R4-H** COMMIT |
-| **W1** | **READY** (spec) / **NOT AUTHORIZED** (exec) | Create `bomi_payment_webhook_login` least-privilege | **R4-H** COMMIT recommended |
-| **W2** | **READY** (spec) / **NOT AUTHORIZED** (exec) | Set `DATABASE_URL_PAYMENT_WEBHOOK` on `bomi-api-staging` | **W1** |
-| **W3** | **BLOCKED** until W1+W2+D | Dedicated pool + mock ingress verification | W1, W2, D PASS |
+| **R3-H** | **COMPLETE** | Partial-object cleanup at checksum `35dbf2e8…` | Evidence: execution doc §2 |
+| **R4-H** | **COMPLETE** | Transactional apply at checksums §5.2 (`0050` before `008`) at `c6d5070…` | Second txn COMMIT; first ROLLBACK documented |
+| **D** | **Admin SQL complete** / **ingress verify pending** | Read-only post-apply + register reconciled; `sc-pay-int01-gate-d-webhook-ingress-verify.mjs` not run | **W1 + W2** for ingress script |
+| **W1** | **NOT AUTHORIZED** (exec) | Create `bomi_payment_webhook_login` least-privilege | Separate owner approval |
+| **W2** | **NOT AUTHORIZED** (exec) | Set `DATABASE_URL_PAYMENT_WEBHOOK` on `bomi-api-staging` | **W1** |
+| **W3** | **BLOCKED** until W1+W2+Gate D ingress | E2E ingress verification | Gate D ingress PASS |
 
 **Not authorized by any row above:** Hosted execution without explicit approval, Render secret values in repo, provider webhooks/charges, WP7, production.
 
@@ -388,9 +390,6 @@ INT-02 **Gate C** must be re-signed for **R4-H** at checksums §5.2 (includes `0
 
 ---
 
-## 11. Boundaries respected (this mandate)
+## 11. Boundaries (documentation reconciliation)
 
-- **No** hosted DDL/DML for R3/R4.
-- **No** migration register update on hosted.
-- **No** push to remote (unless owner later directs).
-- `DSams Oven & Table/` and `zList/` untouched.
+Historical preparation mandated **no** hosted DDL until owner authorization; **R3-H/R4-H executed 18 Dec 2026** per separate mandates. This package text remains the checksum and sequence authority. **W1/W2/ingress/W3** still require separate authorization. `DSams Oven & Table/` and `zList/` untouched.

@@ -51,7 +51,7 @@
 | WP | Topic | Result | Evidence |
 |----|--------|--------|----------|
 | **R1** | Credential rotation / 24h grace / expiry | **PASS** | Disposable: active payload; ≥2 payloads within grace; **excluded** after `revoked_at = now() - 25h`; automatic SQL expiry. Unit: `payment-credential-crypto.spec.ts` (missing/unknown key version). |
-| **R2** | COD policy enforcement | **PASS** | HTTP: default off → `409 cod_not_allowed`; business allow → `201`; storefront restrict → `409`. Server: `commerce_public_cod_allowed` + `orders.ts` / `payments.ts`. Disposable: conn suite still asserts business COD default off. |
+| **R2** | COD policy enforcement | **PASS (disposable)**; **HTTP baseline OPEN** | Disposable/SQL: PASS. HTTP (`sc-pay-int01r-residual-http-database.spec.ts` R2 × 3): **400** vs expected **409/201** — **SC-ORD/consent fixture**; unrelated to webhook pool. Hosted **008** + COD definer applied **R4-H** 18 Dec 2026; HTTP cases **not** reclassified as PASS. |
 | **R3** | Prepaid fulfilment gate | **PASS** | HTTP: `online_prepaid`, `pos_prepaid`, `manual_offline` → `409 payment_required`; after `payments/reconcile` markPaid → status advance `200`. `orders.ts` gate unchanged; no client bypass tested (status body has no payment override). |
 | **R4** | Exception vs operate | **PASS** | HTTP: operate-only → exception `403`; exception-only → reconcile `403`; exception `200` + audit row with before/after, no secret substrings. |
 | **R5** | Legacy `connection_id` null | **PASS** | Disposable: resolve null `connection_id`; apply without connection; unrelated connection empty payloads; unknown reference no resolve row. |
@@ -116,7 +116,10 @@ Executed **18 December 2026** (local Docker; no hosted/external calls).
 
 | Item | Note |
 |------|------|
-| Hosted migration apply | `0049` and updated `008` **not** applied on Supabase (out of scope). |
+| Hosted migration apply | **`0043`–`0050`, `008`, `033` applied** on staging **18 Dec 2026** (R4-H) — see [execution evidence](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md). |
+| COD HTTP consent fixture | Three R2 cases in `sc-pay-int01r-residual-http-database.spec.ts` still **fail** (**400** vs 409/201) on disposable runner post-R4-H regression; track under **SC-ORD/consent**; do not weaken enforcement. |
+| Supabase `PUBLIC` privilege SQL | `has_function_privilege('PUBLIC', …)` fails on hosted; use `information_schema.routine_privileges` for EXECUTE audit (R4-H execution doc §4). |
+| Webhook ingress operational | **No** — `bomi_payment_webhook_login` and `DATABASE_URL_PAYMENT_WEBHOOK` not provisioned; Gate D ingress verify not run. |
 | R3 client bypass | No dedicated test that a forged `paymentStatus` field on status update is ignored (body schema has no such field). |
 | R1 decrypt integration | App-layer rotation during live webhook verify not re-tested against two physical secrets beyond SQL payload list (grace covered). |
 | Cross-tenant legacy webhook | R5 covers unrelated connection payloads; not a full HTTP webhook simulation with env fallback. |
@@ -134,7 +137,8 @@ Executed **18 December 2026** (local Docker; no hosted/external calls).
 
 | Activity | Performed? |
 |----------|------------|
-| Hosted Supabase SQL / migrations | **No** |
+| Hosted Supabase SQL / migrations (this report’s original mandate) | **No** |
+| Hosted R3-H / R4-H (separate mandates, 18 Dec 2026) | **Yes** — documented in execution evidence 001; **not** part of original INT-01R closure mandate |
 | Render / Vercel | **No** |
 | Provider credentials / APIs / webhooks / transactions | **No** |
 | WP7 gates | **No** |

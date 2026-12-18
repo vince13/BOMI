@@ -2,7 +2,8 @@
 
 **Purpose:** Independent owner gates for INT-01 hosted staging activation after webhook adversarial review.  
 **Authority package:** [R3/R4 remediation package 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-REMEDIATION-PACKAGE-001.md)  
-**Repository preparation baseline:** `d327345d29b03e90c22040f8522f5a059b8bd76b`  
+**Hosted execution evidence:** [R3-H / R4-H execution 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md)  
+**Repository package commit (R4-H apply):** `c6d5070cfbaa34eb63b15fa29396de157f7e30a2`  
 **Staging Supabase project ref:** `wadhuazwjgyvdcfceunu`  
 **Staging API (Render):** `bomi-api-staging` · `https://bomi-gtxf.onrender.com` (`srv-dcbdslflk1mc73d6v2qg`)
 
@@ -10,70 +11,86 @@
 
 ---
 
-## Gate summary
+## Activation roadmap
 
-| Gate | Activity | Verdict (prep) | Owner decision | Date |
-|------|----------|----------------|----------------|------|
-| **R3-H** | Hosted partial-object cleanup | **READY** | Approve / Defer | |
-| **R4-H** | Hosted transactional INT-01 apply | **READY** | Approve / Defer | |
-| **D** | Read-only post-apply SQL (Gate D) | **READY** | Approve / Defer | |
-| **W1** | Provision `bomi_payment_webhook_login` on Supabase | **READY** (spec) / **NOT AUTHORIZED** (exec) | Approve / Defer | |
-| **W2** | Render `DATABASE_URL_PAYMENT_WEBHOOK` | **READY** (spec) / **NOT AUTHORIZED** (exec) | Approve / Defer | |
-| **W3** | Webhook ingress activation (dedicated pool + provider boundaries) | **BLOCKED** until W1+W2+D | Approve / Defer | |
+| Gate | Current status |
+|------|----------------|
+| **R3-H** | **Complete** (18 Dec 2026) |
+| **R4-H** | **Complete** (18 Dec 2026) |
+| **Migration register reconciliation** | **Complete** (documentation pass 18 Dec 2026) |
+| **W1** — dedicated webhook login | **Not authorized** |
+| **W2** — Render dedicated database URL | **Not authorized** |
+| **Gate D** — hosted ingress verification | **Pending W1/W2** |
+| **W3** — end-to-end ingress verification | **Pending Gate D** |
 
-**Not implied:** INT-02 Gates C–I (legacy), WP7, provider credentials, webhook registration, deploy, production.
+Database INT-01 activation is **complete** on staging. **Webhook HTTP ingress** is **not** operational until W1, W2, Gate D, and W3 complete under separate authorization.
 
 ---
 
-## Gate R3-H — Hosted cleanup
+## Gate summary
+
+| Gate | Activity | Verdict | Owner decision | Date |
+|------|----------|---------|----------------|------|
+| **R3-H** | Hosted partial-object cleanup | **COMPLETE** | Executed | 2026-12-18 |
+| **R4-H** | Hosted transactional INT-01 apply | **COMPLETE** | Executed | 2026-12-18 |
+| **D** | Post-apply read-only SQL + register | **Admin SQL complete**; **ingress verify pending** | Partial | 2026-12-18 |
+| **W1** | Provision `bomi_payment_webhook_login` on Supabase | **NOT AUTHORIZED** (exec) | — | |
+| **W2** | Render `DATABASE_URL_PAYMENT_WEBHOOK` | **NOT AUTHORIZED** (exec) | — | |
+| **W3** | Webhook ingress activation (dedicated pool + provider boundaries) | **BLOCKED** until W1+W2+Gate D ingress | — | |
+
+**Not implied:** WP7, provider credentials, webhook registration, deploy, production.
+
+---
+
+## Gate R3-H — Hosted cleanup **COMPLETE**
 
 **Script:** `scripts/database/sc-pay-int01-r3-cleanup-staging.sql` · SHA-256 `35dbf2e8cae385e0d1287f1d9c64fb408d7132f52907a3f160e78074f5eb3092`
 
 **Targets only:** `commerce_business_payment_connection_event`, `commerce_business_payment_connection`, `_sc_pay_gate_c_probe`.
 
-**Preconditions (fail-closed):** zero rows in partial tables; no secret table; no INT-01 functions; no `commerce_payment_intents.connection_id`; WP1 intents must exist post-drop.
+**Backup:** `.local/backups/bomi-staging-pre-sc-pay-r3h-20261218T080012Z.dump` · SHA-256 `23cec43c69f650c313723d7681639708060ec04657e8d88791cbb29f5bc2e609`
 
-**Preflight:** `sc-pay-int01-r3-pre-cleanup-readonly.sql` · SHA-256 `3d03e1d9eb1a628eb82ba320696b7ccf2a6d33999c939efde2db6794da0b766c`
+**Outcome:** Transaction **COMMIT** ~`2026-12-18T08:02:36Z`–`08:02:37Z`; WP1 intents preserved (0 rows before/after).
 
-**Fresh inventory:** `.local/sc-pay-int01-hosted-full-inventory-2026-12-18T07-48-05-145Z.json` — matches package §2 (partial tables, 0 rows, probe present).
-
-**Backup:** Gate A dump `.local/backups/bomi-staging-pre-sc-pay-int01-20261218T050703Z.dump` or newer before execution.
-
-**Owner language:** *“I authorize execution of `sc-pay-int01-r3-cleanup-staging.sql` on `wadhuazwjgyvdcfceunu` after fresh inventory and pre-cleanup read-only SQL pass.”*
-
-**COMMIT boundary:** Operator reviews transaction output, then **`COMMIT`** or **`ROLLBACK`** only.
+**Evidence:** [R3-H / R4-H execution 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md) §2.
 
 ---
 
-## Gate R4-H — Hosted transactional migration
+## Gate R4-H — Hosted transactional migration **COMPLETE**
 
-**Ordered apply (single transaction):** `0043`–`0049`, **`0050`**, `008_payment_connections.sql`, `033` — checksums in remediation package §5.2.
+**Ordered apply (committed transaction):** `0043`–`0050`, `008_payment_connections.sql`, `033` — checksums in remediation package §5.2 at commit `c6d5070…`.
 
-**Preflight:** `sc-pay-int01-hosted-preflight-readonly.sql` · SHA-256 `a5d372c9b4531a5f3511af92f2572dc6d8b166633ea43b84591d4acf9c32f300`
+**R4-H backup:** `.local/backups/bomi-staging-pre-sc-pay-r4h-20261218T080600Z.dump` · SHA-256 `d7b6f81e08ba169838b380e633775ec6d7a0c4c075431edf326e8adf303bcacf`
 
-**Prerequisites:** R3-H **`COMMIT`** success; repo SHA matches preparation baseline; checksums verified locally.
+**Apply attempts:**
 
-**Rollback:** Failed step or failed in-txn smoke → **`ROLLBACK`** (disposable Scenario 3 PASS). Post-**`COMMIT`** mistake → full logical restore (no PITR on Free tier).
+1. **ROLLBACK** `2026-12-18T08:09:10Z`–`08:09:12Z` — in-transaction verify used `has_function_privilege('PUBLIC', …)` (fails on Supabase hosted). **No commit.**
+2. **COMMIT** `2026-12-18T08:09:34Z`–`08:09:37Z` — all stages + in-transaction verify **ok: true**.
 
-**Owner language:** *“I authorize a single transactional apply of INT-01 at checksums §5.2 on `wadhuazwjgyvdcfceunu`; **`COMMIT`** only if in-transaction checks pass.”*
+**Post-commit database security posture (verified read-only):**
 
-**Note:** `0050` **precedes** hardened `008`. `0041` historical grant is superseded by `0050` revoke from `bomi_app`.
+- Dedicated webhook-ingress **principal architecture** in DB: `0050` + hardened `008`.
+- `pg_has_role('bomi_app', 'bomi_payment_webhook', 'MEMBER')` **false** (supersedes historical `0041` grant).
+- `bomi_app` **cannot** EXECUTE `commerce_payment_webhook_secret_payloads` or `commerce_payment_webhook_resolve_intent`.
+- INT-01 secret table **FORCE RLS**; `bomi_app` **0** SELECT grants on secret table.
+- `bomi_payment_owner` **BYPASSRLS** retained (intentional). `bomi_payment_webhook` **NOBYPASSRLS**.
+- **`bomi_payment_webhook_login` not provisioned** (W1).
 
----
-
-## Gate D — Post-apply read-only verification
-
-**SQL:** `scripts/database/sc-pay-int01-hosted-post-verify-readonly.sql` (run as admin read-only).
-
-**Minimum expectations:** INT-01 objects present; `app_member_of_webhook_role = false`; `app_can_exec_resolve_intent = false`; `app_can_exec_secret_payloads = false`; secret FORCE RLS; DEFINER owners `bomi_payment_owner`; `bomi_payment_owner` BYPASSRLS; `bomi_payment_webhook` NOBYPASSRLS.
-
-**Webhook ingress path (after W1+W2):** `node scripts/database/sc-pay-int01-gate-d-webhook-ingress-verify.mjs` with `DATABASE_URL_PAYMENT_WEBHOOK` set — does not expose secrets.
-
-**Register update:** Propose `0043`–`0050`, `008`, `033` applied — **separate repo commit** only after Gate D PASS and owner approves register change.
+**Evidence:** [R3-H / R4-H execution 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md) §3; register `BOMI-MIGRATION-REGISTER-001.md`.
 
 ---
 
-## Gate W1 — Dedicated webhook login (Supabase)
+## Gate D — Post-apply verification
+
+**Read-only admin SQL (after R4-H COMMIT):** **Complete** 18 Dec 2026 — INT-01 objects, role membership, ACLs, FORCE RLS, and apply_result CHECK verified. On Supabase, prefer `information_schema.routine_privileges` over `has_function_privilege('PUBLIC', …)` (see execution doc §4).
+
+**Hosted webhook ingress verification:** `node scripts/database/sc-pay-int01-gate-d-webhook-ingress-verify.mjs` with **`DATABASE_URL_PAYMENT_WEBHOOK`** — **not run**; **pending W1 + W2**. Does not expose secrets when run; **not** a substitute for disposable adversarial tests, which validate implementation semantics locally.
+
+**Register update:** `0043`–`0050`, `008`, `033` recorded applied in `BOMI-MIGRATION-REGISTER-001.md` (documentation reconciliation 18 Dec 2026).
+
+---
+
+## Gate W1 — Dedicated webhook login (Supabase) — **NOT AUTHORIZED**
 
 **Role name:** `bomi_payment_webhook_login`
 
@@ -84,73 +101,61 @@
 | INHERIT | **false** |
 | Membership | **`bomi_payment_webhook` only** |
 | Must not be member of | `bomi_app`, `bomi_login`, `bomi_payment_owner` |
-| Schema | `USAGE` on `bomi` and `public` only (no CREATE on `public`) |
-| Tables | **No** broad SELECT/INSERT grants |
 
-**Procedure:** Owner creates LOGIN via Supabase SQL editor or admin `CREATE ROLE` + password; store password only in approved secret store; **`GRANT bomi_payment_webhook TO bomi_payment_webhook_login`**; run `0050` validation block (or re-run `0050` membership section after create).
-
-**Verification (read-only catalog):** `to_regrole('bomi_payment_webhook_login')` exists; `pg_has_role('bomi_payment_webhook_login','bomi_payment_webhook','MEMBER')`; `pg_has_role('bomi_app','bomi_payment_webhook','MEMBER')` **false** after R4.
+**Current staging:** Role **does not exist** (correct for post-R4-H boundary).
 
 **Owner language:** *“I authorize creation of `bomi_payment_webhook_login` on staging with the specification above.”*
 
 ---
 
-## Gate W2 — Render environment
+## Gate W2 — Render environment — **NOT AUTHORIZED**
 
 **Service:** `bomi-api-staging` (`srv-dcbdslflk1mc73d6v2qg`)
 
-**Variable:** `DATABASE_URL_PAYMENT_WEBHOOK` — Supabase **session pooler** URI for **`bomi_payment_webhook_login`** only (port **5432**, not transaction pooler).
+**Variable:** `DATABASE_URL_PAYMENT_WEBHOOK` — session pooler URI for **`bomi_payment_webhook_login`** only.
 
-**Manual install (no secrets in chat/git):**
-
-1. Render Dashboard → **bomi-api-staging** → **Environment** → **Add environment variable**.
-2. Key: `DATABASE_URL_PAYMENT_WEBHOOK`
-3. Value: paste from secret store (pooler URL with webhook login user).
-4. Mark **Secret**; save (triggers deploy when auto-deploy enabled).
-
-**Fail-closed (Nest):** `PaymentWebhookDatabasePool` reads **only** this variable; missing → `DatabaseNotConfiguredError` on webhook routes; **no** fallback to `DATABASE_URL_APP` / `DATABASE_URL`.
+**Current staging:** Variable **not configured** (Nest webhook pool remains fail-closed without it).
 
 **Owner language:** *“I authorize setting `DATABASE_URL_PAYMENT_WEBHOOK` on staging API and accepting the resulting deploy.”*
 
 ---
 
-## Gate W3 — Webhook ingress activation
+## Gate W3 — Webhook ingress activation — **BLOCKED**
 
-**Prerequisites:** R4-H **`COMMIT`**; Gate D PASS; W1 complete; W2 deployed; disposable adversarial suite PASS on preparation SHA.
+**Prerequisites:** R4-H **COMMIT** (done); Gate D **ingress** verify; W1 complete; W2 deployed; disposable adversarial suite PASS at approved SHA.
 
-**Verification:**
-
-- `pnpm test:sc-pay-webhook-secret-adversarial-disposable`
-- Hosted: `sc-pay-int01-gate-d-webhook-ingress-verify.mjs` against staging
-- Mock webhook HTTP (no provider): `PAYMENT_WEBHOOK_MOCK_MODE=1` disposable HTTP suites
-
-**Boundaries until separate approval:** No Paystack/Moniepoint dashboard webhook registration, no sandbox charges, no WP7.
-
-**Owner language:** *“I authorize payment webhook HTTP ingress on staging using the dedicated pool; no live or sandbox provider money movement.”*
+**Not production-ready:** No Paystack/Moniepoint dashboard registration, no sandbox charges, no WP7 until separately approved.
 
 ---
 
-## COD HTTP baseline exception (non-blocking for R3/R4/W gates)
+## Implementation vs hosted ingress verification
+
+| Layer | Status |
+|-------|--------|
+| Disposable adversarial + conn + WP1/WP2 + INT01R SQL (R4-H report) | **PASS** at `c6d5070…` |
+| Hosted DB schema + ACL boundary (R4-H) | **COMPLETE** |
+| Hosted webhook **ingress** path (`DATABASE_URL_PAYMENT_WEBHOOK` + login) | **Outstanding** |
+
+---
+
+## COD HTTP baseline exception (SC-ORD / consent — non-blocking for webhook gates)
 
 | Test file | Cases | Symptom | Relation to webhook pool |
 |-----------|-------|---------|---------------------------|
-| `sc-pay-int01r-residual-http-database.spec.ts` | R2 × 3 | **400** vs 409/201 | **Unrelated** — storefront order/consent fixture (`inactive consent policy` path) |
+| `sc-pay-int01r-residual-http-database.spec.ts` | R2 × 3 | **400** vs 409/201 | **Unrelated** — storefront order/consent fixture |
 
-**Payment acceptance:** INT-01 migration and webhook secret boundary **do not depend** on these tests. Track as separate SC-ORD/consent fixture work.
+| Case | Expected | Actual |
+|------|----------|--------|
+| Business COD disabled | 409 | 400 |
+| Business COD enabled, storefront unrestricted | 201 | 400 |
+| Storefront restriction despite business COD enabled | 409 | 400 |
+
+**Payment / INT-01 database activation does not depend on these HTTP cases.** Track under **SC-ORD / consent** fixture work; do not weaken consent validation.
+
+**R4-H disposable regression:** `test:sc-pay-int01r-http-disposable` **7/10** (three failures above); all other listed suites **PASS** — see execution doc §5.
 
 ---
 
-## Preparation evidence (local, `d327345`)
+## Hosted verification note (PUBLIC grants)
 
-| Suite | Result |
-|-------|--------|
-| `test:sc-pay-webhook-secret-adversarial-disposable` | PASS |
-| `test:sc-pay-conn-disposable` | 14/14 |
-| `test:sc-pay-wp2-webhook-role-disposable` | 4/4 |
-| `test:sc-pay-bypassrls-isolation-disposable` | all_ok |
-| `test:sc-pay-int01r-residual-disposable` | 11/11 |
-| `test:sc-pay-wp1-disposable` | 37/37 |
-| `test:sc-pay-int01-r3r4-rehearsal` | 3/3 |
-| `test:sc-pay-wp2-http-disposable` | 10/10 |
-| `test:sc-pay-int01r-http-disposable` | 7/10 (COD baseline) |
-| `apps/server` tsc | clean |
+Supabase staging: `has_function_privilege('PUBLIC', …)` → `role "PUBLIC" does not exist`. Accepted alternative: `information_schema.routine_privileges` with `grantee = 'PUBLIC'` for EXECUTE audit (`scripts/database/hosted-onboarding-post-check.mjs` pattern).

@@ -79,6 +79,8 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-MIGRATION-IMPACT-ASSESSMENT-001.md` | Proposed 0043+ migrations |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-APPROVAL-RECORD-001.md` | **Owner approvals** — OD-PAY-01 through OD-INT-01 (Dec 2026) |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-SIGNOFF-PACK-001.md` | Sign-off pack (decision sheets) |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md` | **R3-H / R4-H** hosted staging execution evidence (18 Dec 2026); ingress gates W1–W3 outstanding |
+| `BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-HOSTED-ACTIVATION-OWNER-DECISION-RECORD-002.md` | INT-01 hosted activation gates R3-H, R4-H, D, W1–W3 |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-OWNER-DECISION-REGISTER-ARCH-001.md` | ACCEPTED vs SIGN-OFF decisions |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WEBHOOK-ROUTING-DESIGN-001.md` | Webhook → connection resolution |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-WP7-PRE-EXECUTION-CHECKLIST-001.md` | WP7 technical pre-execution confirmation |

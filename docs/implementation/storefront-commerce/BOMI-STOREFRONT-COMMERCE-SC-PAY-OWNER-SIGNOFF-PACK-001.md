@@ -267,7 +267,7 @@ All Part B SIGN-OFF rows.
 
 | Item | Gate |
 |------|------|
-| Hosted migration apply | Separate hosted approval + backup (WP7 Gate B discipline) |
+| Hosted migration apply | **R4-H COMPLETE** on staging (18 Dec 2026) — see [R3/R4 execution evidence](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md); W1/W2/ingress **separate** |
 | OD-CRED-02 live keys | Live pilot |
 | OD-MONIE-01 Moniepoint signatures | SC-PAY-MONIEPOINT-CONN-01 prod |
 | OD-REFUND-01 | Post-v1 |
