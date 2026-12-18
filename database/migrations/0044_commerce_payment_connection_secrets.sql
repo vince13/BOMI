@@ -20,4 +20,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS commerce_business_payment_connection_secret_ac
   ON commerce_business_payment_connection_secret (connection_id, slot)
   WHERE active = true;
 
-ALTER TABLE commerce_business_payment_connection_secret OWNER TO bomi_payment_owner;
+-- Table owner remains postgres (hosted WP1 pattern); see 0043 comment.

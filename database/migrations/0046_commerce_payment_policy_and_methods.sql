@@ -73,6 +73,4 @@ CREATE INDEX IF NOT EXISTS commerce_payment_late_success_review_open_idx
   ON commerce_payment_late_success_review (tenant_id, status, created_at DESC)
   WHERE status = 'open';
 
-ALTER TABLE commerce_business_payment_policy OWNER TO bomi_payment_owner;
-ALTER TABLE commerce_storefront_payment_policy OWNER TO bomi_payment_owner;
-ALTER TABLE commerce_payment_late_success_review OWNER TO bomi_payment_owner;
+-- Table owners remain postgres (hosted WP1 pattern); see 0043 comment.

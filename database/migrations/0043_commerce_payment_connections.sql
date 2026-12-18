@@ -44,5 +44,5 @@ CREATE TABLE IF NOT EXISTS commerce_business_payment_connection_event (
 CREATE INDEX IF NOT EXISTS commerce_business_payment_connection_event_conn_idx
   ON commerce_business_payment_connection_event (tenant_id, connection_id, created_at DESC);
 
-ALTER TABLE commerce_business_payment_connection OWNER TO bomi_payment_owner;
-ALTER TABLE commerce_business_payment_connection_event OWNER TO bomi_payment_owner;
+-- Public commerce tables remain owned by the migration role (postgres on hosted Supabase).
+-- DML for SECURITY DEFINER paths is granted to bomi_payment_owner in 008_payment_connections.sql.
