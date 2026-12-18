@@ -298,8 +298,16 @@ AS $$
         ORDER BY secret.active DESC, secret.created_at DESC
       )
         FROM public.commerce_business_payment_connection_secret AS secret
+        INNER JOIN public.commerce_business_payment_connection AS connection
+          ON connection.tenant_id = secret.tenant_id
+         AND connection.id = secret.connection_id
        WHERE secret.connection_id = target_connection
          AND secret.slot = target_slot
+         AND (
+           NULLIF(pg_catalog.current_setting('bomi.tenant_id', true), '') IS NULL
+           OR connection.tenant_id =
+             NULLIF(pg_catalog.current_setting('bomi.tenant_id', true), '')::uuid
+         )
          AND (
            secret.active = true
            OR (
@@ -701,5 +709,5 @@ GRANT EXECUTE ON FUNCTION bomi.commerce_store_payment_connection_secret(uuid, te
 GRANT EXECUTE ON FUNCTION bomi.commerce_link_storefront_payment_connection(uuid, text, uuid) TO bomi_app;
 GRANT EXECUTE ON FUNCTION bomi.commerce_revoke_payment_connection(uuid, text) TO bomi_app;
 GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_resolve_intent(text, text) TO bomi_app, bomi_payment_webhook;
-GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text) TO bomi_app, bomi_payment_webhook;
+GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text) TO bomi_payment_webhook;
 GRANT EXECUTE ON FUNCTION bomi.commerce_public_cod_allowed(uuid) TO bomi_app;

@@ -110,9 +110,93 @@ Ordered sequence (unchanged from INT-02):
 | Superuser-only statements | **None** in sequence |
 | Webhook / ingest EXECUTE | Constrained via existing WP1 + `0048` seeds |
 
-**No migration edits required** beyond committed R1.
+**R4 sequence includes hardened `008`** (webhook secret ACL + tenant guard) — see §3.1.
 
-**Hosted nuance:** `bomi_payment_owner` has `rolbypassrls = true` on staging (0037 disposable expected false) — pre-existing drift; does not block R4 DDL.
+---
+
+## 3.1 Security gate — `bomi_payment_owner` BYPASSRLS and DEFINER model
+
+**Assessment date:** `2026-12-18` (read-only hosted + disposable matrices).  
+**Hosted evidence:** `.local/sc-pay-payment-owner-security-hosted-2026-12-18T06-48-35-243Z.json`  
+**Tool:** `scripts/database/sc-pay-payment-owner-security-hosted-readonly.mjs`
+
+### Intended role configuration (source of truth: `0037`, not staging alone)
+
+| Role | `0037` intent | Hosted staging (`wadhuazwjgyvdcfceunu`) |
+|------|----------------|----------------------------------------|
+| `bomi_payment_owner` | `NOLOGIN`, `NOSUPERUSER`, `NOINHERIT`, **`BYPASSRLS` required** (`validate_role_attributes` raises if false) | **Matches** (`rolbypassrls: true`) |
+| `bomi_payment_webhook` | `NOLOGIN`, `NOBYPASSRLS` | **Matches** (`rolbypassrls: false`) |
+| `bomi_app` | Application pool role (separate migration path) | `rolbypassrls: false` |
+
+`0037` grants: `USAGE, CREATE` on **`bomi`**; **`USAGE` only** on **`public`** (no `CREATE` on `public`).  
+`0041`: `GRANT bomi_payment_webhook TO bomi_app` (HTTP ingress uses `SET LOCAL ROLE bomi_payment_webhook` only).  
+`REVOKE bomi_payment_owner FROM bomi_payment_webhook` (`0037`).
+
+**Conclusion on BYPASSRLS:** Hosted `bomi_payment_owner.rolbypassrls = true` is **intentional**, not accidental drift. Disabling it without new `bomi_payment_owner` RLS policies on **FORCE RLS** tables (registry, secrets) **breaks** DEFINER paths (disposable: `commerce_payment_provider_is_active` / `commerce_create_payment_connection` fail after `NOBYPASSRLS`). **Do not disable on staging** as part of R3/R4.
+
+### Why BYPASSRLS is part of the design
+
+- **`commerce_payment_provider_registry`**: `FORCE RLS`, policy for **`bomi_app`** only — DEFINER owner must read registry without a matching policy.
+- **`commerce_business_payment_connection_secret`**: `FORCE RLS`, **no policy** (deny-all for `bomi_app`) — credential reads occur only inside **`bomi_payment_owner`** DEFINER functions.
+- Tenant isolation for **`bomi_app`** relies on **RLS + policies** (`032`, `033`, `0042`), not on RLS constraining the DEFINER owner.
+
+### Hosted role snapshot (2026-12-18T06:48:33Z)
+
+| Role | super | bypassrls | inherit | login | Notes |
+|------|-------|-----------|---------|-------|-------|
+| `postgres` | false | true | true | true | Supabase admin |
+| `bomi_payment_owner` | false | **true** | false | false | Payment DEFINER owner |
+| `bomi_app` | false | false | false | false | Member of `bomi_payment_webhook` (via `0041`) |
+| `bomi_payment_webhook` | false | false | false | false | Webhook ingest role |
+
+### SECURITY DEFINER inventory (payment-related, `bomi` schema)
+
+| Function | Owner | `search_path` | Primary callers | Tenant / object guards |
+|----------|-------|-------------|-----------------|-------------------------|
+| `commerce_apply_payment_provider_event` | `bomi_payment_owner` | `pg_catalog` | `bomi_app`, `bomi_payment_webhook` | Resolves intent by provider reference; sets `bomi.tenant_id` from intent row |
+| `commerce_create_payment_intent` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Order + storefront context; operator assert |
+| `commerce_configure_storefront_payment` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Storefront + operator assert |
+| `commerce_create_payment_connection` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | `bomi.tenant_id` + `payment_connection_assert` |
+| `commerce_store_payment_connection_secret` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Connection `tenant_id` match + assert |
+| `commerce_link_storefront_payment_connection` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Storefront + connection same business/tenant |
+| `commerce_revoke_payment_connection` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Connection `tenant_id` match |
+| `commerce_payment_webhook_resolve_intent` | `bomi_payment_owner` | `pg_catalog` | `bomi_app`, `bomi_payment_webhook` | Provider + reference (global); returns intent tenant |
+| `commerce_payment_webhook_secret_payloads` | `bomi_payment_owner` | `pg_catalog` | **`bomi_payment_webhook` only** (post-fix) | Connection/slot; **tenant guard** when `bomi.tenant_id` set |
+| `commerce_public_cod_allowed` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Storefront `id` + `bomi.current_tenant_id()` |
+| `payment_operator_assert` / `payment_connection_assert` | `bomi_payment_owner` | `pg_catalog` | Internal / `bomi_app` | Permission + business scope |
+| `commerce_payment_provider_is_active` | `bomi_payment_owner` | `pg_catalog` | Internal | Registry read (DEFINER + BYPASSRLS) |
+
+INVOKER helpers (`payment_intent_transition_allowed`, registry capability SQL) are owned by `bomi_payment_owner` but execute with invoker rights.
+
+### Finding and remediation — `commerce_payment_webhook_secret_payloads`
+
+| Issue | Evidence | Fix (in `008_payment_connections.sql` at R4) |
+|-------|----------|-----------------------------------------------|
+| **`bomi_app` could invoke DEFINER secret reader with arbitrary `connection_id`** (cross-tenant ciphertext exposure when BYPASSRLS bypasses secret-table FORCE RLS) | Disposable: `len=1` for tenant B calling tenant A `connection_id` **before** fix; **PASS** after fix (`permission denied` + tenant join) | Revoke `EXECUTE` from `bomi_app`; join `connection`; enforce `connection.tenant_id = bomi.tenant_id()` when session tenant set; webhook role unchanged |
+
+**Not required:** hosted `ALTER ROLE … NOBYPASSRLS`, broad grants, or weakening `032`/`033`.
+
+**Timing:** Fix ships in **R4** file `008` (same transaction as other INT-01 apply). **No separate hosted role migration.** R3 unchanged.
+
+### Tenant-isolation disposable evidence
+
+| Suite | Result |
+|-------|--------|
+| `pnpm test:sc-pay-conn-disposable` | **13/13** (includes cross-tenant `secret_payloads` case) |
+| `pnpm test:sc-pay-bypassrls-isolation-disposable` | **`all_ok: true`** (BYPASSRLS on vs `NOBYPASSRLS` impact) |
+| `pnpm test:sc-pay-int01r-residual-disposable` | **11/11** |
+| `pnpm test:sc-pay-wp1-disposable` | **37/37** |
+| `pnpm test:sc-pay-int01-r3r4-rehearsal` | **3/3 scenarios** |
+
+Report: `.local/sc-pay-bypassrls-isolation-report.json`
+
+### BYPASSRLS blocker assessment for R3-H / R4-H
+
+| Question | Answer |
+|----------|--------|
+| Is hosted BYPASSRLS a tenant-isolation blocker? | **No**, when DEFINER entrypoints enforce tenant/context (and after `008` secret fix). |
+| Must BYPASSRLS be disabled before R3/R4? | **No** — would break INT-01 without replacement policies. |
+| Extra hosted approval for role attributes? | **None** — staging matches `0037`. |
 
 ---
 
@@ -181,7 +265,7 @@ Ordered sequence (unchanged from INT-02):
 | 5 | `database/migrations/0047_commerce_payment_enablements_connection.sql` | `7df916d101ab19dfb31b23e8d9ebf218754aca7f8757bd3ee13441353e0392bb` |
 | 6 | `database/migrations/0048_commerce_payment_int01_permissions.sql` | `9b02dfef7349b26c77b1df5525ba9357246e8d60ac458ae5caf0161bf87ad62c` |
 | 7 | `database/migrations/0049_commerce_payment_late_success_apply_result.sql` | `33fa98017ee7b7afe7dbca85d6e6ff8c70777c1efcbe3f36e5d4970e1ec86bd6` |
-| 8 | `database/functions/008_payment_connections.sql` | `022e93e19764d5ff52a01451890c6536ca1f34c2e82e94d3a3f21d99a68c6d3b` |
+| 8 | `database/functions/008_payment_connections.sql` | `e88546f086168e315db130b307607a0574ab4da9813a21f81f99e0b001f8d83a` |
 | 9 | `database/policies/033_commerce_payment_connections_rls.sql` | `7b2a4cfd0d1da0119639ec6c42112840115c574bb22ac05cea82043e9c3b1627` |
 
 ### 5.3 R4-H execution sequence (hosted — **not authorized by this package**)
@@ -246,7 +330,7 @@ Verify checks: INT-01 tables + secret **FORCE RLS**; `late_success_review` CHECK
 |------|------------|
 | Staging drift after inventory timestamp | Re-run inventory + pre-cleanup SQL immediately before R3-H |
 | Supabase re-enables RLS on new tables before `033` | Expected; `033` is last in R4 sequence |
-| `bomi_payment_owner.rolbypassrls` on staging | Documented; review in hardening, not R4 blocker |
+| BYPASSRLS misunderstanding | **Intentional per `0037`**; see §3.1 — do not disable on staging for R3/R4 |
 | Free-tier backup / no PITR | Mandatory backup before R3/R4 |
 | Gate C partial state without R3 | **Do not** run R4 — duplicates / ordering failures |
 
@@ -257,6 +341,8 @@ Verify checks: INT-01 tables + secret **FORCE RLS**; `late_success_review` CHECK
 | Path | Purpose |
 |------|---------|
 | `scripts/database/sc-pay-int01-rls-origin-investigation-readonly.mjs` | Hosted + disposable RLS origin evidence |
+| `scripts/database/sc-pay-payment-owner-security-hosted-readonly.mjs` | Hosted role + DEFINER inventory |
+| `scripts/database/sc-pay-bypassrls-isolation-disposable-test.mjs` | BYPASSRLS on/off isolation matrix |
 | `scripts/database/sc-pay-int01-hosted-full-inventory-readonly.mjs` | Hosted inventory collector |
 | `scripts/database/sc-pay-int01-r3-pre-cleanup-readonly.sql` | R3 preflight |
 | `scripts/database/sc-pay-int01-r3-cleanup-staging.sql` | R3 cleanup (**NOT EXECUTED on hosted**) |

@@ -241,6 +241,24 @@ async function main() {
   });
   record(crossTenant === 0, "cross-tenant connection SELECT isolation");
 
+  let foreignSecretPayloadLen = -1;
+  try {
+    foreignSecretPayloadLen = await withApp(B, UB, async (client) => {
+      const row = await client.query(
+        `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret')) AS n`,
+        [connectionId],
+      );
+      return row.rows[0].n;
+    });
+  } catch {
+    foreignSecretPayloadLen = -99;
+  }
+  record(
+    foreignSecretPayloadLen === 0 || foreignSecretPayloadLen === -99,
+    "bomi_app cannot read foreign connection secrets via secret_payloads",
+    foreignSecretPayloadLen === -99 ? "rejected" : `len=${foreignSecretPayloadLen}`,
+  );
+
   await withApp(A, UA, async (client) => {
     try {
       await client.query(
