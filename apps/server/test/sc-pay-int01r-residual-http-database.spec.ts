@@ -114,8 +114,6 @@ describeInt01r("SC-PAY INT-01R residual HTTP verification", () => {
   beforeAll(async () => {
     admin = new pg.Client({ connectionString });
     await admin.connect();
-    await admin.query("GRANT bomi_payment_webhook TO bomi_app").catch(() => undefined);
-
     const keyPrefix = generateCredentialKeyPrefix();
     const secret = randomBytes(32).toString("base64url");
     const encrypted = encryptSigningSecret(secret, 1);
@@ -236,6 +234,9 @@ describeInt01r("SC-PAY INT-01R residual HTTP verification", () => {
 
     process.env.DATABASE_URL_APP = appConnectionString;
     process.env.DATABASE_URL = appConnectionString;
+    if (!process.env.DATABASE_URL_PAYMENT_WEBHOOK?.trim()) {
+      throw new Error("DATABASE_URL_PAYMENT_WEBHOOK is required for payment webhook HTTP tests");
+    }
     process.env.SUPABASE_JWT_SECRET = JWT_SECRET;
     process.env.SUPABASE_JWT_ISSUER = JWT_ISSUER;
     process.env.SUPABASE_JWT_AUDIENCE = JWT_AUDIENCE;
