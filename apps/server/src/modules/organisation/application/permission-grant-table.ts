@@ -25,6 +25,7 @@ export function grantTableForPermissionCode(code: string): PermissionGrantTable 
   if (code.startsWith("ai.")) return "ai_permission_grants";
   if (code.startsWith("hospitality.")) return "hospitality_permission_grants";
   if (code.startsWith("construction.")) return "construction_permission_grants";
+  if (code.startsWith("commerce.")) return "commerce_permission_grants";
   throw new Error(`No grant table mapping for permission code: ${code}`);
 }
 

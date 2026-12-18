@@ -13,6 +13,9 @@ describe("permission-grant-table (IMPL-018)", () => {
     expect(grantTableForPermissionCode("audit.read")).toBe("evidence_permission_grants");
     expect(grantTableForPermissionCode("food_and_beverage.read")).toBe("fb_permission_grants");
     expect(grantTableForPermissionCode("finance.post")).toBe("finance_permission_grants");
+    expect(grantTableForPermissionCode("commerce.storefront.write")).toBe(
+      "commerce_permission_grants",
+    );
   });
 
   it("keeps audit.read at tenant scope inside business templates", () => {
