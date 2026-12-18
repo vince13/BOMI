@@ -17,8 +17,8 @@
 | **R3-H / R4-H hosted DB** | **COMPLETE** | [R3/R4 execution 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md) |
 | **W1 webhook login** | **COMPLETE** | Owner record 002; protected credential preflight (not in git) |
 | **W2 Render `DATABASE_URL_PAYMENT_WEBHOOK` + API pool** | **COMPLETE** | `7529f74`; deploy `dep-dcik453l550s73b1oq60` **live** on `7529f74` (docs-triggered rebuild; server image unchanged vs `d8f2532` code path) |
-| **Gate D — formal ingress script** | **Prerequisites met**; **not executed** | This package §2 |
-| **W3 — provider E2E ingress** | **BLOCKED** (Gate D + separate W3 auth + provider gates) | This package §3 |
+| **Gate D — formal ingress script** | **COMPLETE** — `all_ok: true` at `2026-12-18T14:31:06Z` (entry `dbfdeab`) | Execution doc §1c; owner record 002 |
+| **W3 — provider E2E ingress** | **BLOCKED** (W3 + Gate G + provider gates; Gate D **no longer** a blocker) | This package §3 |
 | **WP7 sandbox / outbound Paystack** | **Paused / not authorized** | WP7 run log 001 |
 | **Residual COD HTTP (INT01R)** | **Open** — 3 cases in `sc-pay-int01r-residual-http-database.spec.ts` | Owner record 002 §COD; **non-blocking** for webhook ingress gates |
 
@@ -91,9 +91,9 @@ Not applicable — Gate D is read-only. If results fail, **stop**; do not mutate
 2. Whether to **record** pass in owner decision record 002 and migration register open-items (documentation only).  
 3. **No** implication of W3, provider webhooks, or outbound enablement.
 
-### 2.8 Gate D readiness verdict
+### 2.8 Gate D execution result (18 Dec 2026)
 
-**GATE D READY** — all technical prerequisites satisfied; **EXECUTION NOT AUTHORIZED** until owner approves Gate D run.
+**GATE D PASS** — owner-authorized run at commit `dbfdeab4bf40b8d0b2268d8359b6dc6498f421e1`; exit **0**; **`all_ok: true`**; evidence SHA-256 `d89669791157172748936a3c862ac0bf1b53ad2b53eca71d07c87806748c7b9d`. See owner decision record 002 §Gate D.
 
 ---
 
@@ -118,16 +118,13 @@ flowchart TD
   R4H[R4-H DB COMPLETE]
   W1[W1 login COMPLETE]
   W2[W2 Render pool COMPLETE]
-  GD[Gate D formal script]
+  GD[Gate D formal script DONE]
   W3[W3 E2E ingress]
   Gcred[Gate G credentials Render]
   Goutbound[PAYMENT_ADAPTERS_OUTBOUND_ENABLED]
   Gpay[Paystack sandbox auth]
   Gmon[Moniepoint signature OD]
 
-  R4H --> GD
-  W1 --> GD
-  W2 --> GD
   GD --> W3
   Gcred --> W3
   Goutbound --> W3
@@ -160,7 +157,7 @@ flowchart TD
 
 | Class | Examples | When |
 |-------|----------|------|
-| **Gate D** | `test:sc-pay-int01-gate-d-webhook-ingress` | Before W3 |
+| **Gate D** | `test:sc-pay-int01-gate-d-webhook-ingress` | **Done** (18 Dec 2026 PASS) |
 | **Hosted HTTP** | `test:hosted-sc-pay-wp2-staging` (extend per activation package) | After credentials + webhook registration |
 | **Sandbox E2E** | Paystack test plan 001 / execution runbook | Owner-authorized sandbox only |
 | **Disposable regression** | INT01R, adversarial, conn suites | At W3 entry commit; **exclude** weakening COD residual cases |
@@ -184,7 +181,7 @@ flowchart TD
 
 ### 3.9 W3 readiness verdict
 
-**W3 BLOCKED** — depends on **Gate D execution + pass**, **explicit W3 authorization**, **Gate G credentials**, **Paystack sandbox authorization**; Moniepoint path blocked by signature contract. **EXECUTION NOT AUTHORIZED.**
+**W3 BLOCKED** — Gate D **satisfied**; still requires **explicit W3 authorization**, **Gate G credentials**, **Paystack sandbox authorization**; Moniepoint path blocked by signature contract. **EXECUTION NOT AUTHORIZED.**
 
 ---
 
@@ -192,8 +189,8 @@ flowchart TD
 
 ### 4.1 Recommended sequence
 
-1. **Gate D** (read-only, ~minutes) — after owner authorization.  
-2. **Parallel prep** while awaiting provider credentials: disposable re-run at `7529f74`, hosted script review, evidence templates.  
+1. ~~**Gate D**~~ — **complete** (18 Dec 2026).  
+2. **Parallel prep** while awaiting provider credentials: disposable re-run at entry SHA, hosted script review, evidence templates.  
 3. **Gate G** — Render Paystack secrets + `PAYMENT_ADAPTERS_OUTBOUND_ENABLED=1` (owner only).  
 4. **Paystack sandbox gate** (INT-02 **H** or Paystack proposal 001) — register webhook URL to staging.  
 5. **W3** — sandbox webhook + DB state verification + hosted test script.  
@@ -203,7 +200,7 @@ flowchart TD
 
 | Concurrent | Sequential |
 |------------|------------|
-| Gate D doc update + local disposable re-runs | Gate D before W3 |
+| Gate D doc update + local disposable re-runs | W3 mandate before provider E2E |
 | Runbook / evidence template prep | Credentials before Paystack E2E |
 | Security review (read-only) | Outbound flag after secrets present |
 | COD residual fix track (SC-ORD) | Moniepoint W3 path after OD-MONIE-01 |
@@ -220,7 +217,7 @@ flowchart TD
 
 | # | Authorization | Blocks |
 |---|---------------|--------|
-| 1 | Run Gate D script against staging webhook DB credential | W3 formal closure of DB ingress |
+| 1 | ~~Run Gate D script~~ — **done** | — |
 | 2 | Gate G — install Paystack (and optional Moniepoint) secrets on Render | Provider HTTP ingress |
 | 3 | Paystack sandbox activation (proposal 001 / INT-02 H) | Charge + webhook E2E |
 | 4 | W3 end-to-end ingress execution mandate | Declaring staging ingress production-ready |
@@ -234,8 +231,8 @@ flowchart TD
 |------------|---------|
 | **A — Push W2 evidence** | `7529f74` on `origin/main` verified |
 | **B — Governance reconciliation** | This package + patches to owner record 002, register, README index |
-| **C — Gate D assessment** | §2 — **READY**, not executed |
+| **C — Gate D** | **PASS** (18 Dec 2026) |
 | **D — W3 assessment** | §3 — **BLOCKED** |
 | **E — Owner package** | This document |
 
-**Final labels:** `W2 EVIDENCE PUSHED` · `GATE D READY` · `W3 BLOCKED` · `EXECUTION NOT AUTHORIZED` (Gate D and W3)
+**Final labels (post–Gate D):** `GATE D PASS` · `W3 BLOCKED` · `W3 EXECUTION NOT AUTHORIZED`

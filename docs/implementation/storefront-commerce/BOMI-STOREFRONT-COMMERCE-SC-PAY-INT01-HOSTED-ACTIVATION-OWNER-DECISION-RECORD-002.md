@@ -20,8 +20,8 @@
 | **Migration register reconciliation** | **Complete** (documentation pass 18 Dec 2026) |
 | **W1** — dedicated webhook login | **Complete** (18 Dec 2026) |
 | **W2** — Render dedicated database URL | **Complete** (18 Dec 2026) |
-| **Gate D** — formal hosted ingress script | **Not authorized** (separate gate) |
-| **W3** — end-to-end ingress verification | **Pending Gate D** |
+| **Gate D** — formal hosted ingress script | **Complete** (18 Dec 2026) |
+| **W3** — end-to-end ingress verification | **Pending W3 authorization** (Gate D done) |
 
 Database INT-01 activation and **dedicated webhook DB pool on staging API** are **complete**. **Provider webhook registration, Gate D formal script, W3 E2E, and payment/provider activity** remain separately authorized.
 
@@ -33,7 +33,7 @@ Database INT-01 activation and **dedicated webhook DB pool on staging API** are 
 |------|----------|---------|----------------|------|
 | **R3-H** | Hosted partial-object cleanup | **COMPLETE** | Executed | 2026-12-18 |
 | **R4-H** | Hosted transactional INT-01 apply | **COMPLETE** | Executed | 2026-12-18 |
-| **D** | Post-apply read-only SQL + register; **formal ingress script** | **Admin SQL complete**; **ingress script prerequisites met** (W1+W2); **script not run** | Partial | 2026-12-18 |
+| **D** | Post-apply read-only SQL + register; **formal ingress script** | **COMPLETE** — admin SQL + `pnpm test:sc-pay-int01-gate-d-webhook-ingress` **PASS** (`all_ok: true`, 6/6 checks) | Executed | 2026-12-18 |
 | **W1** | Provision `bomi_payment_webhook_login` on Supabase | **COMPLETE** | Executed | 2026-12-18 |
 | **W2** | Render `DATABASE_URL_PAYMENT_WEBHOOK` | **COMPLETE** | Executed | 2026-12-18 |
 | **W3** | Webhook ingress activation (provider + E2E boundaries) | **BLOCKED** until Gate D + W3 authorization | — | |
@@ -84,7 +84,22 @@ Database INT-01 activation and **dedicated webhook DB pool on staging API** are 
 
 **Read-only admin SQL (after R4-H COMMIT):** **Complete** 18 Dec 2026 — INT-01 objects, role membership, ACLs, FORCE RLS, and apply_result CHECK verified. On Supabase, prefer `information_schema.routine_privileges` over `has_function_privilege('PUBLIC', …)` (see execution doc §4).
 
-**Hosted webhook ingress verification:** `pnpm test:sc-pay-int01-gate-d-webhook-ingress` — **not run**; **W1 + W2 prerequisites satisfied** (18 Dec 2026). W2 ingress-path SQL checks returned **`all_ok: true`** (equivalent subset). Does not expose secrets when run; **not** a substitute for disposable adversarial tests. Readiness: [Gate D / W3 readiness package 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-GATE-D-W3-READINESS-PACKAGE-001.md).
+**Formal hosted webhook ingress verification:** **EXECUTED** 18 Dec 2026 under owner Gate D authorization.
+
+| Item | Evidence |
+|------|----------|
+| **Command** | `pnpm test:sc-pay-int01-gate-d-webhook-ingress` (connection via **`DATABASE_URL_PAYMENT_WEBHOOK` only** in runner env) |
+| **Entry commit** | `dbfdeab4bf40b8d0b2268d8359b6dc6498f421e1` on `main` |
+| **Exit status** | **0** |
+| **`all_ok`** | **true** (6/6 checks) |
+| **`session_user`** | `bomi_payment_webhook_login` (not `bomi_app`) |
+| **Membership** | Member of `bomi_payment_webhook`; **not** member of `bomi_app` |
+| **`SET LOCAL ROLE`** | `bomi_payment_webhook` — EXECUTE on `commerce_payment_webhook_resolve_intent`; **cannot** assume `bomi_app` |
+| **App isolation** | `bomi_app` cannot EXECUTE `commerce_payment_webhook_secret_payloads` (catalog check) |
+| **Collected** | `2026-12-18T14:31:06.425Z` |
+| **Local evidence file** | `.local/sc-pay-int01-gate-d-webhook-ingress-verify.json` (gitignored) · SHA-256 `d89669791157172748936a3c862ac0bf1b53ad2b53eca71d07c87806748c7b9d` |
+
+Does **not** substitute for disposable adversarial tests or W3 provider E2E. **W3 remains separately authorized.**
 
 **Register update:** `0043`–`0050`, `008`, `033` recorded applied in `BOMI-MIGRATION-REGISTER-001.md` (documentation reconciliation 18 Dec 2026).
 
@@ -137,7 +152,8 @@ Database INT-01 activation and **dedicated webhook DB pool on staging API** are 
 | Disposable adversarial + conn + WP1/WP2 + INT01R SQL (R4-H report) | **PASS** at `c6d5070…` |
 | Hosted DB schema + ACL boundary (R4-H) | **COMPLETE** |
 | W1 login + W2 Render dedicated URL + staging API pool | **COMPLETE** (18 Dec 2026) |
-| Formal Gate D script + W3 provider E2E | **Separate authorization** |
+| Formal Gate D ingress script | **COMPLETE** (18 Dec 2026) |
+| W3 provider HTTP E2E | **Separate authorization** |
 
 ---
 

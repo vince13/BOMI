@@ -19,11 +19,11 @@ Hosted INT-01 **database apply** was executed under **[R3-H / R4-H mandates](BOM
 | **A** (backup) | Satisfied by R3-H and R4-H Gate A dumps (see execution doc) |
 | **B** (preflight) | Satisfied before R4-H |
 | **C** (migrate) | **Superseded by R4-H COMMIT** at `c6d5070…` (`0043`–`0050`, `008`, `033`) |
-| **D** (post SQL) | **Admin read-only verification complete** after R4-H; **formal Gate D ingress script** not run (W1+W2 **complete** — see record 002) |
+| **D** (post SQL) | **Complete** — admin read-only after R4-H + formal Gate D ingress script **PASS** (18 Dec 2026 — see record 002) |
 | **E** (disposable) | Run at R4-H per execution doc §5 (COD HTTP **3** known failures tracked separately) |
 | **F–I** | **Unchanged — not authorized** |
 
-**Webhook ingress:** W1 and W2 **complete** (18 Dec 2026); **Gate D formal script** and **W3** remain **outstanding** — see [owner decision record 002](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-HOSTED-ACTIVATION-OWNER-DECISION-RECORD-002.md) and [Gate D / W3 readiness package 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-GATE-D-W3-READINESS-PACKAGE-001.md).
+**Webhook ingress:** W1, W2, and **Gate D** **complete** (18 Dec 2026); **W3** remains **outstanding** — see [owner decision record 002](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-HOSTED-ACTIVATION-OWNER-DECISION-RECORD-002.md) and [Gate D / W3 readiness package 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-GATE-D-W3-READINESS-PACKAGE-001.md).
 
 ---
 

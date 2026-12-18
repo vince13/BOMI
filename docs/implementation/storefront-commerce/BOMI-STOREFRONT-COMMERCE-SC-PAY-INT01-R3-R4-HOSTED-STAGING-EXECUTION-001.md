@@ -1,6 +1,6 @@
 # SC-PAY INT-01 — R3-H / R4-H hosted staging execution evidence 001
 
-**Status:** R3-H **COMPLETE**; R4-H **COMPLETE**; W1 **COMPLETE**; W2 **COMPLETE** (staging API dedicated webhook DB pool)  
+**Status:** R3-H **COMPLETE**; R4-H **COMPLETE**; W1 **COMPLETE**; W2 **COMPLETE**; Gate D **COMPLETE** (formal ingress verify)  
 **Date:** 18 December 2026 (UTC)  
 **Supabase project ref:** `wadhuazwjgyvdcfceunu`  
 **Database:** `postgres`  
@@ -21,8 +21,8 @@
 | **Migration register reconciliation** | Documented in `BOMI-MIGRATION-REGISTER-001.md` |
 | **W1** — dedicated `bomi_payment_webhook_login` | **Complete** (18 Dec 2026) |
 | **W2** — Render `DATABASE_URL_PAYMENT_WEBHOOK` | **Complete** (18 Dec 2026) |
-| **Gate D** — formal script `sc-pay-int01-gate-d-webhook-ingress-verify.mjs` | **Not authorized** (separate gate) |
-| **W3** — end-to-end webhook ingress verification | **Pending Gate D + W3** |
+| **Gate D** — formal script `sc-pay-int01-gate-d-webhook-ingress-verify.mjs` | **Complete** (18 Dec 2026) |
+| **W3** — end-to-end webhook ingress verification | **Pending W3 authorization** |
 
 ---
 
@@ -39,6 +39,19 @@
 | **Targeted tests** | `test:sc-pay-wp2-webhook-role-disposable` **4/4 PASS**; ingress-path SQL checks **all_ok** (local, same credential class as Render) |
 | **W2 governance commit** | `7529f741bee08cddff2a7e91cad9da45dfc82860` on **`origin/main`** |
 | **Live API deploy (post-push)** | `dep-dcik453l550s73b1oq60` · **live** · `7529f74` · `new_commit` (~2026-12-18T14:25:10Z) |
+
+---
+
+## 1c. Gate D — formal webhook ingress verify (18 Dec 2026)
+
+| Item | Evidence |
+|------|----------|
+| **Owner authorization** | Gate D formal execution (18 Dec 2026) |
+| **Entry commit** | `dbfdeab4bf40b8d0b2268d8359b6dc6498f421e1` |
+| **Command** | `pnpm test:sc-pay-int01-gate-d-webhook-ingress` · exit **0** · **`all_ok: true`** |
+| **Checks** | 6/6 PASS — dedicated `session_user`, webhook-only membership, `SET LOCAL ROLE bomi_payment_webhook`, resolve EXECUTE, no `bomi_app` assumption, app cannot EXECUTE `secret_payloads` |
+| **Evidence file** | `.local/sc-pay-int01-gate-d-webhook-ingress-verify.json` · SHA-256 `d8966979…8c7b9d` |
+| **Regression** | `test:sc-pay-wp2-webhook-role-disposable` **4/4 PASS** (same day) |
 
 ---
 
