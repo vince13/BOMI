@@ -321,6 +321,26 @@ AS $$
   SELECT target_method IN ('online_prepaid', 'pos_prepaid', 'manual_offline')
 $$;
 
+CREATE OR REPLACE FUNCTION bomi.commerce_public_cod_allowed(target_storefront uuid)
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = pg_catalog
+AS $$
+  SELECT COALESCE(business_policy.cod_allowed, false) = true
+     AND COALESCE(storefront_policy.cod_restricted, false) = false
+    FROM public.commerce_storefronts AS storefront
+    LEFT JOIN public.commerce_business_payment_policy AS business_policy
+      ON business_policy.tenant_id = storefront.tenant_id
+     AND business_policy.business_id = storefront.business_id
+    LEFT JOIN public.commerce_storefront_payment_policy AS storefront_policy
+      ON storefront_policy.tenant_id = storefront.tenant_id
+     AND storefront_policy.storefront_id = storefront.id
+   WHERE storefront.id = target_storefront
+     AND storefront.tenant_id = bomi.current_tenant_id()
+$$;
+
 CREATE OR REPLACE FUNCTION bomi.commerce_create_payment_intent(
   target_order uuid,
   target_idempotency_key text DEFAULT NULL,
@@ -586,7 +606,16 @@ BEGIN
   ELSIF v_intent.status = target_normalized_status THEN
     v_apply_result := 'duplicate_ignored';
   ELSIF NOT bomi.payment_intent_transition_allowed(v_intent.status, target_normalized_status) THEN
-    IF v_intent.status IN ('succeeded', 'refunded_partial', 'refunded_full')
+    IF target_normalized_status = 'succeeded'
+       AND v_intent.status IN ('abandoned', 'failed')
+       AND v_order.status NOT IN ('cancelled', 'completed') THEN
+      v_apply_result := 'late_success_review';
+      INSERT INTO public.commerce_payment_late_success_review (
+        tenant_id, order_id, payment_intent_id, provider_event_id, status
+      ) VALUES (
+        v_intent.tenant_id, v_intent.order_id, v_intent.id, target_provider_event_id, 'open'
+      );
+    ELSIF v_intent.status IN ('succeeded', 'refunded_partial', 'refunded_full')
        AND target_normalized_status IN ('failed', 'abandoned', 'processing', 'created', 'requires_action') THEN
       v_apply_result := 'rejected_terminal_conflict';
     ELSE
@@ -656,6 +685,7 @@ ALTER FUNCTION bomi.commerce_revoke_payment_connection(uuid, text) OWNER TO bomi
 ALTER FUNCTION bomi.commerce_payment_webhook_resolve_intent(text, text) OWNER TO bomi_payment_owner;
 ALTER FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text) OWNER TO bomi_payment_owner;
 ALTER FUNCTION bomi.commerce_is_prepaid_payment_method(text) OWNER TO bomi_payment_owner;
+ALTER FUNCTION bomi.commerce_public_cod_allowed(uuid) OWNER TO bomi_payment_owner;
 
 REVOKE ALL ON FUNCTION bomi.payment_connection_assert(uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION bomi.commerce_create_payment_connection(uuid, text, text, text) FROM PUBLIC;
@@ -672,3 +702,4 @@ GRANT EXECUTE ON FUNCTION bomi.commerce_link_storefront_payment_connection(uuid,
 GRANT EXECUTE ON FUNCTION bomi.commerce_revoke_payment_connection(uuid, text) TO bomi_app;
 GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_resolve_intent(text, text) TO bomi_app, bomi_payment_webhook;
 GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text) TO bomi_app, bomi_payment_webhook;
+GRANT EXECUTE ON FUNCTION bomi.commerce_public_cod_allowed(uuid) TO bomi_app;

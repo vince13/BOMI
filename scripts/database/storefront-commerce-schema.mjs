@@ -94,6 +94,7 @@ export const STOREFRONT_COMMERCE_SC_PAY_INT01_FILES = [
   "database/migrations/0046_commerce_payment_policy_and_methods.sql",
   "database/migrations/0047_commerce_payment_enablements_connection.sql",
   "database/migrations/0048_commerce_payment_int01_permissions.sql",
+  "database/migrations/0049_commerce_payment_late_success_apply_result.sql",
   "database/functions/008_payment_connections.sql",
   "database/policies/033_commerce_payment_connections_rls.sql",
 ];

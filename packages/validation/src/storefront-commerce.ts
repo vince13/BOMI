@@ -970,6 +970,7 @@ export type CommercePaymentReconcileInput = z.infer<typeof commercePaymentReconc
 export const commercePaymentExceptionSchema = z
   .object({
     orderId: uuid,
+    paymentIntentId: uuid.optional(),
     paymentStatus: z.enum(commercePaymentStatuses),
     reason: z.string().trim().min(3).max(1000),
     allowFulfilmentAdvance: z.boolean().optional(),

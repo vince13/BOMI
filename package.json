@@ -88,6 +88,8 @@
     "test:sc-pay-wp2-webhook-role-disposable": "node scripts/database/sc-pay-wp2-webhook-role-disposable-test.mjs",
     "test:sc-pay-wp2-http-disposable": "node scripts/database/sc-pay-wp2-http-disposable-test.mjs",
     "test:sc-pay-conn-disposable": "node scripts/database/sc-pay-conn-disposable-test.mjs",
+    "test:sc-pay-int01r-residual-disposable": "node scripts/database/sc-pay-int01r-residual-disposable-test.mjs",
+    "test:sc-pay-int01r-http-disposable": "node scripts/database/sc-pay-int01r-http-disposable-test.mjs",
     "test:e2e:storefront-mock-checkout": "pnpm --filter @bomi/web test:e2e:storefront-mock-checkout",
     "test:sc-pay-wp3-local-template-env": "node scripts/database/sc-pay-wp3-write-local-template-env.mjs",
     "test:sc-pay-wp5-paystack-sandbox-harness": "node scripts/sandbox/sc-pay-paystack-sandbox-harness.mjs",

@@ -122,7 +122,10 @@ export async function applyPaymentException(
     objectId: body.orderId,
     payload: {
       reason: body.reason,
-      paymentStatus: body.paymentStatus,
+      paymentIntentId: body.paymentIntentId ?? null,
+      beforePaymentStatus: order.rows[0].payment_status,
+      afterPaymentStatus: body.paymentStatus,
+      beforeFulfilmentStatus: order.rows[0].status,
       fulfilmentStatusOverride: body.allowFulfilmentAdvance ?? false,
     },
   });

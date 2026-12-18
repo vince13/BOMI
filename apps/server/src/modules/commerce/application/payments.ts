@@ -197,19 +197,13 @@ export async function publicStorefrontCheckoutOptions(
     [storefrontId.id],
   );
   const paymentsEnabled = settings.rows[0]?.enabled === true;
-  const businessPolicy = await client.query<{ cod_allowed: boolean }>(
-    `SELECT cod_allowed FROM commerce_business_payment_policy
-      WHERE business_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
-    [storefrontId.business_id],
-  );
-  const storefrontPolicy = await client.query<{ cod_restricted: boolean }>(
-    `SELECT cod_restricted FROM commerce_storefront_payment_policy
-      WHERE storefront_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
-    [storefrontId.id],
-  );
   const codAllowed =
-    businessPolicy.rows[0]?.cod_allowed === true &&
-    storefrontPolicy.rows[0]?.cod_restricted !== true;
+    (
+      await client.query<{ allowed: boolean }>(
+        `SELECT bomi.commerce_public_cod_allowed($1::uuid) AS allowed`,
+        [storefrontId.id],
+      )
+    ).rows[0]?.allowed === true;
 
   const currency = query.currencyCode.toUpperCase();
   const providers = paymentsEnabled

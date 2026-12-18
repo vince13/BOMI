@@ -1205,19 +1205,11 @@ async function resolveOrderPaymentMethod(
     if (method !== expectedCod) {
       throw new ApiException(409, "payment_method_not_allowed", "COD method does not match fulfilment.");
     }
-    const policy = await client.query<{ cod_allowed: boolean }>(
-      `SELECT cod_allowed FROM commerce_business_payment_policy
-        WHERE business_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
-      [input.businessId],
-    );
-    const storefrontPolicy = await client.query<{ cod_restricted: boolean }>(
-      `SELECT cod_restricted FROM commerce_storefront_payment_policy
-        WHERE storefront_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+    const codPolicy = await client.query<{ allowed: boolean }>(
+      `SELECT bomi.commerce_public_cod_allowed($1::uuid) AS allowed`,
       [input.storefrontId],
     );
-    const codAllowed = policy.rows[0]?.cod_allowed === true;
-    const codRestricted = storefrontPolicy.rows[0]?.cod_restricted === true;
-    if (!codAllowed || codRestricted) {
+    if (codPolicy.rows[0]?.allowed !== true) {
       throw new ApiException(409, "cod_not_allowed", "Cash on delivery is not available for this store.");
     }
   }
