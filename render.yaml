@@ -8,15 +8,8 @@ services:
     dockerfilePath: ./apps/server/Dockerfile
     dockerContext: .
     healthCheckPath: /health
-    buildFilter:
-      paths:
-        - apps/server/**
-        - packages/**
-        - database/package.json
-        - package.json
-        - pnpm-lock.yaml
-        - pnpm-workspace.yaml
-        - apps/server/Dockerfile
+    # No buildFilter: web-only commits must still produce a fresh API image when auto-deploy runs.
+    # (Filtered builds can label a deploy with commit N while running server bytecode from an older build.)
     envVars:
       - key: NODE_ENV
         value: production

@@ -116,6 +116,7 @@ function sanitizeValue(value: string): string {
   // Prevent CR/LF header injection and strip control characters from rendered values.
   return value
     .replace(/[\r\n\t]+/g, " ")
+    // eslint-disable-next-line no-control-regex -- strip C0/C1 controls from template values
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .trim();
 }

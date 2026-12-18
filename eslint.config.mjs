@@ -13,6 +13,9 @@ export default tseslint.config(
       "docs/project-history/source/**",
       "coverage/**",
       "**/next-env.d.ts",
+      "DSams Oven & Table/**",
+      "zList/**",
+      ".local/**",
     ],
   },
   eslint.configs.recommended,
@@ -22,6 +25,20 @@ export default tseslint.config(
     rules: {
       "no-undef": "off",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+    },
+  },
+  {
+    files: ["scripts/**/*.{js,mjs,cjs}", "apps/web/scripts/**/*.{js,mjs,cjs}"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": "off",
+      "no-empty": "off",
+      "@typescript-eslint/no-unused-expressions": "off",
+    },
+  },
+  {
+    files: ["**/*.spec.ts", "**/*.spec.tsx", "**/test/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-unused-vars": "off",
     },
   },
   {

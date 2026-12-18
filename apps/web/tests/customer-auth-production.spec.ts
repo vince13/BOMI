@@ -2,7 +2,6 @@ import { test, expect } from "@playwright/test";
 
 const email = process.env.BOMI_CUSTOMER_TEST_EMAIL?.trim();
 const password = process.env.BOMI_CUSTOMER_TEST_PASSWORD?.trim();
-const wrongPassword = process.env.BOMI_CUSTOMER_TEST_WRONG_PASSWORD?.trim() ?? "wrong-password-not-used";
 const unprovisionedEmail = process.env.BOMI_CUSTOMER_UNPROVISIONED_EMAIL?.trim();
 const unprovisionedPassword = process.env.BOMI_CUSTOMER_UNPROVISIONED_PASSWORD?.trim();
 

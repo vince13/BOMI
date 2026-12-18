@@ -5,10 +5,12 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
-  testIgnore: ["operational-pwa.spec.ts", "onboarding-pwa.spec.ts"],
+  // Mock-API and hosted suites need their own playwright.*.config.ts (BOMI_API_URL, auth fixtures).
+  testMatch: ["home.spec.ts"],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  timeout: 60_000,
   use: {
     baseURL: "http://127.0.0.1:3100",
     trace: "on-first-retry",

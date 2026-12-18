@@ -202,7 +202,7 @@ export async function applyRoleTemplate(
 
   const businessScopeId = template.scopeKind === "business" ? input.scopeId : null;
   for (const code of template.permissionCodes) {
-    const table = grantTableForPermissionCode(code);
+    grantTableForPermissionCode(code);
     const { scopeType, scopeId } = resolveGrantScopeForCode(
       code,
       template.scopeKind,

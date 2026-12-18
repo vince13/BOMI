@@ -5,12 +5,7 @@ import type {
 import { createMockPaymentAdapter } from "./payment-adapters";
 import { createMoniepointPaymentAdapter } from "./moniepoint-adapter";
 import { createPaystackPaymentAdapter } from "./paystack-adapter";
-import type {
-  NormalizedProviderPaymentEvent,
-  PaymentInitializeInput,
-  PaymentInitializeResult,
-  PaymentProviderAdapter,
-} from "./payment-types";
+import type { PaymentProviderAdapter } from "./payment-types";
 
 export interface PaymentProviderCapabilities {
   integrationTier: "test" | "primary" | "secondary" | "future";
@@ -37,25 +32,6 @@ export class PaymentProviderNotRegisteredError extends Error {
   constructor(readonly providerKey: string) {
     super(`Payment provider is not registered: ${providerKey}`);
     this.name = "PaymentProviderNotRegisteredError";
-  }
-}
-
-class UnimplementedProviderAdapter implements PaymentProviderAdapter {
-  constructor(
-    readonly provider: CommercePaymentProviderKey,
-    readonly displayName: string,
-  ) {}
-
-  async initializePayment(_input: PaymentInitializeInput): Promise<PaymentInitializeResult> {
-    throw new Error(`${this.displayName} adapter is not wired in this build (WP2+).`);
-  }
-
-  verifyWebhook(): boolean {
-    return false;
-  }
-
-  normalizeWebhookEvent(): NormalizedProviderPaymentEvent | null {
-    return null;
   }
 }
 

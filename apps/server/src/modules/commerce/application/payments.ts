@@ -13,7 +13,6 @@ import type { SessionQueryClient } from "../../../infrastructure/database/author
 import { isoRequired, numberOrZero, requireCommercePermission } from "./commerce-common";
 import {
   assertPreferredProviderEnabled,
-  capabilityIncludes,
   redactProviderConfig,
   validateEnablementAgainstRegistry,
   type RegistryCapabilityRow,

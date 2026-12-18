@@ -1,6 +1,7 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import type { HealthResponse } from "@bomi/contracts";
+import { isGrantablePermissionCode } from "../modules/organisation/application/permission-grant-table";
 import { probeDatabaseConnection } from "../infrastructure/health/dependency-probe";
 import { otelExportConfigured } from "../infrastructure/observability/structured-log";
 import { readR2Configuration } from "../infrastructure/storage/r2-object-storage";
@@ -44,6 +45,31 @@ export class HealthController {
       status: "ok",
       service: "bomi-server",
       packageId: "BOMI-IMPL-001",
+    };
+  }
+
+  @Get("grant-routing")
+  @ApiOkResponse({
+    description:
+      "Read-only probe that commerce catalogue codes map to grant tables. Not an auth bypass.",
+  })
+  getGrantRoutingProbe(): {
+    status: "ok";
+    service: "bomi-server";
+    kind: "grant_routing_probe";
+    buildCommit: string | null;
+    checks: { commerce_storefront_write_grantable: boolean };
+  } {
+    return {
+      status: "ok",
+      service: "bomi-server",
+      kind: "grant_routing_probe",
+      buildCommit: process.env.RENDER_GIT_COMMIT?.trim() || null,
+      checks: {
+        commerce_storefront_write_grantable: isGrantablePermissionCode(
+          "commerce.storefront.write",
+        ),
+      },
     };
   }
 

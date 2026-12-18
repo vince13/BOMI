@@ -173,9 +173,13 @@ export function PermissionPicker({
       {commerceNotGrantableCount > 0 ? (
         <p className="mt-2 text-sm text-[#7a4a12]">
           This API marks {commerceNotGrantableCount} commerce permission
-          {commerceNotGrantableCount === 1 ? "" : "s"} as not assignable here. The server must
-          include commerce grant routing (deploy API from commit <code className="text-xs">993f470</code>{" "}
-          or later), then refresh this page.
+          {commerceNotGrantableCount === 1 ? "" : "s"} as not assignable here — the running API
+          binary is missing <code className="text-xs">commerce.*</code> →{" "}
+          <code className="text-xs">commerce_permission_grants</code> routing. Trigger a full API
+          image rebuild on Render (not only the Vercel web deploy), then confirm{" "}
+          <code className="text-xs">GET /health/grant-routing</code> reports{" "}
+          <code className="text-xs">commerce_storefront_write_grantable: true</code> before
+          refreshing this page.
         </p>
       ) : null}
       {nonGrantable > 0 ? (
