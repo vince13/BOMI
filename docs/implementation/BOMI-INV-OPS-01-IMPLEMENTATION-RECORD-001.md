@@ -2,7 +2,7 @@
 
 **Programme:** INV-OPS-01 — Inventory & Procurement Pilot Operational Depth  
 **Parent evidence:** `6887550e150ff535abb875ac391debe66950657c`  
-**Status:** **Local implementation tranche 1 complete** (disposable tests when DB env present)  
+**Status:** **Tranche 1 implemented; verification remediation applied** — see `BOMI-INV-OPS-01-VERIFICATION-RECORD-001.md`  
 **Hosted DDL:** **Not authorized / not performed**  
 **SC-PAY:** **Controlled deferral** unchanged
 
@@ -36,28 +36,28 @@ Capability matrix: `docs/implementation/BOMI-INV-OPS-01-WP01-CAPABILITY-MATRIX-0
 |------|--------|
 | Server | `operational-insights.ts`; GET `inventory/operational-summary`, `inventory/count-variances`, `procurement/purchase-order-status` |
 | Web | `OperationalMetricGrid`; inventory/procurement pages; `ApiForm.confirmBeforeSubmit` |
-| Tests | `apps/server/test/inv-ops-01-pilot-http-database.spec.ts` |
+| Tests | `inv-ops-01-pilot-http-database.spec.ts`, `inv-ops-01-operational-read-openapi.spec.ts`, `scripts/database/inv-ops-01-disposable-pilot-test.mjs` |
 
 ---
 
-## Gate matrix (tranche 1)
+## Gate matrix (post-verification)
 
 | Gate | Verdict | Notes |
 |------|---------|-------|
-| G0 | **PASS** | |
-| G1 | **PASS** | Opening/adjust/transfer/count/issue via existing APIs |
-| G2 | **PARTIAL** | Full receive + duplicate block **PASS**; **partial receive BLOCKED** (schema) |
-| G3 | **PASS** | UX improvements; confirm dialogs |
-| G4 | **PASS** | Summary/variances; threshold proposal only |
-| G5 | **PASS** | Design only |
-| G6 | **PASS** | No SC-PAY changes; pilot spec added |
-| G7 | **PASS** | This record + WP evidence |
+| G0 | **PASS** | Commit/scopedelivery per mandate |
+| G1 | **PASS** | Typecheck + builds |
+| G2 | **PARTIAL** | Pilot HTTP A,B,D,E,F,G; partial receive **BLOCKED** (schema) |
+| G3 | **PASS** | Tenant **403**; scope checks on new GETs |
+| G4 | **PASS** | Inventory/procurement PWA review |
+| G5 | **PARTIAL** | Core-api isolation 8 pass / 3 fail (pre-existing signal; see verification record) |
+| G6 | **PASS** | Disposable pilot **7/7** via `pnpm test:inv-ops-01-pilot-http` |
+| G7 | **PASS** | Implementation + verification records |
 
 ---
 
 ## Pilot readiness
 
-**Local/disposable:** **Ready** for scenarios A, B, D, E, F, G (C partial — documented).  
+**Local/disposable:** **Proven** for scenarios A, B, D, E, F, G (C partial — documented) after verification remediation.  
 **Hosted:** **Not performed**.  
 **Business pilot acceptance:** **Not claimed**.
 

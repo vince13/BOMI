@@ -268,6 +268,16 @@ pilotDescribe("INV-OPS-01 pilot stock and procurement scenarios", () => {
     const orders = await get("/api/v1/operational/procurement/purchase-order-status").expect(200);
     expect(Array.isArray(orders.body)).toBe(true);
     expect(orders.body[0]?.item_name).toEqual(expect.any(String));
+    expect(orders.body[0]?.fulfillment_status).toMatch(/received|awaiting_receipt/);
+  });
+
+  it("tenant isolation — foreign tenant header rejected", async () => {
+    const foreignTenant = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    await request(app.getHttpServer())
+      .get("/api/v1/operational/inventory/stock-levels")
+      .set("authorization", authorization())
+      .set("x-tenant-id", foreignTenant)
+      .expect(403);
   });
 });
 
@@ -278,6 +288,10 @@ async function seed(admin: Client): Promise<void> {
     await admin.query(
       "INSERT INTO tenants (id, legal_name, status) VALUES ($1, 'INV-OPS-01', 'active')",
       [tenant],
+    );
+    await admin.query(
+      "INSERT INTO user_accounts (id, supabase_user_id, status) VALUES ($1, $2, 'active')",
+      [userA, subjectA],
     );
     await admin.query(
       "INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES ($1, $2, 'active')",
