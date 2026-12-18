@@ -178,6 +178,15 @@ async function runScenario(bypassRls) {
     });
     record(Boolean(connectionId), "fixture connection + secret");
 
+    const PAY_REF = "mock_a1b2c3d4e5f6";
+    await db.query(
+      `INSERT INTO commerce_payment_intents (
+         tenant_id, business_id, storefront_id, order_id, order_public_reference,
+         provider, provider_reference, status, currency_code, amount_minor, connection_id
+       ) VALUES ($1,$2,$3,$4,'ORD-A1B2C3D4','mock',$6,'created','NGN',1000,$5)`,
+      [A, BIZ_A, SF_A, ORDER_A, connectionId, PAY_REF],
+    );
+
     let appDirectSecret = "open";
     try {
       const n = await withRole("bomi_app", A, UA, async (c) => {
@@ -217,8 +226,8 @@ async function runScenario(bypassRls) {
     try {
       webhookPayloadLen = await withRole("bomi_payment_webhook", A, null, async (c) => {
         const r = await c.query(
-          `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret')) AS n`,
-          [connectionId],
+          `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS n`,
+          [connectionId, PAY_REF],
         );
         return r.rows[0].n;
       });
@@ -246,13 +255,6 @@ async function runScenario(bypassRls) {
     });
     record(codCross !== true, "commerce_public_cod_allowed cross-tenant storefront", String(codCross));
 
-    await db.query(
-      `INSERT INTO commerce_payment_intents (
-         tenant_id, business_id, storefront_id, order_id, order_public_reference,
-         provider, provider_reference, status, currency_code, amount_minor, connection_id
-       ) VALUES ($1,$2,$3,$4,'ORD-A1B2C3D4','mock','mock_a1b2c3d4e5f6','created','NGN',1000,$5)`,
-      [A, BIZ_A, SF_A, ORDER_A, connectionId],
-    );
     let applyResult = "";
     try {
       applyResult = await withRole("bomi_payment_webhook", B, null, async (c) => {

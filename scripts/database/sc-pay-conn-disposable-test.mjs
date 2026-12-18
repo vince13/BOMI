@@ -182,13 +182,6 @@ async function main() {
   });
   record(Boolean(connectionId), "create connection and store encrypted secret");
 
-  const payloads = await db.query(
-    `SELECT bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret') AS p`,
-    [connectionId],
-  );
-  const list = payloads.rows[0]?.p;
-  record(Array.isArray(list) && list.length === 1, "webhook role can load secret payloads via DEFINER");
-
   await db.query(
     `INSERT INTO commerce_payment_intents (
        tenant_id, business_id, storefront_id, order_id, order_public_reference,
@@ -196,6 +189,15 @@ async function main() {
      ) VALUES ($1,$2,$3,$4,'ORD-A1B2C3D4','mock','mock_a1b2c3d4e5f6','created','NGN',1000,$5)`,
     [A, BIZ_A, SF_A, ORDER_A, connectionId],
   );
+
+  await db.query(`SELECT set_config('bomi.tenant_id', $1, false)`, [A]);
+  const payloads = await db.query(
+    `SELECT bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock','mock_a1b2c3d4e5f6') AS p`,
+    [connectionId],
+  );
+  const list = payloads.rows[0]?.p;
+  record(Array.isArray(list) && list.length === 1, "webhook role can load secret payloads via DEFINER");
+  await db.query(`SELECT set_config('bomi.tenant_id', '', false)`);
   const resolved = await db.query(
     `SELECT connection_id FROM bomi.commerce_payment_webhook_resolve_intent('mock','mock_a1b2c3d4e5f6')`,
   );
@@ -257,6 +259,25 @@ async function main() {
     foreignSecretPayloadLen === 0 || foreignSecretPayloadLen === -99,
     "bomi_app cannot read foreign connection secrets via secret_payloads",
     foreignSecretPayloadLen === -99 ? "rejected" : `len=${foreignSecretPayloadLen}`,
+  );
+
+  let escalateForeignLen = -1;
+  try {
+    escalateForeignLen = await withApp(B, UB, async (client) => {
+      await client.query("SET LOCAL ROLE bomi_payment_webhook");
+      const row = await client.query(
+        `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock','mock_a1b2c3d4e5f6')) AS n`,
+        [connectionId],
+      );
+      return row.rows[0].n;
+    });
+  } catch {
+    escalateForeignLen = -99;
+  }
+  record(
+    escalateForeignLen === 0 || escalateForeignLen === -99,
+    "bomi_app SET ROLE webhook cannot read foreign secrets without matching resolve binding",
+    escalateForeignLen === -99 ? "rejected" : `len=${escalateForeignLen}`,
   );
 
   await withApp(A, UA, async (client) => {
@@ -381,10 +402,12 @@ async function main() {
       [connectionId, JSON.stringify({ ...encrypted, keyVersion: 2 })],
     );
   });
+  await db.query(`SELECT set_config('bomi.tenant_id', $1, false)`, [A]);
   const gracePayloads = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret')) AS c`,
+    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock','mock_a1b2c3d4e5f6')) AS c`,
     [connectionId],
   );
+  await db.query(`SELECT set_config('bomi.tenant_id', '', false)`);
   record(Number(gracePayloads.rows[0]?.c) >= 1, "rotation retains webhook secret within grace window");
 
   await db.end();

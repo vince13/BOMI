@@ -65,7 +65,7 @@ SELECT p.proname,
 
 -- EXECUTE grants: PUBLIC revoked; bomi_app granted on commerce_public_cod_allowed
 SELECT has_function_privilege('bomi_app', 'bomi.commerce_public_cod_allowed(uuid)', 'EXECUTE') AS app_can_exec_cod_allowed,
-       has_function_privilege('PUBLIC', 'bomi.commerce_payment_webhook_secret_payloads(uuid, text)', 'EXECUTE') AS public_can_exec_secret_payloads;
+       has_function_privilege('PUBLIC', 'bomi.commerce_payment_webhook_secret_payloads(uuid, text, text, text)', 'EXECUTE') AS public_can_exec_secret_payloads;
 
 -- commerce_public_cod_allowed: boolean return only (not row/credential leakage)
 SELECT pg_catalog.format_type(p.prorettype, NULL) = 'boolean' AS cod_allowed_returns_boolean

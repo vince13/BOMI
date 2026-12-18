@@ -42,11 +42,12 @@ async function loadConnectionWebhookSecrets(
   client: SessionQueryClient,
   connectionId: string,
   provider: string,
+  providerReference: string,
 ): Promise<string[]> {
   const slot = slotForProvider(provider);
   const row = await client.query<{ payloads: unknown }>(
-    `SELECT bomi.commerce_payment_webhook_secret_payloads($1::uuid, $2::text) AS payloads`,
-    [connectionId, slot],
+    `SELECT bomi.commerce_payment_webhook_secret_payloads($1::uuid, $2::text, $3::text, $4::text) AS payloads`,
+    [connectionId, slot, provider, providerReference],
   );
   const payloads = row.rows[0]?.payloads;
   if (!Array.isArray(payloads)) return [];
@@ -78,17 +79,26 @@ export async function verifyPaymentProviderWebhook(
 
   let connectionId: string | null = null;
   if (providerReference) {
-    const resolved = await client.query<{ connection_id: string | null }>(
-      `SELECT connection_id
+    const resolved = await client.query<{ connection_id: string | null; tenant_id: string | null }>(
+      `SELECT connection_id, tenant_id
          FROM bomi.commerce_payment_webhook_resolve_intent($1::text, $2::text)
         LIMIT 1`,
       [providerKey, providerReference],
     );
     connectionId = resolved.rows[0]?.connection_id ?? null;
+    const resolvedTenantId = resolved.rows[0]?.tenant_id;
+    if (resolvedTenantId) {
+      await client.query(`SELECT set_config('bomi.tenant_id', $1, true)`, [resolvedTenantId]);
+    }
   }
 
-  if (connectionId) {
-    const secrets = await loadConnectionWebhookSecrets(client, connectionId, providerKey);
+  if (connectionId && providerReference) {
+    const secrets = await loadConnectionWebhookSecrets(
+      client,
+      connectionId,
+      providerKey,
+      providerReference,
+    );
     if (providerKey === "paystack" && secrets.length) {
       return verifyPaystackWebhook({
         headers,

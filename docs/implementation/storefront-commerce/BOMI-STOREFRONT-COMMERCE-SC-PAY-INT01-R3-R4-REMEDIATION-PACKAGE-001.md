@@ -161,7 +161,7 @@ Ordered sequence (unchanged from INT-02):
 | `commerce_link_storefront_payment_connection` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Storefront + connection same business/tenant |
 | `commerce_revoke_payment_connection` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Connection `tenant_id` match |
 | `commerce_payment_webhook_resolve_intent` | `bomi_payment_owner` | `pg_catalog` | `bomi_app`, `bomi_payment_webhook` | Provider + reference (global); returns intent tenant |
-| `commerce_payment_webhook_secret_payloads` | `bomi_payment_owner` | `pg_catalog` | **`bomi_payment_webhook` only** (post-fix) | Connection/slot; **tenant guard** when `bomi.tenant_id` set |
+| `commerce_payment_webhook_secret_payloads` | `bomi_payment_owner` | `pg_catalog` | **`bomi_payment_webhook` only** (post-fix) | **4-arg:** provider + reference must **resolve** to `target_connection`; **tenant guard** when `bomi.tenant_id` set |
 | `commerce_public_cod_allowed` | `bomi_payment_owner` | `pg_catalog` | `bomi_app` | Storefront `id` + `bomi.current_tenant_id()` |
 | `payment_operator_assert` / `payment_connection_assert` | `bomi_payment_owner` | `pg_catalog` | Internal / `bomi_app` | Permission + business scope |
 | `commerce_payment_provider_is_active` | `bomi_payment_owner` | `pg_catalog` | Internal | Registry read (DEFINER + BYPASSRLS) |
@@ -172,17 +172,21 @@ INVOKER helpers (`payment_intent_transition_allowed`, registry capability SQL) a
 
 | Issue | Evidence | Fix (in `008_payment_connections.sql` at R4) |
 |-------|----------|-----------------------------------------------|
-| **`bomi_app` could invoke DEFINER secret reader with arbitrary `connection_id`** (cross-tenant ciphertext exposure when BYPASSRLS bypasses secret-table FORCE RLS) | Disposable: `len=1` for tenant B calling tenant A `connection_id` **before** fix; **PASS** after fix (`permission denied` + tenant join) | Revoke `EXECUTE` from `bomi_app`; join `connection`; enforce `connection.tenant_id = bomi.tenant_id()` when session tenant set; webhook role unchanged |
+| **`bomi_app` direct EXECUTE** on DEFINER secret reader | Disposable: `permission denied` after revoke | `REVOKE EXECUTE` from `bomi_app`; grant **4-arg** function to `bomi_payment_webhook` only |
+| **Role escalation:** `0041` grants `bomi_payment_webhook` **TO** `bomi_app` with **`set_option=true`**; Nest `PaymentWebhookRequestRunner` uses **`SET LOCAL ROLE bomi_payment_webhook`** on the **app pool** connection — revoking direct EXECUTE **does not** block secret reads if the function allows arbitrary `connection_id` | Hosted (read-only): `pg_auth_members` → `admin_option=false`, `inherit_option=false`, **`set_option=true`**; `pg_has_role(..., 'SET')=true`. Disposable: **`bomi_app` + `SET LOCAL ROLE bomi_payment_webhook`** can EXECUTE; foreign-tenant payload **`len=0`** when provider/reference do not resolve to target connection | **Model A (chosen):** keep membership (required by webhook runner); enforce **resolve binding** (`commerce_payment_webhook_resolve_intent` must return `connection_id = target_connection`) plus optional **`bomi.tenant_id`** match on connection row; Nest sets tenant from resolve before `secret_payloads` (`payment-webhook-verify.ts`) |
+| **Model B (not chosen):** `REVOKE bomi_payment_webhook FROM bomi_app` | Would block pool-based `SET ROLE` unless a **separate DB login** runs webhooks only | Document for future hardening; **not** applied in repo (`0041` unchanged) |
 
 **Not required:** hosted `ALTER ROLE … NOBYPASSRLS`, broad grants, or weakening `032`/`033`.
 
 **Timing:** Fix ships in **R4** file `008` (same transaction as other INT-01 apply). **No separate hosted role migration.** R3 unchanged.
 
+**Webhook-role escalation evidence (read-only hosted):** `.local/sc-pay-webhook-role-escalation-hosted-2026-12-18T07-24-11-620Z.json` — `secret_payloads_acl: []` (function not yet on staging); admin session cannot `SET LOCAL ROLE bomi_app` (expected; simulation uses `postgres`, not pool user). Pool behaviour: `pnpm test:sc-pay-wp2-webhook-role-disposable`.
+
 ### Tenant-isolation disposable evidence
 
 | Suite | Result |
 |-------|--------|
-| `pnpm test:sc-pay-conn-disposable` | **13/13** (includes cross-tenant `secret_payloads` case) |
+| `pnpm test:sc-pay-conn-disposable` | **14/14** (cross-tenant direct + **SET ROLE** escalation cases) |
 | `pnpm test:sc-pay-bypassrls-isolation-disposable` | **`all_ok: true`** (BYPASSRLS on vs `NOBYPASSRLS` impact) |
 | `pnpm test:sc-pay-int01r-residual-disposable` | **11/11** |
 | `pnpm test:sc-pay-wp1-disposable` | **37/37** |
@@ -265,7 +269,7 @@ Report: `.local/sc-pay-bypassrls-isolation-report.json`
 | 5 | `database/migrations/0047_commerce_payment_enablements_connection.sql` | `7df916d101ab19dfb31b23e8d9ebf218754aca7f8757bd3ee13441353e0392bb` |
 | 6 | `database/migrations/0048_commerce_payment_int01_permissions.sql` | `9b02dfef7349b26c77b1df5525ba9357246e8d60ac458ae5caf0161bf87ad62c` |
 | 7 | `database/migrations/0049_commerce_payment_late_success_apply_result.sql` | `33fa98017ee7b7afe7dbca85d6e6ff8c70777c1efcbe3f36e5d4970e1ec86bd6` |
-| 8 | `database/functions/008_payment_connections.sql` | `e88546f086168e315db130b307607a0574ab4da9813a21f81f99e0b001f8d83a` |
+| 8 | `database/functions/008_payment_connections.sql` | `8b40c0f24cb69dfe56cdc5852214465645b4880827d4cbc8af77e41cd56b9054` |
 | 9 | `database/policies/033_commerce_payment_connections_rls.sql` | `7b2a4cfd0d1da0119639ec6c42112840115c574bb22ac05cea82043e9c3b1627` |
 
 ### 5.3 R4-H execution sequence (hosted — **not authorized by this package**)

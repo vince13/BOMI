@@ -185,10 +185,19 @@ async function main() {
     return id;
   });
 
+  const PRIMARY_REF = "mock_primary000001";
+  await db.query(
+    `INSERT INTO commerce_payment_intents (
+       tenant_id, business_id, storefront_id, order_id, order_public_reference,
+       provider, provider_reference, status, currency_code, amount_minor, connection_id
+     ) VALUES ($1,$2,$3,$4,'ORD-A1B2C3D5','mock',$5,'created','NGN',1500,$6)`,
+    [A, BIZ_A, SF_A, ORDER_SUPER, PRIMARY_REF, connectionId],
+  );
+
   // WP-R1
   const activeOnly = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret')) AS c`,
-    [connectionId],
+    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
+    [connectionId, PRIMARY_REF],
   );
   record(payloadCount(activeOnly.rows) === 1, "R1 active webhook secret included in payloads");
 
@@ -199,8 +208,8 @@ async function main() {
     );
   });
   const graceTwo = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret')) AS c`,
-    [connectionId],
+    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
+    [connectionId, PRIMARY_REF],
   );
   record(payloadCount(graceTwo.rows) >= 2, "R1 rotated secret retains prior within grace window");
 
@@ -211,8 +220,8 @@ async function main() {
     [connectionId],
   );
   const afterExpiry = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret')) AS c`,
-    [connectionId],
+    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
+    [connectionId, PRIMARY_REF],
   );
   record(payloadCount(afterExpiry.rows) === 1, "R1 secret revoked beyond 24h excluded from payloads");
 
@@ -250,8 +259,8 @@ async function main() {
     return row.rows[0]?.id;
   });
   const wrongConnPayloads = await db.query(
-    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret')) AS c`,
-    [connB],
+    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret','mock',$2)) AS c`,
+    [connB, PRIMARY_REF],
   );
   record(payloadCount(wrongConnPayloads.rows) === 0, "R5 unrelated merchant connection has no webhook payloads");
 

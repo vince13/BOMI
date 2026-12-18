@@ -278,7 +278,9 @@ $$;
 
 CREATE OR REPLACE FUNCTION bomi.commerce_payment_webhook_secret_payloads(
   target_connection uuid,
-  target_slot text
+  target_slot text,
+  target_provider text DEFAULT NULL,
+  target_provider_reference text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE sql
@@ -307,6 +309,17 @@ AS $$
            NULLIF(pg_catalog.current_setting('bomi.tenant_id', true), '') IS NULL
            OR connection.tenant_id =
              NULLIF(pg_catalog.current_setting('bomi.tenant_id', true), '')::uuid
+         )
+         AND target_provider IS NOT NULL
+         AND target_provider_reference IS NOT NULL
+         AND length(btrim(target_provider_reference)) > 0
+         AND EXISTS (
+           SELECT 1
+             FROM bomi.commerce_payment_webhook_resolve_intent(
+               target_provider,
+               target_provider_reference
+             ) AS resolved
+            WHERE resolved.connection_id = target_connection
          )
          AND (
            secret.active = true
@@ -691,7 +704,7 @@ ALTER FUNCTION bomi.commerce_store_payment_connection_secret(uuid, text, integer
 ALTER FUNCTION bomi.commerce_link_storefront_payment_connection(uuid, text, uuid) OWNER TO bomi_payment_owner;
 ALTER FUNCTION bomi.commerce_revoke_payment_connection(uuid, text) OWNER TO bomi_payment_owner;
 ALTER FUNCTION bomi.commerce_payment_webhook_resolve_intent(text, text) OWNER TO bomi_payment_owner;
-ALTER FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text) OWNER TO bomi_payment_owner;
+ALTER FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text, text, text) OWNER TO bomi_payment_owner;
 ALTER FUNCTION bomi.commerce_is_prepaid_payment_method(text) OWNER TO bomi_payment_owner;
 ALTER FUNCTION bomi.commerce_public_cod_allowed(uuid) OWNER TO bomi_payment_owner;
 
@@ -701,7 +714,7 @@ REVOKE ALL ON FUNCTION bomi.commerce_store_payment_connection_secret(uuid, text,
 REVOKE ALL ON FUNCTION bomi.commerce_link_storefront_payment_connection(uuid, text, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION bomi.commerce_revoke_payment_connection(uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION bomi.commerce_payment_webhook_resolve_intent(text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text, text, text) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION bomi.payment_connection_assert(uuid, text) TO bomi_app;
 GRANT EXECUTE ON FUNCTION bomi.commerce_create_payment_connection(uuid, text, text, text) TO bomi_app;
@@ -709,5 +722,5 @@ GRANT EXECUTE ON FUNCTION bomi.commerce_store_payment_connection_secret(uuid, te
 GRANT EXECUTE ON FUNCTION bomi.commerce_link_storefront_payment_connection(uuid, text, uuid) TO bomi_app;
 GRANT EXECUTE ON FUNCTION bomi.commerce_revoke_payment_connection(uuid, text) TO bomi_app;
 GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_resolve_intent(text, text) TO bomi_app, bomi_payment_webhook;
-GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text) TO bomi_payment_webhook;
+GRANT EXECUTE ON FUNCTION bomi.commerce_payment_webhook_secret_payloads(uuid, text, text, text) TO bomi_payment_webhook;
 GRANT EXECUTE ON FUNCTION bomi.commerce_public_cod_allowed(uuid) TO bomi_app;
