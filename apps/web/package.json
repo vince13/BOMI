@@ -24,6 +24,7 @@
     "test:e2e:hosp-ops": "playwright test -c playwright.hosp-ops.config.ts",
     "test:e2e:cons-ops": "playwright test -c playwright.cons-ops.config.ts",
     "test:e2e:storefront-notifications": "playwright test -c playwright.storefront-notifications.config.ts",
+    "test:e2e:storefront-mock-checkout": "PLAYWRIGHT_CHROME=chrome playwright test -c playwright.storefront-mock-checkout.config.ts",
     "test:e2e:hosted-sc-not": "playwright test -c playwright.hosted-sc-not.config.ts"
   },
   "dependencies": {

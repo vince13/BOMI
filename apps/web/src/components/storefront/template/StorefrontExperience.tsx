@@ -27,10 +27,26 @@ interface OrderLineView {
   lineTotalMinor: number;
 }
 
+type StorefrontPaymentMethod =
+  | "online_prepaid"
+  | "cash_on_delivery"
+  | "cash_on_collection"
+  | "not_required";
+
+interface CheckoutPaymentOptions {
+  paymentsEnabled: boolean;
+  codAllowed: boolean;
+  methods: string[];
+  onlineProviders: Array<{ providerKey: string; displayName: string; isPreferred: boolean }>;
+}
+
 interface OrderView {
   reference: string;
   status: string;
   paymentStatus?: string;
+  paymentMethod?: string;
+  paymentIntentReference?: string;
+  paymentIntentStatus?: string;
   currencyCode: string;
   subtotalMinor: number;
   deliveryFeeMinor: number;
@@ -1242,6 +1258,47 @@ function CheckoutView({
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [paymentOptions, setPaymentOptions] = useState<CheckoutPaymentOptions | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<StorefrontPaymentMethod>("not_required");
+  const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (checkoutMode) return;
+    let active = true;
+    const fulfilmentMethod = method;
+    fetch(
+      `/api/store/${encodeURIComponent(data.slug)}/payments/checkout-options?currencyCode=${encodeURIComponent(data.currency)}&fulfilmentMethod=${encodeURIComponent(fulfilmentMethod)}`,
+    )
+      .then(async (response) => {
+        const body = (await response.json()) as CheckoutPaymentOptions;
+        if (!response.ok) throw new Error("Payment options unavailable.");
+        if (!active) return;
+        setPaymentOptions(body);
+        const preferred =
+          body.methods.find((entry) => entry === "online_prepaid") ??
+          body.methods.find((entry) => entry.startsWith("cash_on")) ??
+          body.methods[0] ??
+          "not_required";
+        setPaymentMethod(preferred as StorefrontPaymentMethod);
+        const provider =
+          body.onlineProviders.find((entry) => entry.isPreferred) ?? body.onlineProviders[0];
+        setSelectedProvider(provider?.providerKey ?? null);
+      })
+      .catch(() => {
+        if (active) {
+          setPaymentOptions({
+            paymentsEnabled: false,
+            codAllowed: false,
+            methods: ["not_required"],
+            onlineProviders: [],
+          });
+          setPaymentMethod("not_required");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [checkoutMode, data.currency, data.slug, method]);
 
   const coverage = eligibleCoverageGeography(
     data.geography,
@@ -1390,11 +1447,53 @@ function CheckoutView({
             ...(email.trim() ? { email: email.trim() } : {}),
           },
           consents,
+          paymentMethod,
         }),
       });
       const order = (await orderResponse.json()) as OrderView & { message?: string };
       if (!orderResponse.ok) throw new Error(order.message ?? "Order could not be placed.");
-      onPlaced(order);
+
+      if (paymentMethod === "online_prepaid") {
+        const intentKey =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `pay-${Date.now()}`;
+        const intentResponse = await fetch(
+          `/api/store/${encodeURIComponent(data.slug)}/payments/intents`,
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "idempotency-key": intentKey,
+            },
+            body: JSON.stringify({
+              orderReference: order.reference,
+              checkoutMode: "inline",
+              paymentMethod: "card",
+              ...(selectedProvider ? { selectedProvider } : {}),
+            }),
+          },
+        );
+        const intent = (await intentResponse.json()) as OrderView & {
+          providerReference?: string;
+          status?: string;
+          message?: string;
+          customerAction?: { mock?: boolean; authorizeUrl?: string };
+        };
+        if (!intentResponse.ok) {
+          throw new Error(intent.message ?? "Online payment could not be started. Your order is saved.");
+        }
+        onPlaced({
+          ...order,
+          paymentMethod,
+          paymentIntentReference: intent.providerReference,
+          paymentIntentStatus: intent.status,
+          paymentStatus: order.paymentStatus ?? "pending",
+        });
+        return;
+      }
+
+      onPlaced({ ...order, paymentMethod });
     } catch (submissionError) {
       setError(
         submissionError instanceof Error
@@ -1656,6 +1755,101 @@ function CheckoutView({
             </fieldset>
           ) : null}
 
+          {!checkoutMode && paymentOptions && paymentOptions.methods.length > 0 ? (
+            <fieldset className="space-y-3">
+              <legend className="sf-label">Payment</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {paymentOptions.methods.includes("online_prepaid") ? (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("online_prepaid")}
+                    className={`rounded-2xl border p-4 text-left ${
+                      paymentMethod === "online_prepaid"
+                        ? "border-[var(--sf-ink)] bg-[var(--sf-surface)]"
+                        : "border-[var(--sf-line)]"
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold">Pay online now</span>
+                    <span className="mt-1 block text-xs text-[var(--sf-muted)]">
+                      Card or bank via{" "}
+                      {paymentOptions.onlineProviders.find((p) => p.isPreferred)?.displayName ??
+                        paymentOptions.onlineProviders[0]?.displayName ??
+                        "your business provider"}
+                    </span>
+                  </button>
+                ) : null}
+                {paymentOptions.methods.includes("cash_on_delivery") && method === "delivery" ? (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("cash_on_delivery")}
+                    className={`rounded-2xl border p-4 text-left ${
+                      paymentMethod === "cash_on_delivery"
+                        ? "border-[var(--sf-ink)] bg-[var(--sf-surface)]"
+                        : "border-[var(--sf-line)]"
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold">Cash on delivery</span>
+                    <span className="mt-1 block text-xs text-[var(--sf-muted)]">
+                      Pay when your order arrives.
+                    </span>
+                  </button>
+                ) : null}
+                {paymentOptions.methods.includes("cash_on_collection") && method === "collection" ? (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("cash_on_collection")}
+                    className={`rounded-2xl border p-4 text-left ${
+                      paymentMethod === "cash_on_collection"
+                        ? "border-[var(--sf-ink)] bg-[var(--sf-surface)]"
+                        : "border-[var(--sf-line)]"
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold">Pay on collection</span>
+                    <span className="mt-1 block text-xs text-[var(--sf-muted)]">
+                      Pay at the collection point.
+                    </span>
+                  </button>
+                ) : null}
+                {paymentOptions.methods.includes("not_required") ? (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("not_required")}
+                    className={`rounded-2xl border p-4 text-left ${
+                      paymentMethod === "not_required"
+                        ? "border-[var(--sf-ink)] bg-[var(--sf-surface)]"
+                        : "border-[var(--sf-line)]"
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold">No online payment</span>
+                    <span className="mt-1 block text-xs text-[var(--sf-muted)]">
+                      The business will confirm payment separately.
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+              {paymentMethod === "online_prepaid" && paymentOptions.onlineProviders.length > 1 ? (
+                <label className="block text-sm">
+                  <span className="sf-label">Provider</span>
+                  <select
+                    className="sf-input mt-2"
+                    value={selectedProvider ?? ""}
+                    onChange={(event) => setSelectedProvider(event.target.value)}
+                  >
+                    {paymentOptions.onlineProviders.map((provider) => (
+                      <option key={provider.providerKey} value={provider.providerKey}>
+                        {provider.displayName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              <p className="text-xs leading-relaxed text-[var(--sf-muted)]">
+                POS or terminal payments are confirmed by your provider or staff — this checkout does
+                not mark an order paid from the browser.
+              </p>
+            </fieldset>
+          ) : null}
+
           <fieldset className="space-y-3">
             <legend className="sf-label">Consent</legend>
             {!privacyPolicy ? (
@@ -1813,7 +2007,69 @@ function ConfirmationView({
   checkoutMode: boolean;
   go: (view: ViewName, extra?: Record<string, string | undefined>) => void;
 }) {
-  const active = order ?? (reference ? null : null);
+  const [fetched, setFetched] = useState<OrderView | null>(order);
+  const [loading, setLoading] = useState(false);
+  const active = fetched ?? order;
+
+  useEffect(() => {
+    if (checkoutMode || !reference) return;
+    let cancelled = false;
+    const pull = async () => {
+      const response = await fetch(
+        `/api/store/${encodeURIComponent(data.slug)}/order/${encodeURIComponent(reference)}`,
+      );
+      const body = (await response.json()) as OrderView & { message?: string };
+      if (!response.ok) throw new Error(body.message ?? "Order unavailable.");
+      if (cancelled) return;
+      setFetched((prev) => ({ ...(prev ?? {}), ...body, reference: body.reference ?? reference }));
+    };
+
+    setLoading(true);
+    pull()
+      .catch(() => {
+        /* keep placed order snapshot if poll fails */
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    const pollTimer = setInterval(() => {
+      void pull().catch(() => {});
+    }, 4000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(pollTimer);
+    };
+  }, [checkoutMode, data.slug, reference]);
+
+  useEffect(() => {
+    if (!active?.paymentIntentReference || checkoutMode) return;
+    let cancelled = false;
+    const timer = setInterval(() => {
+      void fetch(
+        `/api/store/${encodeURIComponent(data.slug)}/payments/intents/${encodeURIComponent(active.paymentIntentReference!)}`,
+      )
+        .then(async (response) => {
+          const body = (await response.json()) as { status?: string };
+          if (!response.ok || cancelled) return;
+          setFetched((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  paymentIntentStatus: body.status ?? prev.paymentIntentStatus,
+                }
+              : prev,
+          );
+        })
+        .catch(() => {});
+    }, 4000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [active?.paymentIntentReference, checkoutMode, data.slug]);
+
   if (!active) {
     return (
       <EmptyState
@@ -1849,8 +2105,20 @@ function ConfirmationView({
             <p className="font-mono text-sm font-semibold">{active.reference}</p>
           </div>
           <div className="text-right">
-            <p className="sf-label">Status</p>
+            <p className="sf-label">Order status</p>
             <p className="text-sm font-semibold capitalize">{active.status.replaceAll("_", " ")}</p>
+            <p className="sf-label mt-3">Payment</p>
+            <p className="text-sm font-semibold capitalize">
+              {(active.paymentStatus ?? "pending").replaceAll("_", " ")}
+            </p>
+            {loading ? (
+              <p className="mt-1 text-xs text-[var(--sf-muted)]">Refreshing from server…</p>
+            ) : null}
+            {active.paymentIntentStatus && active.paymentStatus !== "paid" ? (
+              <p className="mt-1 text-xs text-[var(--sf-muted)]">
+                Provider: {active.paymentIntentStatus.replaceAll("_", " ")}
+              </p>
+            ) : null}
           </div>
         </div>
         <ul className="space-y-3 p-5">

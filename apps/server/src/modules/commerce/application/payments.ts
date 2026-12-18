@@ -178,6 +178,107 @@ export async function updateStorefrontPaymentSettings(
   return getStorefrontPaymentSettings(client, { storefrontId: body.storefrontId });
 }
 
+export async function publicStorefrontCheckoutOptions(
+  client: SessionQueryClient,
+  query: { currencyCode: string; fulfilmentMethod: "delivery" | "collection" },
+) {
+  const storefrontId = (
+    await client.query<{ id: string; business_id: string }>(
+      `SELECT id, business_id FROM commerce_storefronts
+        WHERE id = bomi.current_storefront_id() AND tenant_id = bomi.current_tenant_id()`,
+    )
+  ).rows[0];
+  if (!storefrontId) {
+    throw new ApiException(404, "not_found", "Storefront was not found.");
+  }
+  const settings = await client.query<{ enabled: boolean }>(
+    `SELECT enabled FROM commerce_storefront_payment_settings
+      WHERE storefront_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+    [storefrontId.id],
+  );
+  const paymentsEnabled = settings.rows[0]?.enabled === true;
+  const businessPolicy = await client.query<{ cod_allowed: boolean }>(
+    `SELECT cod_allowed FROM commerce_business_payment_policy
+      WHERE business_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+    [storefrontId.business_id],
+  );
+  const storefrontPolicy = await client.query<{ cod_restricted: boolean }>(
+    `SELECT cod_restricted FROM commerce_storefront_payment_policy
+      WHERE storefront_id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+    [storefrontId.id],
+  );
+  const codAllowed =
+    businessPolicy.rows[0]?.cod_allowed === true &&
+    storefrontPolicy.rows[0]?.cod_restricted !== true;
+
+  const currency = query.currencyCode.toUpperCase();
+  const providers = paymentsEnabled
+    ? (
+        await client.query<{
+          provider_key: string;
+          display_name: string;
+          is_preferred: boolean;
+        }>(
+          `SELECT provider_key, display_name, is_preferred
+             FROM bomi.commerce_list_checkout_payment_providers(
+               $1::uuid, $2::text, 'inline', NULL
+             )`,
+          [storefrontId.id, currency],
+        )
+      ).rows
+    : [];
+
+  const onlineProviders = providers.filter((row) => row.provider_key !== "moniepoint");
+  const methods: string[] = [];
+  if (paymentsEnabled && onlineProviders.length > 0) {
+    methods.push("online_prepaid");
+  }
+  if (codAllowed) {
+    methods.push(
+      query.fulfilmentMethod === "delivery" ? "cash_on_delivery" : "cash_on_collection",
+    );
+  }
+  if (methods.length === 0) {
+    methods.push("not_required");
+  }
+
+  return {
+    paymentsEnabled,
+    codAllowed,
+    methods,
+    onlineProviders: onlineProviders.map((row) => ({
+      providerKey: row.provider_key,
+      displayName: row.display_name,
+      isPreferred: row.is_preferred,
+    })),
+    notes: {
+      moniepointOnlineCheckout: "not_offered",
+      posPrepaidRequiresOperatorVerification: true,
+    },
+  };
+}
+
+async function resolvePaymentOrderId(
+  client: SessionQueryClient,
+  body: CommercePaymentIntentCreateInput,
+): Promise<string> {
+  if (body.orderId) return body.orderId;
+  if (!body.orderReference) {
+    throw new ApiException(400, "validation_failed", "Order reference is required.");
+  }
+  const row = await client.query<{ id: string }>(
+    `SELECT id FROM commerce_orders
+      WHERE public_reference = $1
+        AND storefront_id = bomi.current_storefront_id()
+        AND tenant_id = bomi.current_tenant_id()`,
+    [body.orderReference],
+  );
+  if (!row.rows[0]) {
+    throw new ApiException(404, "order_not_found", "Order was not found.");
+  }
+  return row.rows[0].id;
+}
+
 export async function previewStorefrontCheckout(
   client: SessionQueryClient,
   query: CommercePaymentCheckoutPreviewQueryInput,
@@ -351,12 +452,13 @@ export async function createPaymentIntent(
     throw new ApiException(400, "idempotency_key_required", "Idempotency-Key header is required.");
   }
   try {
+    const orderId = await resolvePaymentOrderId(client, body);
     const created = await client.query<{ id: string }>(
       `SELECT bomi.commerce_create_payment_intent(
          $1::uuid, $2::text, $3::text, $4::text, $5::text
        ) AS id`,
       [
-        body.orderId,
+        orderId,
         idempotencyKey.trim(),
         body.selectedProvider ?? null,
         body.checkoutMode,

@@ -1,6 +1,8 @@
 -- SC-PAY INT-01: payment connections, webhook secret access, OD-PAY-01 payment function updates.
 -- Apply after migrations 0043-0048 and policies 033.
 
+GRANT SELECT (status, payment_method) ON public.commerce_orders TO bomi_payment_owner;
+
 REVOKE ALL ON TABLE
   public.commerce_business_payment_connection,
   public.commerce_business_payment_connection_event,

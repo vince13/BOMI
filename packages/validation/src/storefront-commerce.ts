@@ -876,7 +876,12 @@ export type CommercePaymentProvidersForOrderQueryInput = z.infer<
 
 export const commercePaymentIntentCreateSchema = z
   .object({
-    orderId: uuid,
+    orderId: uuid.optional(),
+    orderReference: z
+      .string()
+      .trim()
+      .regex(/^ORD-[A-F0-9]{8,16}$/)
+      .optional(),
     checkoutMode: z.enum(commercePaymentCheckoutModes),
     paymentMethod: z.string().trim().min(1).max(64).optional(),
     selectedProvider: z
@@ -885,7 +890,21 @@ export const commercePaymentIntentCreateSchema = z
       .regex(/^[a-z][a-z0-9_]{1,31}$/)
       .optional(),
   })
+  .strict()
+  .refine((value) => Boolean(value.orderId ?? value.orderReference), {
+    message: "orderId or orderReference is required",
+  });
+
+export const commercePublicPaymentCheckoutOptionsQuerySchema = z
+  .object({
+    currencyCode: currency,
+    fulfilmentMethod: z.enum(commerceFulfilmentMethods),
+  })
   .strict();
+
+export type CommercePublicPaymentCheckoutOptionsQuery = z.infer<
+  typeof commercePublicPaymentCheckoutOptionsQuerySchema
+>;
 
 export type CommercePaymentIntentCreateInput = z.infer<typeof commercePaymentIntentCreateSchema>;
 

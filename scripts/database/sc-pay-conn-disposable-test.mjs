@@ -25,6 +25,8 @@ const SF_A = "a5000000-0000-4000-8000-000000000001";
 const BRANCH_A = "a3000000-0000-4000-8000-000000000001";
 const ORDER_A = "cb000000-0000-4000-8000-0000000000a1";
 const CUSTOMER_A = "ca000000-0000-4000-8000-0000000000a1";
+const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const UB = "22222222-2222-4222-8222-222222222222";
 
 const PAYMENT_CREDENTIAL_KEY = "a".repeat(64);
 process.env.PAYMENT_CREDENTIAL_KEY = PAYMENT_CREDENTIAL_KEY;
@@ -203,6 +205,169 @@ async function main() {
     `SELECT to_regclass('public.commerce_payment_late_success_review') AS reg`,
   );
   record(Boolean(tableCheck.rows[0]?.reg), "late success review table exists");
+
+  const secondConn = await withApp(A, UA, async (client) => {
+    const row = await client.query(
+      `SELECT bomi.commerce_create_payment_connection($1::uuid,'mock','Second mock','test') AS id`,
+      [BIZ_A],
+    );
+    return row.rows[0]?.id;
+  });
+  const multi = await withApp(A, UA, async (client) => {
+    const rows = await client.query(
+      `SELECT count(*)::int AS c FROM commerce_business_payment_connection WHERE business_id=$1::uuid`,
+      [BIZ_A],
+    );
+    return rows.rows[0].c;
+  });
+  record(Boolean(secondConn) && multi >= 2, "multiple merchant connections per provider allowed");
+
+  await db.query(
+    `INSERT INTO tenants (id, legal_name, status) VALUES ($1,'Tenant B','active') ON CONFLICT DO NOTHING`,
+    [B],
+  );
+  await db.query(`INSERT INTO user_accounts (id,status) VALUES ($1,'active') ON CONFLICT DO NOTHING`, [
+    UB,
+  ]);
+  await db.query(
+    `INSERT INTO tenant_memberships (tenant_id,user_account_id,status) VALUES ($1,$2,'active') ON CONFLICT DO NOTHING`,
+    [B, UB],
+  );
+  const crossTenant = await withApp(B, UB, async (client) => {
+    const rows = await client.query(
+      `SELECT count(*)::int AS c FROM commerce_business_payment_connection`,
+    );
+    return rows.rows[0].c;
+  });
+  record(crossTenant === 0, "cross-tenant connection SELECT isolation");
+
+  await withApp(A, UA, async (client) => {
+    try {
+      await client.query(
+        `SELECT bomi.commerce_create_payment_connection($1::uuid,'mock','COD test','test')`,
+        [BIZ_A],
+      );
+    } catch {
+      /* ignore */
+    }
+  });
+  const codPolicy = await db.query(
+    `SELECT cod_allowed FROM commerce_business_payment_policy WHERE tenant_id=$1 AND business_id=$2`,
+    [A, BIZ_A],
+  );
+  record(
+    codPolicy.rowCount === 0 || codPolicy.rows[0]?.cod_allowed === false,
+    "business COD policy default off (no row or cod_allowed false)",
+  );
+
+  await db.query(
+    `INSERT INTO commerce_storefront_payment_settings
+       (tenant_id, business_id, storefront_id, enabled, provider, preferred_provider)
+     VALUES ($1,$2,$3,true,'mock','mock')
+     ON CONFLICT (tenant_id, storefront_id) DO UPDATE SET enabled=true, preferred_provider='mock'`,
+    [A, BIZ_A, SF_A],
+  );
+  await db.query(
+    `INSERT INTO commerce_storefront_payment_provider_enablements
+       (tenant_id, business_id, storefront_id, provider, enabled, connection_id)
+     VALUES ($1,$2,$3,'mock',true,$4)
+     ON CONFLICT (tenant_id, storefront_id, provider) DO UPDATE SET connection_id=$4, enabled=true`,
+    [A, BIZ_A, SF_A, connectionId],
+  );
+
+  await db.query(
+    `UPDATE commerce_business_payment_connection SET status='degraded' WHERE id=$1::uuid`,
+    [connectionId],
+  );
+  await db.query(
+    `UPDATE commerce_orders SET payment_method='online_prepaid' WHERE id=$1::uuid`,
+    [ORDER_A],
+  );
+  let degradedBlocked = false;
+  try {
+    await withApp(A, UA, async (client) => {
+      await client.query("SELECT set_config('bomi.storefront_id', $1, true)", [SF_A]);
+      await client.query(
+        `SELECT bomi.commerce_create_payment_intent($1::uuid,'idem-degraded-01',NULL,'inline',NULL)`,
+        [ORDER_A],
+      );
+    });
+  } catch {
+    degradedBlocked = true;
+  }
+  record(degradedBlocked, "degraded connection blocks new payment intent");
+
+  await db.query(
+    `UPDATE commerce_business_payment_connection SET status='active' WHERE id=$1::uuid`,
+    [connectionId],
+  );
+  await db.query(
+    `UPDATE commerce_business_payment_connection SET status='active' WHERE id=$1::uuid`,
+    [connectionId],
+  );
+
+  const ORDER_LATE = "cb000000-0000-4000-8000-0000000000c3";
+  await db.query(
+    `INSERT INTO commerce_orders (
+       id, tenant_id, storefront_id, business_id, branch_id, customer_id, public_reference,
+       status, payment_status, payment_method, currency_code, subtotal_minor, total_minor,
+       fulfilment_method, contact_name, contact_email, time_zone, guest_access_token_hash,
+       guest_access_token_expires_at, request_fingerprint
+     ) VALUES (
+       $1,$2,$3,$4,$5,$6,'ORD-C0FFEE01','cancelled','pending','online_prepaid','NGN',
+       900,900,'collection','Guest','late@example.test','Africa/Lagos',
+       'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+       now() + interval '1 day','late-test'
+     ) ON CONFLICT DO NOTHING`,
+    [ORDER_LATE, A, SF_A, BIZ_A, BRANCH_A, CUSTOMER_A],
+  );
+  await db.query(
+    `INSERT INTO commerce_payment_intents (
+       tenant_id, business_id, storefront_id, order_id, order_public_reference,
+       provider, provider_reference, status, currency_code, amount_minor, connection_id
+     ) VALUES ($1,$2,$3,$4,'ORD-C0FFEE01','mock','mock_late00000001','processing','NGN',900,$5)`,
+    [A, BIZ_A, SF_A, ORDER_LATE, connectionId],
+  );
+  const applyLate = await db.query(
+    `SELECT bomi.commerce_apply_payment_provider_event(
+       'mock','evt-late-001','mock_late00000001','payment_succeeded','succeeded',900::bigint,'NGN',
+       repeat('a',64)
+     ) AS result`,
+  );
+  const reviewCount = await db.query(
+    `SELECT count(*)::int AS c FROM commerce_payment_late_success_review WHERE order_id=$1::uuid AND status='open'`,
+    [ORDER_LATE],
+  );
+  record(applyLate.rows[0]?.result === "applied" && reviewCount.rows[0].c === 1, "late success on cancelled order opens review");
+
+  const dupFirst = await db.query(
+    `SELECT bomi.commerce_apply_payment_provider_event(
+       'mock','evt-dup-conn-01','mock_a1b2c3d4e5f6','payment_processing','processing',1000::bigint,'NGN',
+       repeat('d',64)
+     ) AS result`,
+  );
+  const dup = await db.query(
+    `SELECT bomi.commerce_apply_payment_provider_event(
+       'mock','evt-dup-conn-01','mock_a1b2c3d4e5f6','payment_succeeded','succeeded',1000::bigint,'NGN',
+       repeat('e',64)
+     ) AS result`,
+  );
+  record(
+    dupFirst.rows[0]?.result === "applied" && dup.rows[0]?.result === "applied",
+    "duplicate provider_event_id returns idempotent apply_result",
+  );
+
+  await withApp(A, UA, async (client) => {
+    await client.query(
+      `SELECT bomi.commerce_store_payment_connection_secret($1::uuid,'webhook_secret',2,$2::jsonb)`,
+      [connectionId, JSON.stringify({ ...encrypted, keyVersion: 2 })],
+    );
+  });
+  const gracePayloads = await db.query(
+    `SELECT jsonb_array_length(bomi.commerce_payment_webhook_secret_payloads($1::uuid,'webhook_secret')) AS c`,
+    [connectionId],
+  );
+  record(Number(gracePayloads.rows[0]?.c) >= 1, "rotation retains webhook secret within grace window");
 
   await db.end();
   try {

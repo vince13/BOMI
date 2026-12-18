@@ -345,6 +345,7 @@ export function PaymentsManager({
             </div>
           ) : (
             registryProviders.map((provider) => {
+              const enablement = enablementByProvider.get(provider.providerKey);
               const linked = connectionsByProvider.get(provider.providerKey) ?? [];
               const best = linked.find((row) => row.status === "active") ?? linked[0];
               const outbound = readinessLabel(best?.outboundReady);
@@ -368,6 +369,11 @@ export function PaymentsManager({
                     </div>
                     <p className="mt-2 text-xs text-[var(--bs-muted)]">
                       {formatCapabilitySummary(provider.capabilities)}
+                      {enablement
+                        ? enablement.enabled
+                          ? " · Enabled for this storefront"
+                          : " · Disabled for this storefront"
+                        : " · Not configured on this storefront"}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2 text-xs">

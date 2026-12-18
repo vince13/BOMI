@@ -6,6 +6,8 @@ import {
   commercePublicOrderCreateSchema,
   commercePublicQuoteCreateSchema,
   commercePaymentIntentCreateSchema,
+  commercePublicPaymentCheckoutOptionsQuerySchema,
+  type CommercePublicPaymentCheckoutOptionsQuery,
   commerceNotificationOptOutSchema,
   type CommercePublicCatalogueQuery,
   type CommercePublicDeliveryQuery,
@@ -114,6 +116,17 @@ export class StorefrontPublicController {
   ) {
     return this.runner.withStorefrontSession(request, async ({ client }) =>
       orders.getGuestOrder(client, reference, token),
+    );
+  }
+
+  @Get("payments/checkout-options")
+  async paymentCheckoutOptions(
+    @Req() request: StorefrontRequestLike,
+    @Query(new ZodValidationPipe(commercePublicPaymentCheckoutOptionsQuerySchema))
+    query: CommercePublicPaymentCheckoutOptionsQuery,
+  ) {
+    return this.runner.withStorefrontSession(request, async ({ client }) =>
+      payments.publicStorefrontCheckoutOptions(client, query),
     );
   }
 
