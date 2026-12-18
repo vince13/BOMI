@@ -68,8 +68,12 @@ DROP TABLE IF EXISTS public._sc_pay_gate_c_probe;
 DO $r3_post$
 BEGIN
   IF to_regclass('public.commerce_business_payment_connection') IS NOT NULL
-     OR to_regclass('public.commerce_business_payment_connection_event') IS NOT NULL THEN
-    RAISE EXCEPTION 'R3 cleanup: tables still present after DROP';
+     OR to_regclass('public.commerce_business_payment_connection_event') IS NOT NULL
+     OR to_regclass('public._sc_pay_gate_c_probe') IS NOT NULL THEN
+    RAISE EXCEPTION 'R3 cleanup: partial objects still present after DROP';
+  END IF;
+  IF to_regclass('public.commerce_payment_intents') IS NULL THEN
+    RAISE EXCEPTION 'R3 cleanup: WP1 commerce_payment_intents missing — wrong database';
   END IF;
 END
 $r3_post$;
