@@ -8,7 +8,7 @@
 | WP | Agent role | Status | Primary evidence |
 |----|------------|--------|------------------|
 | WP01 | Test infrastructure | **PARTIAL** | This doc §WP01; `BOMI-INV-OPS-01-TRANCHE-1-1-VERIFICATION-RECORD-001.md` |
-| WP02 | INV/PROC browser | **FAIL** (local) | `inv-ops-pwa.spec.ts` run log 18 Dec 2026; §WP02 |
+| WP02 | INV/PROC browser | **PASS** (local mock) | `4b34bca` — 2/2 Playwright; screenshots `frontend-screenshots/inv-ops-01/` |
 | WP03 | Storefront UX | **PARTIAL** | Owner confirmation commerce nav; code routes §WP03 |
 | WP04 | Payment inspection | **COMPLETE** (doc) | §WP04 matrix; SC-PAY deferral preserved |
 | WP05 | Security assurance | **PARTIAL** | §WP05; hosted grant-routing probe `f898a3b` |
@@ -55,18 +55,17 @@
 ## WP02 — INV-OPS browser (local mock)
 
 **Command:** `cd apps/web && PLAYWRIGHT_CHROME=chrome pnpm test:e2e:inv-ops`  
-**Exit:** 1 — **2 failed**, 0 passed (2 tests in file)
+**Exit (post-`4b34bca`):** 0 — **2 passed** (32.8s)
 
-| Test | Failure |
-|------|---------|
-| Inventory workspace | `getByRole('heading', { name: 'Inventory' })` not visible (30s) |
-| Procurement workspace | `getByRole('heading', { name: 'Procurement' })` not visible (30s) |
+**DEF-PILOT-INV-E2E-SESSION:** **CLOSED** — valid tenant UUIDs; JWT-shaped mock operator cookie; scoped locators.
 
-**Harness update:** `operatorLogin()` added (aligned with `fb-ops-pwa.spec.ts`). **Re-run (18 Dec 2026):** still **FAIL** — timeout on `waitForURL(/)` after operator sign-in; debug `/api/session` → `BOMI_API_URL` mock on `:4515`. **DEF-PILOT-INV-E2E-SESSION** remains open.
+**Screenshots:** `docs/implementation/frontend-screenshots/inv-ops-01/` (inventory desktop/mobile, procurement desktop).
 
-**Screenshots:** Not produced (tests failed before capture).
+**Hosted pilot HTTP 7/7:** still **BLOCKED** on Docker ENOSPC (same as G1).
 
-**Prior evidence:** Tranche 1 record documents **7/7** pilot HTTP when Docker was healthy (`5d48430` era).
+## WP02b — Hosted read-only UAT
+
+**Script:** `node scripts/hosted/hosted-pilot-readonly-uat.mjs` — **9/9 PASS** (see `BOMI-PILOT-CLOSURE-FINAL-REPORT-001.md` §6).
 
 ---
 
