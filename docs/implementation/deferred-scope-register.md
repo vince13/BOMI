@@ -1,6 +1,12 @@
 # Canonical Deferred Scope, Residuals, and Gates Register
 
-Updated: 16 December 2026 (Workstream G SC-INT-PRE-01 staging acceptance reconciled at `5fee48c`; **SC-NOT H5b owner-accepted** for existing BOMI staging mock-only delivery; **H6** providers/real messages/production/payment notifications remain deferred; separate open defect `SC-DEF-001`; no deferred item closed). Prior: 14 December 2026 (Workstream G registration note); 12 December 2026 (IMPL-018 documentation reconciliation); IMPL-018 hosted execution addendum; 8 December 2026 (Workstream B).
+Updated: 18 December 2026 (**SC-PAY controlled deferral** — provider activation awaiting credentials; R3/R4/W1/W2/Gate D remain complete). Prior: 16 December 2026 (Workstream G SC-INT-PRE-01 at `5fee48c`; SC-NOT H5b; H6 deferred).
+
+### Addendum — 18 December 2026 (SC-PAY; does not close R9 or RES-1–8)
+
+| Ref | Status | Detail |
+|-----|--------|--------|
+| **SC-PAY-PROVIDER** | **CONTROLLED DEFERRAL** | Owner decision: Paystack/Moniepoint test credentials unavailable. **R3-H, R4-H, W1, W2, Gate D PASS** preserved. **W3, Gate G, WP7, production payments** frozen until [resumption checklist](storefront-commerce/BOMI-STOREFRONT-COMMERCE-SC-PAY-CONTROLLED-DEFERRAL-001.md). Implementation freeze per deferral doc. |
 Authority baseline: `P00`–`P21`, `docs/implementation/implementation-register.md`, `docs/implementation/approval-register.md`, `docs/implementation/BOMI-IMPL-013-SCOPE.md`, `docs/implementation/BOMI-IMPL-013.md`, `docs/decisions/README.md`, and `docs/operations/`.
 
 ### Workstream G registration — 14 December 2026 (not a deferred-capability closure)

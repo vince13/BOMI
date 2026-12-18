@@ -1,5 +1,7 @@
 # SC-PAY INT-01 — Hosted activation owner decision record 002
 
+**SC-PAY status:** **`CONTROLLED DEFERRAL — PROVIDER ACTIVATION AWAITING CREDENTIALS`** (owner decision 18 Dec 2026). Provider activation / W3 / WP7 remain frozen until credentials and separate authorization. See [controlled deferral 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-CONTROLLED-DEFERRAL-001.md).
+
 **Purpose:** Independent owner gates for INT-01 hosted staging activation after webhook adversarial review.  
 **Authority package:** [R3/R4 remediation package 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-REMEDIATION-PACKAGE-001.md)  
 **Hosted execution evidence:** [R3-H / R4-H execution 001](BOMI-STOREFRONT-COMMERCE-SC-PAY-INT01-R3-R4-HOSTED-STAGING-EXECUTION-001.md)  
@@ -23,7 +25,7 @@
 | **Gate D** — formal hosted ingress script | **Complete** (18 Dec 2026) |
 | **W3** — end-to-end ingress verification | **Pending W3 authorization** (Gate D done) |
 
-Database INT-01 activation and **dedicated webhook DB pool on staging API** are **complete**. **Provider webhook registration, Gate D formal script, W3 E2E, and payment/provider activity** remain separately authorized.
+Database INT-01 activation, **dedicated webhook DB pool**, and **Gate D** are **complete**. **Provider activation and W3 E2E** are **deferred** (credentials unavailable) — not a rollback of completed gates.
 
 ---
 
@@ -36,7 +38,7 @@ Database INT-01 activation and **dedicated webhook DB pool on staging API** are 
 | **D** | Post-apply read-only SQL + register; **formal ingress script** | **COMPLETE** — admin SQL + `pnpm test:sc-pay-int01-gate-d-webhook-ingress` **PASS** (`all_ok: true`, 6/6 checks) | Executed | 2026-12-18 |
 | **W1** | Provision `bomi_payment_webhook_login` on Supabase | **COMPLETE** | Executed | 2026-12-18 |
 | **W2** | Render `DATABASE_URL_PAYMENT_WEBHOOK` | **COMPLETE** | Executed | 2026-12-18 |
-| **W3** | Webhook ingress activation (provider + E2E boundaries) | **BLOCKED** until Gate D + W3 authorization | — | |
+| **W3** | Webhook ingress activation (provider + E2E) | **DEFERRED** — credentials + owner re-authorization | Owner deferral | 2026-12-18 |
 
 **Not implied:** WP7, provider credentials, webhook registration, deploy, production.
 
@@ -137,11 +139,13 @@ Does **not** substitute for disposable adversarial tests or W3 provider E2E. **W
 
 ---
 
-## Gate W3 — Webhook ingress activation — **BLOCKED**
+## Gate W3 — Webhook ingress activation — **DEFERRED**
 
-**Prerequisites:** R4-H **COMMIT** (done); Gate D **ingress** verify; W1 complete; W2 deployed; disposable adversarial suite PASS at approved SHA.
+**Prerequisites satisfied:** R4-H, W1, W2, Gate D **PASS**; disposable adversarial baseline at R4-H.
 
-**Not production-ready:** No Paystack/Moniepoint dashboard registration, no sandbox charges, no WP7 until separately approved.
+**Owner deferral:** Paystack/Moniepoint credentials unavailable; **W3 execution not authorized** until [resumption checklist](BOMI-STOREFRONT-COMMERCE-SC-PAY-CONTROLLED-DEFERRAL-001.md) and explicit W3 mandate.
+
+**Freeze:** No provider webhooks, sandbox charges, outbound enablement, or WP7 under deferral.
 
 ---
 
