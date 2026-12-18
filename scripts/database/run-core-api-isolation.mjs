@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { CORE_API_HTTP_SCHEMA_FILES } from "./core-api-http-disposable-schema.mjs";
 
 const { Client } = pg;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -13,40 +14,7 @@ const adminUrl = `postgresql://postgres@127.0.0.1:${hostPort}/postgres`;
 const databaseAdminUrl = `postgresql://postgres@127.0.0.1:${hostPort}/${databaseName}`;
 const appUrl = `postgresql://bomi_login@127.0.0.1:${hostPort}/${databaseName}`;
 
-const sqlFiles = [
-  "database/migrations/0001_tenant_foundation.sql",
-  "database/functions/001_tenant_access.sql",
-  "database/migrations/0002_organisation_hierarchy.sql",
-  "database/migrations/0003_evidence_audit_foundation.sql",
-  "database/migrations/0004_workforce.sql",
-  "database/migrations/0005_workflow.sql",
-  "database/migrations/0006_grant_administration.sql",
-  "database/migrations/0007_finance.sql",
-  "database/migrations/0008_procurement_inventory_assets.sql",
-  "database/migrations/0009_food_and_beverage.sql",
-  "database/migrations/0010_reporting_assurance.sql",
-  "database/migrations/0011_ai_intelligence.sql",
-  "database/migrations/0012_hospitality.sql",
-  "database/migrations/0013_construction.sql",
-  "database/migrations/0014_r9_hardening.sql",
-  "database/policies/001_rls_tenant_isolation.sql",
-  "database/policies/002_organisation_rls.sql",
-  "database/policies/003_evidence_audit_rls.sql",
-  "database/policies/004_workforce_rls.sql",
-  "database/policies/005_workflow_rls.sql",
-  "database/policies/006_grant_administration_rls.sql",
-  "database/policies/007_finance_rls.sql",
-  "database/policies/008_procurement_inventory_assets_rls.sql",
-  "database/policies/009_food_and_beverage_rls.sql",
-  "database/policies/010_reporting_assurance_rls.sql",
-  "database/policies/011_ai_intelligence_rls.sql",
-  "database/policies/012_hospitality_rls.sql",
-  "database/policies/013_construction_rls.sql",
-  "database/policies/014_r9_hardening_rls.sql",
-  "database/functions/002_subject_identity.sql",
-  "database/functions/003_authorised_tenant_labels.sql",
-  "database/roles/002_bomi_login.sql",
-];
+const sqlFiles = CORE_API_HTTP_SCHEMA_FILES;
 
 function docker(args) {
   return execFileSync("docker", args, { stdio: "pipe", encoding: "utf8" });
@@ -117,6 +85,12 @@ async function seed(client, tenantA, tenantB, userA, userB, subjectA, subjectB, 
     `INSERT INTO businesses (id, tenant_id, legal_entity_id, name, status, owner_user_account_id) VALUES ($1, $2, $3, 'Business', 'active', $4)`,
     [business, tenantA, legal.rows[0].id, userA],
   );
+  for (const moduleCode of ["food_and_beverage", "hospitality"]) {
+    await client.query(
+      `INSERT INTO industry_module_activations (tenant_id, module_code, scope_type, scope_id, status, owner_user_account_id) VALUES ($1, $2, 'business', $3, 'active', $4)`,
+      [tenantA, moduleCode, business, userA],
+    );
+  }
   const permission = (code) =>
     ({
       "access.manage_grants": "11111111-1111-4111-8111-111111111121",
@@ -221,27 +195,31 @@ async function main() {
     await seed(client, tenantA, tenantB, userA, userB, subjectA, subjectB, business);
     await client.end();
     const jest = path.join(root, "node_modules/.bin/jest");
-    const result = spawnSync(
-      jest,
-      [
-        "--runInBand",
-        "apps/server/test/core-api-http-database.spec.ts",
-        "apps/server/test/business-control-food-http-database.spec.ts",
-      ],
-      {
+    const jestEnv = {
+      ...process.env,
+      DATABASE_URL_APP: appUrl,
+      DATABASE_ADMIN_URL: databaseAdminUrl,
+      DATABASE_POOL_MAX: process.env.DATABASE_POOL_MAX ?? "20",
+      SUPABASE_JWT_SECRET: "core-api-http-pg-secret",
+      SUPABASE_JWT_ISSUER: "https://project-ref.supabase.co/auth/v1",
+      SUPABASE_JWT_AUDIENCE: "authenticated",
+    };
+    const specFiles = [
+      "apps/server/test/core-api-http-database.spec.ts",
+      "apps/server/test/business-control-food-http-database.spec.ts",
+    ];
+    let exitCode = 0;
+    for (const spec of specFiles) {
+      const result = spawnSync(jest, ["--runInBand", spec], {
         cwd: root,
         stdio: "inherit",
-        env: {
-          ...process.env,
-          DATABASE_URL_APP: appUrl,
-          DATABASE_ADMIN_URL: databaseAdminUrl,
-          SUPABASE_JWT_SECRET: "core-api-http-pg-secret",
-          SUPABASE_JWT_ISSUER: "https://project-ref.supabase.co/auth/v1",
-          SUPABASE_JWT_AUDIENCE: "authenticated",
-        },
-      },
-    );
-    process.exitCode = result.status ?? 1;
+        env: jestEnv,
+      });
+      if ((result.status ?? 1) !== 0) {
+        exitCode = result.status ?? 1;
+      }
+    }
+    process.exitCode = exitCode;
   } finally {
     stopContainer();
   }

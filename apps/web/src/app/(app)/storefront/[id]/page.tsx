@@ -8,6 +8,7 @@ import {
 import { StorefrontContentForm } from "../../../../components/storefront/setup/StorefrontContentForm";
 import { PublishControls } from "../../../../components/storefront/setup/PublishControls";
 import { PolicyForm } from "../../../../components/storefront/setup/PolicyForm";
+import { StorefrontPublicAccessPanel } from "../../../../components/storefront/setup/StorefrontPublicAccessPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -113,6 +114,12 @@ export default async function StorefrontOverviewPage({
             checklist={checklist}
           />
         </div>
+
+        <StorefrontPublicAccessPanel
+          storefrontId={storefront.id}
+          slug={storefront.slug}
+          publicationState={storefront.publicationState}
+        />
 
         <PolicyForm businessId={storefront.businessId} policies={workspace.policies} />
 

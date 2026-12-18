@@ -367,6 +367,11 @@ async function seed(admin: Client): Promise<void> {
       [tenant],
     );
     await admin.query(
+      `INSERT INTO user_accounts (id, supabase_user_id, status) VALUES ($1, $3, 'active'), ($2, $4, 'active')
+       ON CONFLICT (id) DO UPDATE SET supabase_user_id = EXCLUDED.supabase_user_id, status = EXCLUDED.status`,
+      [userA, userB, subjectA, subjectB],
+    );
+    await admin.query(
       "INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES ($1, $2, 'active'), ($1, $3, 'active')",
       [tenant, userA, userB],
     );
