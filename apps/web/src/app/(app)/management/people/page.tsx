@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { DataTable } from "../../../../components/DataTable";
+import { StaffLinkageTable } from "../../../../components/management/StaffLinkageTable";
 import { PageHeader } from "../../../../components/PageHeader";
 import { PageBreadcrumbs } from "../../../../components/PageBreadcrumbs";
 import { ContentSection } from "../../../../components/ContentSection";
@@ -16,6 +16,11 @@ import {
   hasManageGrantsAtTenant,
 } from "../../../../lib/onboarding-permissions";
 import type { JsonRecord } from "../../../../lib/records";
+import {
+  filterActiveWorkforceStructure,
+  isActiveStaffMember,
+} from "../../../../lib/workforce-active";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +75,9 @@ export default async function ManagementPeoplePage() {
   }
 
   const memberRows = members.ok ? members.data : [];
-  const unlinkedMembers = memberRows.filter(
+  const activeMemberRows = memberRows.filter(isActiveStaffMember);
+  const archivedMemberCount = memberRows.length - activeMemberRows.length;
+  const unlinkedMembers = activeMemberRows.filter(
     (row) => row.user_account_id == null || row.user_account_id === "",
   );
   const userRows = directory.ok ? directory.data : [];
@@ -110,7 +117,7 @@ export default async function ManagementPeoplePage() {
       positionNameById.get(String(assignment.position_id)) ?? "Position recorded",
     );
   }
-  const enrichedMembers = memberRows.map((row) => {
+  const enrichedMembers = activeMemberRows.map((row) => {
     const uid = row.user_account_id ? String(row.user_account_id) : "";
     const match = userOptions.find((option) => option.id === uid);
     return {
@@ -122,7 +129,9 @@ export default async function ManagementPeoplePage() {
   });
 
   const showRecordPanel = canProvision || canManageEmployment;
-  const positionRows: InvitePositionRow[] = (positions.ok ? positions.data : []).map((row) => ({
+  const positionRows: InvitePositionRow[] = filterActiveWorkforceStructure(
+    positions.ok ? positions.data : [],
+  ).map((row) => ({
     id: String(row.id),
     name: String(row.name ?? row.id),
     responsibility: row.responsibility ? String(row.responsibility) : undefined,
@@ -130,7 +139,7 @@ export default async function ManagementPeoplePage() {
     scope_id: String(row.scope_id ?? ""),
   }));
   const scopedRows = (result: typeof departments) =>
-    (result.ok ? result.data : []).map((row) => ({
+    filterActiveWorkforceStructure(result.ok ? result.data : []).map((row) => ({
       id: String(row.id),
       name: String(row.name ?? row.id),
       scope_type: String(row.scope_type ?? ""),
@@ -159,20 +168,29 @@ export default async function ManagementPeoplePage() {
         </p>
       ) : null}
 
-      <ContentSection title="Team directory" description="Staff records and linked login labels.">
-        <DataTable
-          title="Staff and login linkage"
-          className="mt-0"
+      <ContentSection
+        title="Team directory"
+        description="Read-only roster of active staff. Use “Where to change” on each row for the workspace that owns that update."
+      >
+        {archivedMemberCount > 0 ? (
+          <p className="mb-4 text-sm text-[var(--bomi-text-muted)]">
+            {archivedMemberCount} archived staff record{archivedMemberCount === 1 ? "" : "s"} hidden
+            here. Open{" "}
+            <Link href="/management" className="font-medium text-[var(--bomi-copper)]">
+              Management → Staff → Archive
+            </Link>{" "}
+            to review or restore.
+          </p>
+        ) : null}
+        <StaffLinkageTable
           result={members.ok ? { ok: true, data: enrichedMembers } : members}
-          columns={[
-            { key: "legal_name", label: "Name" },
-            { key: "status", label: "Status" },
-            { key: "position_label", label: "Position" },
-            { key: "role_label", label: "Role template" },
-            { key: "login_label", label: "Login" },
-            { key: "scope_type", label: "Scope" },
-          ]}
           empty="No staff records visible. Add staff below when authorised."
+          editHints={{
+            canEditStaffStatus: canManageEmployment,
+            canEditAssignments: canManageEmployment,
+            canEditAccess: canAccessGrants,
+            canLinkLoginOnPeople: canManageEmployment,
+          }}
         />
       </ContentSection>
 
@@ -201,6 +219,7 @@ export default async function ManagementPeoplePage() {
           )}
           {canManageEmployment ? (
             <FormCard
+              id="link-login"
               title="Link login to existing staff"
               description="One-time link. A login cannot be replaced once set on a workforce member."
             >

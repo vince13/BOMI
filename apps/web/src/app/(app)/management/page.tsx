@@ -20,6 +20,16 @@ import {
 } from "../../../components/management/WorkforceEditableTable";
 import type { ScopedNameEntry } from "../../../lib/api-form-validation";
 import type { JsonRecord } from "../../../lib/records";
+import {
+  filterActiveWorkforceStructure,
+  isActiveEmployment,
+  isActiveStaffMember,
+} from "../../../lib/workforce-active";
+import { ManagementReturnBanner } from "../../../components/management/ManagementReturnBanner";
+import {
+  MANAGEMENT_WORKFORCE_ANCHORS,
+  sanitizeManagementReturnPath,
+} from "../../../lib/management-workforce-links";
 export const dynamic = "force-dynamic";
 
 const workforceArchivedStatus: WorkforceStatusPartition = {
@@ -43,7 +53,15 @@ const assignmentArchivedStatus: WorkforceStatusPartition = {
   restoreValue: "active",
 };
 
-export default async function ManagementWorkspace() {
+export default async function ManagementWorkspace({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const returnHref = sanitizeManagementReturnPath(
+    typeof sp.return === "string" ? sp.return : undefined,
+  );
   const [
     nodes,
     permissionResult,
@@ -150,47 +168,57 @@ export default async function ManagementWorkspace() {
       scopeType: String(row.scope_type) as AssignmentChoice["scopeType"],
       scopeId: String(row.scope_id),
     }));
+  const activeDepartments = departments.ok
+    ? filterActiveWorkforceStructure(departments.data)
+    : [];
+  const activeTeams = teams.ok ? filterActiveWorkforceStructure(teams.data) : [];
+  const activePositions = positions.ok ? filterActiveWorkforceStructure(positions.data) : [];
+
   const scopedOptions = (rows: JsonRecord[]) =>
-    rows.map((row) => ({
+    filterActiveWorkforceStructure(rows).map((row) => ({
       id: String(row.id),
       label: String(row.name ?? row.id),
       scope_type: String(row.scope_type ?? ""),
       scope_id: String(row.scope_id ?? ""),
     }));
 
-  const departmentOptions = (departments.ok ? departments.data : []).map((row) => ({
+  const departmentOptions = activeDepartments.map((row) => ({
     id: String(row.id),
     label: String(row.name ?? row.id),
     detail: scopeText(row.scope_type, row.scope_id),
   }));
-  const memberOptions = (members.ok ? members.data : []).map((row) => ({
-    id: String(row.id),
-    label: String(row.legal_name ?? row.id),
-    detail: `${String(row.status ?? "–")} · ${scopeText(row.scope_type, row.scope_id)}`,
-  }));
-  const employmentOptions = (employments.ok ? employments.data : []).map((row) => ({
-    id: String(row.id),
-    label: staffText(row.workforce_member_id),
-    detail: `Employment · ${String(row.status ?? "–")} · ${scopeText(row.scope_type, row.scope_id)}`,
-  }));
+  const memberOptions = (members.ok ? members.data : [])
+    .filter(isActiveStaffMember)
+    .map((row) => ({
+      id: String(row.id),
+      label: String(row.legal_name ?? row.id),
+      detail: `${String(row.status ?? "–")} · ${scopeText(row.scope_type, row.scope_id)}`,
+    }));
+  const employmentOptions = (employments.ok ? employments.data : [])
+    .filter(isActiveEmployment)
+    .map((row) => ({
+      id: String(row.id),
+      label: staffText(row.workforce_member_id),
+      detail: `Employment · ${String(row.status ?? "–")} · ${scopeText(row.scope_type, row.scope_id)}`,
+    }));
   const enrich = (
     result: typeof departments,
     map: (row: JsonRecord) => JsonRecord,
   ): typeof departments => (result.ok ? { ok: true, data: result.data.map(map) } : result);
 
-  const teamOptions = (teams.ok ? teams.data : []).map((row) => ({
+  const teamOptions = activeTeams.map((row) => ({
     id: String(row.id),
     label: String(row.name ?? row.id),
     detail: row.department_id ? departmentText(row.department_id) : undefined,
   }));
   const scopedNameEntries = (rows: JsonRecord[]): ScopedNameEntry[] =>
-    rows.map((row) => ({
+    filterActiveWorkforceStructure(rows).map((row) => ({
       value: String(row.name ?? ""),
       scopeType: String(row.scope_type ?? ""),
       scopeId: String(row.scope_id ?? ""),
     }));
 
-  const positionOptions = (positions.ok ? positions.data : []).map((row) => ({
+  const positionOptions = activePositions.map((row) => ({
     id: String(row.id),
     label: String(row.name ?? row.id),
     detail: row.department_id ? departmentText(row.department_id) : undefined,
@@ -401,6 +429,7 @@ export default async function ManagementWorkspace() {
         title="Management"
         description="Organisation structure, staff, and outstanding workflow tasks. Active lists are for day-to-day work; use each table’s Archive tab for retired records and restore when needed."
       />
+      {returnHref ? <ManagementReturnBanner returnHref={returnHref} /> : null}
       <section aria-label="Management shortcuts" className="mb-6 grid gap-3 sm:grid-cols-2">
         <QuickActionLink
           href="/management/people"
@@ -506,6 +535,7 @@ export default async function ManagementWorkspace() {
       </ContentSection>
       <ContentSection title="People & assignments">
         <WorkforceEditableTable
+          anchorId={MANAGEMENT_WORKFORCE_ANCHORS.members}
           title="Staff"
           resource="members"
           editable={employmentNodes.length > 0}
@@ -546,6 +576,7 @@ export default async function ManagementWorkspace() {
           emptyArchive="No ended or suspended employments. Those statuses appear here, separate from active staff."
         />
         <WorkforceEditableTable
+          anchorId={MANAGEMENT_WORKFORCE_ANCHORS.assignments}
           title="Work assignments"
           resource="assignments"
           editable={employmentNodes.length > 0}
@@ -580,13 +611,18 @@ export default async function ManagementWorkspace() {
           title="Assignment changes"
           description="Move a person to a new department, team, position or scope. The old assignment is kept as ended history."
         >
-          <ReplaceAssignmentForm
-            assignments={assignmentChoices}
-            nodes={employmentNodes}
-            positions={scopedOptions(positions.ok ? positions.data : [])}
-            departments={scopedOptions(departments.ok ? departments.data : [])}
-            teams={scopedOptions(teams.ok ? teams.data : [])}
-          />
+          <div
+            id={MANAGEMENT_WORKFORCE_ANCHORS.assignmentReplace}
+            className="scroll-mt-24"
+          >
+            <ReplaceAssignmentForm
+              assignments={assignmentChoices}
+              nodes={employmentNodes}
+              positions={scopedOptions(positions.ok ? positions.data : [])}
+              departments={scopedOptions(departments.ok ? departments.data : [])}
+              teams={scopedOptions(teams.ok ? teams.data : [])}
+            />
+          </div>
         </ContentSection>
       ) : null}
       <ContentSection title="Outstanding workflow">

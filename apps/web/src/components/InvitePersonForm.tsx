@@ -122,6 +122,8 @@ export function InvitePersonForm({
     return null;
   }
 
+  const canReview = validate() === null;
+
   function review() {
     const problem = validate();
     if (problem) {
@@ -559,7 +561,12 @@ export function InvitePersonForm({
             </p>
           ) : null}
 
-          <button type="submit" className="bomi-btn-primary bomi-focus-ring">
+          <button
+            type="submit"
+            className="bomi-btn-primary bomi-focus-ring disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!canReview || busy}
+            aria-disabled={!canReview || busy}
+          >
             Review invitation
           </button>
         </form>

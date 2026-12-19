@@ -6,15 +6,18 @@ export function FormCard({
   description,
   children,
   className = "mt-0",
+  id,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
   className?: string;
+  id?: string;
 }) {
   return (
     <section
-      className={`rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5 ${className}`}
+      id={id}
+      className={`rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5 ${id ? "scroll-mt-24" : ""} ${className}`}
     >
       <h2 className="text-base font-semibold text-[var(--bomi-ink)]">{title}</h2>
       {description ? (

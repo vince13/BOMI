@@ -42,6 +42,7 @@ export function WorkforceEditableTable({
   editFields = [],
   showLoginLinkHint = false,
   statusPartition,
+  anchorId,
 }: {
   title: string;
   result: ApiResult<JsonRecord[]>;
@@ -54,6 +55,8 @@ export function WorkforceEditableTable({
   editFields?: readonly WorkforceEditField[];
   showLoginLinkHint?: boolean;
   statusPartition?: WorkforceStatusPartition;
+  /** Hash target for deep links from People and other workspaces. */
+  anchorId?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -262,7 +265,8 @@ export function WorkforceEditableTable({
 
   return (
     <section
-      className={`mt-0 rounded-[var(--bomi-radius-lg)] border p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5 ${sectionSurface}`}
+      id={anchorId}
+      className={`mt-0 scroll-mt-24 rounded-[var(--bomi-radius-lg)] border p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5 ${sectionSurface}`}
       aria-label={title}
     >
       <div className="flex items-center justify-between gap-3">

@@ -19,6 +19,8 @@ import {
   type RoleTemplateSummary,
 } from "../../../../components/RoleTemplateApplyForm";
 import { Callout } from "../../../../components/Callout";
+import { ManagementReturnBanner } from "../../../../components/management/ManagementReturnBanner";
+import { sanitizeManagementReturnPath } from "../../../../lib/management-workforce-links";
 import { apiGet } from "../../../../lib/api.server";
 import {
   buildNodeLabelMap,
@@ -40,7 +42,15 @@ import type { JsonRecord } from "../../../../lib/records";
 
 export const dynamic = "force-dynamic";
 
-export default async function ManagementAccessPage() {
+export default async function ManagementAccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const returnHref = sanitizeManagementReturnPath(
+    typeof sp.return === "string" ? sp.return : undefined,
+  );
   const [
     effective,
     nodes,
@@ -187,6 +197,7 @@ export default async function ManagementAccessPage() {
         title="Access & permissions"
         description="Grant permissions and cross-module access at exact scopes. The API enforces delegation rules – nothing is implied from the UI."
       />
+      {returnHref ? <ManagementReturnBanner returnHref={returnHref} /> : null}
 
       <ContentSection
         title="Scopes"
