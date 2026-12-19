@@ -79,14 +79,19 @@ export function EntityPicker({
                 type="button"
                 role="option"
                 aria-selected={selected === opt.id}
+                aria-disabled={opt.disabled === true}
+                disabled={opt.disabled === true}
                 onClick={() => {
+                  if (opt.disabled) return;
                   setSelected(opt.id);
                   setQuery(opt.label);
                   onValueChange?.(opt.id);
                 }}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-[var(--bomi-surface)] ${
-                  selected === opt.id ? "bg-[var(--bomi-surface)] font-medium" : ""
-                }`}
+                className={`w-full px-3 py-2 text-left text-sm ${
+                  opt.disabled
+                    ? "cursor-not-allowed opacity-60"
+                    : "hover:bg-[var(--bomi-surface)]"
+                } ${selected === opt.id ? "bg-[var(--bomi-surface)] font-medium" : ""}`}
               >
                 <span>{opt.label}</span>
                 {opt.detail ? (

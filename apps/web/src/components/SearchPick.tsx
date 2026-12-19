@@ -66,13 +66,18 @@ export function SearchPick({
                 type="button"
                 role="option"
                 aria-selected={value === opt.id}
+                aria-disabled={opt.disabled === true}
+                disabled={opt.disabled === true}
                 onClick={() => {
+                  if (opt.disabled) return;
                   onChange(opt.id);
                   setQuery(opt.label);
                 }}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-[var(--bomi-surface)] ${
-                  value === opt.id ? "bg-[var(--bomi-surface)] font-medium" : ""
-                }`}
+                className={`w-full px-3 py-2 text-left text-sm ${
+                  opt.disabled
+                    ? "cursor-not-allowed opacity-60"
+                    : "hover:bg-[var(--bomi-surface)]"
+                } ${value === opt.id ? "bg-[var(--bomi-surface)] font-medium" : ""}`}
               >
                 {opt.label}
                 {opt.detail ? (

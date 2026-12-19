@@ -568,6 +568,34 @@ export class OperationalReadController {
       return result.rows;
     });
   }
+
+  @Get("workflow/active-grants")
+  @ApiOkResponse({
+    description:
+      "Active workflow permission grants in the tenant (for escalation recipient eligibility in the PWA). RLS limits to current tenant.",
+  })
+  async workflowActiveGrants(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const result = await client.query<{
+        actor_user_account_id: string;
+        code: string;
+        scope_type: string;
+        scope_id: string | null;
+      }>(
+        `SELECT access_grant.actor_user_account_id::text,
+                permission.code,
+                access_grant.scope_type,
+                access_grant.scope_id::text
+           FROM workflow_permission_grants AS access_grant
+           JOIN permissions AS permission ON permission.id = access_grant.permission_id
+          WHERE access_grant.tenant_id = bomi.current_tenant_id()
+            AND access_grant.status = 'active'
+            AND permission.code LIKE 'workflow.%'
+          ORDER BY access_grant.actor_user_account_id, permission.code`,
+      );
+      return result.rows;
+    });
+  }
 }
 
 // Register bounded read-only routes over accepted tables. RLS remains authoritative;

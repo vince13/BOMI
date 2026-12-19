@@ -4,6 +4,8 @@ export interface EntityOption {
   id: string;
   label: string;
   detail?: string;
+  /** When true, the option is visible but cannot be chosen (e.g. missing workflow access). */
+  disabled?: boolean;
 }
 
 export function legalEntitiesToOptions(rows: JsonRecord[]): EntityOption[] {

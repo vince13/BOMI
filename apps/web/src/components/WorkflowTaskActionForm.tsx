@@ -1,10 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { tasksToOptions } from "../lib/entity-options";
 import type { EntityOption } from "../lib/entity-options";
 import type { JsonRecord } from "../lib/records";
+import {
+  annotateEscalationRecipientOptions,
+  type WorkflowActiveGrantRow,
+  userHasWorkflowAtScope,
+} from "../lib/workflow-assignee-options";
 import { SearchPick } from "./SearchPick";
 
 export function WorkflowTaskActionForm({
@@ -12,12 +17,14 @@ export function WorkflowTaskActionForm({
   endpointTemplate,
   tasks,
   memberOptions,
+  workflowGrants,
   mode,
 }: {
   title: string;
   endpointTemplate: string;
   tasks: JsonRecord[];
   memberOptions: EntityOption[];
+  workflowGrants: WorkflowActiveGrantRow[];
   mode: "decision" | "escalate";
 }) {
   const router = useRouter();
@@ -33,16 +40,43 @@ export function WorkflowTaskActionForm({
   const scopeType = selected ? String(selected.scope_type ?? "") : "";
   const scopeId = selected ? String(selected.scope_id ?? "") : "";
 
+  const escalationRecipientOptions = useMemo(() => {
+    if (mode !== "escalate") return memberOptions;
+    const scope =
+      scopeType && scopeId ? { scopeType, scopeId } : undefined;
+    return annotateEscalationRecipientOptions(memberOptions, workflowGrants, scope);
+  }, [memberOptions, mode, scopeId, scopeType, workflowGrants]);
+
+  const assigneeEligible =
+    mode !== "escalate" ||
+    (!!assignee &&
+      !!scopeType &&
+      !!scopeId &&
+      userHasWorkflowAtScope(workflowGrants, assignee, scopeType, scopeId));
+
+  useEffect(() => {
+    if (mode !== "escalate" || !assignee || !scopeType || !scopeId) return;
+    if (!userHasWorkflowAtScope(workflowGrants, assignee, scopeType, scopeId)) {
+      setAssignee("");
+    }
+  }, [assignee, mode, scopeId, scopeType, workflowGrants]);
+
+  const formReady =
+    !!taskId &&
+    !!scopeType &&
+    !!scopeId &&
+    (mode === "decision" ? true : !!assignee && assigneeEligible);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setMessage("");
-    if (!taskId || !scopeType || !scopeId) {
-      setError("Select a task with a valid scope.");
-      return;
-    }
-    if (mode === "escalate" && !assignee) {
-      setError("Select an escalation recipient.");
+    if (!formReady) {
+      setError(
+        mode === "escalate"
+          ? "Select a submitted task and an escalation recipient with workflow access at that scope."
+          : "Select a task with a valid scope.",
+      );
       return;
     }
     setLoading(true);
@@ -102,15 +136,25 @@ export function WorkflowTaskActionForm({
             </select>
           </label>
         ) : (
-          <SearchPick
-            label="Escalation recipient"
-            required
-            value={assignee}
-            onChange={setAssignee}
-            options={memberOptions}
-            placeholder="Search staff with a linked login…"
-            testId="workflow-escalation-search"
-          />
+          <>
+            <SearchPick
+              label="Escalation recipient"
+              required
+              value={assignee}
+              onChange={setAssignee}
+              options={escalationRecipientOptions}
+              placeholder="Search staff with workflow access at this scope…"
+              testId="workflow-escalation-search"
+            />
+            <p className="text-xs text-[var(--bomi-text-muted)]">
+              Recipients without workflow permissions at this task&apos;s scope are listed but cannot
+              be selected. Grant access under{" "}
+              <a href="/management/access" className="underline">
+                Access management
+              </a>
+              .
+            </p>
+          </>
         )}
         {selected ? (
           <p className="text-xs text-[var(--bomi-text-muted)]">Scope taken from task: {scopeType}</p>
@@ -127,7 +171,7 @@ export function WorkflowTaskActionForm({
         ) : null}
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !formReady}
           className="rounded-md bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
         >
           {loading ? "Saving…" : "Submit"}
@@ -141,7 +185,7 @@ function friendlyWorkflowError(message: string | undefined, mode: "decision" | "
   if (!message) return "Request refused.";
   if (message === "Request is not valid for the current records.") {
     return mode === "escalate"
-      ? "Choose someone with an active tenant login (link staff on People & team if they are missing)."
+      ? "Choose someone with an active tenant login and workflow access at this task scope."
       : "This task cannot be decided at that scope — confirm it is still submitted and that you are not approving your own submission.";
   }
   if (message === "Permission is not granted.") {

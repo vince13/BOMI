@@ -38,7 +38,7 @@ function enrichTasks(
 }
 
 export default async function WorkflowWorkspace() {
-  const [nodes, ps, tasks, decisions, delegations, session, members, permCatalogue] =
+  const [nodes, ps, tasks, decisions, delegations, session, members, permCatalogue, workflowGrants] =
     await Promise.all([
       listNodes(),
       listPermissions(),
@@ -48,6 +48,14 @@ export default async function WorkflowWorkspace() {
       apiGet<{ userAccountId: string; tenantId: string }>("/api/v1/auth/session"),
       apiGet<JsonRecord[]>("/api/v1/workforce/members"),
       apiGet<JsonRecord[]>("/api/v1/operational/permissions/workflow-catalogue"),
+      apiGet<
+        {
+          actor_user_account_id: string;
+          code: string;
+          scope_type: string;
+          scope_id: string | null;
+        }[]
+      >("/api/v1/operational/workflow/active-grants"),
     ]);
 
   const perms = ps.ok ? ps.data : [];
@@ -75,6 +83,7 @@ export default async function WorkflowWorkspace() {
     })),
   );
   const permissionOptions = permCatalogue.ok ? permissionsToOptions(permCatalogue.data) : [];
+  const workflowGrantRows = workflowGrants.ok ? workflowGrants.data : [];
 
   const submitted = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
   const own = session.ok ? session.data.userAccountId : "";
@@ -178,6 +187,7 @@ export default async function WorkflowWorkspace() {
                           endpointTemplate="/api/bomi/workflow/tasks/{taskId}/decisions"
                           tasks={decidable}
                           memberOptions={userAccountOptions}
+                          workflowGrants={workflowGrantRows}
                           mode="decision"
                         />
                       ) : null}
@@ -187,6 +197,7 @@ export default async function WorkflowWorkspace() {
                           endpointTemplate="/api/bomi/workflow/tasks/{taskId}/escalations"
                           tasks={submitted}
                           memberOptions={userAccountOptions}
+                          workflowGrants={workflowGrantRows}
                           mode="escalate"
                         />
                       ) : null}

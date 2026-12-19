@@ -80,6 +80,10 @@ test.beforeAll(async () => {
       );
       return;
     }
+    if (url.pathname === "/api/v1/operational/workflow/active-grants") {
+      res.end(JSON.stringify([]));
+      return;
+    }
     if (url.pathname === "/api/bomi/workflow/delegations" && req.method === "POST") {
       res.statusCode = 201;
       res.end(JSON.stringify({ ok: true }));
