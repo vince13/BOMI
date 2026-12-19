@@ -5,6 +5,7 @@ import { SAMPLE_SETUP_STOREFRONT, SAMPLE_STOREFRONT } from "../../lib/storefront
 import { CompletionRing, StatusPill } from "../../components/storefront/setup/SetupPrimitives";
 import { StorefrontPreviewFrame } from "../../components/storefront/setup/StorefrontPreviewFrame";
 import type { SetupStep } from "../../lib/storefront-workspace.server";
+import { BomiBrand } from "../../components/brand/BomiBrand";
 
 export const dynamic = "force-dynamic";
 
@@ -83,9 +84,7 @@ export default async function StorefrontStudioPage({
       <header className="border-b border-[#e4ddd2] bg-[#fffdf9]/85 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
-            <Link href="/" className="text-lg font-semibold">
-              BOMI
-            </Link>
+            <BomiBrand href="/" variant="compact" />
             <span className="hidden h-5 w-px bg-[#e4ddd2] sm:block" />
             <span className="hidden text-sm text-[var(--bs-muted)] sm:block">
               Storefront Studio

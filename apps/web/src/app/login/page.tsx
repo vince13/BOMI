@@ -3,6 +3,7 @@ import { AuthHashBridge } from "../../components/AuthHashBridge";
 import { CustomerLoginPanel } from "../../components/CustomerLoginPanel";
 import { LoginForm } from "../../components/LoginForm";
 import { customerAuthEnabled, operatorLoginEnabled } from "../../lib/supabase-auth.server";
+import { BomiBrand } from "../../components/brand/BomiBrand";
 
 export default async function LoginPage({
   searchParams,
@@ -16,6 +17,7 @@ export default async function LoginPage({
   const customerAuth = customerAuthEnabled();
   return (
     <main className="mx-auto max-w-xl px-6 py-16">
+      <BomiBrand variant="login" className="mb-6" />
       <h1 className="bomi-display text-3xl font-semibold">Sign in to BOMI</h1>
       <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
         BOMI is a commercial operations platform. Use email sign-in for everyday access, or the

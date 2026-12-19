@@ -9,6 +9,14 @@ export const metadata: Metadata = {
   description: "Business Operations and Management Infrastructure",
   applicationName: "BOMI",
   robots: { index: false, follow: false },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/brand/bomi/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/brand/bomi/favicon-16.png", type: "image/png", sizes: "16x16" },
+    ],
+    apple: [{ url: "/brand/bomi/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {

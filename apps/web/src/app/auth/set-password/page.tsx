@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { BomiBrand } from "../../../components/brand/BomiBrand";
 
 export default function SetPasswordPage() {
   const [error, setError] = useState("");
@@ -45,6 +46,7 @@ export default function SetPasswordPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16">
+      <BomiBrand href="/login" variant="login" className="mb-6" />
       <h1 className="bomi-display text-3xl font-semibold">Set your password</h1>
       <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
         Choose a password for your BOMI account. This works for a new invitation and for a password

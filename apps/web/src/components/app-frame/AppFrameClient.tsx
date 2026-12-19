@@ -7,6 +7,7 @@ import { pickActiveNavHref } from "../../lib/nav-active";
 import { canAccessPath, filterNavGroups } from "../../lib/nav-access";
 import type { NavGroup } from "./nav-config";
 import type { AppFrameSession } from "./AppFrame";
+import { BomiBrand } from "../brand/BomiBrand";
 
 export interface FramePermission {
   code: string;
@@ -71,15 +72,7 @@ export function AppFrameClient({
   const sidebar = (
     <nav aria-label="Main" className="flex h-full flex-col">
       <div className="border-b border-[var(--bomi-border)] px-4 py-4">
-        <Link
-          href="/"
-          className="bomi-display bomi-focus-ring inline-block rounded-sm text-lg font-semibold no-underline"
-        >
-          BOMI
-        </Link>
-        <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
-          Run your business day to day
-        </p>
+        <BomiBrand showTagline variant="sidebar" />
       </div>
       <div className="flex-1 overflow-y-auto overscroll-contain px-2 py-4">
         {visibleGroups.map((group, index) => (

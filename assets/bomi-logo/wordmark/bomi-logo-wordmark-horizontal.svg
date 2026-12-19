@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none" role="img" aria-label="BOMI">
+  <title>BOMI</title>
+  <g transform="translate(4 4) scale(0.875)">
+    <path
+      fill="#0e1a24"
+      d="M14 8h16.5c7.2 0 12.5 3.8 12.5 10.2 0 4.2-2.4 7.2-6 8.8 4.4 1.4 7.5 5.1 7.5 10.4 0 7.2-5.7 11.6-14.2 11.6H14V8Zm10 8.4V24h5.8c3.1 0 5-1.6 5-4.2s-1.9-3.4-5-3.4H24Zm0 15.8V48h6.6c3.5 0 5.6-1.7 5.6-4.6 0-2.8-2.1-4.6-5.8-4.6H24Z"
+    />
+    <path
+      fill="#ffffff"
+      d="M14 8h16.5c7.2 0 12.5 3.8 12.5 10.2 0 4.2-2.4 7.2-6 8.8 4.4 1.4 7.5 5.1 7.5 10.4 0 7.2-5.7 11.6-14.2 11.6H14V8Zm10 8.4V24h5.8c3.1 0 5-1.6 5-4.2s-1.9-3.4-5-3.4H24Zm0 15.8V48h6.6c3.5 0 5.6-1.7 5.6-4.6 0-2.8-2.1-4.6-5.8-4.6H24Z"
+      clip-path="url(#bomi-wm-upper)"
+    />
+    <clipPath id="bomi-wm-upper">
+      <rect x="14" y="8" width="33" height="28" />
+    </clipPath>
+    <path
+      fill="#c4622d"
+      d="M22.5 33.5c10-1.5 18.5 1.2 25.5 9.5-4.5 1.2-8.8 1-12.5-1.2-6.5-3.5-10.5-5.2-13-8.3Z"
+    />
+    <path
+      fill="#c4622d"
+      d="M24 36.5c5.5 5.8 11.8 9 20 10.2-2.8 4.2-6.8 6.5-12.2 6.5-9.2 0-14.8-5.8-14.8-14.2 0-1 .1-2 .3-2.5Z"
+    />
+    <g fill="#0e1a24" transform="translate(33 40)">
+      <rect width="5.5" height="5.5" rx="0.6" />
+      <rect x="7" width="5.5" height="5.5" rx="0.6" />
+      <rect y="7" width="5.5" height="5.5" rx="0.6" />
+      <rect x="7" y="7" width="5.5" height="5.5" rx="0.6" />
+    </g>
+  </g>
+  <text
+    x="76"
+    y="44"
+    fill="#0e1a24"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="34"
+    font-weight="600"
+    letter-spacing="0.04em"
+  >
+    BOMI
+  </text>
+</svg>
