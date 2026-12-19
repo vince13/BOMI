@@ -149,6 +149,7 @@ test("workflow delegation form visible when workflow.delegate is granted", async
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/");
   await page.goto("/workflow");
+  await page.getByTestId("create-delegations").click();
   await expect(page.getByRole("heading", { name: "Delegate workflow permission" })).toBeVisible();
   await expect(page.getByPlaceholder("Search by name…").nth(1)).toBeVisible();
 });
