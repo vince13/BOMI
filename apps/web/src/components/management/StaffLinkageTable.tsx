@@ -83,9 +83,10 @@ export function StaffLinkageTable({
         ) : null}
       </div>
       <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
-        This table is read-only. Use <strong className="font-medium text-[var(--bomi-ink)]">Where to change</strong>{" "}
-        to open the workspace that owns each kind of update. You may need to find the person in a list
-        there — links take you to the right area, not always the exact row.
+        This table is read-only. Expand{" "}
+        <strong className="font-medium text-[var(--bomi-ink)]">Where to change</strong> on a row to open
+        the workspace that owns each kind of update. Links target the right area; you may still find the
+        person in a list there.
       </p>
 
       {!result.ok ? (
@@ -142,54 +143,25 @@ export function StaffLinkageTable({
                     return (
                       <tr
                         key={String(row.id ?? index)}
-                        className="border-b border-[var(--bomi-border)] align-top even:bg-[color-mix(in_srgb,var(--bomi-paper)_35%,transparent)]"
+                        className="border-b border-[var(--bomi-border)] even:bg-[color-mix(in_srgb,var(--bomi-paper)_35%,transparent)]"
                       >
                         {COLUMNS.map((key) => (
-                          <td key={key} className="px-3 py-2.5 text-[var(--bomi-text)]">
+                          <td key={key} className="px-3 py-2.5 align-middle text-[var(--bomi-text)]">
                             {formatValue(row[key])}
                           </td>
                         ))}
                         {showActions ? (
-                          <td className="px-3 py-2.5 text-xs">
-                            <ul className="flex flex-col gap-1.5">
-                              {editHints.canEditStaffStatus ? (
-                                <li>
-                                  <EditLink
-                                    href={managementHref(MANAGEMENT_WORKFORCE_ANCHORS.members)}
-                                    label="Status (staff record)"
-                                  />
-                                </li>
-                              ) : null}
-                              {editHints.canEditAssignments ? (
-                                <>
-                                  <li>
-                                    <EditLink
-                                      href={managementHref(MANAGEMENT_WORKFORCE_ANCHORS.assignments)}
-                                      label="Position & scope (assignments)"
-                                    />
-                                  </li>
-                                  <li>
-                                    <EditLink
-                                      href={managementHref(
-                                        MANAGEMENT_WORKFORCE_ANCHORS.assignmentReplace,
-                                      )}
-                                      label="Move assignment"
-                                    />
-                                  </li>
-                                </>
-                              ) : null}
-                              {editHints.canEditAccess ? (
-                                <li>
-                                  <EditLink href={accessHref} label="Role & permissions" />
-                                </li>
-                              ) : null}
-                              {editHints.canLinkLoginOnPeople && needsLogin ? (
-                                <li>
-                                  <EditLink href={peopleLinkAnchor} label="Link login (this page)" />
-                                </li>
-                              ) : null}
-                            </ul>
-                          </td>
+                          <WhereToChangeCell
+                            rowId={String(row.id ?? index)}
+                            personName={formatValue(row.legal_name)}
+                            items={buildWhereToChangeItems({
+                              editHints,
+                              needsLogin,
+                              managementHref,
+                              accessHref,
+                              peopleLinkAnchor,
+                            })}
+                          />
                         ) : null}
                       </tr>
                     );
@@ -224,6 +196,116 @@ export function StaffLinkageTable({
         </>
       )}
     </section>
+  );
+}
+
+type WhereToChangeItem = { href: string; label: string };
+
+function buildWhereToChangeItems({
+  editHints,
+  needsLogin,
+  managementHref,
+  accessHref,
+  peopleLinkAnchor,
+}: {
+  editHints: StaffLinkageEditHints;
+  needsLogin: boolean;
+  managementHref: (anchor: string) => string;
+  accessHref: string;
+  peopleLinkAnchor: string;
+}): WhereToChangeItem[] {
+  const items: WhereToChangeItem[] = [];
+  if (editHints.canEditStaffStatus) {
+    items.push({
+      href: managementHref(MANAGEMENT_WORKFORCE_ANCHORS.members),
+      label: "Status (staff record)",
+    });
+  }
+  if (editHints.canEditAssignments) {
+    items.push({
+      href: managementHref(MANAGEMENT_WORKFORCE_ANCHORS.assignments),
+      label: "Position & scope (assignments)",
+    });
+    items.push({
+      href: managementHref(MANAGEMENT_WORKFORCE_ANCHORS.assignmentReplace),
+      label: "Move assignment",
+    });
+  }
+  if (editHints.canEditAccess) {
+    items.push({ href: accessHref, label: "Role & permissions" });
+  }
+  if (editHints.canLinkLoginOnPeople && needsLogin) {
+    items.push({ href: peopleLinkAnchor, label: "Link login (this page)" });
+  }
+  return items;
+}
+
+function WhereToChangeCell({
+  rowId,
+  personName,
+  items,
+}: {
+  rowId: string;
+  personName: string;
+  items: readonly WhereToChangeItem[];
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = `where-to-change-${rowId}`;
+  if (items.length === 0) {
+    return (
+      <td className="px-3 py-2.5 align-middle text-xs text-[var(--bomi-text-muted)]">—</td>
+    );
+  }
+
+  return (
+    <td className={`px-3 py-2.5 text-xs ${open ? "align-top" : "align-middle"}`}>
+      <button
+        type="button"
+        className="bomi-focus-ring inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] text-[var(--bomi-ink)] transition-colors hover:border-[var(--bomi-ink)]"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={
+          open
+            ? `Hide where to change ${personName}`
+            : `Show where to change ${personName} (${items.length} links)`
+        }
+        title={open ? "Hide links" : "Show where to change"}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <ChevronIcon open={open} />
+      </button>
+      {open ? (
+        <ul id={panelId} className="mt-2 flex flex-col gap-1.5">
+          {items.map((item) => (
+            <li key={item.label}>
+              <EditLink href={item.href} label={item.label} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </td>
+  );
+}
+
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden
+      className={`transition-transform ${open ? "rotate-90" : ""}`}
+    >
+      <path
+        d="M6 4l4 4-4 4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
