@@ -3,6 +3,8 @@
 **Date:** 19 December 2026  
 **Mandate:** Owner Frontend Quality & Release-Readiness Programme
 
+**Management tranche 2 (19 Dec 2026):** Scoped workforce edits, hub table UX, tenant time display, and audit scope filtering — see `BOMI-MANAGEMENT-WORKSPACE-TRANCHE-2-IMPLEMENTATION-REPORT-001.md`. `/management` review register to be updated on next page pass.
+
 ---
 
 ## 1. Deliverables created

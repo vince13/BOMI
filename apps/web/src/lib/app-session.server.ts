@@ -1,6 +1,7 @@
 import { readLocalSession } from "./session.server";
 import { requestBackend } from "./api.server";
 import type { EffectivePermission } from "./organisation.server";
+import { BUSINESS_TIME_DISPLAY, type BusinessTimeDisplay } from "./format";
 
 export interface AppFrameSessionSummary {
   tenantId: string;
@@ -14,6 +15,7 @@ export async function loadAppFrameContext(): Promise<{
   tenantLabel: string;
   permissions: EffectivePermission[];
   permissionsAvailable: boolean;
+  timeDisplay: BusinessTimeDisplay;
 }> {
   const local = await readLocalSession();
   if (!local) {
@@ -22,12 +24,15 @@ export async function loadAppFrameContext(): Promise<{
       tenantLabel: "Not signed in",
       permissions: [],
       permissionsAvailable: false,
+      timeDisplay: BUSINESS_TIME_DISPLAY,
     };
   }
   const verified = await requestBackend<{
     userAccountId: string;
     tenantId: string;
     displayName?: string | null;
+    displayTimeZone?: string;
+    displayTimeZoneLabel?: string;
   }>(local.token, local.tenantId, "/api/v1/auth/session", { method: "GET" });
   if (!verified.ok) {
     return {
@@ -35,8 +40,13 @@ export async function loadAppFrameContext(): Promise<{
       tenantLabel: "Session expired",
       permissions: [],
       permissionsAvailable: false,
+      timeDisplay: BUSINESS_TIME_DISPLAY,
     };
   }
+  const timeDisplay: BusinessTimeDisplay = {
+    timeZone: verified.data.displayTimeZone ?? BUSINESS_TIME_DISPLAY.timeZone,
+    label: verified.data.displayTimeZoneLabel ?? BUSINESS_TIME_DISPLAY.label,
+  };
   const memberships = await requestBackend<Array<{ tenantId: string; legalName: string }>>(
     local.token,
     undefined,
@@ -79,6 +89,7 @@ export async function loadAppFrameContext(): Promise<{
     tenantLabel,
     permissions: effective.ok ? effective.data : [],
     permissionsAvailable: effective.ok,
+    timeDisplay,
   };
 }
 

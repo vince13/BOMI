@@ -16,8 +16,12 @@ import {
   departmentCreateSchema,
   departmentUpdateSchema,
   employmentCreateSchema,
+  employmentUpdateSchema,
+  assignmentUpdateSchema,
   positionCreateSchema,
+  positionUpdateSchema,
   teamCreateSchema,
+  teamUpdateSchema,
   staffOnboardingSchema,
   workforceMemberCreateSchema,
   workforceMemberPatchSchema,
@@ -30,6 +34,8 @@ import {
 } from "../infrastructure/database/authorised-request-runner";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
 import { updateWorkforceMember } from "../modules/workforce/application/update-workforce-member";
+import { recordWorkforceAudit } from "../modules/workforce/application/record-workforce-audit";
+import { rethrowWorkforceDbError } from "../modules/workforce/application/workforce-db-error";
 import { onboardStaffMember } from "../modules/workforce/application/staff-onboarding";
 import { recordEmployment } from "../modules/workforce/application/record-employment";
 import { replaceAssignment } from "../modules/workforce/application/replace-assignment";
@@ -71,12 +77,16 @@ export class WorkforceController {
         scopeType: body.scopeType,
         scopeId: body.scopeId,
       });
-      return insert(
-        client,
-        `INSERT INTO departments (tenant_id, parent_department_id, name, status, scope_type, scope_id, owner_user_account_id)
+      try {
+        return await insert(
+          client,
+          `INSERT INTO departments (tenant_id, parent_department_id, name, status, scope_type, scope_id, owner_user_account_id)
         VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3, $4::uuid, bomi.current_user_account_id())`,
-        [body.parentDepartmentId ?? null, body.name, body.scopeType, body.scopeId],
-      );
+          [body.parentDepartmentId ?? null, body.name, body.scopeType, body.scopeId],
+        );
+      } catch (error) {
+        rethrowWorkforceDbError(error, "Department could not be created.");
+      }
     });
   }
 
@@ -88,10 +98,12 @@ export class WorkforceController {
     body: z.infer<typeof departmentUpdateSchema>,
   ) {
     return this.runner.withSession(request, async ({ client }) => {
-      const existing = await client.query<{ scope_type: PermissionScopeType; scope_id: string }>(
-        "SELECT scope_type, scope_id FROM departments WHERE id = $1::uuid",
-        [id],
-      );
+      const existing = await client.query<{
+        name: string;
+        status: string;
+        scope_type: PermissionScopeType;
+        scope_id: string;
+      }>("SELECT name, status, scope_type, scope_id FROM departments WHERE id = $1::uuid", [id]);
       const node = existing.rows[0];
       if (!node) throw new ApiException(403, "permission_denied", "Permission is not granted.");
       await requireAllPermissions(client, [
@@ -108,24 +120,45 @@ export class WorkforceController {
           scopeId: node.scope_id,
         },
       ]);
-      const result = await client.query(
-        `UPDATE departments SET
+      try {
+        const result = await client.query(
+          `UPDATE departments SET
           name = COALESCE($2, name),
           parent_department_id = CASE WHEN $3::boolean THEN $4::uuid ELSE parent_department_id END,
           status = COALESCE($5, status),
           updated_at = now()
         WHERE id = $1::uuid RETURNING id`,
-        [
-          id,
-          body.name ?? null,
-          body.parentDepartmentId !== undefined,
-          body.parentDepartmentId ?? null,
-          body.status ?? null,
-        ],
-      );
-      if (!result.rows[0])
-        throw new ApiException(403, "permission_denied", "Permission is not granted.");
-      return { ok: true, id };
+          [
+            id,
+            body.name ?? null,
+            body.parentDepartmentId !== undefined,
+            body.parentDepartmentId ?? null,
+            body.status ?? null,
+          ],
+        );
+        if (!result.rows[0])
+          throw new ApiException(403, "permission_denied", "Permission is not granted.");
+        const changes: Record<string, unknown> = {};
+        if (body.name !== undefined && body.name !== node.name) {
+          changes.name = { from: node.name, to: body.name };
+        }
+        if (body.status !== undefined && body.status !== node.status) {
+          changes.status = { from: node.status, to: body.status };
+        }
+        if (Object.keys(changes).length > 0) {
+          await recordWorkforceAudit(client, {
+            action: "workforce.department.updated",
+            objectType: "department",
+            objectId: id,
+            scopeType: node.scope_type,
+            scopeId: node.scope_id,
+            payload: changes,
+          });
+        }
+        return { ok: true, id };
+      } catch (error) {
+        rethrowWorkforceDbError(error, "Department could not be updated.");
+      }
     });
   }
 
@@ -151,12 +184,77 @@ export class WorkforceController {
         scopeType: body.scopeType,
         scopeId: body.scopeId,
       });
-      return insert(
-        client,
-        `INSERT INTO teams (tenant_id, department_id, name, status, scope_type, scope_id, owner_user_account_id)
+      try {
+        return await insert(
+          client,
+          `INSERT INTO teams (tenant_id, department_id, name, status, scope_type, scope_id, owner_user_account_id)
         VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3, $4::uuid, bomi.current_user_account_id())`,
-        [body.departmentId, body.name, body.scopeType, body.scopeId],
-      );
+          [body.departmentId, body.name, body.scopeType, body.scopeId],
+        );
+      } catch (error) {
+        rethrowWorkforceDbError(error, "Team could not be created.");
+      }
+    });
+  }
+
+  @Patch("teams/:id")
+  async updateTeam(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(teamUpdateSchema)) body: z.infer<typeof teamUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const existing = await client.query<{
+        name: string;
+        status: string;
+        scope_type: PermissionScopeType;
+        scope_id: string;
+      }>("SELECT name, status, scope_type, scope_id FROM teams WHERE id = $1::uuid", [id]);
+      const node = existing.rows[0];
+      if (!node) throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      await requireAllPermissions(client, [
+        {
+          table: "workforce_permission_grants",
+          permissionCode: "workforce.read",
+          scopeType: node.scope_type,
+          scopeId: node.scope_id,
+        },
+        {
+          table: "workforce_permission_grants",
+          permissionCode: "workforce.manage_structure",
+          scopeType: node.scope_type,
+          scopeId: node.scope_id,
+        },
+      ]);
+      try {
+        const result = await client.query(
+          `UPDATE teams SET name = COALESCE($2, name), status = COALESCE($3, status), updated_at = now()
+           WHERE id = $1::uuid RETURNING id`,
+          [id, body.name ?? null, body.status ?? null],
+        );
+        if (!result.rows[0])
+          throw new ApiException(403, "permission_denied", "Permission is not granted.");
+        const changes: Record<string, unknown> = {};
+        if (body.name !== undefined && body.name !== node.name) {
+          changes.name = { from: node.name, to: body.name };
+        }
+        if (body.status !== undefined && body.status !== node.status) {
+          changes.status = { from: node.status, to: body.status };
+        }
+        if (Object.keys(changes).length > 0) {
+          await recordWorkforceAudit(client, {
+            action: "workforce.team.updated",
+            objectType: "team",
+            objectId: id,
+            scopeType: node.scope_type,
+            scopeId: node.scope_id,
+            payload: changes,
+          });
+        }
+        return { ok: true, id };
+      } catch (error) {
+        rethrowWorkforceDbError(error, "Team could not be updated.");
+      }
     });
   }
 
@@ -182,12 +280,97 @@ export class WorkforceController {
         scopeType: body.scopeType,
         scopeId: body.scopeId,
       });
-      return insert(
-        client,
-        `INSERT INTO positions (tenant_id, department_id, name, responsibility, status, scope_type, scope_id, owner_user_account_id)
+      try {
+        return await insert(
+          client,
+          `INSERT INTO positions (tenant_id, department_id, name, responsibility, status, scope_type, scope_id, owner_user_account_id)
         VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3, 'active', $4, $5::uuid, bomi.current_user_account_id())`,
-        [body.departmentId ?? null, body.name, body.responsibility, body.scopeType, body.scopeId],
+          [body.departmentId ?? null, body.name, body.responsibility, body.scopeType, body.scopeId],
+        );
+      } catch (error) {
+        rethrowWorkforceDbError(error, "Position could not be created.");
+      }
+    });
+  }
+
+  @Patch("positions/:id")
+  async updatePosition(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(positionUpdateSchema))
+    body: z.infer<typeof positionUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const existing = await client.query<{
+        name: string;
+        responsibility: string;
+        status: string;
+        scope_type: PermissionScopeType;
+        scope_id: string;
+      }>(
+        "SELECT name, responsibility, status, scope_type, scope_id FROM positions WHERE id = $1::uuid",
+        [id],
       );
+      const node = existing.rows[0];
+      if (!node) throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      await requireAllPermissions(client, [
+        {
+          table: "workforce_permission_grants",
+          permissionCode: "workforce.read",
+          scopeType: node.scope_type,
+          scopeId: node.scope_id,
+        },
+        {
+          table: "workforce_permission_grants",
+          permissionCode: "workforce.manage_structure",
+          scopeType: node.scope_type,
+          scopeId: node.scope_id,
+        },
+      ]);
+      try {
+        const result = await client.query(
+          `UPDATE positions SET
+             name = COALESCE($2, name),
+             responsibility = COALESCE($3, responsibility),
+             status = COALESCE($4, status),
+             department_id = CASE WHEN $5::boolean THEN $6::uuid ELSE department_id END,
+             updated_at = now()
+           WHERE id = $1::uuid RETURNING id`,
+          [
+            id,
+            body.name ?? null,
+            body.responsibility ?? null,
+            body.status ?? null,
+            body.departmentId !== undefined,
+            body.departmentId ?? null,
+          ],
+        );
+        if (!result.rows[0])
+          throw new ApiException(403, "permission_denied", "Permission is not granted.");
+        const changes: Record<string, unknown> = {};
+        if (body.name !== undefined && body.name !== node.name) {
+          changes.name = { from: node.name, to: body.name };
+        }
+        if (body.responsibility !== undefined && body.responsibility !== node.responsibility) {
+          changes.responsibility = { from: node.responsibility, to: body.responsibility };
+        }
+        if (body.status !== undefined && body.status !== node.status) {
+          changes.status = { from: node.status, to: body.status };
+        }
+        if (Object.keys(changes).length > 0) {
+          await recordWorkforceAudit(client, {
+            action: "workforce.position.updated",
+            objectType: "position",
+            objectId: id,
+            scopeType: node.scope_type,
+            scopeId: node.scope_id,
+            payload: changes,
+          });
+        }
+        return { ok: true, id };
+      } catch (error) {
+        rethrowWorkforceDbError(error, "Position could not be updated.");
+      }
     });
   }
 
@@ -275,6 +458,47 @@ export class WorkforceController {
     });
   }
 
+  @Patch("employments/:id")
+  async updateEmployment(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(employmentUpdateSchema))
+    body: z.infer<typeof employmentUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const existing = await client.query<{
+        status: string;
+        scope_type: PermissionScopeType;
+        scope_id: string;
+      }>("SELECT status, scope_type, scope_id FROM employments WHERE id = $1::uuid", [id]);
+      const node = existing.rows[0];
+      if (!node) throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      await requirePermission(client, {
+        table: "workforce_permission_grants",
+        permissionCode: "workforce.manage_employment",
+        scopeType: node.scope_type,
+        scopeId: node.scope_id,
+      });
+      const result = await client.query(
+        `UPDATE employments SET status = $2, updated_at = now() WHERE id = $1::uuid RETURNING id`,
+        [id, body.status],
+      );
+      if (!result.rows[0])
+        throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      if (body.status !== node.status) {
+        await recordWorkforceAudit(client, {
+          action: "workforce.employment.updated",
+          objectType: "employment",
+          objectId: id,
+          scopeType: node.scope_type,
+          scopeId: node.scope_id,
+          payload: { status: { from: node.status, to: body.status } },
+        });
+      }
+      return { ok: true, id };
+    });
+  }
+
   @Post("assignments/:id/replace")
   @HttpCode(201)
   async replaceAssignment(
@@ -325,6 +549,47 @@ export class WorkforceController {
           body.status,
         ],
       );
+    });
+  }
+
+  @Patch("assignments/:id")
+  async updateAssignment(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(assignmentUpdateSchema))
+    body: z.infer<typeof assignmentUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const existing = await client.query<{
+        status: string;
+        scope_type: PermissionScopeType;
+        scope_id: string;
+      }>("SELECT status, scope_type, scope_id FROM assignments WHERE id = $1::uuid", [id]);
+      const node = existing.rows[0];
+      if (!node) throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      await requirePermission(client, {
+        table: "workforce_permission_grants",
+        permissionCode: "workforce.manage_employment",
+        scopeType: node.scope_type,
+        scopeId: node.scope_id,
+      });
+      const result = await client.query(
+        `UPDATE assignments SET status = $2, updated_at = now() WHERE id = $1::uuid RETURNING id`,
+        [id, body.status],
+      );
+      if (!result.rows[0])
+        throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      if (body.status !== node.status) {
+        await recordWorkforceAudit(client, {
+          action: "workforce.assignment.updated",
+          objectType: "assignment",
+          objectId: id,
+          scopeType: node.scope_type,
+          scopeId: node.scope_id,
+          payload: { status: { from: node.status, to: body.status } },
+        });
+      }
+      return { ok: true, id };
     });
   }
 }

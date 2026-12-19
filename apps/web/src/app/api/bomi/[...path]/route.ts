@@ -100,8 +100,18 @@ async function proxy(
   if (
     method === "PATCH" &&
     !(root === "commerce" && path.length >= 2) &&
-    !(root === "workforce" && path[1] === "departments" && path.length === 3) &&
-    !(root === "workforce" && path[1] === "members" && path.length === 3) &&
+    !(
+      root === "workforce" &&
+      path.length === 3 &&
+      [
+        "departments",
+        "teams",
+        "positions",
+        "members",
+        "employments",
+        "assignments",
+      ].includes(path[1] ?? "")
+    ) &&
     !(root === "onboarding" && path.length >= 2) &&
     !(
       root === "organisation" &&

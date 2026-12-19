@@ -184,6 +184,14 @@ export const teamCreateSchema = z
     scopeId: uuidSchema,
   })
   .strict();
+
+export const teamUpdateSchema = z
+  .object({
+    name: nameSchema.optional(),
+    status: statusActiveArchived.optional(),
+  })
+  .strict();
+
 export const positionCreateSchema = z
   .object({
     name: nameSchema,
@@ -191,6 +199,15 @@ export const positionCreateSchema = z
     departmentId: uuidSchema.nullable().optional(),
     scopeType: organisationNodeTypeSchema,
     scopeId: uuidSchema,
+  })
+  .strict();
+
+export const positionUpdateSchema = z
+  .object({
+    name: nameSchema.optional(),
+    responsibility: z.string().trim().min(1).max(500).optional(),
+    status: statusActiveArchived.optional(),
+    departmentId: uuidSchema.nullable().optional(),
   })
   .strict();
 
@@ -214,6 +231,12 @@ export const employmentCreateSchema = z
   })
   .strict();
 
+export const employmentUpdateSchema = z
+  .object({
+    status: z.enum(["active", "suspended", "ended"]),
+  })
+  .strict();
+
 export const assignmentCreateSchema = z
   .object({
     employmentId: uuidSchema,
@@ -223,6 +246,12 @@ export const assignmentCreateSchema = z
     teamId: uuidSchema.nullable().optional(),
     positionId: uuidSchema.nullable().optional(),
     status: z.enum(["active", "ended"]).default("active"),
+  })
+  .strict();
+
+export const assignmentUpdateSchema = z
+  .object({
+    status: z.enum(["active", "ended"]),
   })
   .strict();
 

@@ -24,9 +24,29 @@ export class AuthController {
     userAccountId: string;
     tenantId: string;
     displayName: string | null;
+    displayTimeZone: string;
+    displayTimeZoneLabel: string;
   }> {
     return this.runner.withSession(request, async ({ authority, client }) => {
       const userAccountId = await currentUserAccountId(client);
+      let displayTimeZone = "Africa/Lagos";
+      let displayTimeZoneLabel = "Nigeria";
+      try {
+        const tenantRow = await client.query<{
+          display_time_zone: string;
+          display_time_zone_label: string;
+        }>(
+          `SELECT display_time_zone, display_time_zone_label
+             FROM tenants
+            WHERE id = bomi.current_tenant_id()`,
+        );
+        if (tenantRow.rows[0]) {
+          displayTimeZone = tenantRow.rows[0].display_time_zone;
+          displayTimeZoneLabel = tenantRow.rows[0].display_time_zone_label;
+        }
+      } catch {
+        /* Pre-0051 tenants table without display columns — defaults above. */
+      }
       const profile = await client.query<{ display_name: string | null }>(
         `SELECT NULLIF(btrim(member.legal_name), '') AS display_name
            FROM workforce_members AS member
@@ -41,6 +61,8 @@ export class AuthController {
         userAccountId,
         tenantId: authority.tenantId,
         displayName: profile.rows[0]?.display_name ?? null,
+        displayTimeZone,
+        displayTimeZoneLabel,
       };
     });
   }

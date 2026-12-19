@@ -85,6 +85,8 @@ export async function updateWorkforceMember(
       action: "workforce.member.updated",
       objectType: "workforce_member",
       objectId: memberId,
+      scopeType: row.scope_type,
+      scopeId: row.scope_id,
       payload: changes,
     });
   }

@@ -199,7 +199,12 @@ export function ApiForm({
       });
       const result = (await response.json()) as { message?: string };
       if (!response.ok) {
-        setError(result.message ?? "The request was refused.");
+        const refused =
+          response.status === 409
+            ? (result.message ??
+              "A record with this name already exists at this scope.")
+            : (result.message ?? "The request was refused.");
+        setError(refused);
         return;
       }
       setMessage("Saved. The list has been refreshed.");

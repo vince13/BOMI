@@ -14,7 +14,7 @@ import {
   ReplaceAssignmentForm,
   type AssignmentChoice,
 } from "../../../components/ReplaceAssignmentForm";
-import { WorkforceStaffTable } from "../../../components/management/WorkforceStaffTable";
+import { WorkforceEditableTable } from "../../../components/management/WorkforceEditableTable";
 import type { ScopedNameEntry } from "../../../lib/api-form-validation";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
@@ -420,9 +420,14 @@ export default async function ManagementWorkspace() {
         />
       </section>
       <ContentSection title="Organisation structure">
-        <DataPanel
+        <WorkforceEditableTable
           title="Departments"
-          className="mt-0"
+          resource="departments"
+          editable={structureNodes.length > 0}
+          editFields={[
+            { key: "name", type: "text" },
+            { key: "status", type: "select", options: ["active", "archived"] },
+          ]}
           create={
             structureNodes.length > 0
               ? { label: "Add department", form: departmentForm }
@@ -435,9 +440,14 @@ export default async function ManagementWorkspace() {
           }))}
           columns={["name", "status", "parent_label", "scope_label", "created_at"]}
         />
-        <DataPanel
+        <WorkforceEditableTable
           title="Teams"
-          className="mt-0"
+          resource="teams"
+          editable={structureNodes.length > 0}
+          editFields={[
+            { key: "name", type: "text" },
+            { key: "status", type: "select", options: ["active", "archived"] },
+          ]}
           create={structureNodes.length > 0 ? { label: "Add team", form: teamForm } : undefined}
           result={enrich(teams, (row) => ({
             ...row,
@@ -446,9 +456,15 @@ export default async function ManagementWorkspace() {
           }))}
           columns={["name", "status", "department_label", "scope_label", "created_at"]}
         />
-        <DataPanel
+        <WorkforceEditableTable
           title="Positions"
-          className="mt-0"
+          resource="positions"
+          editable={structureNodes.length > 0}
+          editFields={[
+            { key: "name", type: "text" },
+            { key: "responsibility", type: "textarea" },
+            { key: "status", type: "select", options: ["active", "archived"] },
+          ]}
           create={
             structureNodes.length > 0 ? { label: "Add position", form: positionForm } : undefined
           }
@@ -461,9 +477,15 @@ export default async function ManagementWorkspace() {
         />
       </ContentSection>
       <ContentSection title="People & assignments">
-        <WorkforceStaffTable
+        <WorkforceEditableTable
           title="Staff"
+          resource="members"
           editable={employmentNodes.length > 0}
+          showLoginLinkHint
+          editFields={[
+            { key: "legal_name", type: "text" },
+            { key: "status", type: "select", options: ["active", "archived"] },
+          ]}
           create={
             employmentNodes.length > 0 ? { label: "Add staff member", form: staffForm } : undefined
           }
@@ -474,9 +496,11 @@ export default async function ManagementWorkspace() {
           }))}
           columns={["legal_name", "status", "login_label", "scope_label", "created_at", "updated_at"]}
         />
-        <DataPanel
+        <WorkforceEditableTable
           title="Employments"
-          className="mt-0"
+          resource="employments"
+          editable={employmentNodes.length > 0}
+          editFields={[{ key: "status", type: "select", options: ["active", "suspended", "ended"] }]}
           create={
             employmentNodes.length > 0
               ? { label: "Add employment", form: employmentForm }
@@ -490,9 +514,11 @@ export default async function ManagementWorkspace() {
           }))}
           columns={["staff_label", "status", "evidence_label", "scope_label", "created_at"]}
         />
-        <DataPanel
+        <WorkforceEditableTable
           title="Work assignments"
-          className="mt-0"
+          resource="assignments"
+          editable={employmentNodes.length > 0}
+          editFields={[{ key: "status", type: "select", options: ["active", "ended"] }]}
           create={
             employmentNodes.length > 0
               ? { label: "Add work assignment", form: assignmentForm }

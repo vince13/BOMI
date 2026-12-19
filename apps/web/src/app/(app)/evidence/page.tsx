@@ -3,7 +3,8 @@ import { can, listNodes, listPermissions } from "../../../lib/organisation.serve
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { enrichEvidenceRows, scopeLabelMap } from "../../../lib/evidence-display";
 import { ContentSection } from "../../../components/ContentSection";
-import { DataTable } from "../../../components/DataTable";
+import { AuditHistoryTable } from "../../../components/evidence/AuditHistoryTable";
+import { formatAuditScopeLabel } from "../../../lib/audit-display";
 import { EvidenceUploadSection } from "../../../components/EvidenceUploadSection";
 import { EvidenceRecordList } from "../../../components/EvidenceRecordList";
 import { PageHeader } from "../../../components/PageHeader";
@@ -28,6 +29,7 @@ export default async function EvidenceWorkspace() {
   const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
   const scopeLabels = scopeLabelMap(nodes);
   const evidenceRows = evidence.ok ? enrichEvidenceRows(evidence.data, scopeLabels) : [];
+  const scopeOptions = nodes.map((node) => ({ id: node.id, label: `${node.name} (${node.scopeType})` }));
   const auditDisplay = audit.ok
     ? enrichRowLabels(audit.data, [
         {
@@ -35,7 +37,20 @@ export default async function EvidenceWorkspace() {
           targetKey: "actor_label",
           lookup: actorLabels,
         },
-      ])
+      ]).map((row) => {
+        const { scopeId } = (() => {
+          const payload = row.payload;
+          if (typeof payload === "object" && payload !== null && "scopeId" in payload) {
+            return { scopeId: String((payload as { scopeId?: string }).scopeId ?? "") };
+          }
+          return { scopeId: "" };
+        })();
+        return {
+          ...row,
+          scope_label: formatAuditScopeLabel(row.payload, scopeLabels),
+          scope_id: scopeId,
+        };
+      })
     : [];
 
   const downloadReady = capabilities.ok && Boolean(capabilities.data.r2Configured);
@@ -108,18 +123,14 @@ export default async function EvidenceWorkspace() {
         )}
       </RecordPanel>
       <ContentSection title="Audit trail" className="mt-10">
-        <DataTable
-          title="Audit history"
-          className="mt-0"
-          result={audit.ok ? { ok: true as const, data: auditDisplay } : audit}
-          columns={[
-            { key: "occurred_at", label: "When" },
-            { key: "actor_label", label: "Actor" },
-            { key: "action", label: "Action" },
-            { key: "object_type", label: "Object" },
-          ]}
-          empty="No audit events visible; audit.read may be required."
-        />
+        {audit.ok ? (
+          <AuditHistoryTable
+            result={{ ok: true, data: auditDisplay }}
+            scopeOptions={scopeOptions}
+          />
+        ) : (
+          <Unavailable result={audit} />
+        )}
       </ContentSection>
     </main>
   );

@@ -5,7 +5,8 @@ import type { ApiResult } from "../lib/api.server";
 import type { JsonRecord } from "../lib/records";
 import { columnLabel } from "../lib/column-labels";
 import { Unavailable, formatValue } from "./DataPanel";
-import { formatDateTime } from "../lib/format";
+import { formatDateTimeWithDisplay } from "../lib/format";
+import { useBusinessTimeDisplay } from "./TimeZoneProvider";
 
 const PAGE_SIZE = 10;
 
@@ -35,6 +36,7 @@ export function DataTable({
   create?: { label: string; form: ReactNode };
 }) {
   const createPanelId = useId();
+  const timeDisplay = useBusinessTimeDisplay();
   const [createOpen, setCreateOpen] = useState(false);
   const normalized: DataColumn[] = columns.map((c) =>
     typeof c === "string" ? { key: c, label: columnLabel(c) } : c,
@@ -44,7 +46,7 @@ export function DataTable({
 
   const cell = (col: DataColumn, value: unknown) => {
     if (col.format === "datetime" || (col.format === undefined && /_at$/i.test(col.key))) {
-      return formatDateTime(value);
+      return formatDateTimeWithDisplay(value, timeDisplay);
     }
     return formatValue(value);
   };

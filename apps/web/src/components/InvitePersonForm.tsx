@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { NodeChoice } from "../lib/organisation.server";
 import { SCOPE_LEVEL_GUIDE, type FormScopeType } from "../lib/api-form-scope";
+import { ScopeLevelGuideDetails } from "./ScopeLevelGuideDetails";
 import type { RoleTemplateSummary } from "./RoleTemplateApplyForm";
 import { useToast } from "./ToastProvider";
 import { FormCard } from "./FormCard";
@@ -402,6 +403,7 @@ export function InvitePersonForm({
                 </select>
               </div>
             </div>
+            <ScopeLevelGuideDetails activeScopeType={scopeType} className="mt-3" />
             {!grantAllowed ? (
               <p className="mt-3 text-xs leading-relaxed text-[var(--bomi-warn)]">
                 You do not administer access at this scope. You can invite and record employment,
