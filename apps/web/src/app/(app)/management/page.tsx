@@ -14,10 +14,35 @@ import {
   ReplaceAssignmentForm,
   type AssignmentChoice,
 } from "../../../components/ReplaceAssignmentForm";
-import { WorkforceEditableTable } from "../../../components/management/WorkforceEditableTable";
+import {
+  WorkforceEditableTable,
+  type WorkforceStatusPartition,
+} from "../../../components/management/WorkforceEditableTable";
 import type { ScopedNameEntry } from "../../../lib/api-form-validation";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
+
+const workforceArchivedStatus: WorkforceStatusPartition = {
+  statusKey: "status",
+  activeValues: ["active"],
+  archiveValues: ["archived"],
+  restoreValue: "active",
+};
+
+const employmentArchivedStatus: WorkforceStatusPartition = {
+  statusKey: "status",
+  activeValues: ["active"],
+  archiveValues: ["suspended", "ended"],
+  restoreValue: "active",
+};
+
+const assignmentArchivedStatus: WorkforceStatusPartition = {
+  statusKey: "status",
+  activeValues: ["active"],
+  archiveValues: ["ended"],
+  restoreValue: "active",
+};
+
 export default async function ManagementWorkspace() {
   const [
     nodes,
@@ -374,7 +399,7 @@ export default async function ManagementWorkspace() {
     <main>
       <PageHeader
         title="Management"
-        description="Organisation structure, staff, and outstanding workflow tasks. Counts reflect records you can access."
+        description="Organisation structure, staff, and outstanding workflow tasks. Active lists are for day-to-day work; use each table’s Archive tab for retired records and restore when needed."
       />
       <section aria-label="Management shortcuts" className="mb-6 grid gap-3 sm:grid-cols-2">
         <QuickActionLink
@@ -439,6 +464,7 @@ export default async function ManagementWorkspace() {
             scope_label: scopeText(row.scope_type, row.scope_id),
           }))}
           columns={["name", "status", "parent_label", "scope_label", "created_at"]}
+          statusPartition={workforceArchivedStatus}
         />
         <WorkforceEditableTable
           title="Teams"
@@ -455,6 +481,7 @@ export default async function ManagementWorkspace() {
             scope_label: scopeText(row.scope_type, row.scope_id),
           }))}
           columns={["name", "status", "department_label", "scope_label", "created_at"]}
+          statusPartition={workforceArchivedStatus}
         />
         <WorkforceEditableTable
           title="Positions"
@@ -474,6 +501,7 @@ export default async function ManagementWorkspace() {
             scope_label: scopeText(row.scope_type, row.scope_id),
           }))}
           columns={["name", "responsibility", "status", "department_label", "scope_label"]}
+          statusPartition={workforceArchivedStatus}
         />
       </ContentSection>
       <ContentSection title="People & assignments">
@@ -495,6 +523,7 @@ export default async function ManagementWorkspace() {
             scope_label: scopeText(row.scope_type, row.scope_id),
           }))}
           columns={["legal_name", "status", "login_label", "scope_label", "created_at", "updated_at"]}
+          statusPartition={workforceArchivedStatus}
         />
         <WorkforceEditableTable
           title="Employments"
@@ -513,6 +542,8 @@ export default async function ManagementWorkspace() {
             scope_label: scopeText(row.scope_type, row.scope_id),
           }))}
           columns={["staff_label", "status", "evidence_label", "scope_label", "created_at"]}
+          statusPartition={employmentArchivedStatus}
+          emptyArchive="No ended or suspended employments. Those statuses appear here, separate from active staff."
         />
         <WorkforceEditableTable
           title="Work assignments"
@@ -540,6 +571,8 @@ export default async function ManagementWorkspace() {
             "status",
             "scope_label",
           ]}
+          statusPartition={assignmentArchivedStatus}
+          emptyArchive="No ended assignments. Ended rows are kept here for history and stay out of the active list."
         />
       </ContentSection>
       {employmentNodes.length > 0 ? (

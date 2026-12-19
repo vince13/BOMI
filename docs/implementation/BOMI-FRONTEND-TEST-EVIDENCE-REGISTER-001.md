@@ -28,7 +28,10 @@
 | Disposable HTTP (core + MW-T2 + whitelist) | **18 tests PASS** | `run-core-api-isolation.mjs` |
 | `management-tranche2-audit-security-disposable-test.mjs` | PASS | Whitelist, grant-trigger audit, commerce unchanged |
 | `pnpm test:isolation` | **Not run** | Full tenant matrix deferred (time); core disposable isolation executed |
-| Browser management/Evidence | **Not run** | No authorized local creds |
+| Browser management/Evidence | **Not run** | Creds file present; local web `:3100` down during readiness pass — see `BOMI-MW-T2-HOSTED-ROLLOUT-READINESS-001.md` checklist |
+| MW-T2 disposable re-verify (0051) | PASS | 19 Dec hosted readiness pass |
+| MW-T2 hosted apply + smoke | PASS | Backup + txn migrations + Render `dep-dcjbc4bl550s73c9r550`; smoke 9/9 |
+| Admin grant audit on hosted | Historical row present | Latest `insert` / `access_permission_grants` 2025-12-13 (not re-created in smoke) |
 
 ---
 

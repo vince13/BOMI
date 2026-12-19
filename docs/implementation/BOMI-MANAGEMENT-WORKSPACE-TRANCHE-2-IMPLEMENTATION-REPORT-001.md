@@ -3,7 +3,8 @@
 **Date:** 19 December 2026  
 **Design:** `BOMI-MANAGEMENT-WORKSPACE-SCOPE-DESIGN-001.md`  
 **Git baseline (verified):** commit `8a33581` on `origin/main` (19 Dec 2026).  
-**Remediation stack (post-`8a33581`, committed in MW-T2 push):** `0051` timezone/uniqueness + `0052` whitelisted `record_workforce_audit` + verification tests/docs.
+**Remediation stack (post-`8a33581`, on main):** `1ad6ca6` — `0051` + `0052` + verification tests/docs.  
+**Hosted rollout readiness:** `BOMI-MW-T2-HOSTED-ROLLOUT-READINESS-001.md` (19 Dec 2026).
 
 ## Summary
 

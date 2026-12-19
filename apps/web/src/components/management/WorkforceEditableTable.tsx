@@ -19,26 +19,41 @@ export type WorkforceEditField = {
   options?: readonly string[];
 };
 
+export type WorkforceStatusPartition = {
+  /** Row field that holds lifecycle status (usually `status`). */
+  statusKey: string;
+  activeValues: readonly string[];
+  archiveValues: readonly string[];
+  /** PATCH value used by **Restore to active** in the archive view. */
+  restoreValue: string;
+};
+
+type RecordScope = "active" | "archive";
+
 export function WorkforceEditableTable({
   title,
   result,
   columns,
   empty = "No records are visible to this actor.",
+  emptyArchive = "Nothing here yet. When you archive a record, it moves here and stays out of your active list.",
   editable = false,
   create,
   resource,
   editFields = [],
   showLoginLinkHint = false,
+  statusPartition,
 }: {
   title: string;
   result: ApiResult<JsonRecord[]>;
   columns: readonly string[];
   empty?: string;
+  emptyArchive?: string;
   editable?: boolean;
   create?: { label: string; form: ReactNode };
   resource: string;
   editFields?: readonly WorkforceEditField[];
   showLoginLinkHint?: boolean;
+  statusPartition?: WorkforceStatusPartition;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -49,9 +64,43 @@ export function WorkforceEditableTable({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
+  const [recordScope, setRecordScope] = useState<RecordScope>("active");
 
-  const normalized = columns.map((key) => ({ key, label: columnLabel(key) }));
+  const rowStatus = (row: JsonRecord) => String(row[statusPartition?.statusKey ?? "status"] ?? "");
+
+  const { activeRows, archiveRows } = useMemo(() => {
+    if (!result.ok || !statusPartition) {
+      return { activeRows: result.ok ? result.data : [], archiveRows: [] as JsonRecord[] };
+    }
+    const active = new Set(statusPartition.activeValues);
+    const archive = new Set(statusPartition.archiveValues);
+    const activeRows: JsonRecord[] = [];
+    const archiveRows: JsonRecord[] = [];
+    for (const row of result.data) {
+      const status = rowStatus(row);
+      if (archive.has(status)) archiveRows.push(row);
+      else if (active.has(status)) activeRows.push(row);
+      else activeRows.push(row);
+    }
+    return { activeRows, archiveRows };
+  }, [result, statusPartition]);
+
+  const scopedRows = statusPartition
+    ? recordScope === "archive"
+      ? archiveRows
+      : activeRows
+    : result.ok
+      ? result.data
+      : [];
+
+  const displayColumns = useMemo(() => {
+    if (!statusPartition || recordScope !== "active") return columns;
+    return columns.filter((key) => key !== statusPartition.statusKey);
+  }, [columns, statusPartition, recordScope]);
+
+  const normalized = displayColumns.map((key) => ({ key, label: columnLabel(key) }));
 
   const cell = (key: string, value: unknown) => {
     if (/_at$/i.test(key)) return formatDateTimeWithDisplay(value, timeDisplay);
@@ -61,11 +110,11 @@ export function WorkforceEditableTable({
   const filtered = useMemo(() => {
     if (!result.ok) return [];
     const q = query.trim().toLowerCase();
-    if (!q) return result.data;
-    return result.data.filter((row) =>
+    if (!q) return scopedRows;
+    return scopedRows.filter((row) =>
       normalized.some((col) => cell(col.key, row[col.key]).toLowerCase().includes(q)),
     );
-  }, [result, query, normalized, timeDisplay]);
+  }, [result.ok, scopedRows, query, normalized, timeDisplay]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
@@ -97,6 +146,7 @@ export function WorkforceEditableTable({
   async function saveEdit(memberId: string) {
     if (!canSaveEdit) return;
     setBusy(true);
+    setBusyId(memberId);
     setFormError("");
     const body: Record<string, string> = {};
     for (const field of editFields) {
@@ -127,6 +177,44 @@ export function WorkforceEditableTable({
       setFormError("The update could not be completed.");
     } finally {
       setBusy(false);
+      setBusyId(null);
+    }
+  }
+
+  const canRestore =
+    editable &&
+    statusPartition &&
+    recordScope === "archive" &&
+    editFields.some((f) => f.key === statusPartition.statusKey);
+
+  async function restoreRecord(memberId: string) {
+    if (!statusPartition || !canRestore) return;
+    setBusy(true);
+    setBusyId(memberId);
+    setFormError("");
+    try {
+      const response = await fetch(
+        `/api/bomi/workforce/${resource}/${encodeURIComponent(memberId)}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json", "x-bomi-request": "1" },
+          credentials: "same-origin",
+          body: JSON.stringify({ status: statusPartition.restoreValue }),
+        },
+      );
+      const payload = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        toast.error(payload.message ?? "Restore was refused.");
+        return;
+      }
+      toast.success("Restored to active. The change is recorded in the audit log.");
+      cancelEdit();
+      router.refresh();
+    } catch {
+      toast.error("Restore could not be completed.");
+    } finally {
+      setBusy(false);
+      setBusyId(null);
     }
   }
 
@@ -167,9 +255,14 @@ export function WorkforceEditableTable({
     );
   }
 
+  const sectionSurface =
+    statusPartition && recordScope === "archive"
+      ? "border-dashed border-[var(--bomi-border)] bg-[var(--bomi-surface)]"
+      : "border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]";
+
   return (
     <section
-      className="mt-0 rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5"
+      className={`mt-0 rounded-[var(--bomi-radius-lg)] border p-4 shadow-[var(--bomi-shadow-sm)] sm:p-5 ${sectionSurface}`}
       aria-label={title}
     >
       <div className="flex items-center justify-between gap-3">
@@ -180,7 +273,7 @@ export function WorkforceEditableTable({
               {filtered.length} {filtered.length === 1 ? "record" : "records"}
             </span>
           )}
-          {create ? (
+          {create && recordScope === "active" ? (
             <button
               type="button"
               className="bomi-btn-secondary bomi-focus-ring text-xs"
@@ -192,6 +285,85 @@ export function WorkforceEditableTable({
           ) : null}
         </div>
       </div>
+
+      {statusPartition && result.ok ? (
+        <div
+          className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+          role="group"
+          aria-label={`${title} — active or archive`}
+        >
+          <div
+            className="inline-flex rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-0.5"
+            role="tablist"
+            aria-label={`${title} lists`}
+          >
+            <button
+              type="button"
+              role="tab"
+              id={`${resource}-tab-active`}
+              aria-selected={recordScope === "active"}
+              aria-controls={`${resource}-panel`}
+              className={`bomi-focus-ring rounded-[calc(var(--bomi-radius-md)-2px)] px-3 py-1.5 text-xs font-medium transition-colors ${
+                recordScope === "active"
+                  ? "bg-[var(--bomi-surface-raised)] text-[var(--bomi-ink)] shadow-[var(--bomi-shadow-sm)]"
+                  : "text-[var(--bomi-text-muted)] hover:text-[var(--bomi-ink)]"
+              }`}
+              onClick={() => {
+                setRecordScope("active");
+                setPage(0);
+                setCreateOpen(false);
+                cancelEdit();
+              }}
+            >
+              Active
+              <span className="ml-1.5 tabular-nums text-[var(--bomi-text-muted)]">
+                {activeRows.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id={`${resource}-tab-archive`}
+              aria-selected={recordScope === "archive"}
+              aria-controls={`${resource}-panel`}
+              className={`bomi-focus-ring rounded-[calc(var(--bomi-radius-md)-2px)] px-3 py-1.5 text-xs font-medium transition-colors ${
+                recordScope === "archive"
+                  ? "bg-[var(--bomi-surface-raised)] text-[var(--bomi-ink)] shadow-[var(--bomi-shadow-sm)]"
+                  : "text-[var(--bomi-text-muted)] hover:text-[var(--bomi-ink)]"
+              }`}
+              onClick={() => {
+                setRecordScope("archive");
+                setPage(0);
+                setCreateOpen(false);
+                cancelEdit();
+              }}
+            >
+              Archive
+              <span className="ml-1.5 tabular-nums text-[var(--bomi-text-muted)]">
+                {archiveRows.length}
+              </span>
+            </button>
+          </div>
+          {recordScope === "archive" ? (
+            <p className="text-xs text-[var(--bomi-text-muted)]">
+              Archived records stay in history and out of day-to-day pickers. Restore when you need
+              them again.
+            </p>
+          ) : archiveRows.length > 0 ? (
+            <button
+              type="button"
+              className="bomi-focus-ring text-left text-xs font-medium text-[var(--bomi-text-muted)] underline-offset-2 hover:text-[var(--bomi-ink)] hover:underline"
+              onClick={() => {
+                setRecordScope("archive");
+                setPage(0);
+                cancelEdit();
+              }}
+            >
+              {archiveRows.length} archived — open archive
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {editable ? (
         <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">
@@ -210,14 +382,14 @@ export function WorkforceEditableTable({
         </p>
       ) : null}
 
-      {createOpen && create ? (
+      {createOpen && create && recordScope === "active" ? (
         <div className="mt-4 border-t border-[var(--bomi-border)] pt-4">{create.form}</div>
       ) : null}
 
       {!result.ok ? (
         <Unavailable result={result} />
       ) : (
-        <>
+        <div id={`${resource}-panel`} role="tabpanel" aria-labelledby={`${resource}-tab-${recordScope}`}>
           <label className="mt-4 block text-xs font-medium text-[var(--bomi-text-muted)]">
             Search
             <input
@@ -228,7 +400,9 @@ export function WorkforceEditableTable({
                 setPage(0);
               }}
               className="bomi-input bomi-focus-ring mt-1 w-full max-w-md"
-              placeholder="Filter visible rows…"
+              placeholder={
+                recordScope === "archive" ? "Search archive…" : "Search active records…"
+              }
             />
           </label>
           <div className="mt-4 overflow-x-auto">
@@ -250,7 +424,7 @@ export function WorkforceEditableTable({
                       colSpan={normalized.length + (editable ? 1 : 0)}
                       className="px-2 py-6 text-center text-[var(--bomi-text-muted)]"
                     >
-                      {empty}
+                      {recordScope === "archive" ? emptyArchive : empty}
                     </td>
                   </tr>
                 ) : (
@@ -302,13 +476,25 @@ export function WorkforceEditableTable({
                                 ) : null}
                               </div>
                             ) : (
-                              <button
-                                type="button"
-                                className="bomi-btn-secondary bomi-focus-ring text-xs"
-                                onClick={() => startEdit(row)}
-                              >
-                                Edit
-                              </button>
+                              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                                {canRestore ? (
+                                  <button
+                                    type="button"
+                                    className="bomi-btn-primary bomi-focus-ring text-xs disabled:cursor-not-allowed"
+                                    disabled={busy}
+                                    onClick={() => restoreRecord(id)}
+                                  >
+                                    {busyId === id ? "Restoring…" : "Restore to active"}
+                                  </button>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  className="bomi-btn-secondary bomi-focus-ring text-xs"
+                                  onClick={() => startEdit(row)}
+                                >
+                                  {recordScope === "archive" ? "Edit in archive" : "Edit"}
+                                </button>
+                              </div>
                             )}
                           </td>
                         ) : null}
@@ -342,7 +528,7 @@ export function WorkforceEditableTable({
               </button>
             </div>
           ) : null}
-        </>
+        </div>
       )}
     </section>
   );
