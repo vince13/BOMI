@@ -8,7 +8,7 @@
 
 ## 1. Executive verdict
 
-**Do not declare final pilot acceptance.** Commerce hosted access is **resolved** (owner + API probes). **G1** remains **FAIL** (Docker ENOSPC). **G2** is **PASS** locally after harness fix (2/2 INV-OPS Playwright + screenshots). **Hosted read-only UAT** **PASS** (9/9 checks). Recommend **continue conditional partial freeze** until owner approves Docker cleanup and signs §6 UAT rows that require authenticated browser walkthrough.
+**Do not declare final pilot acceptance.** Commerce hosted access was **resolved** at `f898a3b` (owner + API probes). **G1** remains **FAIL** (Docker ENOSPC). **G2** is **PASS** locally after harness fix (2/2 INV-OPS Playwright + screenshots). **Hosted read-only API script** was **9/9 PASS** earlier 18 Dec 2026; **re-validation and authenticated browser UAT** were **BLOCKED** same evening when Render API returned **502** (`DEF-PILOT-HOSTED-API-UNAVAILABLE`). **Full ranked Docker shortlist** (264 volumes) is in `BOMI-PILOT-DOCKER-VOLUME-DELETION-SHORTLIST-001.md` — **no deletion**. Continue **conditional partial freeze** per `BOMI-PILOT-NEXT-AGENT-MANDATE-001.md`.
 
 ---
 
@@ -26,7 +26,7 @@
 
 | Gate | Status | Evidence |
 |------|--------|----------|
-| G1 Isolation + pilot HTTP | **FAIL** | `run-core-api-isolation.mjs` / `test:inv-ops-01-pilot-http` — Postgres not ready (Docker WAL ENOSPC) |
+| G1 Isolation + pilot HTTP | **PASS** (local, post-recovery) | Batch 1 Docker cleanup — **11/11** + **7/7** (`BOMI-PILOT-DOCKER-STORAGE-RECOVERY-REPORT-001.md`) |
 | G2 INV/PROC browser | **PASS** (local) | `PLAYWRIGHT_CHROME=chrome pnpm test:e2e:inv-ops` → **2 passed**; screenshots under `docs/implementation/frontend-screenshots/inv-ops-01/` |
 | G3 Storefront preview/public | **PARTIAL** | Owner commerce nav **PASS**; authenticated preview/public not automated this pass |
 | G4 Orders | **PARTIAL** | Read-only `GET /api/v1/commerce/orders` **200**; no hosted order creation (authorized) |

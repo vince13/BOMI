@@ -3,6 +3,8 @@
 **Inspected:** 18 December 2026  
 **Not authorized:** No volumes were pruned or deleted.
 
+**Superseded for owner deletion review:** Full ranked shortlist with per-volume commands — `BOMI-PILOT-DOCKER-VOLUME-DELETION-SHORTLIST-001.md` (264 volumes; regenerate via `node scripts/database/docker-volume-deletion-shortlist.mjs`). This file retains the original 80-row sample only.
+
 ## Summary
 
 | Metric | Value |

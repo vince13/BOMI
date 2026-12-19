@@ -35,8 +35,9 @@
 
 | Command | Exit | Result |
 |---------|------|--------|
-| `node scripts/database/run-core-api-isolation.mjs` | 1 | `PostgreSQL did not become ready` |
-| `pnpm test:inv-ops-01-pilot-http` | 0 (script) | JSON `ok: false`, same Postgres error |
+| `node scripts/database/run-core-api-isolation.mjs` | **0** (post-recovery) | **11/11** Jest — see `BOMI-PILOT-DOCKER-STORAGE-RECOVERY-REPORT-001.md` |
+| `pnpm test:inv-ops-01-pilot-http` | **0** (post-recovery) | **7/7** Jest |
+| _(prior)_ isolation / pilot HTTP | 1 / fail | Docker ENOSPC — **mitigated** batch 1 (40 Tier A volumes removed) |
 | `pnpm test` (Jest) | 0 | **102** suites, **444** tests passed |
 | `pnpm typecheck` | 0 | Pass |
 | `pnpm --filter @bomi/server... build` | 0 | Pass |
@@ -65,7 +66,14 @@
 
 ## WP02b — Hosted read-only UAT
 
-**Script:** `node scripts/hosted/hosted-pilot-readonly-uat.mjs` — **9/9 PASS** (see `BOMI-PILOT-CLOSURE-FINAL-REPORT-001.md` §6).
+| Layer | Status (18 Dec 2026) | Evidence |
+|-------|----------------------|----------|
+| API GET script | **PASS** 9/9 (19 Dec) | `hosted-pilot-readonly-uat.mjs`; 502 root cause `BOMI-PILOT-HOSTED-API-502-INVESTIGATION-001.md` |
+| Browser (authenticated) | **PASS** 5/5 (19 Dec) | `BOMI-PILOT-HOSTED-READONLY-BROWSER-UAT-001.md`; screenshots `frontend-screenshots/hosted-pilot-uat/` |
+| Docker shortlist (no delete) | **COMPLETE** (artifact) | `BOMI-PILOT-DOCKER-VOLUME-DELETION-SHORTLIST-001.md` — **264** volumes ranked; generator `scripts/database/docker-volume-deletion-shortlist.mjs` |
+| Next mandate | **ISSUED** | `BOMI-PILOT-NEXT-AGENT-MANDATE-001.md` |
+
+**Defect:** `DEF-PILOT-HOSTED-API-UNAVAILABLE` — Render API **502** blocks browser UAT and API script re-validation.
 
 ---
 

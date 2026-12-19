@@ -1,0 +1,286 @@
+{
+  "removedAt": "2026-12-18T20:20:33.483Z",
+  "count": 40,
+  "volumes": [
+    {
+      "name": "9c0a1efa4fb99932a0d36eef195637bb677c3a51b37d6e97894aebea1e0deb36",
+      "id": "9c0a1efa4fb99932a0d36eef195637bb677c3a51b37d6e97894aebea1e0deb36",
+      "created": "2026-12-17T02:21:34+01:00",
+      "pg": "16",
+      "command": "docker volume rm 9c0a1efa4fb99932a0d36eef195637bb677c3a51b37d6e97894aebea1e0deb36"
+    },
+    {
+      "name": "d76c8260d7f4ff7c61d92dfced0759a5ddf8994ff302d8e78f8f85c2e8218a66",
+      "id": "d76c8260d7f4ff7c61d92dfced0759a5ddf8994ff302d8e78f8f85c2e8218a66",
+      "created": "2026-12-17T02:23:35+01:00",
+      "pg": "16",
+      "command": "docker volume rm d76c8260d7f4ff7c61d92dfced0759a5ddf8994ff302d8e78f8f85c2e8218a66"
+    },
+    {
+      "name": "44ece56dc838aee43aa7eae0851239365faa3e981c8fb8c6f3c1e8c2cf7ef86c",
+      "id": "44ece56dc838aee43aa7eae0851239365faa3e981c8fb8c6f3c1e8c2cf7ef86c",
+      "created": "2026-12-17T02:32:28+01:00",
+      "pg": "16",
+      "command": "docker volume rm 44ece56dc838aee43aa7eae0851239365faa3e981c8fb8c6f3c1e8c2cf7ef86c"
+    },
+    {
+      "name": "f89a68deaf176a3af70a9a7d2ab8dc58ae5b7dd4d5fca1fd9be4791edfe5d022",
+      "id": "f89a68deaf176a3af70a9a7d2ab8dc58ae5b7dd4d5fca1fd9be4791edfe5d022",
+      "created": "2026-12-17T02:33:46+01:00",
+      "pg": "16",
+      "command": "docker volume rm f89a68deaf176a3af70a9a7d2ab8dc58ae5b7dd4d5fca1fd9be4791edfe5d022"
+    },
+    {
+      "name": "77254a826f5dba5ff65249d4ce51a4a1493e2db482e6c6dd57cddaf5758679ea",
+      "id": "77254a826f5dba5ff65249d4ce51a4a1493e2db482e6c6dd57cddaf5758679ea",
+      "created": "2026-12-17T02:34:22+01:00",
+      "pg": "16",
+      "command": "docker volume rm 77254a826f5dba5ff65249d4ce51a4a1493e2db482e6c6dd57cddaf5758679ea"
+    },
+    {
+      "name": "48bb65dc0feeaa3488c83852aeb8a0a695c3e4145d11dc0ed568143aae8fdc8f",
+      "id": "48bb65dc0feeaa3488c83852aeb8a0a695c3e4145d11dc0ed568143aae8fdc8f",
+      "created": "2026-12-17T02:41:19+01:00",
+      "pg": "16",
+      "command": "docker volume rm 48bb65dc0feeaa3488c83852aeb8a0a695c3e4145d11dc0ed568143aae8fdc8f"
+    },
+    {
+      "name": "542784d65bf01890e5f7f26638c932e172e0ecd16fa7c64f52bde902c0b2b0b4",
+      "id": "542784d65bf01890e5f7f26638c932e172e0ecd16fa7c64f52bde902c0b2b0b4",
+      "created": "2026-12-17T02:41:54+01:00",
+      "pg": "16",
+      "command": "docker volume rm 542784d65bf01890e5f7f26638c932e172e0ecd16fa7c64f52bde902c0b2b0b4"
+    },
+    {
+      "name": "ff85ac6f161d1a1ceaaa3aae0e4c65294af2e0674a421978f585e03b3bfe6b5c",
+      "id": "ff85ac6f161d1a1ceaaa3aae0e4c65294af2e0674a421978f585e03b3bfe6b5c",
+      "created": "2026-12-17T02:42:18+01:00",
+      "pg": "16",
+      "command": "docker volume rm ff85ac6f161d1a1ceaaa3aae0e4c65294af2e0674a421978f585e03b3bfe6b5c"
+    },
+    {
+      "name": "274bf98d4760a6e09f773d5432191fc11b33eb27e1f306ec24c09c8f5fd83b3f",
+      "id": "274bf98d4760a6e09f773d5432191fc11b33eb27e1f306ec24c09c8f5fd83b3f",
+      "created": "2026-12-17T19:08:41+01:00",
+      "pg": "16",
+      "command": "docker volume rm 274bf98d4760a6e09f773d5432191fc11b33eb27e1f306ec24c09c8f5fd83b3f"
+    },
+    {
+      "name": "a89a6534b0323cb44a5558fcf3bee13651fe643ae3768fe9b6584bae01121d0f",
+      "id": "a89a6534b0323cb44a5558fcf3bee13651fe643ae3768fe9b6584bae01121d0f",
+      "created": "2026-12-17T19:08:56+01:00",
+      "pg": "16",
+      "command": "docker volume rm a89a6534b0323cb44a5558fcf3bee13651fe643ae3768fe9b6584bae01121d0f"
+    },
+    {
+      "name": "d0dc6eb742d1e00327c14296aef141b46d4009f1a641d46ddf5cd88b37e21a45",
+      "id": "d0dc6eb742d1e00327c14296aef141b46d4009f1a641d46ddf5cd88b37e21a45",
+      "created": "2026-12-17T19:09:06+01:00",
+      "pg": "16",
+      "command": "docker volume rm d0dc6eb742d1e00327c14296aef141b46d4009f1a641d46ddf5cd88b37e21a45"
+    },
+    {
+      "name": "7393141e2b7f7f3ed01bb488e38c16079654aef4d016c0d02a6f890ab9b270de",
+      "id": "7393141e2b7f7f3ed01bb488e38c16079654aef4d016c0d02a6f890ab9b270de",
+      "created": "2026-12-18T00:01:31+01:00",
+      "pg": "16",
+      "command": "docker volume rm 7393141e2b7f7f3ed01bb488e38c16079654aef4d016c0d02a6f890ab9b270de"
+    },
+    {
+      "name": "e22c9261c430aba3b9fdf9c6b1b564144499dce55b6f5f43a1ea3fa82dc154a1",
+      "id": "e22c9261c430aba3b9fdf9c6b1b564144499dce55b6f5f43a1ea3fa82dc154a1",
+      "created": "2026-12-18T00:01:43+01:00",
+      "pg": "16",
+      "command": "docker volume rm e22c9261c430aba3b9fdf9c6b1b564144499dce55b6f5f43a1ea3fa82dc154a1"
+    },
+    {
+      "name": "76b764243efb7b8beb156bc16e7071c16bbc7cdeecc0cb3cfbdbdec626f845b2",
+      "id": "76b764243efb7b8beb156bc16e7071c16bbc7cdeecc0cb3cfbdbdec626f845b2",
+      "created": "2026-12-18T00:02:18+01:00",
+      "pg": "16",
+      "command": "docker volume rm 76b764243efb7b8beb156bc16e7071c16bbc7cdeecc0cb3cfbdbdec626f845b2"
+    },
+    {
+      "name": "43a7af2066b888f50d105348a5cfdab3a2433092256145ad845c4d1be15fe759",
+      "id": "43a7af2066b888f50d105348a5cfdab3a2433092256145ad845c4d1be15fe759",
+      "created": "2026-12-18T00:02:41+01:00",
+      "pg": "16",
+      "command": "docker volume rm 43a7af2066b888f50d105348a5cfdab3a2433092256145ad845c4d1be15fe759"
+    },
+    {
+      "name": "373476df71039dc3b65035e526c20fcc8c473c01576e9b84fd35c5823d93a3f5",
+      "id": "373476df71039dc3b65035e526c20fcc8c473c01576e9b84fd35c5823d93a3f5",
+      "created": "2026-12-18T00:02:50+01:00",
+      "pg": "16",
+      "command": "docker volume rm 373476df71039dc3b65035e526c20fcc8c473c01576e9b84fd35c5823d93a3f5"
+    },
+    {
+      "name": "81f244bcf9c28bc622910c6a35f143afc1d0d0e6ee6e8a810de827d3610e8d93",
+      "id": "81f244bcf9c28bc622910c6a35f143afc1d0d0e6ee6e8a810de827d3610e8d93",
+      "created": "2026-12-18T00:03:09+01:00",
+      "pg": "16",
+      "command": "docker volume rm 81f244bcf9c28bc622910c6a35f143afc1d0d0e6ee6e8a810de827d3610e8d93"
+    },
+    {
+      "name": "24ce6a2d61027c3130d51175cb155e56feb2bae9f4f73be782203e8075b30e10",
+      "id": "24ce6a2d61027c3130d51175cb155e56feb2bae9f4f73be782203e8075b30e10",
+      "created": "2026-12-18T00:03:36+01:00",
+      "pg": "16",
+      "command": "docker volume rm 24ce6a2d61027c3130d51175cb155e56feb2bae9f4f73be782203e8075b30e10"
+    },
+    {
+      "name": "22ab3fe5bc4a7b4503b1d90f9b1c5bc4e042d935dfc674be69eafdd2dd2f759b",
+      "id": "22ab3fe5bc4a7b4503b1d90f9b1c5bc4e042d935dfc674be69eafdd2dd2f759b",
+      "created": "2026-12-18T00:04:39+01:00",
+      "pg": "16",
+      "command": "docker volume rm 22ab3fe5bc4a7b4503b1d90f9b1c5bc4e042d935dfc674be69eafdd2dd2f759b"
+    },
+    {
+      "name": "7dfa5d07094633470a305f9d94af852440d058979a30551d74b67f08deaf34f2",
+      "id": "7dfa5d07094633470a305f9d94af852440d058979a30551d74b67f08deaf34f2",
+      "created": "2026-12-18T00:05:04+01:00",
+      "pg": "16",
+      "command": "docker volume rm 7dfa5d07094633470a305f9d94af852440d058979a30551d74b67f08deaf34f2"
+    },
+    {
+      "name": "8a819ab6fadcdfc180c5de8ce867f7ddf26c47473c55addf266d12cab4588200",
+      "id": "8a819ab6fadcdfc180c5de8ce867f7ddf26c47473c55addf266d12cab4588200",
+      "created": "2026-12-18T00:05:28+01:00",
+      "pg": "16",
+      "command": "docker volume rm 8a819ab6fadcdfc180c5de8ce867f7ddf26c47473c55addf266d12cab4588200"
+    },
+    {
+      "name": "72d6bee6581f9f1faa1146233986ce6f5c062b4bea3c9175927dc6841cb36522",
+      "id": "72d6bee6581f9f1faa1146233986ce6f5c062b4bea3c9175927dc6841cb36522",
+      "created": "2026-12-18T00:05:52+01:00",
+      "pg": "16",
+      "command": "docker volume rm 72d6bee6581f9f1faa1146233986ce6f5c062b4bea3c9175927dc6841cb36522"
+    },
+    {
+      "name": "ec4c0480387f0265f3cc52342df46f93d75a4bbb61d97720747edf25e576d49f",
+      "id": "ec4c0480387f0265f3cc52342df46f93d75a4bbb61d97720747edf25e576d49f",
+      "created": "2026-12-18T00:06:21+01:00",
+      "pg": "16",
+      "command": "docker volume rm ec4c0480387f0265f3cc52342df46f93d75a4bbb61d97720747edf25e576d49f"
+    },
+    {
+      "name": "6d4aabdec87ec7d8497c3b342c4808b873bae1a39f5e23332c3d827e485f72b2",
+      "id": "6d4aabdec87ec7d8497c3b342c4808b873bae1a39f5e23332c3d827e485f72b2",
+      "created": "2026-12-18T00:06:38+01:00",
+      "pg": "16",
+      "command": "docker volume rm 6d4aabdec87ec7d8497c3b342c4808b873bae1a39f5e23332c3d827e485f72b2"
+    },
+    {
+      "name": "97c798ab9202aa62b7bb64cfd8f736d6a505dad063daa8e69bd4190c2496a4cf",
+      "id": "97c798ab9202aa62b7bb64cfd8f736d6a505dad063daa8e69bd4190c2496a4cf",
+      "created": "2026-12-18T00:06:49+01:00",
+      "pg": "16",
+      "command": "docker volume rm 97c798ab9202aa62b7bb64cfd8f736d6a505dad063daa8e69bd4190c2496a4cf"
+    },
+    {
+      "name": "92ddbf61aacc64149667e5600ad207cbdbc4ae5c9a8b15b6f0783f8bfa429665",
+      "id": "92ddbf61aacc64149667e5600ad207cbdbc4ae5c9a8b15b6f0783f8bfa429665",
+      "created": "2026-12-18T00:09:00+01:00",
+      "pg": "16",
+      "command": "docker volume rm 92ddbf61aacc64149667e5600ad207cbdbc4ae5c9a8b15b6f0783f8bfa429665"
+    },
+    {
+      "name": "e7e98a9630983f0c8f709cb9ebe02c6ceee1ad122d6ac6177e4adcc639ea75d5",
+      "id": "e7e98a9630983f0c8f709cb9ebe02c6ceee1ad122d6ac6177e4adcc639ea75d5",
+      "created": "2026-12-18T00:09:24+01:00",
+      "pg": "16",
+      "command": "docker volume rm e7e98a9630983f0c8f709cb9ebe02c6ceee1ad122d6ac6177e4adcc639ea75d5"
+    },
+    {
+      "name": "e9b469ba57297ccb37180204a6f0a176d201740f775f541bd82375f4b7905310",
+      "id": "e9b469ba57297ccb37180204a6f0a176d201740f775f541bd82375f4b7905310",
+      "created": "2026-12-18T00:09:38+01:00",
+      "pg": "16",
+      "command": "docker volume rm e9b469ba57297ccb37180204a6f0a176d201740f775f541bd82375f4b7905310"
+    },
+    {
+      "name": "a2dc0b234243bc7e5e780e0b8a551534c6f2b841c85ac7c5ff8d39eaf87f8d7d",
+      "id": "a2dc0b234243bc7e5e780e0b8a551534c6f2b841c85ac7c5ff8d39eaf87f8d7d",
+      "created": "2026-12-18T00:15:01+01:00",
+      "pg": "16",
+      "command": "docker volume rm a2dc0b234243bc7e5e780e0b8a551534c6f2b841c85ac7c5ff8d39eaf87f8d7d"
+    },
+    {
+      "name": "157719b70826dc6149f869c57f6712938ab146f28391f9a7c5447a2d803832d4",
+      "id": "157719b70826dc6149f869c57f6712938ab146f28391f9a7c5447a2d803832d4",
+      "created": "2026-12-18T00:15:32+01:00",
+      "pg": "16",
+      "command": "docker volume rm 157719b70826dc6149f869c57f6712938ab146f28391f9a7c5447a2d803832d4"
+    },
+    {
+      "name": "da38331fa6c45051f078a2f12b34f0f191af86ce8badcd35ba8bcfafa7795c36",
+      "id": "da38331fa6c45051f078a2f12b34f0f191af86ce8badcd35ba8bcfafa7795c36",
+      "created": "2026-12-18T00:15:59+01:00",
+      "pg": "16",
+      "command": "docker volume rm da38331fa6c45051f078a2f12b34f0f191af86ce8badcd35ba8bcfafa7795c36"
+    },
+    {
+      "name": "f64c7e222cd11a792313335b283da34cb90117d121b9b38b219e274a33e33ba8",
+      "id": "f64c7e222cd11a792313335b283da34cb90117d121b9b38b219e274a33e33ba8",
+      "created": "2026-12-18T00:16:28+01:00",
+      "pg": "16",
+      "command": "docker volume rm f64c7e222cd11a792313335b283da34cb90117d121b9b38b219e274a33e33ba8"
+    },
+    {
+      "name": "0a1b12331de9e2ddbd452f8745487f88fd78f56f5cbd88b7fa54e68b210d24a8",
+      "id": "0a1b12331de9e2ddbd452f8745487f88fd78f56f5cbd88b7fa54e68b210d24a8",
+      "created": "2026-12-18T00:18:16+01:00",
+      "pg": "16",
+      "command": "docker volume rm 0a1b12331de9e2ddbd452f8745487f88fd78f56f5cbd88b7fa54e68b210d24a8"
+    },
+    {
+      "name": "1e95d0be15c07913522f99e62fb374adaac72cfcda3376d27ea4a0de0a3fe428",
+      "id": "1e95d0be15c07913522f99e62fb374adaac72cfcda3376d27ea4a0de0a3fe428",
+      "created": "2026-12-18T00:19:46+01:00",
+      "pg": "16",
+      "command": "docker volume rm 1e95d0be15c07913522f99e62fb374adaac72cfcda3376d27ea4a0de0a3fe428"
+    },
+    {
+      "name": "4ccacae3dd74ab8342ecc311ee2097a30ee848ef3e75b713365b1708c1e7e30a",
+      "id": "4ccacae3dd74ab8342ecc311ee2097a30ee848ef3e75b713365b1708c1e7e30a",
+      "created": "2026-12-18T00:21:29+01:00",
+      "pg": "16",
+      "command": "docker volume rm 4ccacae3dd74ab8342ecc311ee2097a30ee848ef3e75b713365b1708c1e7e30a"
+    },
+    {
+      "name": "2470b7d957d0418f21a8f61a56faee051f1eb85d192f6ea9b510f40478344b86",
+      "id": "2470b7d957d0418f21a8f61a56faee051f1eb85d192f6ea9b510f40478344b86",
+      "created": "2026-12-18T00:21:58+01:00",
+      "pg": "16",
+      "command": "docker volume rm 2470b7d957d0418f21a8f61a56faee051f1eb85d192f6ea9b510f40478344b86"
+    },
+    {
+      "name": "09cf7be83ad523ef6f3c0b8b67a52be6e4dc8a6b94298fd3da95553eb650f20b",
+      "id": "09cf7be83ad523ef6f3c0b8b67a52be6e4dc8a6b94298fd3da95553eb650f20b",
+      "created": "2026-12-18T00:22:32+01:00",
+      "pg": "16",
+      "command": "docker volume rm 09cf7be83ad523ef6f3c0b8b67a52be6e4dc8a6b94298fd3da95553eb650f20b"
+    },
+    {
+      "name": "3b9a00dab982e66cfd7683460b7170611d6944b46fcf1f9650574da13ee6c67e",
+      "id": "3b9a00dab982e66cfd7683460b7170611d6944b46fcf1f9650574da13ee6c67e",
+      "created": "2026-12-18T00:23:06+01:00",
+      "pg": "16",
+      "command": "docker volume rm 3b9a00dab982e66cfd7683460b7170611d6944b46fcf1f9650574da13ee6c67e"
+    },
+    {
+      "name": "676f468a716182122e96f9cb6fddfd5987202ae53c888121689081820164ea78",
+      "id": "676f468a716182122e96f9cb6fddfd5987202ae53c888121689081820164ea78",
+      "created": "2026-12-18T00:24:08+01:00",
+      "pg": "16",
+      "command": "docker volume rm 676f468a716182122e96f9cb6fddfd5987202ae53c888121689081820164ea78"
+    },
+    {
+      "name": "4ae079040d0726cce19cccb6c742696fc43f5789627e6d0eb8beeef32e1f5cd2",
+      "id": "4ae079040d0726cce19cccb6c742696fc43f5789627e6d0eb8beeef32e1f5cd2",
+      "created": "2026-12-18T00:29:04+01:00",
+      "pg": "16",
+      "command": "docker volume rm 4ae079040d0726cce19cccb6c742696fc43f5789627e6d0eb8beeef32e1f5cd2"
+    }
+  ]
+}
