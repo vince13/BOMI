@@ -18,7 +18,7 @@
 | Seq | Route | Status | Summary | Evidence |
 |-----|-------|--------|---------|----------|
 | 1 | `/` Dashboard | **IMPROVED** | Added Commerce quick links; Home eyebrow; clearer description; removed nested `main` | `apps/web/src/app/(app)/page.tsx`, `PageHeader.tsx`; typecheck PASS |
-| — | App shell | NOT_STARTED | Baseline strong; commerce double-main audit pending | `AppFrameClient.tsx` |
+| — | App shell / sidebar | **IMPROVED** | Nav section hierarchy: header strip + grouped link panel | `AppFrameClient.tsx` |
 | — | `/login` | NOT_STARTED | | |
 | — | Remaining inventory | NOT_STARTED | See `BOMI-FRONTEND-PAGE-INVENTORY-001.md` | |
 

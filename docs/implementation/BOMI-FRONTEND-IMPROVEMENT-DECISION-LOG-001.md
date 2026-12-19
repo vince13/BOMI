@@ -7,5 +7,6 @@
 | 2026-12-19 | `/` Dashboard | Remove page-level `<main>` | App shell already provides landmark main (a11y) |
 | 2026-12-19 | `PageHeader` | Optional `eyebrow` prop (default unchanged) | Allows module-specific headers without forked component |
 | 2026-12-19 | Programme | Do not merge `bs-*` storefront styles in pass 1 | Risk of wide regression; schedule under commerce group |
+| 2026-12-19 | App shell sidebar | Section headers as ink-tinted strips + copper bar; links in raised inset panel; `h2` + `section` grouping | Headings were visually too close to child links |
 
 **End of log.**

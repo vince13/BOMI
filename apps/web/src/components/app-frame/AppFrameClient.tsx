@@ -81,13 +81,26 @@ export function AppFrameClient({
           Run your business day to day
         </p>
       </div>
-      <div className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
-        {visibleGroups.map((group) => (
-          <div key={group.id} className="mb-4">
-            <p className="px-2 text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--bomi-text-muted)]">
-              {group.label}
-            </p>
-            <ul className="mt-1 space-y-0.5">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-2 py-4">
+        {visibleGroups.map((group, index) => (
+          <section
+            key={group.id}
+            aria-labelledby={`nav-group-${group.id}`}
+            className={index > 0 ? "mt-4 border-t border-[var(--bomi-border)]/80 pt-4" : ""}
+          >
+            <div className="relative mx-0.5 overflow-hidden rounded-t-[var(--bomi-radius-md)] border border-[var(--bomi-border)] border-b-0 bg-[color-mix(in_srgb,var(--bomi-ink)_5%,var(--bomi-surface))]">
+              <span
+                className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-[var(--bomi-copper)]"
+                aria-hidden
+              />
+              <h2
+                id={`nav-group-${group.id}`}
+                className="bomi-display py-2 pl-3.5 pr-2.5 text-[0.7rem] font-semibold leading-snug tracking-[0.03em] text-[var(--bomi-ink)]"
+              >
+                {group.label}
+              </h2>
+            </div>
+            <ul className="mx-0.5 space-y-0.5 rounded-b-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-1 shadow-[var(--bomi-shadow-sm)]">
               {group.items.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -105,7 +118,7 @@ export function AppFrameClient({
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         ))}
       </div>
     </nav>
