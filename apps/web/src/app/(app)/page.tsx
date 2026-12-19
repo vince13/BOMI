@@ -41,6 +41,12 @@ const QUICK_LINKS = [
   { href: "/hospitality", label: "Hospitality", description: "Rooms, guests and stays." },
   { href: "/construction", label: "Construction", description: "Projects, sites and progress." },
   { href: "/intelligence", label: "Intelligence", description: "Analysis and proposals." },
+  {
+    href: "/storefront",
+    label: "Storefront",
+    description: "Customer-facing shop, catalogue and delivery.",
+  },
+  { href: "/orders", label: "Orders", description: "Order status, fulfilment and tracking." },
 ] as const;
 
 export default async function DashboardPage() {
@@ -83,10 +89,11 @@ export default async function DashboardPage() {
   const actionGrants = p.length - readGrants;
 
   return (
-    <main>
+    <>
       <PageHeader
+        eyebrow="Home"
         title="Dashboard"
-        description="A clear read of your business. Only modules you can access are shown; numbers come from records you can access."
+        description="Start here for approvals, stock, finance and customer orders. Only modules you can access are shown."
       />
       {!session.ok && <Unavailable result={session} />}
       {!permissions.ok ? <Unavailable result={permissions} /> : null}
@@ -235,7 +242,7 @@ export default async function DashboardPage() {
           <Unavailable result={permissions} />
         )}
       </SurfaceCard>
-    </main>
+    </>
   );
 }
 
