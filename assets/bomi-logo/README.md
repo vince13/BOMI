@@ -1,36 +1,25 @@
 # BOMI logo assets
 
-Canonical library for the BOMI identity mark, app icon, and wordmark.
+All production assets are generated from **`Bomi_Logo.png`** at the repository root. No alternate vector marks are used in the product.
 
-## Concept
+## Variants
 
-- **B** — central BOMI identity.
-- **Orbital sweep** — connected operations and continuity (copper `#c4622d`).
-- **Four-part symbol** — operational domains working together.
-- **Navy** — `#0e1a24` (trust, existing product chrome).
-
-The dimensional concept artwork lives in `source/`. Production UI favicons use the **flat vector mark** in `mark/bomi-logo-mark.svg` for legibility at 16×16.
-
-## Layout
-
-| Path | Use |
-|------|-----|
-| `source/bomi-logo-concept-source.png` | Approved concept reference (squircle app icon) |
-| `app-icon/bomi-logo-app-icon-512.png` | PWA / install icon (concept, navy field) |
-| `mark/bomi-logo-mark.svg` | Flat standalone symbol (preferred for UI + small raster) |
-| `mark/bomi-logo-mark-transparent.png` | Concept mark with navy field removed |
-| `mark/bomi-logo-mark-flat-*.png` | Rasterized flat mark |
-| `wordmark/bomi-logo-wordmark-horizontal.svg` | Mark + BOMI name |
-| `exports/` | favicon, Apple touch, and manifest PNG sizes |
+| Variant | File | Use |
+|---------|------|-----|
+| **Icon (squircle)** | `app-icon/bomi-logo-icon-*.png` | Favicon, PWA, sidebar, login — navy squircle preserved |
+| **Mark (clear field)** | `mark/bomi-logo-mark-clear*.png` | Same artwork with navy fill removed only |
+| **Source** | `source/bomi-logo-concept-source.png` | Archival copy of the master PNG |
 
 ## Regenerate
 
 ```bash
-# 1. Rasterize SVG (flat mark), if SVG changed:
-cd mark && npx @resvg/resvg-js-cli bomi-logo-mark.svg bomi-logo-mark-flat-64.png --fit-width 64
-
-# 2. All PNG exports + sync to apps/web:
-python3 scripts/generate-bomi-logo-assets.py
+python3 assets/bomi-logo/scripts/generate-bomi-logo-assets.py
 ```
 
-Runtime copies are written to `apps/web/public/brand/bomi/`, `apps/web/public/favicon.ico`, and Next metadata files `apps/web/src/app/icon.png` / `apple-icon.png`.
+This refreshes `exports/` and syncs runtime files under `apps/web/public/brand/bomi/` and Next `icon.png` / `apple-icon.png`.
+
+## Processing notes
+
+- Outer **black matte** is flood-removed so the squircle matches the master on a transparent canvas.
+- **Favicons** use the full squircle icon (with navy rounded background) so white parts of the B stay visible on light browser tabs.
+- **Mark-clear** removes only navy/vignette pixels; white and copper logo geometry is unchanged from the master.

@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
-const MARK_SRC = "/brand/bomi/bomi-mark-transparent-96.png";
-const WORDMARK_SRC = "/brand/bomi/bomi-wordmark.svg";
+/** Squircle app icon from Bomi_Logo.png (navy field preserved). */
+const ICON_SRC = "/brand/bomi/bomi-icon-96.png";
 
 type BomiBrandProps = {
   href?: string;
@@ -14,12 +14,12 @@ type BomiBrandProps = {
 function brandSizes(variant: BomiBrandProps["variant"]) {
   switch (variant) {
     case "login":
-      return { mark: 0, wordmarkHeight: 36, showWordmarkImage: true };
+      return { icon: 56 };
     case "compact":
-      return { mark: 28, wordmarkHeight: 20, showWordmarkImage: false };
+      return { icon: 28 };
     case "sidebar":
     default:
-      return { mark: 36, wordmarkHeight: 22, showWordmarkImage: false };
+      return { icon: 40 };
   }
 }
 
@@ -29,34 +29,21 @@ export function BomiBrand({
   variant = "sidebar",
   className = "",
 }: BomiBrandProps) {
-  const sizes = brandSizes(variant);
+  const { icon } = brandSizes(variant);
 
   return (
     <div className={className}>
       <Link href={href} className="bomi-focus-ring inline-block rounded-sm no-underline">
         <span className="inline-flex items-center gap-2.5">
-          {sizes.mark > 0 ? (
-            <Image
-              src={MARK_SRC}
-              alt=""
-              width={sizes.mark}
-              height={sizes.mark}
-              className="shrink-0"
-              priority={variant === "login"}
-            />
-          ) : null}
-          {sizes.showWordmarkImage ? (
-            <Image
-              src={WORDMARK_SRC}
-              alt="BOMI"
-              width={200}
-              height={sizes.wordmarkHeight}
-              className="h-auto w-[12.5rem] max-w-none"
-              priority
-            />
-          ) : (
-            <span className="bomi-display text-lg font-semibold text-[var(--bomi-ink)]">BOMI</span>
-          )}
+          <Image
+            src={ICON_SRC}
+            alt=""
+            width={icon}
+            height={icon}
+            className="shrink-0 rounded-[22%]"
+            priority={variant === "login"}
+          />
+          <span className="bomi-display text-lg font-semibold text-[var(--bomi-ink)]">BOMI</span>
         </span>
       </Link>
       {showTagline ? (
