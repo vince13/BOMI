@@ -51,7 +51,7 @@
 | Role | Subject UUID | Tenant |
 |------|--------------|--------|
 | Assurance admin | `66666666-6666-4666-8666-666666666666` | `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa` |
-| Limited operator | `33333333-3333-4333-8333-333333333333` | same tenant (permission boundary checks) |
+| Staging operator (SC-NOT / smoke; not “limited”) | `33333333-3333-4333-8333-333333333333` → UA `11111111-1111-4111-8111-111111111111` | tenant A — commerce operator; cross-tenant via API **403** |
 
 ### Routes to verify (GET / navigation only)
 

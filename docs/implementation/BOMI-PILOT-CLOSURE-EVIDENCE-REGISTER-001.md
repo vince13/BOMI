@@ -73,7 +73,11 @@
 | Docker shortlist (no delete) | **COMPLETE** (artifact) | `BOMI-PILOT-DOCKER-VOLUME-DELETION-SHORTLIST-001.md` — **264** volumes ranked; generator `scripts/database/docker-volume-deletion-shortlist.mjs` |
 | Next mandate | **ISSUED** | `BOMI-PILOT-NEXT-AGENT-MANDATE-001.md` |
 
-**Defect:** `DEF-PILOT-HOSTED-API-UNAVAILABLE` — Render API **502** blocks browser UAT and API script re-validation.
+**Render cold start:** `BOMI-PILOT-HOSTED-API-502-INVESTIGATION-001.md` — transient **502** when free tier spun down.
+
+**PILOT-PERM-3333:** **CLOSED** — `BOMI-PILOT-PERM-3333-RECONCILIATION-001.md` (**expected configuration**; `3333…` = documented staging operator, not “limited operator”).
+
+**Final acceptance pack:** `BOMI-PILOT-ACCEPTANCE-DECISION-REPORT-001.md`
 
 ---
 
