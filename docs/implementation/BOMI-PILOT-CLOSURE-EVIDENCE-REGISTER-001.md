@@ -2,19 +2,22 @@
 
 **Programme integrator record**  
 **Opened:** 18 December 2026  
+**Closed (owner acceptance):** 19 December 2026  
 **Baseline (mandate):** `1062fbc`  
-**Integration baseline:** `f898a3b` (`origin/main`)
+**Integration baseline:** `f898a3b` (`origin/main`)  
+**Owner final acceptance:** `BOMI-PILOT-OWNER-FINAL-ACCEPTANCE-RECORD-001.md`  
+**Local doc commits (not pushed):** `f5ca482`, `9ed14da`
 
 | WP | Agent role | Status | Primary evidence |
 |----|------------|--------|------------------|
-| WP01 | Test infrastructure | **PARTIAL** | This doc §WP01; `BOMI-INV-OPS-01-TRANCHE-1-1-VERIFICATION-RECORD-001.md` |
-| WP02 | INV/PROC browser | **PASS** (local mock) | `4b34bca` — 2/2 Playwright; screenshots `frontend-screenshots/inv-ops-01/` |
-| WP03 | Storefront UX | **PARTIAL** | Owner confirmation commerce nav; code routes §WP03 |
-| WP04 | Payment inspection | **COMPLETE** (doc) | §WP04 matrix; SC-PAY deferral preserved |
-| WP05 | Security assurance | **PARTIAL** | §WP05; hosted grant-routing probe `f898a3b` |
-| WP06 | Pilot UAT design | **COMPLETE** (doc) | `BOMI-PILOT-CLOSURE-PROGRAMME-OWNER-REPORT-001.md` §UAT |
-| WP07 | Roadmap closure | **COMPLETE** (doc) | `BOMI-IMPLEMENTATION-ROADMAP-AND-CLOSURE-001.md` + owner report §roadmap |
-| WP08 | Integration | **COMPLETE** (this pass) | Owner report; gates table |
+| WP01 | Test infrastructure | **ACCEPTED** | §WP01; Docker batch 1; G1 **11/11** + **7/7** post-recovery |
+| WP02 | INV/PROC browser | **ACCEPTED** | `4b34bca` — 2/2; `frontend-screenshots/inv-ops-01/` |
+| WP03 | Storefront UX | **ACCEPTED** | Hosted browser UAT; owner commerce nav; §WP03 |
+| WP04 | Payment inspection | **ACCEPTED** (inspection only) | UAT payments screenshots; **SC-PAY deferral** |
+| WP05 | Security assurance | **ACCEPTED** | Grant-routing; cross-tenant **403**; §WP05 |
+| WP06 | Pilot UAT | **ACCEPTED** | API **9/9**; browser **5/5** |
+| WP07 | Roadmap closure | **COMPLETE** (doc) | `BOMI-IMPLEMENTATION-ROADMAP-AND-CLOSURE-001.md` |
+| WP08 | Integration | **ACCEPTED** | `BOMI-PILOT-ACCEPTANCE-DECISION-REPORT-001.md` |
 
 ---
 
@@ -29,7 +32,7 @@
 | Postgres probe | `initdb` **FATAL: could not write to file "pg_wal/xlogtemp.*": No space left on device** |
 | Root cause class | **Docker Desktop VM / volume exhaustion**, not host filesystem full |
 
-**Authorized remediation (not executed):** Owner may approve `docker volume prune` (unused volumes only) or Docker Desktop disk resize. **No prune was run** under mandate §D.2.
+**Remediation executed:** Owner-approved **batch 1** — 40 Tier A volumes (`BOMI-PILOT-DOCKER-STORAGE-RECOVERY-REPORT-001.md`). Batch 2 **declined**. Tier B volumes **protected**.
 
 ### Commands and exit codes (18 Dec 2026, integrator machine)
 
@@ -62,7 +65,7 @@
 
 **Screenshots:** `docs/implementation/frontend-screenshots/inv-ops-01/` (inventory desktop/mobile, procurement desktop).
 
-**Hosted pilot HTTP 7/7:** still **BLOCKED** on Docker ENOSPC (same as G1).
+**Hosted pilot HTTP 7/7:** **PASS** post-recovery (same machine as G1).
 
 ## WP02b — Hosted read-only UAT
 
@@ -77,7 +80,9 @@
 
 **PILOT-PERM-3333:** **CLOSED** — `BOMI-PILOT-PERM-3333-RECONCILIATION-001.md` (**expected configuration**; `3333…` = documented staging operator, not “limited operator”).
 
-**Final acceptance pack:** `BOMI-PILOT-ACCEPTANCE-DECISION-REPORT-001.md`
+**Final acceptance:** `BOMI-PILOT-ACCEPTANCE-DECISION-REPORT-001.md`, `BOMI-PILOT-OWNER-FINAL-ACCEPTANCE-RECORD-001.md`
+
+**Operator persona:** JWT sub `3333…` = tenant-A **Commerce operator** (UA `11111111…`); cross-tenant **403** preserved; **no grant changes**.
 
 ---
 

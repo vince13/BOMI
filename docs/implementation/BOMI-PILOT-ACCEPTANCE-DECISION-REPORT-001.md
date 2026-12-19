@@ -1,13 +1,14 @@
 # BOMI pilot — final acceptance decision report
 
 **Date:** 19 December 2026  
-**Programme status:** `CONDITIONAL PARTIAL FREEZE` — technical verification **complete**; **owner final acceptance** recommended
+**Programme status:** **OWNER-ACCEPTED — VERIFIED PILOT SCOPE**  
+**Owner record:** `BOMI-PILOT-OWNER-FINAL-ACCEPTANCE-RECORD-001.md`
 
 ---
 
-## 1. Executive recommendation
+## 1. Executive decision
 
-**Recommend owner grant final pilot acceptance** for the scoped programme (commerce hosted access, local G1, hosted read-only UAT, Docker batch 1), subject to unchanged **SC-PAY controlled deferral** and awareness of **Render free-tier cold start**.
+**Owner accepts final pilot acceptance** for the verified closure programme scope documented in this report and the evidence register. Deferred capabilities are **not** represented as accepted.
 
 | Area | Verdict |
 |------|---------|
@@ -15,13 +16,14 @@
 | Docker batch 1 | **ACCEPTED** (batch 2 **declined**) |
 | Hosted API UAT | **ACCEPTED** (9/9) |
 | Hosted browser UAT | **ACCEPTED** (5/5) |
-| PILOT-PERM-3333 | **CLOSED — expected configuration** (see reconciliation doc) |
-| SC-PAY | **Deferred** (unchanged) |
-| Render 502 / cold start | **Documented** — probe before UAT |
+| PILOT-PERM-3333 | **CLOSED — EXPECTED CONFIGURATION** |
+| Operator `3333…` | **Tenant-A Commerce operator** (not limited-operator persona) |
+| SC-PAY | **Controlled deferral** — no payment activation |
+| Render cold start | **Operational limitation** — `/health` warm-up preserved |
 
 ---
 
-## 2. Local verification (preserved)
+## 2. Local verification
 
 | Check | Result | Evidence |
 |-------|--------|----------|
@@ -38,34 +40,33 @@
 | Layer | Result | Evidence |
 |-------|--------|----------|
 | API read-only UAT | **9/9** | `hosted-pilot-readonly-uat.mjs` |
-| Browser read-only UAT | **5/5** | `hosted-pilot-readonly-browser.mjs`; `frontend-screenshots/hosted-pilot-uat/` |
+| Browser read-only UAT | **5/5** | `run-hosted-pilot-readonly-browser.mjs`; `frontend-screenshots/hosted-pilot-uat/` |
 | Grant routing | `commerce_storefront_write_grantable: true` @ `1727e7f` | Health probe |
+| Cross-tenant | Storefront list tenant B → **403** | API UAT + permission probe |
 
 ---
 
-## 4. PILOT-PERM-3333 disposition
+## 4. PILOT-PERM-3333
 
-**Outcome:** **EXPECTED CONFIGURATION** — close finding.
+**CLOSED — EXPECTED CONFIGURATION.** No hosted grant changes. Operator `33333333-3333-4333-8333-333333333333` / UA `11111111-1111-4111-8111-111111111111` is the documented staging Commerce operator on tenant A.
 
-Subject `33333333-3333-4333-8333-333333333333` maps to user account `11111111-1111-4111-8111-111111111111`, the **documented staging smoke / SC-NOT operator**, not a “limited operator.” Commerce nav and tenant-A commerce APIs match granted **tenant-root and business-scoped commerce** permissions. Cross-tenant storefront list **403** for both operator and admin.
-
-**Full analysis:** `BOMI-PILOT-PERM-3333-RECONCILIATION-001.md`
+**Analysis:** `BOMI-PILOT-PERM-3333-RECONCILIATION-001.md`
 
 ---
 
-## 5. Deployment and infrastructure
+## 5. Deployment and git
 
 | Item | Status |
 |------|--------|
-| Render API | Live `1727e7f`; idle spin-down → transient **502** (`BOMI-PILOT-HOSTED-API-502-INVESTIGATION-001.md`) |
+| Render API | Live `1727e7f`; free-tier cold start documented |
 | Vercel PWA | murex |
-| Git baseline `f898a3b`–`1727e7f` | Intact on remote |
-| Recovery + UAT + reconciliation docs | Local commits (`f5ca482` + follow-up); **not pushed** without approval |
+| Remote baseline `f898a3b`–`1727e7f` | **Preserved** |
+| Pilot closure docs | Local commits through **`9ed14da`** — **not pushed** without separate approval |
 
 ---
 
-## 6. Exclusions (confirmed)
+## 6. Exclusions (unchanged)
 
-No Docker batch 2, Tier B deletion, SC-PAY activation, hosted grant mutation, deploy, or push in this programme close.
+No Docker batch 2, Tier B deletion, SC-PAY activation, hosted mutation, deploy, or scope expansion in this acceptance.
 
 **End of report.**

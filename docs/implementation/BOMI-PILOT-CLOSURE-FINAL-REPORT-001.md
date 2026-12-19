@@ -1,6 +1,6 @@
 # BOMI Pilot Closure — Final consolidated report (conditional partial freeze)
 
-**Status:** `CONDITIONAL PARTIAL FREEZE — SCOPE EXPANSION STOPPED; LOCAL VERIFICATION AND PILOT UAT OUTSTANDING`  
+**Status (superseded for closure):** ~~CONDITIONAL PARTIAL FREEZE~~ → **OWNER-ACCEPTED — VERIFIED PILOT SCOPE** (19 Dec 2026 — `BOMI-PILOT-OWNER-FINAL-ACCEPTANCE-RECORD-001.md`)  
 **Prepared:** 18 December 2026  
 **Integration commits:** `91d04dd` (programme docs), `4b34bca` (INV-OPS Playwright harness + screenshots)
 
