@@ -14,6 +14,8 @@ import {
   ReplaceAssignmentForm,
   type AssignmentChoice,
 } from "../../../components/ReplaceAssignmentForm";
+import { WorkforceStaffTable } from "../../../components/management/WorkforceStaffTable";
+import type { ScopedNameEntry } from "../../../lib/api-form-validation";
 import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 export default async function ManagementWorkspace() {
@@ -156,6 +158,13 @@ export default async function ManagementWorkspace() {
     label: String(row.name ?? row.id),
     detail: row.department_id ? departmentText(row.department_id) : undefined,
   }));
+  const scopedNameEntries = (rows: JsonRecord[]): ScopedNameEntry[] =>
+    rows.map((row) => ({
+      value: String(row.name ?? ""),
+      scopeType: String(row.scope_type ?? ""),
+      scopeId: String(row.scope_id ?? ""),
+    }));
+
   const positionOptions = (positions.ok ? positions.data : []).map((row) => ({
     id: String(row.id),
     label: String(row.name ?? row.id),
@@ -184,6 +193,12 @@ export default async function ManagementWorkspace() {
         },
       ]}
       submitLabel="Create department"
+      uniqueNames={[
+        {
+          field: "name",
+          existing: scopedNameEntries(departments.ok ? departments.data : []),
+        },
+      ]}
     />
   );
   const teamForm = (
@@ -209,6 +224,9 @@ export default async function ManagementWorkspace() {
         },
       ]}
       submitLabel="Create team"
+      uniqueNames={[
+        { field: "name", existing: scopedNameEntries(teams.ok ? teams.data : []) },
+      ]}
     />
   );
   const positionForm = (
@@ -240,6 +258,9 @@ export default async function ManagementWorkspace() {
         },
       ]}
       submitLabel="Create position"
+      uniqueNames={[
+        { field: "name", existing: scopedNameEntries(positions.ok ? positions.data : []) },
+      ]}
     />
   );
   const staffForm = (
@@ -440,9 +461,9 @@ export default async function ManagementWorkspace() {
         />
       </ContentSection>
       <ContentSection title="People & assignments">
-        <DataPanel
+        <WorkforceStaffTable
           title="Staff"
-          className="mt-0"
+          editable={employmentNodes.length > 0}
           create={
             employmentNodes.length > 0 ? { label: "Add staff member", form: staffForm } : undefined
           }
@@ -451,7 +472,7 @@ export default async function ManagementWorkspace() {
             login_label: loginText(row.user_account_id),
             scope_label: scopeText(row.scope_type, row.scope_id),
           }))}
-          columns={["legal_name", "status", "login_label", "scope_label", "created_at"]}
+          columns={["legal_name", "status", "login_label", "scope_label", "created_at", "updated_at"]}
         />
         <DataPanel
           title="Employments"
@@ -550,9 +571,13 @@ export default async function ManagementWorkspace() {
 }
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <SurfaceCard>
-      <h2 className="text-sm font-medium text-[var(--bomi-text-muted)]">{label}</h2>
-      <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--bomi-ink)]">{value}</p>
+    <SurfaceCard className="bg-[color-mix(in_srgb,var(--bomi-ink)_4%,var(--bomi-surface-raised))] shadow-none">
+      <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--bomi-text-muted)]">
+        {label}
+      </h2>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-[var(--bomi-ink)] tabular-nums">
+        {value}
+      </p>
     </SurfaceCard>
   );
 }

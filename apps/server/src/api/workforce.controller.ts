@@ -20,7 +20,7 @@ import {
   teamCreateSchema,
   staffOnboardingSchema,
   workforceMemberCreateSchema,
-  workforceMemberLinkSchema,
+  workforceMemberPatchSchema,
 } from "@bomi/validation";
 import type { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
@@ -29,7 +29,7 @@ import {
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
-import { linkWorkforceMemberLogin } from "../modules/workforce/application/link-workforce-member";
+import { updateWorkforceMember } from "../modules/workforce/application/update-workforce-member";
 import { onboardStaffMember } from "../modules/workforce/application/staff-onboarding";
 import { recordEmployment } from "../modules/workforce/application/record-employment";
 import { replaceAssignment } from "../modules/workforce/application/replace-assignment";
@@ -201,14 +201,14 @@ export class WorkforceController {
   }
 
   @Patch("members/:id")
-  async linkMemberLogin(
+  async patchMember(
     @Req() request: RequestLike,
     @Param("id") id: string,
-    @Body(new ZodValidationPipe(workforceMemberLinkSchema))
-    body: z.infer<typeof workforceMemberLinkSchema>,
+    @Body(new ZodValidationPipe(workforceMemberPatchSchema))
+    body: z.infer<typeof workforceMemberPatchSchema>,
   ) {
     return this.runner.withSession(request, async ({ client }) =>
-      linkWorkforceMemberLogin(client, id, body.userAccountId),
+      updateWorkforceMember(client, id, body),
     );
   }
 

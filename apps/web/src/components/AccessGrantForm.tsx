@@ -9,6 +9,7 @@ import {
   SCOPE_LEVEL_GUIDE,
   type FormScopeType,
 } from "../lib/api-form-scope";
+import { ScopeLevelGuideDetails } from "./ScopeLevelGuideDetails";
 import { permissionAllowedAtTenant } from "../lib/access-grants";
 import { useToast } from "./ToastProvider";
 import { FormCard } from "./FormCard";
@@ -289,21 +290,7 @@ export function AccessGrantForm({
               </p>
             </div>
           ) : null}
-          <details className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-3 py-2 text-xs">
-            <summary className="cursor-pointer font-medium text-[var(--bomi-ink)]">
-              What do the levels mean?
-            </summary>
-            <dl className="mt-2 space-y-2">
-              {(Object.keys(SCOPE_LEVEL_GUIDE) as FormScopeType[]).map((type) => (
-                <div key={type}>
-                  <dt className="font-medium text-[var(--bomi-ink)]">
-                    {SCOPE_LEVEL_GUIDE[type].label}
-                  </dt>
-                  <dd className="text-[var(--bomi-muted)]">{SCOPE_LEVEL_GUIDE[type].summary}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
+          <ScopeLevelGuideDetails activeScopeType={scopeType} className="mt-3" />
         </fieldset>
 
         <PermissionPicker

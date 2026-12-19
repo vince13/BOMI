@@ -128,6 +128,21 @@ export const workforceMemberLinkSchema = z
   })
   .strict();
 
+export const workforceMemberPatchSchema = z
+  .object({
+    userAccountId: uuidSchema.optional(),
+    legalName: nameSchema.optional(),
+    status: z.enum(["active", "archived"]).optional(),
+  })
+  .strict()
+  .refine(
+    (body) =>
+      body.userAccountId !== undefined ||
+      body.legalName !== undefined ||
+      body.status !== undefined,
+    { message: "At least one field is required." },
+  );
+
 export const staffOnboardingSchema = z
   .object({
     email: z.string().trim().email(),

@@ -6,6 +6,7 @@ import type { NodeChoice } from "../lib/organisation.server";
 import { SCOPE_LEVEL_GUIDE, type FormScopeType } from "../lib/api-form-scope";
 import { useToast } from "./ToastProvider";
 import { FormCard } from "./FormCard";
+import { ScopeLevelGuideDetails } from "./ScopeLevelGuideDetails";
 
 export interface AssignmentChoice {
   id: string;
@@ -63,6 +64,12 @@ export function ReplaceAssignmentForm({
     () => teams.filter((row) => row.scope_type === scopeType && row.scope_id === scopeId),
     [teams, scopeType, scopeId],
   );
+
+  const canSubmit =
+    !busy &&
+    Boolean(assignmentId) &&
+    Boolean(scopeId) &&
+    Boolean(departmentId || teamId || positionId);
 
   function chooseAssignment(id: string) {
     setAssignmentId(id);
@@ -217,6 +224,9 @@ export function ReplaceAssignmentForm({
                 ))}
               </select>
             </div>
+            <div className="sm:col-span-2">
+              <ScopeLevelGuideDetails activeScopeType={scopeType} />
+            </div>
             <div>
               <label htmlFor="replace-department" className="block text-sm font-medium">
                 Department (optional)
@@ -284,7 +294,11 @@ export function ReplaceAssignmentForm({
             {message}
           </p>
         ) : null}
-        <button type="submit" className="bomi-btn-primary bomi-focus-ring" disabled={busy}>
+        <button
+          type="submit"
+          className="bomi-btn-primary bomi-focus-ring disabled:cursor-not-allowed"
+          disabled={!canSubmit}
+        >
           {busy ? "Changing…" : "Change assignment"}
         </button>
       </form>

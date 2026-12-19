@@ -1,13 +1,19 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   buildScopedRequestFields,
-  isApiFormSubmitDisabled,
   SCOPE_LEVEL_GUIDE,
   type FormScopeType,
 } from "../lib/api-form-scope";
+import {
+  computeApiFormCanSubmit,
+  duplicateNameMessage,
+  fieldValuesFromDefaults,
+  type UniqueNameRule,
+} from "../lib/api-form-validation";
 import { EntityPicker } from "./EntityPicker";
+import { ScopeLevelGuideDetails } from "./ScopeLevelGuideDetails";
 import { RemoteEntityPicker } from "./RemoteEntityPicker";
 import type { EntityOption } from "../lib/entity-options";
 import type { NodeChoice } from "../lib/organisation.server";
@@ -66,6 +72,7 @@ interface Props {
   allowTenantScope?: boolean;
   /** Browser confirm dialog before submitting (stock-changing actions). */
   confirmBeforeSubmit?: string;
+  uniqueNames?: readonly UniqueNameRule[];
 }
 export function ApiForm({
   title,
@@ -82,6 +89,7 @@ export function ApiForm({
   endpointField,
   endpointToken = "{taskId}",
   confirmBeforeSubmit,
+  uniqueNames,
 }: Props) {
   const router = useRouter();
   const toast = useToast();
@@ -89,9 +97,44 @@ export function ApiForm({
     nodes.length === 0 && allowTenantScope ? "tenant" : (nodes[0]?.scopeType ?? "business");
   const [scopeType, setScopeType] = useState<FormScopeType>(initialScopeType);
   const [scopeId, setScopeId] = useState(nodes[0]?.id ?? "");
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>(() =>
+    fieldValuesFromDefaults(fields),
+  );
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const setFieldValue = (name: string, value: string) => {
+    setFieldValues((current) => ({ ...current, [name]: value }));
+  };
+
+  const duplicateHint = useMemo(() => {
+    for (const rule of uniqueNames ?? []) {
+      const field = fields.find((item) => item.name === rule.field);
+      const value = fieldValues[rule.field] ?? "";
+      const message = duplicateNameMessage(
+        field?.label ?? rule.field,
+        scopeType,
+        scopeId,
+        rule.existing,
+        value,
+      );
+      if (message) return message;
+    }
+    return null;
+  }, [uniqueNames, fields, fieldValues, scopeType, scopeId]);
+
+  const canSubmit = computeApiFormCanSubmit({
+    loading,
+    scope,
+    scopeType,
+    scopeId,
+    nodeCount: nodes.length,
+    allowTenantScope,
+    fields,
+    fieldValues,
+    uniqueNames,
+  });
   const selectedNode =
     scopeType === "tenant"
       ? undefined
@@ -162,6 +205,7 @@ export function ApiForm({
       setMessage("Saved. The list has been refreshed.");
       toast.success("Saved. The list has been refreshed.");
       form.reset();
+      setFieldValues(fieldValuesFromDefaults(fields));
       router.refresh();
     } catch {
       setError("The operation could not be completed. No success is claimed.");
@@ -247,21 +291,7 @@ export function ApiForm({
             <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-muted)]">
               {SCOPE_LEVEL_GUIDE[scopeType].summary}
             </p>
-            <details className="mt-2 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-3 py-2 text-xs">
-              <summary className="cursor-pointer font-medium text-[var(--bomi-ink)]">
-                What do the levels mean?
-              </summary>
-              <dl className="mt-2 space-y-2">
-                {(Object.keys(SCOPE_LEVEL_GUIDE) as FormScopeType[]).map((type) => (
-                  <div key={type}>
-                    <dt className="font-medium text-[var(--bomi-ink)]">
-                      {SCOPE_LEVEL_GUIDE[type].label}
-                    </dt>
-                    <dd className="text-[var(--bomi-muted)]">{SCOPE_LEVEL_GUIDE[type].summary}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
+            <ScopeLevelGuideDetails activeScopeType={scopeType} className="mt-2" />
             {scopeType !== "tenant" ? (
               <p className="mt-2 text-xs text-[var(--bomi-muted)]">
                 Saved at this level only. A grant at the business does not cover a branch.
@@ -280,6 +310,7 @@ export function ApiForm({
                 options={field.entityOptions ?? []}
                 help={field.help}
                 defaultValue={field.defaultValue}
+                onValueChange={(value) => setFieldValue(field.name, value)}
               />
             ) : null}
             {field.type === "remoteEntity" && field.remoteListKind ? (
@@ -311,7 +342,8 @@ export function ApiForm({
                 id={`${title}-${field.name}`}
                 name={field.name}
                 required={field.required}
-                defaultValue={field.defaultValue ?? field.options?.[0]}
+                value={fieldValues[field.name] ?? field.defaultValue ?? field.options?.[0] ?? ""}
+                onChange={(event) => setFieldValue(field.name, event.target.value)}
                 className="bomi-input bomi-focus-ring"
               >
                 {field.options?.map((option) => (
@@ -326,7 +358,8 @@ export function ApiForm({
                 name={field.name}
                 required={field.required}
                 placeholder={field.placeholder}
-                defaultValue={field.defaultValue}
+                value={fieldValues[field.name] ?? field.defaultValue ?? ""}
+                onChange={(event) => setFieldValue(field.name, event.target.value)}
                 className="bomi-input bomi-focus-ring min-h-20"
               />
             ) : field.type === "entity" ? null : (
@@ -338,7 +371,8 @@ export function ApiForm({
                 }
                 required={field.required}
                 placeholder={field.placeholder}
-                defaultValue={field.defaultValue}
+                value={fieldValues[field.name] ?? field.defaultValue ?? ""}
+                onChange={(event) => setFieldValue(field.name, event.target.value)}
                 pattern={
                   field.type === "uuid"
                     ? "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
@@ -356,6 +390,11 @@ export function ApiForm({
             ) : null}
           </div>
         ))}
+        {duplicateHint ? (
+          <p className="text-sm text-[var(--bomi-warn)]" role="status">
+            {duplicateHint}
+          </p>
+        ) : null}
         {error && (
           <p
             role="alert"
@@ -376,15 +415,8 @@ export function ApiForm({
         )}
         <button
           type="submit"
-          disabled={isApiFormSubmitDisabled({
-            loading,
-            scope,
-            scopeType,
-            scopeId,
-            nodeCount: nodes.length,
-            allowTenantScope,
-          })}
-          className="bomi-btn-primary bomi-focus-ring"
+          disabled={!canSubmit}
+          className="bomi-btn-primary bomi-focus-ring disabled:cursor-not-allowed"
         >
           {loading ? "Saving…" : submitLabel}
         </button>

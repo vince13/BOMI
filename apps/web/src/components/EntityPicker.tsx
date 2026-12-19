@@ -11,6 +11,7 @@ export function EntityPicker({
   options,
   help,
   defaultValue,
+  onValueChange,
 }: {
   id: string;
   name: string;
@@ -19,6 +20,7 @@ export function EntityPicker({
   options: readonly EntityOption[];
   help?: string;
   defaultValue?: string;
+  onValueChange?: (value: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(defaultValue ?? "");
@@ -80,6 +82,7 @@ export function EntityPicker({
                 onClick={() => {
                   setSelected(opt.id);
                   setQuery(opt.label);
+                  onValueChange?.(opt.id);
                 }}
                 className={`w-full px-3 py-2 text-left text-sm hover:bg-[var(--bomi-surface)] ${
                   selected === opt.id ? "bg-[var(--bomi-surface)] font-medium" : ""
