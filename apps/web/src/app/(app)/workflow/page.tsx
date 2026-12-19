@@ -6,9 +6,9 @@ import { WorkflowTaskActionForm } from "../../../components/WorkflowTaskActionFo
 import {
   membersToUserAccountOptions,
   mergeUserAccountOptions,
-  permissionsToOptions,
 } from "../../../lib/entity-options";
 import { WorkflowDelegationForm } from "../../../components/WorkflowDelegationForm";
+import type { PermissionOption } from "../../../components/PermissionPicker";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { PageHeader } from "../../../components/PageHeader";
 import { ContentSection } from "../../../components/ContentSection";
@@ -38,13 +38,24 @@ function enrichTasks(
 }
 
 export default async function WorkflowWorkspace() {
-  const [nodes, ps, tasks, decisions, delegations, session, members, permCatalogue, workflowGrants] =
-    await Promise.all([
+  const [
+    nodes,
+    ps,
+    tasks,
+    decisions,
+    delegations,
+    escalations,
+    session,
+    members,
+    permCatalogue,
+    workflowGrants,
+  ] = await Promise.all([
       listNodes(),
       listPermissions(),
       apiGet<JsonRecord[]>("/api/v1/workflow/tasks"),
       apiGet<JsonRecord[]>("/api/v1/operational/workflow/decisions"),
       apiGet<JsonRecord[]>("/api/v1/workflow/delegations"),
+      apiGet<JsonRecord[]>("/api/v1/workflow/escalations"),
       apiGet<{ userAccountId: string; tenantId: string }>("/api/v1/auth/session"),
       apiGet<JsonRecord[]>("/api/v1/workforce/members"),
       apiGet<JsonRecord[]>("/api/v1/operational/permissions/workflow-catalogue"),
@@ -82,8 +93,21 @@ export default async function WorkflowWorkspace() {
       detail: row.email ? String(row.email) : undefined,
     })),
   );
-  const permissionOptions = permCatalogue.ok ? permissionsToOptions(permCatalogue.data) : [];
+  const workflowPermissionOptions: PermissionOption[] = permCatalogue.ok
+    ? permCatalogue.data.map((row) => ({
+        id: String(row.id),
+        code: String(row.code ?? row.id),
+        name: String(row.name ?? row.code ?? row.id),
+        description: typeof row.description === "string" ? row.description : "",
+      }))
+    : [];
   const workflowGrantRows = workflowGrants.ok ? workflowGrants.data : [];
+  const priorEscalationRows = escalations.ok
+    ? escalations.data.map((row) => ({
+        task_id: String(row.task_id),
+        assignee_user_account_id: String(row.assignee_user_account_id),
+      }))
+    : [];
 
   const submitted = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
   const own = session.ok ? session.data.userAccountId : "";
@@ -188,6 +212,7 @@ export default async function WorkflowWorkspace() {
                           tasks={decidable}
                           memberOptions={userAccountOptions}
                           workflowGrants={workflowGrantRows}
+                          priorEscalations={priorEscalationRows}
                           mode="decision"
                         />
                       ) : null}
@@ -198,6 +223,7 @@ export default async function WorkflowWorkspace() {
                           tasks={submitted}
                           memberOptions={userAccountOptions}
                           workflowGrants={workflowGrantRows}
+                          priorEscalations={priorEscalationRows}
                           mode="escalate"
                         />
                       ) : null}
@@ -233,7 +259,7 @@ export default async function WorkflowWorkspace() {
                       endpoint="/api/bomi/workflow/delegations"
                       nodes={nodes}
                       memberOptions={userAccountOptions}
-                      permissionOptions={permissionOptions}
+                      workflowPermissions={workflowPermissionOptions}
                     />
                   ),
                 }

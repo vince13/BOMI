@@ -55,6 +55,10 @@ test.beforeAll(async () => {
       res.end("[]");
       return;
     }
+    if (url.pathname === "/api/v1/workflow/escalations") {
+      res.end("[]");
+      return;
+    }
     if (url.pathname === "/api/v1/workflow/tasks" && req.method === "POST") {
       captured = {
         body,

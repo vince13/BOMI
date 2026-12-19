@@ -10,6 +10,23 @@ export type WorkflowActiveGrantRow = {
 const NO_WORKFLOW_ANYWHERE = "No workflow access — grant permissions under Access management.";
 const NO_WORKFLOW_AT_SCOPE =
   "No workflow access at this task scope — grant workflow permissions at this node.";
+const ALREADY_ESCALATED = "Already escalated to this person for this task.";
+
+export type PriorEscalationRow = {
+  task_id: string;
+  assignee_user_account_id: string;
+};
+
+export function assigneeIdsAlreadyEscalatedForTask(
+  taskId: string,
+  prior: readonly PriorEscalationRow[],
+): Set<string> {
+  const ids = new Set<string>();
+  for (const row of prior) {
+    if (String(row.task_id) === taskId) ids.add(String(row.assignee_user_account_id));
+  }
+  return ids;
+}
 
 function scopeKey(scopeType: string, scopeId: string | null): string {
   return `${scopeType}\0${scopeId ?? ""}`;
@@ -55,13 +72,21 @@ export function annotateEscalationRecipientOptions(
   options: readonly EntityOption[],
   grants: readonly WorkflowActiveGrantRow[],
   taskScope?: { scopeType: string; scopeId: string },
+  priorEscalations?: { taskId: string; rows: readonly PriorEscalationRow[] },
 ): EntityOption[] {
   const anyGrant = userIdsWithAnyWorkflowGrant(grants);
   const atScope = taskScope
     ? userIdsWithWorkflowAtScope(grants, taskScope.scopeType, taskScope.scopeId)
     : null;
+  const alreadyEscalated =
+    priorEscalations != null
+      ? assigneeIdsAlreadyEscalatedForTask(priorEscalations.taskId, priorEscalations.rows)
+      : null;
 
   return options.map((opt) => {
+    if (alreadyEscalated?.has(opt.id)) {
+      return { ...opt, disabled: true, detail: ALREADY_ESCALATED };
+    }
     if (!anyGrant.has(opt.id)) {
       return { ...opt, disabled: true, detail: NO_WORKFLOW_ANYWHERE };
     }
@@ -70,4 +95,18 @@ export function annotateEscalationRecipientOptions(
     }
     return opt;
   });
+}
+
+export function escalationRecipientIsAllowed(
+  grants: readonly WorkflowActiveGrantRow[],
+  priorEscalations: readonly PriorEscalationRow[],
+  taskId: string,
+  scopeType: string,
+  scopeId: string,
+  assigneeUserAccountId: string,
+): boolean {
+  if (assigneeIdsAlreadyEscalatedForTask(taskId, priorEscalations).has(assigneeUserAccountId)) {
+    return false;
+  }
+  return userHasWorkflowAtScope(grants, assigneeUserAccountId, scopeType, scopeId);
 }

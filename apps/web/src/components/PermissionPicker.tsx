@@ -43,6 +43,7 @@ export function PermissionPicker({
   scopeType,
   searchable = true,
   alreadyGranted = [],
+  legend = "Permissions",
 }: {
   permissions: readonly PermissionOption[];
   selected: readonly string[];
@@ -50,6 +51,7 @@ export function PermissionPicker({
   scopeType: FormScopeType;
   searchable?: boolean;
   alreadyGranted?: readonly string[];
+  legend?: string;
 }) {
   const grantedCodes = new Set(alreadyGranted);
   const searchId = useId();
@@ -121,7 +123,7 @@ export function PermissionPicker({
 
   return (
     <fieldset className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4">
-      <legend className="px-1 text-sm font-semibold text-[var(--bomi-ink)]">Permissions</legend>
+      <legend className="px-1 text-sm font-semibold text-[var(--bomi-ink)]">{legend}</legend>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         {searchable ? (
           <input

@@ -127,6 +127,21 @@ export class WorkflowController {
         scopeType: body.scopeType,
         scopeId: body.scopeId,
       });
+      const prior = await client.query<{ id: string }>(
+        `SELECT id FROM workflow_escalations
+          WHERE tenant_id = bomi.current_tenant_id()
+            AND task_id = $1::uuid
+            AND assignee_user_account_id = $2::uuid
+          LIMIT 1`,
+        [id, body.assigneeUserAccountId],
+      );
+      if (prior.rows[0]) {
+        throw new ApiException(
+          409,
+          "workflow_escalation_duplicate",
+          "This task was already escalated to that person.",
+        );
+      }
       const result = await client.query(
         `INSERT INTO workflow_escalations (tenant_id, task_id, assignee_user_account_id, scope_type, scope_id)
         SELECT bomi.current_tenant_id(), $1::uuid, $2::uuid, $3, $4::uuid`,
@@ -135,6 +150,21 @@ export class WorkflowController {
       void result;
       return { ok: true };
     });
+  }
+
+  @Get("escalations")
+  async listEscalations(@Req() request: RequestLike) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) =>
+        (
+          await client.query(
+            `SELECT id, task_id, assignee_user_account_id, scope_type, scope_id, created_at
+               FROM workflow_escalations
+              ORDER BY created_at, id`,
+          )
+        ).rows,
+    );
   }
 
   @Get("delegations")

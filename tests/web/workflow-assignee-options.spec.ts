@@ -1,5 +1,6 @@
 import {
   annotateEscalationRecipientOptions,
+  escalationRecipientIsAllowed,
   userHasWorkflowAtScope,
 } from "../../apps/web/src/lib/workflow-assignee-options";
 
@@ -43,5 +44,20 @@ describe("workflow assignee options", () => {
     );
     expect(options[0]?.disabled).toBe(true);
     expect(userHasWorkflowAtScope(grants, userA, "business", business)).toBe(true);
+  });
+
+  it("blocks repeat escalation to the same assignee for a task", () => {
+    const taskId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const prior = [{ task_id: taskId, assignee_user_account_id: userA }];
+    const options = annotateEscalationRecipientOptions(
+      [{ id: userA, label: "Approver" }],
+      grants,
+      { scopeType: "business", scopeId: business },
+      { taskId, rows: prior },
+    );
+    expect(options[0]?.disabled).toBe(true);
+    expect(
+      escalationRecipientIsAllowed(grants, prior, taskId, "business", business, userA),
+    ).toBe(false);
   });
 });

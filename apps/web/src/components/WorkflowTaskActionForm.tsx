@@ -7,8 +7,9 @@ import type { EntityOption } from "../lib/entity-options";
 import type { JsonRecord } from "../lib/records";
 import {
   annotateEscalationRecipientOptions,
+  escalationRecipientIsAllowed,
+  type PriorEscalationRow,
   type WorkflowActiveGrantRow,
-  userHasWorkflowAtScope,
 } from "../lib/workflow-assignee-options";
 import { SearchPick } from "./SearchPick";
 
@@ -18,6 +19,7 @@ export function WorkflowTaskActionForm({
   tasks,
   memberOptions,
   workflowGrants,
+  priorEscalations,
   mode,
 }: {
   title: string;
@@ -25,6 +27,7 @@ export function WorkflowTaskActionForm({
   tasks: JsonRecord[];
   memberOptions: EntityOption[];
   workflowGrants: WorkflowActiveGrantRow[];
+  priorEscalations: PriorEscalationRow[];
   mode: "decision" | "escalate";
 }) {
   const router = useRouter();
@@ -44,22 +47,44 @@ export function WorkflowTaskActionForm({
     if (mode !== "escalate") return memberOptions;
     const scope =
       scopeType && scopeId ? { scopeType, scopeId } : undefined;
-    return annotateEscalationRecipientOptions(memberOptions, workflowGrants, scope);
-  }, [memberOptions, mode, scopeId, scopeType, workflowGrants]);
+    return annotateEscalationRecipientOptions(
+      memberOptions,
+      workflowGrants,
+      scope,
+      taskId ? { taskId, rows: priorEscalations } : undefined,
+    );
+  }, [memberOptions, mode, priorEscalations, scopeId, scopeType, taskId, workflowGrants]);
 
   const assigneeEligible =
     mode !== "escalate" ||
     (!!assignee &&
+      !!taskId &&
       !!scopeType &&
       !!scopeId &&
-      userHasWorkflowAtScope(workflowGrants, assignee, scopeType, scopeId));
+      escalationRecipientIsAllowed(
+        workflowGrants,
+        priorEscalations,
+        taskId,
+        scopeType,
+        scopeId,
+        assignee,
+      ));
 
   useEffect(() => {
-    if (mode !== "escalate" || !assignee || !scopeType || !scopeId) return;
-    if (!userHasWorkflowAtScope(workflowGrants, assignee, scopeType, scopeId)) {
+    if (mode !== "escalate" || !assignee || !taskId || !scopeType || !scopeId) return;
+    if (
+      !escalationRecipientIsAllowed(
+        workflowGrants,
+        priorEscalations,
+        taskId,
+        scopeType,
+        scopeId,
+        assignee,
+      )
+    ) {
       setAssignee("");
     }
-  }, [assignee, mode, scopeId, scopeType, workflowGrants]);
+  }, [assignee, mode, priorEscalations, scopeId, scopeType, taskId, workflowGrants]);
 
   const formReady =
     !!taskId &&
@@ -74,7 +99,7 @@ export function WorkflowTaskActionForm({
     if (!formReady) {
       setError(
         mode === "escalate"
-          ? "Select a submitted task and an escalation recipient with workflow access at that scope."
+          ? "Select a submitted task and someone who has workflow access at that scope and has not already been escalated for that task."
           : "Select a task with a valid scope.",
       );
       return;
@@ -147,8 +172,8 @@ export function WorkflowTaskActionForm({
               testId="workflow-escalation-search"
             />
             <p className="text-xs text-[var(--bomi-text-muted)]">
-              Recipients without workflow permissions at this task&apos;s scope are listed but cannot
-              be selected. Grant access under{" "}
+              People already escalated for the selected task, or without workflow access at this
+              scope, are listed but cannot be selected. Grant access under{" "}
               <a href="/management/access" className="underline">
                 Access management
               </a>
@@ -190,6 +215,12 @@ function friendlyWorkflowError(message: string | undefined, mode: "decision" | "
   }
   if (message === "Permission is not granted.") {
     return "Your account does not have workflow permission at this scope for this action.";
+  }
+  if (
+    message === "This task was already escalated to that person." ||
+    message === "A conflicting record already exists."
+  ) {
+    return "This task was already escalated to that person.";
   }
   return message;
 }
