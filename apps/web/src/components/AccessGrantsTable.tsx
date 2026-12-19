@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ApiResult } from "../lib/api.server";
 import type { JsonRecord } from "../lib/records";
@@ -73,7 +74,17 @@ export function AccessGrantsTable({
                   <span className="min-w-0">
                     <span className="block font-medium text-[var(--bomi-ink)]">{group.label}</span>
                     <span className="block break-all text-xs text-[var(--bomi-text-muted)]">
-                      {group.email ?? "No email on file"}
+                      {group.email ?? (
+                        <>
+                          No login email — complete invite or{" "}
+                          <Link
+                            href="/management/people#link-login"
+                            className="font-medium text-[var(--bomi-copper)] underline-offset-2 hover:underline"
+                          >
+                            link on People
+                          </Link>
+                        </>
+                      )}
                     </span>
                     {positionByUser[group.actorId] ? (
                       <span className="block text-xs text-[var(--bomi-text-muted)]">

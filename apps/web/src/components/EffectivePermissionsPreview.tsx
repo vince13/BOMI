@@ -21,6 +21,7 @@ export function EffectivePermissionsPreview({
   const [userId, setUserId] = useState(userOptions[0]?.id ?? "");
   const [businessId, setBusinessId] = useState(businessOptions[0]?.id ?? "");
   const [rows, setRows] = useState<PreviewRow[] | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -48,6 +49,7 @@ export function EffectivePermissionsPreview({
         return;
       }
       setRows(body as PreviewRow[]);
+      setPreviewOpen(true);
     } catch {
       setRows(null);
       setError("Preview could not be completed.");
@@ -129,26 +131,43 @@ export function EffectivePermissionsPreview({
         </p>
       ) : null}
       {rows && rows.length > 0 ? (
-        <div className="mt-4 overflow-x-auto rounded-lg border border-[var(--bomi-line)]">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b bg-white/80">
-              <tr>
-                <th className="px-3 py-2 font-medium">Permission</th>
-                <th className="px-3 py-2 font-medium">Grant table</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr
-                  key={`${row.code}-${row.source}-${index}`}
-                  className="border-b border-[var(--bomi-line)] last:border-0"
-                >
-                  <td className="px-3 py-2 font-mono text-xs">{row.code}</td>
-                  <td className="px-3 py-2 text-xs text-[var(--bomi-muted)]">{row.source}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-[var(--bomi-text-muted)]">
+              {rows.length} active grant{rows.length === 1 ? "" : "s"} at this business scope.
+            </p>
+            <button
+              type="button"
+              className="bomi-btn-secondary bomi-focus-ring text-xs"
+              aria-expanded={previewOpen}
+              onClick={() => setPreviewOpen((open) => !open)}
+            >
+              {previewOpen ? "Collapse preview" : "Show preview"}
+            </button>
+          </div>
+          {previewOpen ? (
+            <div className="mt-2 overflow-x-auto rounded-lg border border-[var(--bomi-line)]">
+              <table className="min-w-full text-left text-sm">
+                <thead className="border-b bg-white/80">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">Permission</th>
+                    <th className="px-3 py-2 font-medium">Grant table</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, index) => (
+                    <tr
+                      key={`${row.code}-${row.source}-${index}`}
+                      className="border-b border-[var(--bomi-line)] last:border-0"
+                    >
+                      <td className="px-3 py-2 font-mono text-xs">{row.code}</td>
+                      <td className="px-3 py-2 text-xs text-[var(--bomi-muted)]">{row.source}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </FormCard>

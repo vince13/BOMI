@@ -7,13 +7,23 @@ import { GrantsTableHead, GrantsTableShell } from "./GrantsTable";
 export function ModuleGrantsTable({
   result,
   canRevoke,
+  emptyDetail,
 }: {
   result: ApiResult<JsonRecord[]>;
   canRevoke: boolean;
+  /** Replaces the default empty line when the table has zero rows. */
+  emptyDetail?: string;
 }) {
   if (!result.ok) return <Unavailable result={result} />;
   if (result.data.length === 0) {
-    return <GrantsTableShell empty="No module access grants are visible yet." />;
+    return (
+      <GrantsTableShell
+        empty={
+          emptyDetail ??
+          "No module access grants are visible yet. Cross-module grants are separate from normal permission grants above."
+        }
+      />
+    );
   }
   return (
     <GrantsTableShell>

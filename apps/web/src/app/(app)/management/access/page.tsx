@@ -3,8 +3,9 @@ import { ApiForm } from "../../../../components/ApiForm";
 import { AccessGrantForm } from "../../../../components/AccessGrantForm";
 import { AccessGrantsTable } from "../../../../components/AccessGrantsTable";
 import { ContentSection } from "../../../../components/ContentSection";
-import { DataTable } from "../../../../components/DataTable";
 import { EffectivePermissionsPreview } from "../../../../components/EffectivePermissionsPreview";
+import { AccessScopesOverview } from "../../../../components/management/AccessScopesOverview";
+import { GrantAuditEventsTable } from "../../../../components/management/GrantAuditEventsTable";
 import {
   MembershipStatusPanel,
   type MembershipRow,
@@ -13,7 +14,6 @@ import { ModuleGrantsTable } from "../../../../components/ModuleGrantsTable";
 import { PageHeader } from "../../../../components/PageHeader";
 import { PageBreadcrumbs } from "../../../../components/PageBreadcrumbs";
 import { RecordPanel } from "../../../../components/RecordPanel";
-import { SurfaceCard } from "../../../../components/SurfaceCard";
 import {
   RoleTemplateApplyForm,
   type RoleTemplateSummary,
@@ -27,7 +27,10 @@ import {
   buildPermissionLabelMap,
   buildUserEmailMap,
   buildUserLabelMap,
+  buildPermissionCatalogMap,
+  directoryRowsWithEmail,
   enrichAccessGrants,
+  enrichGrantAuditEvents,
   enrichModuleAccessGrants,
   filterGrantAuditEvents,
   INDUSTRY_MODULE_OPTIONS,
@@ -37,8 +40,8 @@ import {
   hasManageGrantsAtTenant,
 } from "../../../../lib/onboarding-permissions";
 import { can, listNodes, listPermissions } from "../../../../lib/organisation.server";
-import { enrichRowLabels } from "../../../../lib/display-rows";
 import type { JsonRecord } from "../../../../lib/records";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +94,7 @@ export default async function ManagementAccessPage({
   const permissionRows = catalogue.ok ? catalogue.data : [];
   const userRows = directory.ok ? directory.data : [];
   const permMap = buildPermissionLabelMap(permissionRows);
+  const permCatalog = buildPermissionCatalogMap(permissionRows);
   const userMap = buildUserLabelMap(userRows);
   const userEmailMap = buildUserEmailMap(userRows);
   const nodeMap = buildNodeLabelMap(nodes);
@@ -147,7 +151,8 @@ export default async function ManagementAccessPage({
       .map((row) => `${row.scope_id}:${row.module_code}`),
   );
 
-  const userOptions = userRows.map((row) => ({
+  const directoryWithEmail = directoryRowsWithEmail(userRows);
+  const userOptions = directoryWithEmail.map((row) => ({
     id: String(row.id),
     label: String(row.display_label ?? row.id),
     detail:
@@ -155,6 +160,7 @@ export default async function ManagementAccessPage({
         .filter(Boolean)
         .join(" · ") || undefined,
   }));
+  const usersMissingEmailCount = userRows.length - directoryWithEmail.length;
   const permissionOptions = permissionRows.map((row) => ({
     id: String(row.id),
     code: String(row.code),
@@ -176,13 +182,13 @@ export default async function ManagementAccessPage({
   const auditResult = showGrantAudit ? await apiGet<JsonRecord[]>("/api/v1/audit/events") : null;
   const grantAuditRows =
     auditResult?.ok === true
-      ? enrichRowLabels(filterGrantAuditEvents(auditResult.data), [
-          {
-            sourceKey: "actor_user_account_id",
-            targetKey: "actor_label",
-            lookup: userMap,
-          },
-        ])
+      ? enrichGrantAuditEvents(
+          filterGrantAuditEvents(auditResult.data),
+          userMap,
+          userEmailMap,
+          permCatalog,
+          nodeMap,
+        )
       : [];
 
   return (
@@ -201,25 +207,31 @@ export default async function ManagementAccessPage({
 
       <ContentSection
         title="Scopes"
-        description="Nodes where grants can be assigned in this tenant."
+        description="Organisational places where permissions can be anchored. Tenant-wide sits above the hierarchy; grants at a business or location apply only there."
       >
-        <SurfaceCard as="div">
-          <ul className="space-y-2 text-sm leading-relaxed text-[var(--bomi-text)]">
-            <li className="font-medium">Tenant-wide (whole organisation)</li>
-            {nodes.map((node) => (
-              <li key={node.id}>
-                <span className="font-medium">{node.name}</span>
-                <span className="text-[var(--bomi-text-muted)]"> – {node.scopeType}</span>
-              </li>
-            ))}
-          </ul>
-        </SurfaceCard>
+        <AccessScopesOverview nodes={nodes} />
       </ContentSection>
 
       <ContentSection
         title="Access permission grants"
         description="One row per user. Expand to see every permission, scope and status; revoke individual credentials inside. Role labels are metadata; effective permissions remain authoritative."
       >
+        {usersMissingEmailCount > 0 ? (
+          <Callout tone="warn" title="Accounts without a login email">
+            {usersMissingEmailCount} tenant member{usersMissingEmailCount === 1 ? "" : "s"}{" "}
+            {usersMissingEmailCount === 1 ? "has" : "have"} no Supabase login email yet (invite not
+            finished or auth not linked). New grants are limited to members with email; fix existing
+            rows via{" "}
+            <Link href="/management/people" className="font-medium text-[var(--bomi-copper)]">
+              People &amp; team
+            </Link>{" "}
+            (invite or{" "}
+            <Link href="/management/people#link-login" className="font-medium text-[var(--bomi-copper)]">
+              link login
+            </Link>
+            ) and resend invite under Membership status below.
+          </Callout>
+        ) : null}
         <AccessGrantsTable
           result={accessGrants.ok ? { ok: true, data: enrichedAccess } : accessGrants}
           canRevoke={canRevoke}
@@ -240,16 +252,18 @@ export default async function ManagementAccessPage({
 
       <ContentSection
         title="Module access grants"
-        description="Cross-module read/write between activated industry modules at a business node. Does not replace finance or inventory permissions."
+        description="Optional cross-module routes (for example Food & beverage → Hospitality). Your normal permissions live in Access permission grants above — module activation alone does not create rows here."
       >
         <ModuleGrantsTable
           result={moduleGrants.ok ? { ok: true, data: enrichedModule } : moduleGrants}
           canRevoke={canRevoke}
+          emptyDetail="No cross-module grants yet. That is expected if you only use standard permission codes (workforce, inventory, commerce, and so on). Create a cross-module grant below when two activated modules at the same business must share data."
         />
         {businessNodes.length > 0 && moduleActivations.ok ? (
           <p className="text-sm text-[var(--bomi-text-muted)]">
             {moduleActivations.data.filter((r) => r.status === "active").length} active module
-            activation row(s); {activeModulesAtBusiness.size} business/module pairing(s) recorded.
+            activation row(s); {activeModulesAtBusiness.size} business/module pairing(s) recorded —
+            activations enable modules; they are not the same as grants in this table.
           </p>
         ) : null}
       </ContentSection>
@@ -257,18 +271,9 @@ export default async function ManagementAccessPage({
       <ContentSection title="Effective permissions & audit">
         <EffectivePermissionsPreview userOptions={userOptions} businessOptions={businessOptions} />
         {showGrantAudit ? (
-          <DataTable
-            title="Recent grant-related audit events"
-            className="mt-0"
+          <GrantAuditEventsTable
             result={{ ok: true, data: grantAuditRows.slice(0, 50) }}
-            columns={[
-              { key: "occurred_at", label: "When" },
-              { key: "action", label: "Action" },
-              { key: "object_type", label: "Object" },
-              { key: "actor_label", label: "Actor" },
-            ]}
             empty="No grant audit events are visible."
-            searchable={false}
           />
         ) : (
           <Callout tone="info" title="Grant audit hidden">
@@ -282,14 +287,6 @@ export default async function ManagementAccessPage({
         description="Each create is validated on the server. You cannot grant permissions you do not hold."
         className="mt-10"
       >
-        <Callout tone="info" title="Commerce and storefront access">
-          There is no separate commerce grant page. Assign codes such as{" "}
-          <code>commerce.storefront.write</code> or <code>commerce.catalogue.read</code> here under{" "}
-          <strong>Grant permissions</strong>, with <strong>Level = Business</strong> (not
-          tenant-wide). You cannot grant your own account; choose another user. If commerce codes
-          never appear, the API or database may need updating (commerce permission catalogue rows and
-          server grant routing).
-        </Callout>
         <div data-testid="access-grant-create" className="mt-4">
           <AccessGrantForm
             userOptions={userOptions}

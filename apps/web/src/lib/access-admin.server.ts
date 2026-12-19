@@ -2,6 +2,29 @@ import type { JsonRecord } from "./records";
 import type { NodeChoice } from "./organisation.server";
 import { actorLabel } from "./access-grants";
 
+export type PermissionCatalogEntry = {
+  code: string;
+  name: string;
+  description: string;
+};
+
+function auditPayloadRecord(row: JsonRecord): JsonRecord {
+  const raw = row.payload;
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as JsonRecord;
+  return {};
+}
+
+function scopeLabelFromParts(
+  scopeType: string,
+  scopeId: string | null,
+  nodeLabelById: Map<string, string>,
+): string {
+  if (scopeType === "tenant") return "Tenant (whole organisation)";
+  if (!scopeId) return `${scopeType} · –`;
+  const place = nodeLabelById.get(scopeId) ?? scopeId;
+  return `${scopeType} · ${place}`;
+}
+
 export function enrichAccessGrants(
   grants: JsonRecord[],
   permissionById: Map<string, string>,
@@ -99,4 +122,75 @@ export const GRANT_AUDIT_OBJECT_TYPES = new Set([
 
 export function filterGrantAuditEvents(rows: JsonRecord[]): JsonRecord[] {
   return rows.filter((row) => GRANT_AUDIT_OBJECT_TYPES.has(String(row.object_type ?? "")));
+}
+
+export function buildPermissionCatalogMap(
+  rows: JsonRecord[],
+): Map<string, PermissionCatalogEntry> {
+  return new Map(
+    rows.map((row) => [
+      String(row.id),
+      {
+        code: String(row.code ?? row.id),
+        name: String(row.name ?? row.code ?? row.id),
+        description: String(row.description ?? "No description recorded."),
+      },
+    ]),
+  );
+}
+
+/** Plain-language expansion for grant audit rows (payload is NEW row from trigger). */
+export function enrichGrantAuditEvents(
+  rows: JsonRecord[],
+  userLabelById: Map<string, string>,
+  userEmailById: Map<string, string>,
+  permissionById: Map<string, PermissionCatalogEntry>,
+  nodeLabelById: Map<string, string>,
+): JsonRecord[] {
+  return rows.map((row) => {
+    const payload = auditPayloadRecord(row);
+    const auditActorId = String(row.actor_user_account_id ?? "");
+    const granteeId = String(payload.actor_user_account_id ?? "");
+    const permissionId = String(payload.permission_id ?? "");
+    const permission = permissionById.get(permissionId);
+    const scopeType = String(payload.scope_type ?? row.scope_type ?? "");
+    const scopeIdRaw = payload.scope_id;
+    const scopeId =
+      scopeIdRaw == null || scopeIdRaw === "" ? null : String(scopeIdRaw);
+    const sourceModule = payload.source_module ? String(payload.source_module) : "";
+    const targetModule = payload.target_module ? String(payload.target_module) : "";
+
+    const granteeLabel = granteeId ? actorLabel(granteeId, userLabelById) : "–";
+    let permissionMeaning = "–";
+    let permissionCode = permission?.code ?? (permissionId || "–");
+
+    if (String(row.object_type ?? "") === "module_access_grants") {
+      permissionCode = sourceModule && targetModule
+        ? `${sourceModule} → ${targetModule} (${String(payload.action ?? "access")})`
+        : "Cross-module grant";
+      permissionMeaning =
+        "Allows this user to read or write across two activated industry modules at the same business.";
+    } else if (permission) {
+      permissionMeaning = permission.description || permission.name;
+    } else if (permissionId) {
+      permissionMeaning = "Permission catalogue entry not loaded for this event.";
+    }
+
+    return {
+      ...row,
+      actor_label: actorLabel(auditActorId, userLabelById),
+      actor_email: userEmailById.get(auditActorId) ?? null,
+      grantee_label: granteeLabel,
+      grantee_email: granteeId ? userEmailById.get(granteeId) ?? null : null,
+      permission_code: permissionCode,
+      permission_meaning: permissionMeaning,
+      scope_summary: scopeLabelFromParts(scopeType, scopeId, nodeLabelById),
+      status_after: payload.status ? String(payload.status) : "–",
+    };
+  });
+}
+
+/** Directory rows eligible for new grants (login email required by product policy). */
+export function directoryRowsWithEmail(rows: JsonRecord[]): JsonRecord[] {
+  return rows.filter((row) => row.email != null && String(row.email).trim() !== "");
 }
