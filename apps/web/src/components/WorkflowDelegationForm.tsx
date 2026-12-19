@@ -45,7 +45,7 @@ export function WorkflowDelegationForm({
       });
       const result = (await response.json()) as { message?: string };
       if (!response.ok) {
-        setError(result.message ?? "Delegation was refused.");
+        setError(friendlyDelegationError(result.message));
         return;
       }
       router.refresh();
@@ -106,12 +106,15 @@ export function WorkflowDelegationForm({
           <EntityPicker
             id="workflow-delegate-user"
             name="delegateUserAccountId"
-            label="Delegate (staff member)"
+            label="Delegate (login account)"
             required
             options={memberOptions}
+            help="Must be a staff member with a linked login (see People & team)."
           />
         ) : (
-          <p className="text-sm text-[var(--bomi-text-muted)]">No staff members visible to select.</p>
+          <p className="text-sm text-[var(--bomi-text-muted)]">
+            No staff with linked logins are visible. Link accounts on People &amp; team first.
+          </p>
         )}
         {permissionOptions.length > 0 ? (
           <EntityPicker
@@ -153,4 +156,14 @@ export function WorkflowDelegationForm({
       </form>
     </section>
   );
+}
+
+function friendlyDelegationError(message: string | undefined): string {
+  if (message === "Request is not valid for the current records.") {
+    return "Choose a delegate with an active tenant login, a workflow permission from the list, and a scope where you may delegate.";
+  }
+  if (message === "Permission is not granted.") {
+    return "You do not have workflow.delegate at the selected scope.";
+  }
+  return message ?? "Delegation was refused.";
 }

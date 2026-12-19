@@ -22,6 +22,32 @@ export function membersToOptions(rows: JsonRecord[]): EntityOption[] {
   }));
 }
 
+/** Workflow escalation/delegation APIs expect `user_accounts.id`, not workforce member id. */
+export function membersToUserAccountOptions(rows: JsonRecord[]): EntityOption[] {
+  const options: EntityOption[] = [];
+  for (const row of rows) {
+    const accountId = row.user_account_id;
+    if (accountId == null || String(accountId).trim() === "") continue;
+    options.push({
+      id: String(accountId),
+      label: String(row.legal_name ?? accountId),
+      detail: row.status ? `Status: ${row.status}` : undefined,
+    });
+  }
+  return options.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+export function mergeUserAccountOptions(
+  primary: readonly EntityOption[],
+  extra: readonly EntityOption[],
+): EntityOption[] {
+  const byId = new Map<string, EntityOption>();
+  for (const option of [...extra, ...primary]) {
+    if (!byId.has(option.id)) byId.set(option.id, option);
+  }
+  return [...byId.values()].sort((a, b) => a.label.localeCompare(b.label));
+}
+
 export function tasksToOptions(rows: JsonRecord[]): EntityOption[] {
   return rows.map((row) => ({
     id: String(row.id),

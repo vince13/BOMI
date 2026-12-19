@@ -3,7 +3,11 @@ import { canAny, listNodes, listPermissions } from "../../../lib/organisation.se
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { WorkflowTaskActionForm } from "../../../components/WorkflowTaskActionForm";
-import { membersToOptions, permissionsToOptions } from "../../../lib/entity-options";
+import {
+  membersToUserAccountOptions,
+  mergeUserAccountOptions,
+  permissionsToOptions,
+} from "../../../lib/entity-options";
 import { WorkflowDelegationForm } from "../../../components/WorkflowDelegationForm";
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { PageHeader } from "../../../components/PageHeader";
@@ -62,7 +66,14 @@ export default async function WorkflowWorkspace() {
     directoryRows,
   );
 
-  const memberOptions = members.ok ? membersToOptions(members.data) : [];
+  const userAccountOptions = mergeUserAccountOptions(
+    members.ok ? membersToUserAccountOptions(members.data) : [],
+    directoryRows.map((row) => ({
+      id: String(row.id),
+      label: String(row.display_label ?? row.id),
+      detail: row.email ? String(row.email) : undefined,
+    })),
+  );
   const permissionOptions = permCatalogue.ok ? permissionsToOptions(permCatalogue.data) : [];
 
   const submitted = tasks.ok ? tasks.data.filter((task) => task.status === "submitted") : [];
@@ -166,7 +177,7 @@ export default async function WorkflowWorkspace() {
                           title="Record decision"
                           endpointTemplate="/api/bomi/workflow/tasks/{taskId}/decisions"
                           tasks={decidable}
-                          memberOptions={memberOptions}
+                          memberOptions={userAccountOptions}
                           mode="decision"
                         />
                       ) : null}
@@ -175,7 +186,7 @@ export default async function WorkflowWorkspace() {
                           title="Escalate task"
                           endpointTemplate="/api/bomi/workflow/tasks/{taskId}/escalations"
                           tasks={submitted}
-                          memberOptions={memberOptions}
+                          memberOptions={userAccountOptions}
                           mode="escalate"
                         />
                       ) : null}
@@ -210,7 +221,7 @@ export default async function WorkflowWorkspace() {
                     <WorkflowDelegationForm
                       endpoint="/api/bomi/workflow/delegations"
                       nodes={nodes}
-                      memberOptions={memberOptions}
+                      memberOptions={userAccountOptions}
                       permissionOptions={permissionOptions}
                     />
                   ),

@@ -61,7 +61,7 @@ export function WorkflowTaskActionForm({
       });
       const data = (await res.json()) as { message?: string };
       if (!res.ok) {
-        setError(data.message ?? "Request refused.");
+        setError(friendlyWorkflowError(data.message, mode));
         return;
       }
       setMessage(mode === "decision" ? "Decision recorded." : "Escalation recorded.");
@@ -108,7 +108,7 @@ export function WorkflowTaskActionForm({
             value={assignee}
             onChange={setAssignee}
             options={memberOptions}
-            placeholder="Search staff…"
+            placeholder="Search staff with a linked login…"
             testId="workflow-escalation-search"
           />
         )}
@@ -135,4 +135,17 @@ export function WorkflowTaskActionForm({
       </form>
     </section>
   );
+}
+
+function friendlyWorkflowError(message: string | undefined, mode: "decision" | "escalate"): string {
+  if (!message) return "Request refused.";
+  if (message === "Request is not valid for the current records.") {
+    return mode === "escalate"
+      ? "Choose someone with an active tenant login (link staff on People & team if they are missing)."
+      : "This task cannot be decided at that scope — confirm it is still submitted and that you are not approving your own submission.";
+  }
+  if (message === "Permission is not granted.") {
+    return "Your account does not have workflow permission at this scope for this action.";
+  }
+  return message;
 }
