@@ -60,4 +60,6 @@ export const CORE_API_HTTP_SCHEMA_FILES = [
   "database/functions/003_authorised_tenant_labels.sql",
   "database/functions/004_storefront_commerce.sql",
   "database/policies/027_storefront_commerce_rls.sql",
+  "database/migrations/0051_tenant_display_timezone_workforce_unique.sql",
+  "database/migrations/0052_workforce_audit_record_function.sql",
 ];

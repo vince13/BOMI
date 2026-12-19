@@ -41,7 +41,9 @@ All workforce mutations append to **tenant-wide** `audit_events`. Payload includ
 
 ### Time display
 
-**Tenant setting** `display_time_zone` + label (default Nigeria / `Africa/Lagos`). Tables show local business time, not UTC.
+**Tenant setting** `display_time_zone` + label (default Nigeria / `Africa/Lagos`). Tables show local business time, not UTC. Session exposes the values; pre-0051 hosted DB falls back in API to Nigeria defaults.
+
+**Workforce audit writes:** Use `bomi.record_workforce_audit(...)` (migration `0052`) after permission-checked workforce PATCH; only six whitelisted `action`/`object_type` pairs. **Access grants and admin promotion** use grant-table triggers (`record_organisation_change`), not the workforce function.
 
 ### Onboarding invites
 

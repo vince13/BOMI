@@ -13,6 +13,23 @@
 | Dashboard visual | Pending | Owner/agent desktop + mobile capture next pass |
 | Playwright regression | Not rerun | Scheduled after shell pass |
 
+## Management workspace tranche 2 (19 Dec 2026)
+
+| Check | Result | Notes |
+|-------|--------|-------|
+| Disposable migration 0051 | PASS | `management-tranche2-disposable-verify.mjs` |
+| Disposable HTTP workforce | PASS | `run-core-api-isolation.mjs` (+ tranche2 spec) with 0051+0052 |
+| Jest (repo root) | **448** passed / 89 skipped | Includes `api-form-validation.spec.ts`, `format-display-time.spec.ts` |
+| `pnpm typecheck` | PASS | All workspace packages |
+| `@bomi/web` / `@bomi/server` build | PASS | |
+| Management visual capture | Not run | Requires `BOMI_SCREENSHOT_*` or `.local/browser-test-creds.json` |
+| MW-T2-D1 audit security disposable | PASS | `management-tranche2-audit-security-disposable-test.mjs` |
+| `pnpm test` (post-remediation) | 448 pass / 92 skip | 104 suites run, **18 skipped** (no DB/env) |
+| Disposable HTTP (core + MW-T2 + whitelist) | **18 tests PASS** | `run-core-api-isolation.mjs` |
+| `management-tranche2-audit-security-disposable-test.mjs` | PASS | Whitelist, grant-trigger audit, commerce unchanged |
+| `pnpm test:isolation` | **Not run** | Full tenant matrix deferred (time); core disposable isolation executed |
+| Browser management/Evidence | **Not run** | No authorized local creds |
+
 ---
 
 ## Prior visual baselines (reference)

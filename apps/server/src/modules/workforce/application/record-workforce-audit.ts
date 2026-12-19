@@ -16,16 +16,10 @@ export async function recordWorkforceAudit(
     payload.scopeType = input.scopeType;
     payload.scopeId = input.scopeId ?? null;
   }
-  await client.query(
-    `INSERT INTO audit_events (tenant_id, actor_user_account_id, action, object_type, object_id, payload)
-     VALUES (
-       bomi.current_tenant_id(),
-       bomi.current_user_account_id(),
-       $1,
-       $2,
-       $3::uuid,
-       $4::jsonb
-     )`,
-    [input.action, input.objectType, input.objectId, JSON.stringify(payload)],
-  );
+  await client.query(`SELECT bomi.record_workforce_audit($1, $2, $3::uuid, $4::jsonb)`, [
+    input.action,
+    input.objectType,
+    input.objectId,
+    JSON.stringify(payload),
+  ]);
 }

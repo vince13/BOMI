@@ -206,6 +206,8 @@ async function main() {
     };
     const specFiles = [
       "apps/server/test/core-api-http-database.spec.ts",
+      "apps/server/test/management-tranche2-http-database.spec.ts",
+      "apps/server/test/workforce-audit-whitelist-disposable.spec.ts",
       "apps/server/test/business-control-food-http-database.spec.ts",
     ];
     let exitCode = 0;

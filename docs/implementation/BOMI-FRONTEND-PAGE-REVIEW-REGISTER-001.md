@@ -20,6 +20,9 @@
 | 1 | `/` Dashboard | **IMPROVED** | Added Commerce quick links; Home eyebrow; clearer description; removed nested `main` | `apps/web/src/app/(app)/page.tsx`, `PageHeader.tsx`; typecheck PASS |
 | — | App shell / sidebar | **IMPROVED** | Nav section hierarchy: header strip + grouped link panel | `AppFrameClient.tsx` |
 | — | `/login` | NOT_STARTED | | |
+| — | `/management` hub | **IN_REVIEW** | Tranche 2: editable workforce tables, scope copy, People & team login guidance; static UX pass — screenshots pending | `8a33581`, tranche-2 verification report |
+| — | `/management/people` | **IN_REVIEW** | Staff login linkage; invite scope guide | same |
+| — | `/evidence` audit list | **IN_REVIEW** | Scope column + place filter | same |
 | — | Remaining inventory | NOT_STARTED | See `BOMI-FRONTEND-PAGE-INVENTORY-001.md` | |
 
 ---
