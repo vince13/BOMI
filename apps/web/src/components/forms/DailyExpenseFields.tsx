@@ -32,12 +32,18 @@ export function DailyExpenseFields({
   onChange,
   vendors,
   disabled = false,
+  persistVendors = true,
+  allowMarkPaid = true,
+  allowEditHeadings = true,
 }: {
   schema: FormSchema;
   data: FormData;
   onChange: (next: FormData) => void;
   vendors: readonly ExpenseVendor[];
   disabled?: boolean;
+  persistVendors?: boolean;
+  allowMarkPaid?: boolean;
+  allowEditHeadings?: boolean;
 }) {
   const columns = useMemo(() => dailyExpenseColumns(schema, data), [schema, data]);
   const [editingHeadings, setEditingHeadings] = useState(false);
@@ -203,7 +209,7 @@ export function DailyExpenseFields({
             <span className="inline-flex items-center gap-1 rounded-full border border-[var(--bomi-good)]/40 bg-[color-mix(in_srgb,var(--bomi-good)_12%,transparent)] px-2 py-1 text-xs font-medium">
               Paid · locked
             </span>
-          ) : (
+          ) : allowMarkPaid ? (
             <button
               type="button"
               onClick={() => markPaid(index)}
@@ -212,6 +218,8 @@ export function DailyExpenseFields({
             >
               Mark paid
             </button>
+          ) : (
+            <span className="text-xs text-[var(--bomi-text-muted)]">Unpaid</span>
           )}
           {paid && row.paidAt ? (
             <span className="text-[0.65rem] text-[var(--bomi-text-muted)]">
@@ -328,7 +336,8 @@ export function DailyExpenseFields({
               onChange={setSingleVendor}
               onVendorSaved={rememberVendor}
               disabled={disabled}
-              label="Vendor for this form"
+              persistEnabled={persistVendors}
+              label="Vendor for this form *"
             />
           </div>
         )}
@@ -347,7 +356,7 @@ export function DailyExpenseFields({
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-[var(--bomi-ink)]">Items purchased</h3>
-          {!disabled ? (
+          {!disabled && allowEditHeadings ? (
             <button
               type="button"
               onClick={() => setEditingHeadings((current) => !current)}
@@ -415,6 +424,9 @@ export function DailyExpenseFields({
                     className="border-b border-[var(--bomi-border)] px-2 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
                   >
                     Vendor
+                    <span className="ml-1 text-[var(--bomi-copper)]" aria-hidden="true">
+                      *
+                    </span>
                   </th>
                 ) : null}
                 {columns.map((column) => (
@@ -424,6 +436,11 @@ export function DailyExpenseFields({
                     className="border-b border-[var(--bomi-border)] px-2 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
                   >
                     {column.label}
+                    {["description", "quantity", "unitPrice"].includes(column.key) ? (
+                      <span className="ml-1 text-[var(--bomi-copper)]" aria-hidden="true">
+                        *
+                      </span>
+                    ) : null}
                   </th>
                 ))}
                 <th scope="col" className="w-20 border-b border-[var(--bomi-border)] px-2 py-2">
@@ -457,6 +474,7 @@ export function DailyExpenseFields({
                           onChange={(value) => setRowVendor(index, value)}
                           onVendorSaved={rememberVendor}
                           disabled={disabled || paid}
+                          persistEnabled={persistVendors}
                           compact
                           label="Vendor"
                         />
@@ -520,6 +538,7 @@ export function DailyExpenseFields({
                           onChange={(value) => setRowVendor(index, value)}
                           onVendorSaved={rememberVendor}
                           disabled={disabled || paid}
+                          persistEnabled={persistVendors}
                           compact
                           label="Vendor"
                         />

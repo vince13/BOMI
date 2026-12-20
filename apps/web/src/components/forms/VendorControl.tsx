@@ -27,6 +27,7 @@ export function VendorControl({
   disabled = false,
   compact = false,
   label = "Vendor",
+  persistEnabled = true,
 }: {
   vendors: readonly ExpenseVendor[];
   value: VendorValue;
@@ -35,6 +36,7 @@ export function VendorControl({
   disabled?: boolean;
   compact?: boolean;
   label?: string;
+  persistEnabled?: boolean;
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -197,14 +199,20 @@ export function VendorControl({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => void saveVendor()}
-          disabled={disabled || saving || !value.name.trim()}
-          className="bomi-btn-secondary bomi-focus-ring px-2 py-1 text-xs disabled:opacity-50"
-        >
-          {saving ? "Saving…" : selected ? "Update saved vendor" : "Save vendor"}
-        </button>
+        {persistEnabled ? (
+          <button
+            type="button"
+            onClick={() => void saveVendor()}
+            disabled={disabled || saving || !value.name.trim()}
+            className="bomi-btn-secondary bomi-focus-ring px-2 py-1 text-xs disabled:opacity-50"
+          >
+            {saving ? "Saving…" : selected ? "Update saved vendor" : "Save vendor"}
+          </button>
+        ) : (
+          <span className="text-[0.65rem] text-[var(--bomi-text-muted)]">
+            Type the shop name. Saved vendors can be chosen from the list.
+          </span>
+        )}
         {selected ? (
           <span className="text-[0.65rem] text-[var(--bomi-text-muted)]">
             Saved vendor · selectable next time

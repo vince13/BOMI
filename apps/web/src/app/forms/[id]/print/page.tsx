@@ -4,6 +4,7 @@ import { FormDocument } from "../../../../components/forms/FormDocument";
 import { PrintButton } from "../../../../components/forms/PrintButton";
 import { formatDateTime } from "../../../../lib/format";
 import {
+  formDecisionLabel,
   parseFormSchema,
   statusLabel,
   type FormRow,
@@ -67,12 +68,24 @@ export default async function FormPrintPage({ params }: { params: Promise<{ id: 
             <dd>{form.scope_type.replaceAll("_", " ")}</dd>
           </div>
           <div>
+            <dt className="text-xs font-semibold uppercase">Created by</dt>
+            <dd>
+              {form.creator_name ?? "Team member"}
+              {form.creator_position ? ` · ${form.creator_position}` : ""}
+              {form.creator_email ? ` · ${form.creator_email}` : ""}
+            </dd>
+          </div>
+          <div>
             <dt className="text-xs font-semibold uppercase">Submitted</dt>
             <dd>{form.submitted_at ? formatDateTime(form.submitted_at) : "Not submitted"}</dd>
           </div>
           <div>
             <dt className="text-xs font-semibold uppercase">Decision</dt>
-            <dd>{form.reviewed_at ? formatDateTime(form.reviewed_at) : "Awaiting review"}</dd>
+            <dd>
+              {form.reviewed_at
+                ? `${formDecisionLabel(form)} · ${formatDateTime(form.reviewed_at)}`
+                : formDecisionLabel(form)}
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-semibold uppercase">Total</dt>

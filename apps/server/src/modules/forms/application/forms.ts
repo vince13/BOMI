@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { ApiException } from "../../../api/api-exception";
 import { requirePermission } from "../../organisation/application/require-permission";
@@ -43,11 +43,75 @@ export interface FormRow {
   created_by: string;
   created_at: string;
   updated_at: string;
+  creator_name?: string | null;
+  creator_email?: string | null;
+  creator_position?: string | null;
+  creator_department?: string | null;
+  creator_supabase_user_id?: string | null;
   [key: string]: unknown;
+}
+
+interface CreatorProfileRow extends Record<string, unknown> {
+  user_account_id: string;
+  legal_name: string | null;
+  position_name: string | null;
+  department_name: string | null;
+  supabase_user_id: string | null;
 }
 
 const dbCode = (e: unknown): string | undefined =>
   typeof e === "object" && e && "code" in e ? String((e as { code?: unknown }).code) : undefined;
+
+async function creatorProfileMap(
+  client: SessionQueryClient,
+  ids: string[],
+): Promise<Map<string, CreatorProfileRow> | null> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+  const present = await client.query<{ present: boolean }>(
+    `SELECT to_regprocedure('bomi.form_creator_profiles(uuid[])') IS NOT NULL AS present`,
+  );
+  if (!present.rows[0]?.present) return null;
+  const profiles = await client.query<CreatorProfileRow>(
+    `SELECT user_account_id::text,
+            legal_name,
+            position_name,
+            department_name,
+            supabase_user_id::text
+       FROM bomi.form_creator_profiles($1::uuid[])`,
+    [unique],
+  );
+  return new Map(profiles.rows.map((row) => [row.user_account_id, row]));
+}
+
+function memberLabel(id: string, legalName: string | null | undefined, fallback: string): string {
+  const name = legalName?.trim();
+  if (name) return name;
+  return fallback || `Team member ${id.slice(0, 8)}`;
+}
+
+async function attachCreatorProfiles(
+  client: SessionQueryClient,
+  rows: FormRow[],
+): Promise<FormRow[]> {
+  if (rows.length === 0) return rows;
+  const byId = await creatorProfileMap(
+    client,
+    rows.map((row) => row.created_by),
+  );
+  if (!byId) return rows;
+  return rows.map((row) => {
+    const profile = byId.get(row.created_by);
+    return {
+      ...row,
+      creator_name: profile?.legal_name ?? null,
+      creator_position: profile?.position_name ?? null,
+      creator_department: profile?.department_name ?? null,
+      creator_supabase_user_id: profile?.supabase_user_id ?? null,
+      creator_email: row.creator_email ?? null,
+    };
+  });
+}
 
 function rethrowForm(error: unknown): never {
   const code = dbCode(error);
@@ -245,6 +309,61 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function paidDailyRow(row: Record<string, unknown>): boolean {
+  return row.paid === true || row.paid === "true";
+}
+
+function withDailyExpenseTotals(data: Record<string, unknown>): Record<string, unknown> {
+  const items = (dailyItemRows(data) ?? []).map((item) => {
+    const quantity = Number(item.quantity);
+    const unitPrice = Number(item.unitPrice);
+    const next: Record<string, unknown> = {
+      ...item,
+      id: typeof item.id === "string" && item.id.trim() ? item.id : randomUUID(),
+    };
+    if (Number.isFinite(quantity) && Number.isFinite(unitPrice)) {
+      next.lineTotal = (Math.round(quantity * unitPrice * 100) / 100).toFixed(2);
+    }
+    return next;
+  });
+  const total = (
+    Math.round(items.reduce((sum, item) => sum + (Number(item.lineTotal) || 0), 0) * 100) / 100
+  ).toFixed(2);
+  return { ...data, items, subtotal: total, total };
+}
+
+function preparePublicDailyExpenseData(
+  existing: unknown,
+  incoming: unknown,
+): Record<string, unknown> {
+  const previous = asRecord(existing);
+  const next = asRecord(incoming);
+  const previousItems = dailyItemRows(previous) ?? [];
+  const incomingItems = dailyItemRows(next) ?? [];
+  const paidRows = previousItems.filter(paidDailyRow);
+  const paidIds = new Set(
+    paidRows.map((row) => (typeof row.id === "string" ? row.id : "")).filter(Boolean),
+  );
+  const mergedItems = [
+    ...paidRows,
+    ...incomingItems.filter((row) => !(typeof row.id === "string" && paidIds.has(row.id))),
+  ];
+  return withDailyExpenseTotals({
+    ...next,
+    serial: previous.serial,
+    purchaseDate: previous.purchaseDate,
+    currency:
+      typeof next.currency === "string" && next.currency.trim()
+        ? next.currency.trim()
+        : previous.currency,
+    items: mergedItems,
+  });
+}
+
 export async function listTemplates(client: SessionQueryClient) {
   const r = await client.query(
     `SELECT id, code, version, title, industry, status, schema, print_layout, created_at
@@ -282,14 +401,15 @@ export async function listForms(
     `SELECT * FROM form_instances WHERE ${where.join(" AND ")} ORDER BY created_at DESC, id LIMIT 200`,
     params,
   );
-  return r.rows;
+  return attachCreatorProfiles(client, r.rows);
 }
 
 export async function getForm(client: SessionQueryClient, id: string): Promise<FormRow> {
   const r = await client.query<FormRow>("SELECT * FROM form_instances WHERE id = $1::uuid", [id]);
   const row = r.rows[0];
   if (!row) throw new ApiException(403, "permission_denied", "Permission is not granted.");
-  return row;
+  const [enriched] = await attachCreatorProfiles(client, [row]);
+  return enriched ?? row;
 }
 
 export async function createForm(
@@ -344,7 +464,10 @@ export async function createForm(
         input.totals?.currency ?? null,
       ],
     );
-    return r.rows[0];
+    const created = r.rows[0];
+    if (!created) throw new ApiException(400, "form_validation", "The form could not be created.");
+    const [enriched] = await attachCreatorProfiles(client, [created]);
+    return enriched ?? created;
   } catch (error) {
     if (error instanceof ApiException) throw error;
     rethrowForm(error);
@@ -418,7 +541,8 @@ export async function updateDraft(
     );
     if (!r.rows[0])
       throw new ApiException(409, "form_conflict", "Form revision conflict; reload and retry.");
-    return r.rows[0];
+    const [enriched] = await attachCreatorProfiles(client, [r.rows[0]]);
+    return enriched ?? r.rows[0];
   } catch (error) {
     if (error instanceof ApiException) throw error;
     rethrowForm(error);
@@ -460,7 +584,8 @@ export async function submitForm(
     );
     if (!r.rows[0])
       throw new ApiException(409, "form_conflict", "Form revision conflict; reload and retry.");
-    return r.rows[0];
+    const [enriched] = await attachCreatorProfiles(client, [r.rows[0]]);
+    return enriched ?? r.rows[0];
   } catch (error) {
     if (error instanceof ApiException) throw error;
     rethrowForm(error);
@@ -505,7 +630,8 @@ export async function reviewForm(
     );
     if (!r.rows[0])
       throw new ApiException(409, "form_conflict", "Form revision conflict; reload and retry.");
-    return r.rows[0];
+    const [enriched] = await attachCreatorProfiles(client, [r.rows[0]]);
+    return enriched ?? r.rows[0];
   } catch (error) {
     if (error instanceof ApiException) throw error;
     rethrowForm(error);
@@ -535,7 +661,8 @@ export async function voidForm(
     );
     if (!r.rows[0])
       throw new ApiException(409, "form_conflict", "Form revision conflict; reload and retry.");
-    return r.rows[0];
+    const [enriched] = await attachCreatorProfiles(client, [r.rows[0]]);
+    return enriched ?? r.rows[0];
   } catch (error) {
     if (error instanceof ApiException) throw error;
     rethrowForm(error);
@@ -662,7 +789,19 @@ export async function listTeammates(client: SessionQueryClient) {
         AND membership.user_account_id <> bomi.current_user_account_id()
       ORDER BY label, membership.user_account_id`,
   );
-  return result.rows;
+  const profiles = await creatorProfileMap(
+    client,
+    result.rows.map((row) => row.id),
+  );
+  if (!profiles) return result.rows;
+  return result.rows
+    .map((row) => ({
+      id: row.id,
+      label: memberLabel(row.id, profiles.get(row.id)?.legal_name, row.label),
+    }))
+    .sort(
+      (left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id),
+    );
 }
 
 export async function listFormMembers(client: SessionQueryClient, id: string) {
@@ -695,7 +834,19 @@ export async function listFormMembers(client: SessionQueryClient, id: string) {
       ORDER BY shared.created_at, shared.user_account_id`,
     [id],
   );
-  return result.rows;
+  const profiles = await creatorProfileMap(
+    client,
+    result.rows.map((row) => row.user_account_id),
+  );
+  if (!profiles) return result.rows;
+  return result.rows.map((row) => ({
+    ...row,
+    label: memberLabel(
+      row.user_account_id,
+      profiles.get(row.user_account_id)?.legal_name,
+      row.label,
+    ),
+  }));
 }
 
 export async function shareFormWithMembers(
@@ -760,11 +911,33 @@ export async function removeFormMembers(
 }
 
 export async function publicGetForm(client: SessionQueryClient, token: string) {
-  const r = await client.query(`SELECT * FROM bomi.form_public_get($1)`, [hashPublicToken(token)]);
+  const r = await client.query<{
+    template_code: string;
+    data: unknown;
+    [key: string]: unknown;
+  }>(`SELECT * FROM bomi.form_public_get($1)`, [hashPublicToken(token)]);
   const row = r.rows[0];
   if (!row)
     throw new ApiException(403, "form_link_invalid", "This form link is invalid or has expired.");
-  return row;
+  const vendors =
+    row.template_code === "daily_expense" ? await publicDailyExpenseVendors(client, token) : [];
+  return { ...row, vendors };
+}
+
+async function publicDailyExpenseVendors(client: SessionQueryClient, token: string) {
+  const present = await client.query<{ present: boolean }>(
+    `SELECT to_regprocedure('bomi.form_public_vendors(text)') IS NOT NULL AS present`,
+  );
+  if (!present.rows[0]?.present) return [];
+  const vendors = await client.query<{
+    id: string;
+    name: string;
+    address: string | null;
+    phone: string | null;
+  }>(`SELECT id::text, name, address, phone FROM bomi.form_public_vendors($1)`, [
+    hashPublicToken(token),
+  ]);
+  return vendors.rows;
 }
 
 export async function publicSubmitForm(
@@ -772,18 +945,25 @@ export async function publicSubmitForm(
   token: string,
   input: FormPublicSubmitInput,
 ): Promise<{ id: string }> {
+  const current = await publicGetForm(client, token);
+  let data = asRecord(input.data);
+  if (current.template_code === "daily_expense") {
+    data = preparePublicDailyExpenseData(current.data, data);
+    assertDailyExpenseSubmittable({ data } as FormRow);
+  }
   try {
     const r = await client.query<{ id: string }>(
       `SELECT bomi.form_public_submit($1, $2::jsonb, $3, $4) AS id`,
       [
         hashPublicToken(token),
-        JSON.stringify(input.data),
+        JSON.stringify(data),
         input.submitterName,
         input.submitterPhone ?? null,
       ],
     );
     return { id: r.rows[0]?.id };
   } catch (error) {
+    if (error instanceof ApiException) throw error;
     const code = dbCode(error);
     if (code === "42501")
       throw new ApiException(403, "form_link_invalid", "This form link is invalid or has expired.");

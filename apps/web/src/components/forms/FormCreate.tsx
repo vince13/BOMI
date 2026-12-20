@@ -204,12 +204,12 @@ export function FormCreate({
       ) : null}
       <button
         type="submit"
-        disabled={loading || templates.length === 0 || nodes.length === 0}
+        disabled={loading || templates.length === 0 || (!tenantAllowed && nodes.length === 0)}
         className="mt-4 rounded-md bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
       >
         {loading ? "Creating…" : "Create draft"}
       </button>
-      {templates.length === 0 || nodes.length === 0 ? (
+      {templates.length === 0 || (!tenantAllowed && nodes.length === 0) ? (
         <p className="mt-3 text-xs text-[var(--bomi-text-muted)]">
           A template and at least one organisation scope are required.
         </p>

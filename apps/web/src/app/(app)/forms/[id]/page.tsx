@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { apiGet } from "../../../../lib/api.server";
-import { listPermissions } from "../../../../lib/organisation.server";
+import { listNodes, listPermissions } from "../../../../lib/organisation.server";
 import { Callout } from "../../../../components/Callout";
 import { ContentSection } from "../../../../components/ContentSection";
 import { FormDocument } from "../../../../components/forms/FormDocument";
 import { FormMemberShare } from "../../../../components/forms/FormMemberShare";
+import { FormOwnerCard } from "../../../../components/forms/FormOwnerCard";
 import { FormWorkbench } from "../../../../components/forms/FormWorkbench";
 import { PageHeader } from "../../../../components/PageHeader";
 import { SurfaceCard } from "../../../../components/SurfaceCard";
 import { formatDateTime } from "../../../../lib/format";
 import {
+  formDecisionLabel,
   parseFormSchema,
   statusLabel,
   statusTone,
@@ -39,7 +41,7 @@ function Meta({ label, value }: { label: string; value: string }) {
 
 export default async function FormDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [formResult, templates, permissions, members, teammates, session, vendors] =
+  const [formResult, templates, permissions, members, teammates, session, vendors, nodes] =
     await Promise.all([
       apiGet<FormRow>(`/api/v1/forms/${encodeURIComponent(id)}`),
       apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
@@ -50,6 +52,7 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
       apiGet<Array<{ id: string; label: string }>>("/api/v1/forms/teammates"),
       apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
       apiGet<ExpenseVendor[]>("/api/v1/forms/vendors"),
+      listNodes(),
     ]);
 
   if (!formResult.ok) {
@@ -89,13 +92,16 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
     );
   const canSubmit = holds("workflow.submit");
   const canApprove = holds("workflow.approve");
-  const isCreator = session.ok && session.data.userAccountId === form.created_by;
+  const currentUserId = session.ok ? session.data.userAccountId : "";
+  const isCreator = Boolean(currentUserId) && currentUserId === form.created_by;
   const canEdit = canSubmit && isCreator;
   const editable = canEdit && (form.status === "draft" || form.status === "clarification_required");
-  const showWorkbench =
-    editable ||
-    canApprove ||
-    (canEdit && ["draft", "clarification_required"].includes(form.status));
+  const canReview = canApprove && !isCreator && ["submitted", "under_review"].includes(form.status);
+  const showWorkbench = editable || canReview || (canApprove && form.status !== "void");
+  const scopeName = form.scope_id
+    ? (nodes.find((node) => node.id === form.scope_id)?.name ??
+      form.scope_type.replaceAll("_", " "))
+    : "Tenant";
 
   return (
     <main>
@@ -123,14 +129,21 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
         </Link>
       </div>
 
+      <FormOwnerCard
+        form={form}
+        currentUserId={currentUserId}
+        canSubmit={canSubmit}
+        canApprove={canApprove}
+      />
+
       <SurfaceCard as="section" className="mt-6" padding="lg">
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Meta label="Scope" value={`${form.scope_type.replaceAll("_", " ")}`} />
+          <Meta label="Scope" value={scopeName} />
           <Meta
             label="Submitted"
             value={
               form.submitted_at
-                ? `${form.submitter_name ?? "Internal"} · ${formatDateTime(form.submitted_at)}`
+                ? `${form.submitter_name ?? form.creator_name ?? "Internal"} · ${formatDateTime(form.submitted_at)}`
                 : "Not submitted"
             }
           />
@@ -138,8 +151,8 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
             label="Decision"
             value={
               form.reviewed_at
-                ? `${statusLabel(form.status)} · ${formatDateTime(form.reviewed_at)}`
-                : "Awaiting review"
+                ? `${formDecisionLabel(form)} · ${formatDateTime(form.reviewed_at)}`
+                : formDecisionLabel(form)
             }
           />
           <Meta
@@ -165,13 +178,6 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
         ) : null}
       </SurfaceCard>
 
-      {template && !editable && !canApprove && !isCreator ? (
-        <p className="mt-6 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm text-[var(--bomi-text-muted)]">
-          This form is read-only for you. Only its creator can edit a draft, and only an approver
-          can review a submitted form.
-        </p>
-      ) : null}
-
       {!template ? (
         <div className="mt-6">
           <Callout tone="warn" title="Template version not available">
@@ -193,10 +199,11 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
               schema={schema}
               canSubmit={canEdit}
               canApprove={canApprove}
+              isCreator={isCreator}
               vendors={vendors.ok ? vendors.data : []}
             />
           ) : null}
-          {members.ok && form.status !== "void" ? (
+          {isCreator && members.ok && form.status !== "void" ? (
             <FormMemberShare
               formId={form.id}
               initialMembers={members.data}

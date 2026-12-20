@@ -1,0 +1,87 @@
+import {
+  DAILY_EXPENSE_TEMPLATE_CODE,
+  dailyExpenseTotal,
+  expenseVendorMode,
+  isLineItems,
+  lineRows,
+  moneyValue,
+  type FormData,
+  type FormSchema,
+} from "./forms-schema";
+
+function filled(value: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value === "boolean") return true;
+  return String(value).trim() !== "";
+}
+
+function dailyExpenseGaps(data: FormData): string[] {
+  const gaps: string[] = [];
+  if (!filled(data.purchaseDate)) gaps.push("Purchase date");
+  const vendorMode = expenseVendorMode(data);
+  if (vendorMode === "single") {
+    const vendor =
+      (typeof data.shopName === "string" && data.shopName.trim()) ||
+      (typeof data.vendorName === "string" && data.vendorName.trim()) ||
+      "";
+    if (!vendor) gaps.push("Vendor / shop name");
+  }
+  const items = lineRows(data, "items");
+  if (items.length === 0) {
+    gaps.push("At least one purchased item");
+    return gaps;
+  }
+  items.forEach((item, index) => {
+    const label = `Line ${index + 1}`;
+    if (!filled(item.description)) gaps.push(`${label}: item description`);
+    const quantity = moneyValue(item.quantity);
+    if (quantity === null || quantity <= 0) gaps.push(`${label}: quantity above zero`);
+    const unitPrice = moneyValue(item.unitPrice);
+    if (unitPrice === null || unitPrice < 0) gaps.push(`${label}: unit price`);
+    if (vendorMode === "per_line" && !filled(item.vendorName)) {
+      gaps.push(`${label}: vendor`);
+    }
+  });
+  const computed = dailyExpenseTotal(data);
+  if (!Number.isFinite(computed) || computed < 0) {
+    gaps.push("Item amounts");
+  }
+  return gaps;
+}
+
+export function formSubmitGaps(templateCode: string, schema: FormSchema, data: FormData): string[] {
+  if (templateCode === DAILY_EXPENSE_TEMPLATE_CODE) return dailyExpenseGaps(data);
+
+  const gaps: string[] = [];
+  for (const section of schema.sections) {
+    if (isLineItems(section)) {
+      const rows = lineRows(data, section.key);
+      const requiredColumns = section.columns.filter((column) => column.required);
+      if (requiredColumns.length > 0 && rows.length === 0) {
+        gaps.push(`${section.title}: add at least one line`);
+        continue;
+      }
+      rows.forEach((row, index) => {
+        for (const column of requiredColumns) {
+          if (!filled(row[column.key])) {
+            gaps.push(`${section.title} line ${index + 1}: ${column.label}`);
+          }
+        }
+      });
+      continue;
+    }
+    for (const field of section.fields ?? []) {
+      if (field.required && !filled(data[field.key])) gaps.push(field.label);
+    }
+  }
+  return gaps;
+}
+
+export function formIsReadyToSubmit(
+  templateCode: string,
+  schema: FormSchema,
+  data: FormData,
+): boolean {
+  return formSubmitGaps(templateCode, schema, data).length === 0;
+}

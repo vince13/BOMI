@@ -1,0 +1,166 @@
+import Link from "next/link";
+import { formatDateTime } from "../../lib/format";
+import {
+  formAccessKind,
+  formAccessLabel,
+  formOwnerLabel,
+  type FormAccessKind,
+} from "../../lib/form-access";
+import { statusLabel, type FormRow } from "../../lib/forms-schema";
+
+function amount(row: FormRow): string {
+  if (row.total === null || row.total === undefined || row.total === "") return "–";
+  const numeric = Number(row.total);
+  const text = Number.isFinite(numeric) ? numeric.toLocaleString() : String(row.total);
+  return row.currency ? `${text} ${row.currency}` : text;
+}
+
+function statusChipClass(status: string): string {
+  if (status === "approved")
+    return "border-[var(--bomi-good)]/30 bg-[color-mix(in_srgb,var(--bomi-good)_12%,white)] text-[var(--bomi-good)]";
+  if (status === "rejected" || status === "void")
+    return "border-[var(--bomi-danger)]/30 bg-[color-mix(in_srgb,var(--bomi-danger)_10%,white)] text-[var(--bomi-danger)]";
+  if (status === "submitted" || status === "under_review")
+    return "border-[var(--bomi-warn)]/35 bg-[color-mix(in_srgb,var(--bomi-warn)_12%,white)] text-[var(--bomi-warn)]";
+  if (status === "clarification_required")
+    return "border-[var(--bomi-copper)]/35 bg-[var(--bomi-accent-soft)] text-[var(--bomi-copper)]";
+  return "border-[var(--bomi-info)]/25 bg-[color-mix(in_srgb,var(--bomi-info)_10%,white)] text-[var(--bomi-info)]";
+}
+
+function accessChipClass(kind: FormAccessKind): string {
+  if (kind === "edit")
+    return "border-[var(--bomi-good)]/30 bg-[color-mix(in_srgb,var(--bomi-good)_12%,white)] text-[var(--bomi-good)]";
+  if (kind === "review")
+    return "border-[var(--bomi-warn)]/35 bg-[color-mix(in_srgb,var(--bomi-warn)_12%,white)] text-[var(--bomi-warn)]";
+  return "border-[var(--bomi-info)]/25 bg-[color-mix(in_srgb,var(--bomi-info)_8%,white)] text-[var(--bomi-info)]";
+}
+
+function rowWash(kind: FormAccessKind): string {
+  if (kind === "edit") return "bg-[color-mix(in_srgb,var(--bomi-good)_5%,white)]";
+  if (kind === "review") return "bg-[color-mix(in_srgb,var(--bomi-warn)_6%,white)]";
+  return "bg-[color-mix(in_srgb,var(--bomi-info)_4%,white)]";
+}
+
+function rowBar(kind: FormAccessKind): string {
+  if (kind === "edit") return "shadow-[inset_3px_0_0_var(--bomi-good)]";
+  if (kind === "review") return "shadow-[inset_3px_0_0_var(--bomi-warn)]";
+  return "shadow-[inset_3px_0_0_var(--bomi-info)]";
+}
+
+export function FormRegisterTable({
+  rows,
+  templateLabels,
+  scopeLabels,
+  currentUserId,
+  holds,
+}: {
+  rows: FormRow[];
+  templateLabels: Map<string, string>;
+  scopeLabels: Map<string, string>;
+  currentUserId: string;
+  holds: (code: string, scopeType: string, scopeId: string | null) => boolean;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <div className="mb-3 flex flex-wrap gap-2 text-xs">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--bomi-good)]/30 bg-[color-mix(in_srgb,var(--bomi-good)_10%,white)] px-2.5 py-1 text-[var(--bomi-good)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--bomi-good)]" aria-hidden="true" />
+          You can edit
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--bomi-warn)]/30 bg-[color-mix(in_srgb,var(--bomi-warn)_10%,white)] px-2.5 py-1 text-[var(--bomi-warn)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--bomi-warn)]" aria-hidden="true" />
+          Needs your review
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--bomi-info)]/25 bg-[color-mix(in_srgb,var(--bomi-info)_8%,white)] px-2.5 py-1 text-[var(--bomi-info)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--bomi-info)]" aria-hidden="true" />
+          View only
+        </span>
+      </div>
+      <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
+        <caption className="sr-only">Forms visible to you</caption>
+        <thead>
+          <tr>
+            {["Form", "Status", "Scope", "Total", "Owner", "Updated"].map((label) => (
+              <th
+                key={label}
+                scope="col"
+                className="border-b border-[var(--bomi-border)] px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const isCreator = currentUserId === row.created_by;
+            const kind = formAccessKind({
+              status: row.status,
+              isCreator,
+              canSubmit: holds("workflow.submit", row.scope_type, row.scope_id),
+              canApprove: holds("workflow.approve", row.scope_type, row.scope_id),
+            });
+            const owner = formOwnerLabel({
+              createdBy: row.created_by,
+              currentUserId,
+              creatorName: row.creator_name,
+              submitterName: row.submitter_name,
+            });
+            const serial =
+              typeof row.data?.serial === "string" && row.data.serial.trim()
+                ? row.data.serial
+                : null;
+            return (
+              <tr
+                key={row.id}
+                className={`border-b border-[var(--bomi-border)] last:border-0 ${rowWash(kind)} ${rowBar(kind)}`}
+              >
+                <td className="px-3 py-3 align-top">
+                  <Link href={`/forms/${row.id}`} className="font-medium underline">
+                    {templateLabels.get(`${row.template_code}:${row.template_version}`) ??
+                      row.template_code.replaceAll("_", " ")}
+                  </Link>
+                  <span className="mt-0.5 block text-xs text-[var(--bomi-text-muted)]">
+                    {serial ? `${serial} · ` : ""}v{row.template_version} · rev {row.revision} ·{" "}
+                    {formatDateTime(row.created_at)}
+                  </span>
+                </td>
+                <td className="px-3 py-3 align-top">
+                  <span
+                    className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${statusChipClass(row.status)}`}
+                  >
+                    {statusLabel(row.status)}
+                  </span>
+                </td>
+                <td className="px-3 py-3 align-top">
+                  {row.scope_id ? (scopeLabels.get(row.scope_id) ?? "–") : "Tenant"}
+                </td>
+                <td className="px-3 py-3 align-top tabular-nums">{amount(row)}</td>
+                <td className="px-3 py-3 align-top">
+                  <span className="block font-medium text-[var(--bomi-ink)]">{owner}</span>
+                  {isCreator && row.creator_name ? (
+                    <span className="mt-0.5 block truncate text-xs text-[var(--bomi-text-muted)]">
+                      {row.creator_name}
+                    </span>
+                  ) : row.creator_position ? (
+                    <span className="mt-0.5 block truncate text-xs text-[var(--bomi-text-muted)]">
+                      {row.creator_position}
+                    </span>
+                  ) : null}
+                  <span
+                    className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${accessChipClass(kind)}`}
+                  >
+                    {formAccessLabel(kind)}
+                  </span>
+                </td>
+                <td className="px-3 py-3 align-top text-[var(--bomi-text-muted)]">
+                  {formatDateTime(row.updated_at)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

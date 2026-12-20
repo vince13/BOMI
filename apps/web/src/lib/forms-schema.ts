@@ -238,6 +238,20 @@ export function isDailyExpenseRowPaid(row: FormData): boolean {
   return row.paid === true || row.paid === "true";
 }
 
+export function formDecisionLabel(form: {
+  status: string;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+}): string {
+  if (form.reviewed_at) return statusLabel(form.status);
+  if (!form.submitted_at || form.status === "draft" || form.status === "clarification_required") {
+    return form.status === "clarification_required"
+      ? "Returned for clarification"
+      : "Not submitted";
+  }
+  return "Awaiting review";
+}
+
 export function statusLabel(status: string): string {
   const labels: Record<string, string> = {
     draft: "Draft",
@@ -285,6 +299,10 @@ export interface FormRow {
   created_by: string;
   created_at: string;
   updated_at: string;
+  creator_name?: string | null;
+  creator_email?: string | null;
+  creator_position?: string | null;
+  creator_department?: string | null;
   [key: string]: unknown;
 }
 

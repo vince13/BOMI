@@ -4,10 +4,10 @@ import { canAny, canTenant, listNodes, listPermissions } from "../../../lib/orga
 import { Callout } from "../../../components/Callout";
 import { ContentSection } from "../../../components/ContentSection";
 import { FormCreate } from "../../../components/forms/FormCreate";
+import { FormRegisterTable } from "../../../components/forms/FormRegisterTable";
 import { PageHeader } from "../../../components/PageHeader";
 import { SurfaceCard } from "../../../components/SurfaceCard";
-import { formatDateTime } from "../../../lib/format";
-import { statusLabel, type FormRow, type FormTemplateRow } from "../../../lib/forms-schema";
+import { type FormRow, type FormTemplateRow } from "../../../lib/forms-schema";
 
 export const dynamic = "force-dynamic";
 
@@ -15,17 +15,12 @@ const FILTERS = [
   { key: "", label: "All" },
   { key: "draft", label: "Draft" },
   { key: "submitted", label: "Submitted" },
+  { key: "under_review", label: "Under review" },
+  { key: "clarification_required", label: "Clarification" },
   { key: "approved", label: "Approved" },
   { key: "rejected", label: "Rejected" },
   { key: "void", label: "Void" },
 ];
-
-function amount(row: FormRow): string {
-  if (row.total === null || row.total === undefined || row.total === "") return "–";
-  const numeric = Number(row.total);
-  const text = Number.isFinite(numeric) ? numeric.toLocaleString() : String(row.total);
-  return row.currency ? `${text} ${row.currency}` : text;
-}
 
 export default async function FormsPage({
   searchParams,
@@ -36,11 +31,12 @@ export default async function FormsPage({
   const status =
     typeof sp.status === "string" && FILTERS.some((f) => f.key === sp.status) ? sp.status : "";
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
-  const [forms, templates, nodes, permissions] = await Promise.all([
+  const [forms, templates, nodes, permissions, session] = await Promise.all([
     apiGet<FormRow[]>(`/api/v1/forms${query}`),
     apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
     listNodes(),
     listPermissions(),
+    apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
   ]);
   const p = permissions.ok ? permissions.data : [];
   const canCreate =
@@ -51,6 +47,14 @@ export default async function FormsPage({
   );
   const scopeLabels = new Map(nodes.map((node) => [node.id, node.name]));
   const rows = forms.ok ? forms.data : [];
+  const currentUserId = session.ok ? session.data.userAccountId : "";
+  const holds = (code: string, scopeType: string, scopeId: string | null) =>
+    p.some(
+      (permission) =>
+        permission.code === code &&
+        permission.scope_type === scopeType &&
+        (permission.scope_id ?? null) === (scopeId ?? null),
+    );
 
   return (
     <main>
@@ -84,7 +88,7 @@ export default async function FormsPage({
 
       <ContentSection
         title="Register"
-        description="Every form keeps its revision, submitter and decision history. Use the status filters to narrow the list."
+        description="Owner is the person who created the draft. You can edit your own drafts; other people’s drafts stay view only unless they are waiting for your review."
       >
         <div className="flex flex-wrap gap-2" role="navigation" aria-label="Form status filters">
           {FILTERS.map((filter) => {
@@ -115,49 +119,13 @@ export default async function FormsPage({
         ) : null}
         {forms.ok && rows.length > 0 ? (
           <SurfaceCard as="section" padding="lg">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
-                <caption className="sr-only">Forms visible to you</caption>
-                <thead>
-                  <tr>
-                    {["Form", "Status", "Scope", "Total", "Submitted by", "Updated"].map(
-                      (label) => (
-                        <th
-                          key={label}
-                          scope="col"
-                          className="border-b border-[var(--bomi-border)] px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
-                        >
-                          {label}
-                        </th>
-                      ),
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id} className="border-b border-[var(--bomi-border)] last:border-0">
-                      <td className="px-3 py-2.5 align-top">
-                        <Link href={`/forms/${row.id}`} className="font-medium underline">
-                          {templateLabels.get(`${row.template_code}:${row.template_version}`) ??
-                            row.template_code.replaceAll("_", " ")}
-                        </Link>
-                        <span className="mt-0.5 block text-xs text-[var(--bomi-text-muted)]">
-                          v{row.template_version} · rev {row.revision} ·{" "}
-                          {formatDateTime(row.created_at)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 align-top">{statusLabel(row.status)}</td>
-                      <td className="px-3 py-2.5 align-top">
-                        {row.scope_id ? (scopeLabels.get(row.scope_id) ?? "–") : "Tenant"}
-                      </td>
-                      <td className="px-3 py-2.5 align-top">{amount(row)}</td>
-                      <td className="px-3 py-2.5 align-top">{row.submitter_name ?? "–"}</td>
-                      <td className="px-3 py-2.5 align-top">{formatDateTime(row.updated_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <FormRegisterTable
+              rows={rows}
+              templateLabels={templateLabels}
+              scopeLabels={scopeLabels}
+              currentUserId={currentUserId}
+              holds={holds}
+            />
           </SurfaceCard>
         ) : null}
       </ContentSection>

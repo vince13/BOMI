@@ -52,6 +52,7 @@ export const STOREFRONT_COMMERCE_SCHEMA_FILES = [
   "database/policies/024_forms_rls.sql",
   "database/policies/025_forms_scope_sharing_rls.sql",
   "database/policies/026_expense_vendors_rls.sql",
+  "database/migrations/0055_form_public_daily_expense.sql",
   "database/migrations/0030_storefront_commerce_foundation.sql",
   "database/functions/004_storefront_commerce.sql",
   "database/policies/027_storefront_commerce_rls.sql",

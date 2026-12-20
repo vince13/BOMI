@@ -62,4 +62,7 @@ export const CORE_API_HTTP_SCHEMA_FILES = [
   "database/policies/027_storefront_commerce_rls.sql",
   "database/migrations/0051_tenant_display_timezone_workforce_unique.sql",
   "database/migrations/0052_workforce_audit_record_function.sql",
+  "database/migrations/0053_workflow_escalation_task_assignee_unique.sql",
+  "database/migrations/0054_form_creator_profiles.sql",
+  "database/migrations/0055_form_public_daily_expense.sql",
 ];

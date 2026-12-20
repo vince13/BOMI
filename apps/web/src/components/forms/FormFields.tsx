@@ -155,6 +155,11 @@ export function FormFields({
                           className="border-b border-[var(--bomi-border)] px-2 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
                         >
                           {column.label}
+                          {column.required ? (
+                            <span className="ml-1 text-[var(--bomi-copper)]" aria-hidden="true">
+                              *
+                            </span>
+                          ) : null}
                         </th>
                       ))}
                       <th
@@ -209,6 +214,11 @@ export function FormFields({
                       {section.columns.map((column) => (
                         <label key={column.key} className="block text-sm font-medium">
                           {column.label}
+                          {column.required ? (
+                            <span className="ml-1 text-[var(--bomi-copper)]" aria-hidden="true">
+                              *
+                            </span>
+                          ) : null}
                           <span className="mt-1 block">
                             <FieldInput
                               field={column}

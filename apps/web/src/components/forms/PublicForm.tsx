@@ -1,20 +1,32 @@
 "use client";
 
 import { useState } from "react";
+import { formSubmitGaps } from "../../lib/form-submit-readiness";
+import {
+  DAILY_EXPENSE_TEMPLATE_CODE,
+  dailyExpenseTotal,
+  type ExpenseVendor,
+  type FormData,
+  type FormSchema,
+} from "../../lib/forms-schema";
+import { DailyExpenseFields } from "./DailyExpenseFields";
 import { FormFields } from "./FormFields";
-import type { FormData, FormSchema } from "../../lib/forms-schema";
 
 export function PublicForm({
   token,
   title,
+  templateCode,
   schema,
   initialData,
+  vendors = [],
   expiresAt,
 }: {
   token: string;
   title: string;
+  templateCode: string;
   schema: FormSchema;
   initialData: FormData;
+  vendors?: readonly ExpenseVendor[];
   expiresAt: string;
 }) {
   const [data, setData] = useState<FormData>(initialData);
@@ -23,6 +35,15 @@ export function PublicForm({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const dailyExpense = templateCode === DAILY_EXPENSE_TEMPLATE_CODE;
+  const gaps = formSubmitGaps(templateCode, schema, data);
+  const ready = gaps.length === 0 && name.trim().length > 0;
+
+  function payloadData(): FormData {
+    if (!dailyExpense) return data;
+    const totalValue = dailyExpenseTotal(data).toFixed(2);
+    return { ...data, subtotal: totalValue, total: totalValue };
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,13 +52,17 @@ export function PublicForm({
       setError("Enter your name so the business knows who filled this in.");
       return;
     }
+    if (gaps.length > 0) {
+      setError("Fill every required field before submitting.");
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch(`/api/public/forms/${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-bomi-request": "1" },
         body: JSON.stringify({
-          data,
+          data: payloadData(),
           submitterName: name.trim(),
           ...(phone.trim() ? { submitterPhone: phone.trim() } : {}),
         }),
@@ -85,7 +110,19 @@ export function PublicForm({
       </header>
 
       <div className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 sm:p-5">
-        <FormFields schema={schema} data={data} onChange={setData} />
+        {dailyExpense ? (
+          <DailyExpenseFields
+            schema={schema}
+            data={data}
+            onChange={setData}
+            vendors={vendors}
+            persistVendors={false}
+            allowMarkPaid={false}
+            allowEditHeadings={false}
+          />
+        ) : (
+          <FormFields schema={schema} data={data} onChange={setData} />
+        )}
       </div>
 
       <div className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 sm:p-5">
@@ -124,9 +161,16 @@ export function PublicForm({
         </p>
       ) : null}
 
+      {!ready ? (
+        <p className="text-sm text-[var(--bomi-text-muted)]">
+          Submit stays unavailable until required information is complete
+          {gaps.length > 0 ? `: ${gaps.slice(0, 4).join("; ")}` : name.trim() ? "" : ": your name"}.
+        </p>
+      ) : null}
+
       <button
         type="submit"
-        disabled={busy}
+        disabled={busy || !ready}
         className="rounded-md bg-[var(--bomi-ink)] px-4 py-3 text-sm text-white disabled:opacity-50"
       >
         {busy ? "Submitting…" : "Submit form"}

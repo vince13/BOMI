@@ -43,6 +43,7 @@ import {
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import { ApiException } from "./api-exception";
 import * as forms from "../modules/forms/application/forms";
+import { attachFormCreatorEmails } from "../modules/forms/application/form-creator-emails";
 
 @ApiTags("forms")
 @ApiBearerAuth()
@@ -90,7 +91,10 @@ export class FormsController {
     @Req() request: RequestLike,
     @Query(new ZodValidationPipe(formListQuerySchema)) query: FormListQuery,
   ) {
-    return this.runner.withSession(request, async ({ client }) => forms.listForms(client, query));
+    const rows = await this.runner.withSession(request, async ({ client }) =>
+      forms.listForms(client, query),
+    );
+    return attachFormCreatorEmails(rows);
   }
 
   @Post()
@@ -99,7 +103,10 @@ export class FormsController {
     @Req() request: RequestLike,
     @Body(new ZodValidationPipe(formInstanceCreateSchema)) body: FormInstanceCreateInput,
   ) {
-    return this.runner.withSession(request, async ({ client }) => forms.createForm(client, body));
+    const created = await this.runner.withSession(request, async ({ client }) =>
+      forms.createForm(client, body),
+    );
+    return attachFormCreatorEmails(created);
   }
 
   @Get("teammates")
@@ -109,7 +116,10 @@ export class FormsController {
 
   @Get(":id")
   async get(@Req() request: RequestLike, @Param("id") id: string) {
-    return this.runner.withSession(request, async ({ client }) => forms.getForm(client, id));
+    const form = await this.runner.withSession(request, async ({ client }) =>
+      forms.getForm(client, id),
+    );
+    return attachFormCreatorEmails(form);
   }
 
   @Get(":id/members")
@@ -149,9 +159,10 @@ export class FormsController {
     @Param("id") id: string,
     @Body(new ZodValidationPipe(formDraftUpdateSchema)) body: FormDraftUpdateInput,
   ) {
-    return this.runner.withSession(request, async ({ client }) =>
+    const updated = await this.runner.withSession(request, async ({ client }) =>
       forms.updateDraft(client, id, body),
     );
+    return attachFormCreatorEmails(updated);
   }
 
   @Post(":id/submit")
@@ -161,9 +172,10 @@ export class FormsController {
     @Param("id") id: string,
     @Body(new ZodValidationPipe(formSubmitSchema)) body: FormSubmitInput,
   ) {
-    return this.runner.withSession(request, async ({ client }) =>
+    const submitted = await this.runner.withSession(request, async ({ client }) =>
       forms.submitForm(client, id, body),
     );
+    return attachFormCreatorEmails(submitted);
   }
 
   @Post(":id/review")
@@ -173,9 +185,10 @@ export class FormsController {
     @Param("id") id: string,
     @Body(new ZodValidationPipe(formReviewSchema)) body: FormReviewInput,
   ) {
-    return this.runner.withSession(request, async ({ client }) =>
+    const reviewed = await this.runner.withSession(request, async ({ client }) =>
       forms.reviewForm(client, id, body),
     );
+    return attachFormCreatorEmails(reviewed);
   }
 
   private async decide(
@@ -191,13 +204,14 @@ export class FormsController {
         "Reason is required for reject and clarification.",
       );
     }
-    return this.runner.withSession(request, async ({ client }) =>
+    const reviewed = await this.runner.withSession(request, async ({ client }) =>
       forms.reviewForm(client, id, {
         expectedRevision: body.expectedRevision,
         decision,
         reason: body.reason,
       }),
     );
+    return attachFormCreatorEmails(reviewed);
   }
 
   @Post(":id/approve")
@@ -237,7 +251,10 @@ export class FormsController {
     @Param("id") id: string,
     @Body(new ZodValidationPipe(formVoidSchema)) body: FormVoidInput,
   ) {
-    return this.runner.withSession(request, async ({ client }) => forms.voidForm(client, id, body));
+    const voided = await this.runner.withSession(request, async ({ client }) =>
+      forms.voidForm(client, id, body),
+    );
+    return attachFormCreatorEmails(voided);
   }
 
   @Post(":id/share")

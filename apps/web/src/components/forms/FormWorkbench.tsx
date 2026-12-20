@@ -4,12 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
+  dailyExpenseTotal,
   deriveTotals,
+  moneyValue,
   type ExpenseVendor,
   type FormData,
   type FormRow,
   type FormSchema,
 } from "../../lib/forms-schema";
+import { formSubmitGaps } from "../../lib/form-submit-readiness";
 import { DailyExpenseFields } from "./DailyExpenseFields";
 import { FormFields } from "./FormFields";
 
@@ -32,12 +35,14 @@ export function FormWorkbench({
   schema,
   canSubmit,
   canApprove,
+  isCreator = false,
   vendors = [],
 }: {
   form: FormRow;
   schema: FormSchema;
   canSubmit: boolean;
   canApprove: boolean;
+  isCreator?: boolean;
   vendors?: readonly ExpenseVendor[];
 }) {
   const router = useRouter();
@@ -54,7 +59,20 @@ export function FormWorkbench({
 
   const editable =
     canSubmit && (form.status === "draft" || form.status === "clarification_required");
-  const reviewable = canApprove && ["submitted", "under_review"].includes(form.status);
+  const reviewable =
+    canApprove && !isCreator && ["submitted", "under_review"].includes(form.status);
+  const submitGaps = editable ? formSubmitGaps(form.template_code, schema, data) : [];
+  const submitReady = submitGaps.length === 0;
+  const savedSnapshot = JSON.stringify(
+    typeof form.data === "object" && form.data !== null ? form.data : {},
+  );
+  const dirty = JSON.stringify(data) !== savedSnapshot;
+  const savedData =
+    typeof form.data === "object" && form.data !== null ? (form.data as FormData) : {};
+  const recordedDailyTotal = moneyValue(savedData.total);
+  const dailyExpenseNeedsSave =
+    form.template_code === DAILY_EXPENSE_TEMPLATE_CODE &&
+    (recordedDailyTotal === null || Math.abs(recordedDailyTotal - dailyExpenseTotal(data)) > 0.005);
   const shareable = canSubmit && ["draft", "clarification_required"].includes(form.status);
   const voidable = canApprove && form.status !== "void";
 
@@ -81,13 +99,20 @@ export function FormWorkbench({
     }
   }
 
+  function payloadData(): FormData {
+    if (form.template_code !== DAILY_EXPENSE_TEMPLATE_CODE) return data;
+    const totalValue = dailyExpenseTotal(data).toFixed(2);
+    return { ...data, subtotal: totalValue, total: totalValue };
+  }
+
   function save() {
-    const totals = deriveTotals(schema, data);
+    const nextData = payloadData();
+    const totals = deriveTotals(schema, nextData);
     void run(
       () =>
         request(`/api/bomi/forms/${form.id}`, "PATCH", {
           expectedRevision: revision,
-          data,
+          data: nextData,
           ...(Object.keys(totals).length > 0 ? { totals } : {}),
         }),
       "Draft saved.",
@@ -95,13 +120,28 @@ export function FormWorkbench({
   }
 
   function submitForApproval() {
-    void run(
-      () =>
-        request(`/api/bomi/forms/${form.id}/submit`, "POST", {
+    if (!submitReady) {
+      reset();
+      setError("Fill every required field before submitting.");
+      return;
+    }
+    void run(async () => {
+      let nextRevision = revision;
+      if (dirty || dailyExpenseNeedsSave) {
+        const nextData = payloadData();
+        const totals = deriveTotals(schema, nextData);
+        const saved = await request(`/api/bomi/forms/${form.id}`, "PATCH", {
           expectedRevision: revision,
-        }),
-      "Submitted for approval.",
-    );
+          data: nextData,
+          ...(Object.keys(totals).length > 0 ? { totals } : {}),
+        });
+        nextRevision = saved.revision;
+        setRevision(saved.revision);
+      }
+      return request(`/api/bomi/forms/${form.id}/submit`, "POST", {
+        expectedRevision: nextRevision,
+      });
+    }, "Submitted for approval.");
   }
 
   function review(decision: "approve" | "reject" | "request-clarification") {
@@ -194,12 +234,30 @@ export function FormWorkbench({
             <button
               type="button"
               onClick={submitForApproval}
-              disabled={busy}
+              disabled={busy || !submitReady}
+              title={
+                submitReady
+                  ? dirty
+                    ? "Saves the draft, then submits it for approval."
+                    : "Submit for approval"
+                  : "Complete the required fields to submit."
+              }
               className="rounded-md bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
             >
               Submit for approval
             </button>
           </div>
+          {!submitReady ? (
+            <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
+              Submit stays unavailable until required information is complete
+              {submitGaps.length > 0 ? `: ${submitGaps.slice(0, 4).join("; ")}` : ""}.
+              {submitGaps.length > 4 ? " And a few more fields." : ""}
+            </p>
+          ) : dirty ? (
+            <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
+              Unsaved changes will be saved automatically when you submit.
+            </p>
+          ) : null}
         </section>
       ) : null}
 
@@ -230,7 +288,8 @@ export function FormWorkbench({
             <button
               type="button"
               onClick={() => review("request-clarification")}
-              disabled={busy}
+              disabled={busy || !reason.trim()}
+              title={reason.trim() ? "Request clarification" : "Enter a reason first"}
               className="bomi-btn-secondary bomi-focus-ring disabled:opacity-50"
             >
               Request clarification
@@ -238,7 +297,8 @@ export function FormWorkbench({
             <button
               type="button"
               onClick={() => review("reject")}
-              disabled={busy}
+              disabled={busy || !reason.trim()}
+              title={reason.trim() ? "Reject" : "Enter a reason first"}
               className="bomi-btn-secondary bomi-focus-ring disabled:opacity-50"
             >
               Reject
@@ -311,7 +371,8 @@ export function FormWorkbench({
           <button
             type="button"
             onClick={voidForm}
-            disabled={busy}
+            disabled={busy || !voidReason.trim()}
+            title={voidReason.trim() ? "Void form" : "Enter a reason first"}
             className="bomi-btn-secondary bomi-focus-ring mt-4 disabled:opacity-50"
           >
             Void form
