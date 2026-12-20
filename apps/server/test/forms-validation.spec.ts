@@ -1,6 +1,7 @@
 import {
   formDraftUpdateSchema,
   formInstanceCreateSchema,
+  formMemberShareSchema,
   formPublicSubmitSchema,
   formReviewSchema,
   formShareSchema,
@@ -77,5 +78,15 @@ describe("forms validation", () => {
 
   it("requires a revision on draft update", () => {
     expect(() => formDraftUpdateSchema.parse({ data: {} })).toThrow();
+  });
+
+  it("accepts sharing a form with more than one team member", () => {
+    const parsed = formMemberShareSchema.parse({
+      userAccountIds: [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+      ],
+    });
+    expect(parsed.userAccountIds).toHaveLength(2);
   });
 });

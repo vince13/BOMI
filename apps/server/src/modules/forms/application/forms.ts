@@ -84,10 +84,20 @@ async function creatorProfileMap(
   return new Map(profiles.rows.map((row) => [row.user_account_id, row]));
 }
 
-function memberLabel(id: string, legalName: string | null | undefined, fallback: string): string {
+function memberLabel(legalName: string | null | undefined, fallback?: string | null): string {
   const name = legalName?.trim();
   if (name) return name;
-  return fallback || `Team member ${id.slice(0, 8)}`;
+  const existing = fallback?.trim();
+  if (existing && !/^Team member [0-9a-f]{8}$/i.test(existing)) return existing;
+  return "Team member";
+}
+
+async function functionPresent(client: SessionQueryClient, signature: string): Promise<boolean> {
+  const present = await client.query<{ present: boolean }>(
+    `SELECT to_regprocedure($1) IS NOT NULL AS present`,
+    [signature],
+  );
+  return present.rows[0]?.present === true;
 }
 
 async function attachCreatorProfiles(
@@ -770,12 +780,33 @@ export async function findDailyExpenseForDate(client: SessionQueryClient, purcha
 }
 
 export async function listTeammates(client: SessionQueryClient) {
+  if (await functionPresent(client, "bomi.form_share_candidates()")) {
+    const result = await client.query<{
+      id: string;
+      legal_name: string | null;
+      supabase_user_id: string | null;
+    }>(
+      `SELECT user_account_id::text AS id,
+              legal_name,
+              supabase_user_id::text
+         FROM bomi.form_share_candidates()`,
+    );
+    return result.rows
+      .map((row) => ({
+        id: row.id,
+        label: memberLabel(row.legal_name),
+        supabase_user_id: row.supabase_user_id,
+      }))
+      .sort(
+        (left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id),
+      );
+  }
+
   const result = await client.query<{ id: string; label: string }>(
-    `SELECT membership.user_account_id AS id,
-            COALESCE(NULLIF(btrim(member.legal_name), ''),
-                     'Team member ' || left(membership.user_account_id::text, 8)) AS label
+    `SELECT membership.user_account_id::text AS id,
+            COALESCE(NULLIF(btrim(member.legal_name), ''), 'Team member') AS label
        FROM tenant_memberships AS membership
-       LEFT JOIN LATERAL (
+       JOIN LATERAL (
          SELECT legal_name
            FROM workforce_members AS candidate
           WHERE candidate.tenant_id = membership.tenant_id
@@ -793,11 +824,12 @@ export async function listTeammates(client: SessionQueryClient) {
     client,
     result.rows.map((row) => row.id),
   );
-  if (!profiles) return result.rows;
+  if (!profiles) return result.rows.map((row) => ({ ...row, supabase_user_id: null }));
   return result.rows
     .map((row) => ({
       id: row.id,
-      label: memberLabel(row.id, profiles.get(row.id)?.legal_name, row.label),
+      label: memberLabel(profiles.get(row.id)?.legal_name, row.label),
+      supabase_user_id: profiles.get(row.id)?.supabase_user_id ?? null,
     }))
     .sort(
       (left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id),
@@ -815,9 +847,8 @@ export async function listFormMembers(client: SessionQueryClient, id: string) {
     label: string;
     created_at: string;
   }>(
-    `SELECT shared.user_account_id,
-            COALESCE(NULLIF(btrim(member.legal_name), ''),
-                     'Team member ' || left(shared.user_account_id::text, 8)) AS label,
+    `SELECT shared.user_account_id::text AS user_account_id,
+            COALESCE(NULLIF(btrim(member.legal_name), ''), 'Team member') AS label,
             shared.created_at
        FROM form_instance_members AS shared
        LEFT JOIN LATERAL (
@@ -825,8 +856,8 @@ export async function listFormMembers(client: SessionQueryClient, id: string) {
            FROM workforce_members AS candidate
           WHERE candidate.tenant_id = shared.tenant_id
             AND candidate.user_account_id = shared.user_account_id
-            AND candidate.status = 'active'
-          ORDER BY candidate.created_at
+          ORDER BY CASE WHEN candidate.status = 'active' THEN 0 ELSE 1 END,
+                   candidate.created_at
           LIMIT 1
        ) AS member ON true
       WHERE shared.tenant_id = bomi.current_tenant_id()
@@ -838,14 +869,13 @@ export async function listFormMembers(client: SessionQueryClient, id: string) {
     client,
     result.rows.map((row) => row.user_account_id),
   );
-  if (!profiles) return result.rows;
+  if (!profiles) {
+    return result.rows.map((row) => ({ ...row, supabase_user_id: null }));
+  }
   return result.rows.map((row) => ({
     ...row,
-    label: memberLabel(
-      row.user_account_id,
-      profiles.get(row.user_account_id)?.legal_name,
-      row.label,
-    ),
+    label: memberLabel(profiles.get(row.user_account_id)?.legal_name, row.label),
+    supabase_user_id: profiles.get(row.user_account_id)?.supabase_user_id ?? null,
   }));
 }
 
@@ -867,15 +897,25 @@ export async function shareFormWithMembers(
     if (userId === actor) {
       throw new ApiException(400, "share_self_refused", "You already own this form.");
     }
-    const member = await client.query<{ ok: boolean }>(
-      `SELECT bomi.account_is_active_member(bomi.current_tenant_id(), $1::uuid) AS ok`,
-      [userId],
-    );
+    const shareable = await functionPresent(client, "bomi.form_share_candidates()");
+    const member = shareable
+      ? await client.query<{ ok: boolean }>(
+          `SELECT EXISTS (
+             SELECT 1
+               FROM bomi.form_share_candidates() AS candidate
+              WHERE candidate.user_account_id = $1::uuid
+           ) AS ok`,
+          [userId],
+        )
+      : await client.query<{ ok: boolean }>(
+          `SELECT bomi.account_is_active_member(bomi.current_tenant_id(), $1::uuid) AS ok`,
+          [userId],
+        );
     if (member.rows[0]?.ok !== true) {
       throw new ApiException(
         400,
         "share_member_not_found",
-        "One selected person is not an active member of this tenant.",
+        "One selected person is not an active team member.",
       );
     }
     const inserted = await client.query<{ id: string }>(

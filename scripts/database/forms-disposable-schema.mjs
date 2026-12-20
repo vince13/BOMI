@@ -30,6 +30,7 @@ export const FORMS_SCHEMA_FILES = [
   "database/policies/013_construction_rls.sql",
   "database/policies/014_r9_hardening_rls.sql",
   "database/functions/002_subject_identity.sql",
+  "database/functions/003_authorised_tenant_labels.sql",
   "database/roles/002_bomi_login.sql",
   "database/migrations/0024_forms_foundation.sql",
   "database/policies/024_forms_rls.sql",
@@ -40,5 +41,7 @@ export const FORMS_SCHEMA_FILES = [
   "database/policies/025_forms_scope_sharing_rls.sql",
   "database/migrations/0029_daily_expense_vendors_and_dates.sql",
   "database/policies/026_expense_vendors_rls.sql",
+  "database/migrations/0054_form_creator_profiles.sql",
   "database/migrations/0055_form_public_daily_expense.sql",
+  "database/migrations/0056_form_share_active_staff.sql",
 ];

@@ -26,13 +26,19 @@ export function FormMemberShare({
   const router = useRouter();
   const toast = useToast();
   const [members, setMembers] = useState<Member[]>([...initialMembers]);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const available = teammates.filter(
     (teammate) => !members.some((member) => member.user_account_id === teammate.id),
   );
+
+  function toggle(id: string) {
+    setSelected((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+  }
 
   async function request(path: string, body: unknown) {
     setBusy(true);
@@ -58,20 +64,25 @@ export function FormMemberShare({
     }
   }
 
-  async function addMember() {
-    if (!selected) return;
-    const teammate = teammates.find((item) => item.id === selected);
+  async function addMembers() {
+    if (selected.length === 0) return;
+    const chosen = available.filter((teammate) => selected.includes(teammate.id));
     const result = await request(`/api/bomi/forms/${formId}/members`, {
-      userAccountIds: [selected],
+      userAccountIds: chosen.map((teammate) => teammate.id),
     });
     if (result) {
-      if (teammate)
-        setMembers((current) => [
-          ...current,
-          { user_account_id: teammate.id, label: teammate.label },
-        ]);
-      setSelected("");
-      toast.success("Form shared read-only.");
+      setMembers((current) => [
+        ...current,
+        ...chosen
+          .filter((teammate) => !current.some((member) => member.user_account_id === teammate.id))
+          .map((teammate) => ({ user_account_id: teammate.id, label: teammate.label })),
+      ]);
+      setSelected([]);
+      toast.success(
+        chosen.length === 1
+          ? "Form shared read-only."
+          : `Form shared read-only with ${chosen.length} team members.`,
+      );
       router.refresh();
     }
   }
@@ -96,29 +107,37 @@ export function FormMemberShare({
       </p>
 
       {available.length > 0 ? (
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <label className="min-w-0 flex-1 text-sm font-medium">
-            <span className="sr-only">Team member</span>
-            <select
-              className="bomi-input bomi-focus-ring w-full"
-              value={selected}
-              onChange={(event) => setSelected(event.target.value)}
-            >
-              <option value="">Choose a team member</option>
-              {available.map((teammate) => (
-                <option key={teammate.id} value={teammate.id}>
-                  {teammate.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="mt-4 space-y-3">
+          <fieldset className="min-w-0">
+            <legend className="text-sm font-medium text-[var(--bomi-ink)]">
+              Choose one or more team members
+            </legend>
+            <ul className="mt-2 max-h-56 divide-y divide-[var(--bomi-border)] overflow-y-auto rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)]">
+              {available.map((teammate) => {
+                const checked = selected.includes(teammate.id);
+                return (
+                  <li key={teammate.id}>
+                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-[var(--bomi-surface)]">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4"
+                        checked={checked}
+                        onChange={() => toggle(teammate.id)}
+                      />
+                      <span className="min-w-0 truncate">{teammate.label}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
           <button
             type="button"
-            onClick={() => void addMember()}
-            disabled={busy || !selected}
-            className="bomi-btn-secondary bomi-focus-ring self-end disabled:opacity-50"
+            onClick={() => void addMembers()}
+            disabled={busy || selected.length === 0}
+            className="bomi-btn-secondary bomi-focus-ring disabled:opacity-50"
           >
-            Share read-only
+            {selected.length > 1 ? `Share with ${selected.length} people` : "Share read-only"}
           </button>
         </div>
       ) : (

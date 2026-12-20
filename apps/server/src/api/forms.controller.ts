@@ -43,7 +43,10 @@ import {
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import { ApiException } from "./api-exception";
 import * as forms from "../modules/forms/application/forms";
-import { attachFormCreatorEmails } from "../modules/forms/application/form-creator-emails";
+import {
+  attachFormCreatorEmails,
+  attachFormDirectoryLabels,
+} from "../modules/forms/application/form-creator-emails";
 
 @ApiTags("forms")
 @ApiBearerAuth()
@@ -111,7 +114,10 @@ export class FormsController {
 
   @Get("teammates")
   async teammates(@Req() request: RequestLike) {
-    return this.runner.withSession(request, async ({ client }) => forms.listTeammates(client));
+    const rows = await this.runner.withSession(request, async ({ client }) =>
+      forms.listTeammates(client),
+    );
+    return attachFormDirectoryLabels(rows);
   }
 
   @Get(":id")
@@ -124,9 +130,10 @@ export class FormsController {
 
   @Get(":id/members")
   async members(@Req() request: RequestLike, @Param("id") id: string) {
-    return this.runner.withSession(request, async ({ client }) =>
+    const rows = await this.runner.withSession(request, async ({ client }) =>
       forms.listFormMembers(client, id),
     );
+    return attachFormDirectoryLabels(rows);
   }
 
   @Post(":id/members")
