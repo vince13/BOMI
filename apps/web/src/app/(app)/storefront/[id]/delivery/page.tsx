@@ -24,6 +24,7 @@ export default async function StorefrontDeliveryPage({
     );
   }
   const { storefront, zones, geography } = result.workspace;
+  const existing = result.workspace.onboardingRoute === "existing_website";
   const activeZones = zones.filter((zone) => zone.status === "active");
   const areaCount = activeZones.reduce((total, zone) => total + zone.areas.length, 0);
   const slotCount = activeZones.reduce((total, zone) => total + zone.slots.length, 0);
@@ -35,8 +36,9 @@ export default async function StorefrontDeliveryPage({
             <p className="bs-kicker">Delivery & collection</p>
             <h2 className="bs-display mt-1 text-3xl">Make it easy to get your food.</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
-              Enter only approved coverage, charges, minimum orders, timing and collection
-              details. Leave a field blank until the business has decided it.
+              {existing
+                ? "Fulfilment on the existing website stays unpublished until the business approves coverage, charges and collection. Website copy is not an approved delivery rule."
+                : "Enter only approved coverage, charges, minimum orders, timing and collection details. Leave a field blank until the business has decided it."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

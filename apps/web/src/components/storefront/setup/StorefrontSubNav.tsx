@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function StorefrontSubNav({ storefrontId }: { storefrontId: string }) {
+export function StorefrontSubNav({
+  storefrontId,
+  onboardingRoute = "new_website",
+}: {
+  storefrontId: string;
+  onboardingRoute?: "new_website" | "existing_website";
+}) {
   const pathname = usePathname();
   const base = `/storefront/${storefrontId}`;
   const tabs = [
@@ -12,8 +18,11 @@ export function StorefrontSubNav({ storefrontId }: { storefrontId: string }) {
     { href: `${base}/delivery`, label: "Delivery" },
     { href: `${base}/payments`, label: "Payments" },
     { href: `${base}/notifications`, label: "Notifications" },
-    { href: `${base}/appearance`, label: "Appearance" },
-    { href: `${base}/preview`, label: "Preview" },
+    {
+      href: `${base}/appearance`,
+      label: onboardingRoute === "existing_website" ? "Website" : "Appearance",
+    },
+    { href: `${base}/preview`, label: onboardingRoute === "existing_website" ? "Commerce preview" : "Preview" },
   ];
   return (
     <nav aria-label="Storefront sections" className="flex gap-1 overflow-x-auto pb-1">

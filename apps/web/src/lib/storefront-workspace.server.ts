@@ -6,6 +6,13 @@ import {
   type NodeChoice,
 } from "./organisation.server";
 import { buildStorefrontBrand } from "./storefront-brand";
+import { checklistForRoute } from "./storefront-onboarding-checklist";
+import {
+  existingWebsiteUrl,
+  resolveWebsiteOnboardingRoute,
+} from "./storefront-onboarding-route";
+import { discoverExistingWebsite } from "./storefront-website-discovery.server";
+import type { SetupStep } from "./storefront-onboarding-checklist";
 import type {
   StorefrontCategory,
   StorefrontData,
@@ -223,13 +230,7 @@ export interface WorkspaceGeography {
   }>;
 }
 
-export interface SetupStep {
-  id: "identity" | "appearance" | "catalogue" | "delivery" | "policy" | "publish";
-  title: string;
-  description: string;
-  complete: boolean;
-  href: string;
-}
+export type { SetupStep } from "./storefront-onboarding-checklist";
 
 export interface StorefrontWorkspace {
   storefront: WorkspaceStorefront;
@@ -247,6 +248,10 @@ export interface StorefrontWorkspace {
   checklist: SetupStep[];
   preview: StorefrontData;
   unavailable: boolean;
+  onboardingRoute: "new_website" | "existing_website";
+  existingWebsiteUrl: string | null;
+  credentialsActive: boolean;
+  discovery: import("./storefront-website-discovery.server").WebsiteDiscovery | null;
 }
 
 export async function listStorefronts(): Promise<ApiResult<WorkspaceStorefront[]>> {
@@ -585,83 +590,6 @@ function buildPreview(
   };
 }
 
-function checklistFor(input: {
-  storefront: WorkspaceStorefront;
-  products: WorkspaceProduct[];
-  zones: WorkspaceDeliveryZone[];
-  policies: WorkspacePolicy[];
-  catalogue: WorkspaceCatalogueItem[];
-}): SetupStep[] {
-  const config = input.storefront.publicConfig;
-  const published = input.catalogue.some((item) => item.status === "published");
-  const activeZones = input.zones.filter((zone) => zone.status === "active");
-  const activePrivacy = input.policies.some(
-    (policy) => policy.policyType === "privacy" && policy.status === "active",
-  );
-  return [
-    {
-      id: "identity",
-      title: "Business details",
-      description: "Name, contact details and a short introduction.",
-      complete: Boolean(
-        input.storefront.name &&
-        input.storefront.slug &&
-        typeof config.contactEmail === "string" &&
-        config.contactEmail &&
-        typeof config.address === "string" &&
-        config.address,
-      ),
-      href: `/storefront/${input.storefront.id}`,
-    },
-    {
-      id: "appearance",
-      title: "Appearance",
-      description: "Choose your colours, imagery and homepage story.",
-      complete: Boolean(
-        typeof config.tagline === "string" &&
-        config.tagline &&
-        ((typeof config.heroImage === "string" && config.heroImage) ||
-          config.retainExistingWebsiteImagery === true ||
-          config.retainExistingWebsiteImagery === "true"),
-      ),
-      href: `/storefront/${input.storefront.id}/appearance`,
-    },
-    {
-      id: "catalogue",
-      title: "Catalogue",
-      description: "Add approved products and prices, then publish at least one item to the storefront.",
-      complete: published && input.products.some((product) => product.status === "active"),
-      href: `/storefront/${input.storefront.id}/catalogue`,
-    },
-    {
-      id: "delivery",
-      title: "Delivery & collection",
-      description: "Set where you deliver, what you charge and when.",
-      complete: activeZones.some(
-        (zone) =>
-          zone.areas.length > 0 &&
-          (zone.deliveryEnabled || zone.collectionEnabled) &&
-          zone.status === "active",
-      ),
-      href: `/storefront/${input.storefront.id}/delivery`,
-    },
-    {
-      id: "policy",
-      title: "Policies",
-      description: "Attach the privacy and terms version customers accept.",
-      complete: activePrivacy,
-      href: `/storefront/${input.storefront.id}`,
-    },
-    {
-      id: "publish",
-      title: "Publish",
-      description: "Review the customer preview and publish when ready.",
-      complete:
-        input.storefront.status === "active" && input.storefront.publicationState === "published",
-      href: `/storefront/${input.storefront.id}/preview`,
-    },
-  ];
-}
 
 export async function loadStorefrontWorkspace(
   storefrontId: string,
@@ -691,6 +619,7 @@ export async function loadStorefrontWorkspace(
     geographyResult,
     nodes,
     permissions,
+    credentialsResult,
   ] = await Promise.all([
     apiGet<unknown[]>("/api/v1/commerce/products"),
     apiGet<unknown[]>("/api/v1/commerce/categories"),
@@ -709,6 +638,9 @@ export async function loadStorefrontWorkspace(
     apiGet<WorkspaceGeography>("/api/v1/commerce/geography"),
     listNodesDetailed(),
     listPermissions(),
+    apiGet<Array<{ status: string }>>(
+      `/api/v1/commerce/storefronts/${encodeURIComponent(storefrontId)}/credentials`,
+    ),
   ]);
   const products = (productsResult.ok ? productsResult.data : [])
     .map(mapProduct)
@@ -786,6 +718,15 @@ export async function loadStorefrontWorkspace(
   const catalogue = catalogueResult.ok ? catalogueResult.data : [];
   const media = mediaResult.ok ? mediaResult.data : [];
   const geography = normalizeGeography(geographyResult.ok ? geographyResult.data : null);
+  const onboardingRoute = resolveWebsiteOnboardingRoute(storefront);
+  const websiteUrl = existingWebsiteUrl(storefront);
+  const credentialsActive = Boolean(
+    credentialsResult.ok && credentialsResult.data.some((credential) => credential.status === "active"),
+  );
+  const discovery =
+    onboardingRoute === "existing_website" && websiteUrl
+      ? await discoverExistingWebsite(websiteUrl)
+      : null;
   return {
     ok: true,
     workspace: {
@@ -801,7 +742,15 @@ export async function loadStorefrontWorkspace(
       geography,
       nodes: nodes.nodes,
       permissions: permissions.ok ? permissions.data : [],
-      checklist: checklistFor({ storefront, products, zones, policies, catalogue }),
+      checklist: checklistForRoute({
+        storefront,
+        products,
+        zones,
+        policies,
+        catalogue,
+        credentialsActive,
+        discovery,
+      }),
       preview: buildPreview(
         storefront,
         products,
@@ -819,6 +768,10 @@ export async function loadStorefrontWorkspace(
         !policiesResult.ok ||
         !catalogueResult.ok ||
         !geographyResult.ok,
+      onboardingRoute,
+      existingWebsiteUrl: websiteUrl,
+      credentialsActive,
+      discovery,
     },
   };
 }

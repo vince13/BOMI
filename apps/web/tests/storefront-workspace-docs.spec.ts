@@ -392,6 +392,9 @@ test.describe("Storefront workspace documentation screenshots", () => {
       }
       if (url.pathname === "/api/v1/commerce/media") return send(res, 200, data.media);
       if (url.pathname === "/api/v1/commerce/geography") return send(res, 200, data.geography);
+      if (url.pathname === `/api/v1/commerce/storefronts/${STOREFRONT}/credentials`) {
+        return send(res, 200, []);
+      }
       return send(res, 404, { code: "not_found", message: "Not found" });
     });
     await new Promise<void>((resolve) => server.listen(4000, "127.0.0.1", () => resolve()));

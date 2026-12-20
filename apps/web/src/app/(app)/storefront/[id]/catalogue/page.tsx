@@ -38,6 +38,7 @@ export default async function StorefrontCataloguePage({
   }
   const { workspace } = result;
   const { storefront, products, categories, priceLists, catalogue, media } = workspace;
+  const existing = workspace.onboardingRoute === "existing_website";
   const defaultPriceList =
     priceLists.find((list) => list.status === "active" && list.isDefault) ??
     priceLists.find((list) => list.status === "active") ??
@@ -51,11 +52,14 @@ export default async function StorefrontCataloguePage({
     <div className="grid gap-6">
       <section className="bs-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div>
-          <p className="bs-kicker">Catalogue</p>
-          <h2 className="bs-display mt-1 text-3xl">The menu customers see.</h2>
+          <p className="bs-kicker">{existing ? "Commerce catalogue" : "Catalogue"}</p>
+          <h2 className="bs-display mt-1 text-3xl">
+            {existing ? "Approve what customers can buy." : "The menu customers see."}
+          </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
-            Manage products, options, prices, availability, photography and the windows when the
-            kitchen is serving. Changes here flow into the storefront preview.
+            {existing
+              ? "The existing website already has product pages and photographs. BOMI still needs an approved commerce catalogue: sellable products, variants, prices, stock and URL mapping. Existing website copy is proposed information, not published inventory."
+              : "Manage products, options, prices, availability, photography and the windows when the kitchen is serving. Changes here flow into the storefront preview."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -77,12 +81,19 @@ export default async function StorefrontCataloguePage({
         </div>
         {products.length === 0 ? (
           <div className="mt-5 rounded-2xl border border-dashed border-[#d8cfc2] p-8 text-center">
-            <p className="bs-display text-2xl">Your menu starts with one dish.</p>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[var(--bs-muted)]">
-              Add a product below, or import a CSV with your whole menu. New products are saved as
-              drafts so you can review prices and photographs before publishing anything to the
-              storefront.
+            <p className="bs-display text-2xl">
+              {existing ? "The website can stay live with an empty BOMI catalogue." : "Your menu starts with one dish."}
             </p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[var(--bs-muted)]">
+              {existing
+                ? "This is a commerce onboarding gap. Add only business-approved products. Do not import demonstration items as live inventory, and keep existing website photographs until a replacement is approved."
+                : "Add a product below, or import a CSV with your whole menu. New products are saved as drafts so you can review prices and photographs before publishing anything to the storefront."}
+            </p>
+            {existing && workspace.discovery?.productUrls.length ? (
+              <p className="mx-auto mt-3 max-w-md text-xs text-[var(--bs-muted)]">
+                Existing product addresses found: {workspace.discovery.productUrls.slice(0, 6).join(", ")}
+              </p>
+            ) : null}
           </div>
         ) : (
           <div className="mt-5 grid gap-3">

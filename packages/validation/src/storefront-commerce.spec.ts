@@ -5,6 +5,8 @@ import {
   commercePublicOrderCreateSchema,
   commercePublicQuoteCreateSchema,
   commerceZoneAreaSchema,
+  storefrontCreateSchema,
+  storefrontUpdateSchema,
 } from "./storefront-commerce";
 
 const uuid = "11111111-1111-4111-8111-111111111111";
@@ -147,5 +149,32 @@ describe("storefront commerce validation", () => {
         lgaId: uuid,
       }).success,
     ).toBe(false);
+  });
+
+  it("accepts spaced storefront contact phones and trims stray spaces", () => {
+    const spaced = storefrontUpdateSchema.safeParse({
+      publicConfig: { contactPhone: "  070 483 11757  " },
+    });
+    expect(spaced.success).toBe(true);
+    if (spaced.success) {
+      expect(spaced.data.publicConfig?.contactPhone).toBe("070 483 11757");
+    }
+    expect(
+      storefrontUpdateSchema.safeParse({
+        publicConfig: { contactPhone: "07048311757 " },
+      }).success,
+    ).toBe(true);
+    expect(
+      storefrontUpdateSchema.safeParse({
+        publicConfig: { contactPhone: "call the bakery" },
+      }).success,
+    ).toBe(false);
+    expect(
+      storefrontCreateSchema.safeParse({
+        businessId: uuid,
+        name: "D Sams Oven & Table",
+        slug: "d-sams-oven-and-table",
+      }).success,
+    ).toBe(true);
   });
 });

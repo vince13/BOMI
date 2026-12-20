@@ -3,6 +3,10 @@ import { listStorefronts } from "../../../lib/storefront-workspace.server";
 import { listNodesDetailed } from "../../../lib/organisation.server";
 import { CreateStorefrontForm } from "../../../components/storefront/setup/CreateStorefrontForm";
 import { StatusPill } from "../../../components/storefront/setup/SetupPrimitives";
+import {
+  existingWebsiteUrl,
+  resolveWebsiteOnboardingRoute,
+} from "../../../lib/storefront-onboarding-route";
 
 export const dynamic = "force-dynamic";
 
@@ -23,13 +27,13 @@ export default async function StorefrontDashboardPage() {
                 Your storefront, beautifully ready.
               </h1>
               <p className="mt-5 max-w-lg text-base leading-relaxed text-[var(--bs-muted)]">
-                Create a customer-facing shop from the records you already run in BOMI. Set the
-                menu, delivery and mood in a few guided steps — then share one polished storefront.
+                Create a BOMI website if the business does not already have one, or connect an
+                established customer website and add commerce without rebuilding it.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 {list.length === 0 ? (
                   <a href="#create-storefront" className="bs-btn bs-btn-accent px-5 py-3">
-                    Create a storefront
+                    Choose how to start
                   </a>
                 ) : (
                   <a href="#existing-storefronts" className="bs-btn bs-btn-accent px-5 py-3">
@@ -83,6 +87,8 @@ export default async function StorefrontDashboardPage() {
             </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               {list.map((storefront) => {
+                const route = resolveWebsiteOnboardingRoute(storefront);
+                const websiteUrl = existingWebsiteUrl(storefront);
                 const heroImage =
                   typeof storefront.publicConfig.heroImage === "string"
                     ? storefront.publicConfig.heroImage
@@ -90,7 +96,9 @@ export default async function StorefrontDashboardPage() {
                 const tagline =
                   typeof storefront.publicConfig.tagline === "string"
                     ? storefront.publicConfig.tagline
-                    : "Tagline not set yet.";
+                    : route === "existing_website"
+                      ? "Existing website retained. Commerce setup continues here."
+                      : "Tagline not set yet.";
                 return (
                   <article key={storefront.id} className="bs-card overflow-hidden">
                     <div className="relative h-36 overflow-hidden bg-[#f2e4da]">
@@ -113,18 +121,28 @@ export default async function StorefrontDashboardPage() {
                         >
                           {storefront.publicationState === "published" ? "Published" : "Not published"}
                         </StatusPill>
+                        {route === "existing_website" ? (
+                          <StatusPill tone="accent">Existing website</StatusPill>
+                        ) : (
+                          <StatusPill tone="neutral">New website</StatusPill>
+                        )}
                       </div>
                     </div>
                     <div className="p-5">
                       <p className="bs-kicker">{storefront.businessName}</p>
                       <h3 className="bs-display mt-1 text-2xl">{storefront.name}</h3>
                       <p className="mt-2 line-clamp-2 text-sm text-[var(--bs-muted)]">{tagline}</p>
+                      {route === "existing_website" && websiteUrl ? (
+                        <p className="mt-2 text-xs text-[var(--bs-muted)]">
+                          Customer website: {websiteUrl.replace(/^https:\/\//, "")}
+                        </p>
+                      ) : null}
                       <div className="mt-4 flex flex-wrap gap-2">
                         <Link
                           href={`/storefront/${storefront.id}`}
                           className="bs-btn bs-btn-primary"
                         >
-                          Continue setup
+                          {route === "existing_website" ? "Continue connection" : "Continue setup"}
                         </Link>
                         <Link
                           href={`/storefront/${storefront.id}/catalogue`}
@@ -132,12 +150,23 @@ export default async function StorefrontDashboardPage() {
                         >
                           Catalogue
                         </Link>
-                        <Link
-                          href={`/storefront/${storefront.id}/preview`}
-                          className="bs-btn bs-btn-light"
-                        >
-                          Preview
-                        </Link>
+                        {route === "existing_website" && websiteUrl ? (
+                          <a
+                            href={websiteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bs-btn bs-btn-light"
+                          >
+                            Open website
+                          </a>
+                        ) : (
+                          <Link
+                            href={`/storefront/${storefront.id}/preview`}
+                            className="bs-btn bs-btn-light"
+                          >
+                            Preview
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </article>

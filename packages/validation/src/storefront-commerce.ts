@@ -21,6 +21,35 @@ const minor = z.number().int().min(0).max(2_000_000_000);
 const position = z.number().int().min(0).max(100_000);
 const record = z.record(z.unknown());
 
+/** Digits with optional spaces and common phone punctuation, including Nigerian grouping. */
+export const STOREFRONT_CONTACT_PHONE_PATTERN = /^[+()\-\s0-9]{5,32}$/;
+
+export function normalizeStorefrontContactPhone(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+export function isStorefrontContactPhone(value: string): boolean {
+  const normalized = normalizeStorefrontContactPhone(value);
+  return normalized === "" || STOREFRONT_CONTACT_PHONE_PATTERN.test(normalized);
+}
+
+const publicConfig = record
+  .transform((config) => {
+    if (typeof config.contactPhone !== "string") return config;
+    return { ...config, contactPhone: normalizeStorefrontContactPhone(config.contactPhone) };
+  })
+  .superRefine((config, context) => {
+    const phone = config.contactPhone;
+    if (phone === undefined || phone === null || phone === "") return;
+    if (typeof phone !== "string" || !STOREFRONT_CONTACT_PHONE_PATTERN.test(phone)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["contactPhone"],
+        message: "Enter a phone number using digits, spaces, +, parentheses or hyphens.",
+      });
+    }
+  });
+
 export const commerceStorefrontCapabilities = [
   "catalogue",
   "delivery",
@@ -87,7 +116,7 @@ export const storefrontCreateSchema = z
     slug,
     defaultCurrency: currency.default("NGN"),
     timeZone: z.string().trim().min(1).max(64).default("Africa/Lagos"),
-    publicConfig: record.default({}),
+    publicConfig: publicConfig.default({}),
     domain: z.string().trim().min(3).max(253).toLowerCase().optional(),
   })
   .strict();
@@ -102,7 +131,7 @@ export const storefrontUpdateSchema = z
     publicationState: z.enum(["unpublished", "published", "withdrawn"]).optional(),
     defaultCurrency: currency.optional(),
     timeZone: z.string().trim().min(1).max(64).optional(),
-    publicConfig: record.optional(),
+    publicConfig: publicConfig.optional(),
   })
   .strict();
 

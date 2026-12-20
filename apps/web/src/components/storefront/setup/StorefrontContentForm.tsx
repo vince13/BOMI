@@ -3,6 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
+import {
+  STOREFRONT_CONTACT_PHONE_ERROR,
+  STOREFRONT_CONTACT_PHONE_HINT,
+  isStorefrontContactPhone,
+  normalizeStorefrontContactPhone,
+} from "../../../lib/storefront-contact-phone";
 
 type Mode = "identity" | "appearance";
 
@@ -11,11 +17,13 @@ export function StorefrontContentForm({
   name,
   publicConfig,
   mode,
+  onboardingRoute = "new_website",
 }: {
   storefrontId: string;
   name: string;
   publicConfig: Record<string, unknown>;
   mode: Mode;
+  onboardingRoute?: "new_website" | "existing_website";
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -48,12 +56,18 @@ export function StorefrontContentForm({
     event.preventDefault();
     setSaving(true);
     setError("");
+    const normalizedPhone = normalizeStorefrontContactPhone(contactPhone);
+    if (mode === "identity" && !isStorefrontContactPhone(normalizedPhone)) {
+      setError(STOREFRONT_CONTACT_PHONE_ERROR);
+      setSaving(false);
+      return;
+    }
     const nextConfig = {
       ...publicConfig,
       tagline,
       description,
       contactEmail,
-      contactPhone,
+      contactPhone: mode === "identity" ? normalizedPhone : contactPhone,
       address,
       heroTitle,
       heroBody,
@@ -80,15 +94,16 @@ export function StorefrontContentForm({
           ),
         },
       );
-      const body = (await response.json()) as { message?: string };
+      const body = (await response.json().catch(() => null)) as { message?: string } | null;
       if (!response.ok) {
-        setError(body.message ?? "Changes could not be saved.");
+        setError(body?.message ?? "Changes could not be saved.");
         return;
       }
+      if (mode === "identity") setContactPhone(normalizedPhone);
       toast.success(mode === "identity" ? "Business details saved." : "Appearance saved.");
       router.refresh();
     } catch {
-      setError("The storefront could not be updated. No changes were saved.");
+      setError("The storefront could not be updated. Reload the page to confirm whether the details were saved.");
     } finally {
       setSaving(false);
     }
@@ -99,10 +114,18 @@ export function StorefrontContentForm({
       {mode === "identity" ? (
         <>
           <div>
-            <p className="bs-kicker">Customers see</p>
-            <h2 className="bs-display mt-1 text-2xl">The essentials.</h2>
+            <p className="bs-kicker">
+              {onboardingRoute === "existing_website" ? "Existing website" : "Customers see"}
+            </p>
+            <h2 className="bs-display mt-1 text-2xl">
+              {onboardingRoute === "existing_website"
+                ? "Confirm the details already on the website."
+                : "The essentials."}
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-              Keep this clear and human. You can refine the story and imagery in Appearance.
+              {onboardingRoute === "existing_website"
+                ? "These details are reused from the established website. Confirm them if they affect contact, fulfilment or legal disclosures. This does not create a new website."
+                : "Keep this clear and human. You can refine the story and imagery in Appearance."}
             </p>
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -134,6 +157,12 @@ export function StorefrontContentForm({
               id="sf-phone"
               value={contactPhone}
               onChange={setContactPhone}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={32}
+              placeholder="070 483 11757"
+              hint={STOREFRONT_CONTACT_PHONE_HINT}
             />
             <TextField
               label="Address"
@@ -148,10 +177,16 @@ export function StorefrontContentForm({
       ) : (
         <>
           <div>
-            <p className="bs-kicker">Your storefront identity</p>
-            <h2 className="bs-display mt-1 text-2xl">Set the mood.</h2>
+            <p className="bs-kicker">
+              {onboardingRoute === "existing_website" ? "Existing website presentation" : "Your storefront identity"}
+            </p>
+            <h2 className="bs-display mt-1 text-2xl">
+              {onboardingRoute === "existing_website" ? "Keep the current website look." : "Set the mood."}
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-              The template keeps the layout consistent while these choices make it yours.
+              {onboardingRoute === "existing_website"
+                ? "The established website remains the customer presentation. BOMI does not replace the logo, homepage or navigation unless a replacement is approved."
+                : "The template keeps the layout consistent while these choices make it yours."}
             </p>
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -285,6 +320,10 @@ function TextField({
   placeholder,
   type = "text",
   className = "",
+  inputMode,
+  autoComplete,
+  maxLength,
+  hint,
 }: {
   label: string;
   id: string;
@@ -293,6 +332,10 @@ function TextField({
   placeholder?: string;
   type?: string;
   className?: string;
+  inputMode?: "tel" | "email" | "text";
+  autoComplete?: string;
+  maxLength?: number;
+  hint?: string;
 }) {
   return (
     <div className={className}>
@@ -305,8 +348,12 @@ function TextField({
         className="bs-input"
         value={value}
         placeholder={placeholder}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
         onChange={(event) => onChange(event.target.value)}
       />
+      {hint ? <p className="mt-1 text-xs text-[var(--bs-muted)]">{hint}</p> : null}
     </div>
   );
 }

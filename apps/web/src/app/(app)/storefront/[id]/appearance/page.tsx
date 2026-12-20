@@ -23,36 +23,52 @@ export default async function StorefrontAppearancePage({
       </section>
     );
   }
-  const { storefront, preview } = result.workspace;
+  const { storefront, preview, onboardingRoute, existingWebsiteUrl } = result.workspace;
+  const existing = onboardingRoute === "existing_website";
   return (
     <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
       <div className="grid gap-6">
         <section className="bs-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="bs-kicker">Template</p>
-              <h2 className="bs-display mt-1 text-3xl">Editorial Warm.</h2>
+              <p className="bs-kicker">{existing ? "Existing website" : "Template"}</p>
+              <h2 className="bs-display mt-1 text-3xl">
+                {existing ? "Presentation stays on the current website." : "Editorial Warm."}
+              </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--bs-muted)]">
-                A reusable, structured storefront template. Your brand colours, imagery and story
-                shape the identity, while the layout stays coherent and premium across businesses.
+                {existing
+                  ? "BOMI does not replace this business’s homepage, logo, navigation or customer routes. Appearance changes here only affect the BOMI commerce preview."
+                  : "A reusable, structured storefront template. Your brand colours, imagery and story shape the identity, while the layout stays coherent and premium across businesses."}
               </p>
             </div>
-            <StatusPill tone="accent">Included</StatusPill>
+            <StatusPill tone="accent">{existing ? "Website retained" : "Included"}</StatusPill>
           </div>
-          <div className="mt-4 grid gap-2 text-xs text-[var(--bs-muted)] sm:grid-cols-3">
-            <span>• Structured homepage sections</span>
-            <span>• Mobile-first shopping bag</span>
-            <span>• Delivery and collection details</span>
-            <span>• Policy and consent links</span>
-            <span>• Accessible contrast and controls</span>
-            <span>• No page-builder complexity</span>
-          </div>
+          {existing && existingWebsiteUrl ? (
+            <a
+              href={existingWebsiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bs-btn bs-btn-primary mt-4"
+            >
+              Open existing website
+            </a>
+          ) : (
+            <div className="mt-4 grid gap-2 text-xs text-[var(--bs-muted)] sm:grid-cols-3">
+              <span>• Structured homepage sections</span>
+              <span>• Mobile-first shopping bag</span>
+              <span>• Delivery and collection details</span>
+              <span>• Policy and consent links</span>
+              <span>• Accessible contrast and controls</span>
+              <span>• No page-builder complexity</span>
+            </div>
+          )}
         </section>
         <StorefrontContentForm
           storefrontId={storefront.id}
           name={storefront.name}
           publicConfig={storefront.publicConfig}
           mode="appearance"
+          onboardingRoute={onboardingRoute}
         />
       </div>
 
@@ -60,7 +76,7 @@ export default async function StorefrontAppearancePage({
         <section className="bs-card overflow-hidden">
           <div className="flex items-center justify-between border-b border-[var(--bs-line)] px-4 py-3">
             <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--bs-muted)]">
-              Live look
+              {existing ? "BOMI commerce preview" : "Live look"}
             </span>
             <Link
               href={`/storefront/${storefront.id}/preview`}
@@ -91,8 +107,10 @@ export default async function StorefrontAppearancePage({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview.brand.heroImage} alt="" className="h-44 w-full object-cover" />
               ) : (
-                <div className="grid h-44 place-items-center text-xs text-[var(--sf-muted)]">
-                  Add a hero image URL
+                <div className="grid h-44 place-items-center px-4 text-center text-xs text-[var(--sf-muted)]">
+                  {existing
+                    ? "Existing website photographs stay on the customer website."
+                    : "Add a hero image URL"}
                 </div>
               )}
             </div>
