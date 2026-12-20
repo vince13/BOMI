@@ -281,7 +281,7 @@ export function MediaPanel({
                   className="bs-input"
                   value={altText}
                   onChange={(event) => setAltText(event.target.value)}
-                  placeholder="Smoked jollof rice"
+                  placeholder="Approved image description"
                 />
               </div>
               <div>
@@ -341,7 +341,7 @@ export function MediaPanel({
                 className="bs-input"
                 value={altText}
                 onChange={(event) => setAltText(event.target.value)}
-                placeholder="Smoked jollof rice"
+                placeholder="Approved image description"
               />
             </div>
             <div>

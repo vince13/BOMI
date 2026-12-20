@@ -50,7 +50,7 @@ export function BulkImportPanel({
         categories,
       });
       setResult(
-        `${outcome.created} product${outcome.created === 1 ? "" : "s"} imported and published.`,
+        `${outcome.created} product${outcome.created === 1 ? "" : "s"} imported as drafts. Publish each approved product from the catalogue list.`,
       );
       setFailed(outcome.failed);
       if (outcome.failed.length === 0) {
@@ -80,8 +80,9 @@ export function BulkImportPanel({
           <h2 className="bs-display mt-1 text-2xl">Bring your menu in one go.</h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--bs-muted)]">
             Upload a simple CSV with name, price and optional category, description and image URL.
-            Each imported product is priced and published to this storefront. Imported image URLs
-            start as pending media and need approval in the Media library before customers see them.
+            Each imported product is priced and saved as a draft. Publish approved products
+            separately. Imported image URLs start as pending media and need approval in the Media
+            library before customers see them.
           </p>
         </div>
         <button type="button" className="bs-btn bs-btn-light" onClick={() => setOpen(!open)}>
@@ -146,7 +147,7 @@ export function BulkImportPanel({
               disabled={busy}
               onClick={() => void runImport()}
             >
-              {busy ? "Importing…" : "Import & publish"}
+              {busy ? "Importing…" : "Import as drafts"}
             </button>
           </div>
         </div>

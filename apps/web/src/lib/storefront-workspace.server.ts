@@ -253,6 +253,18 @@ export async function listStorefronts(): Promise<ApiResult<WorkspaceStorefront[]
   return apiGet<WorkspaceStorefront[]>("/api/v1/commerce/storefronts");
 }
 
+function normalizeGeography(value: unknown): WorkspaceGeography {
+  const row = asRecord(value);
+  return {
+    countries: Array.isArray(row.countries) ? (row.countries as WorkspaceGeography["countries"]) : [],
+    states: Array.isArray(row.states) ? (row.states as WorkspaceGeography["states"]) : [],
+    lgas: Array.isArray(row.lgas) ? (row.lgas as WorkspaceGeography["lgas"]) : [],
+    localities: Array.isArray(row.localities)
+      ? (row.localities as WorkspaceGeography["localities"])
+      : [],
+  };
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -391,7 +403,10 @@ function previewProduct(
     currency: "NGN",
     image: image ?? "",
     gallery: image ? [image] : [],
-    badges: sourceAvailability === "preorder" ? ["Pre-order"] : [],
+    badges: [
+      ...(product.status === "draft" ? ["Draft"] : []),
+      ...(sourceAvailability === "preorder" ? ["Pre-order"] : []),
+    ],
     variants,
     availability: allSoldOut ? "out_of_stock" : sourceAvailability,
     prepTime: sourceVariant?.availability[0]?.leadTimeMinutes
@@ -412,16 +427,12 @@ function buildPreview(
   catalogue: WorkspaceCatalogueItem[],
   geography: WorkspaceGeography,
 ): StorefrontData {
-  const publishedIds = new Set(
-    catalogue.filter((item) => item.status === "published").map((item) => item.productId),
-  );
-  const visible = products.filter(
-    (product) => product.status === "active" && publishedIds.has(product.id),
-  );
-  const priceListId = catalogue.find((item) => item.status === "published")?.priceListId;
-  const mapped = (
-    visible.length > 0 ? visible : products.filter((product) => product.status === "active")
-  ).map((product, index) => previewProduct(product, index, priceListId, storefront.tenantId));
+  const priceListId =
+    catalogue.find((item) => item.status === "published")?.priceListId ??
+    undefined;
+  const mapped = products
+    .filter((product) => product.status === "draft" || product.status === "active")
+    .map((product, index) => previewProduct(product, index, priceListId, storefront.tenantId));
   const firstImage = mapped.find((product) => product.image)?.image ?? "";
   const categoryImages = new Map(
     mapped.map((product) => [product.categorySlug, product.image] as const),
@@ -609,15 +620,16 @@ function checklistFor(input: {
       complete: Boolean(
         typeof config.tagline === "string" &&
         config.tagline &&
-        typeof config.heroImage === "string" &&
-        config.heroImage,
+        ((typeof config.heroImage === "string" && config.heroImage) ||
+          config.retainExistingWebsiteImagery === true ||
+          config.retainExistingWebsiteImagery === "true"),
       ),
       href: `/storefront/${input.storefront.id}/appearance`,
     },
     {
       id: "catalogue",
       title: "Catalogue",
-      description: "Add products, prices and at least one published item.",
+      description: "Add approved products and prices, then publish at least one item to the storefront.",
       complete: published && input.products.some((product) => product.status === "active"),
       href: `/storefront/${input.storefront.id}/catalogue`,
     },
@@ -773,9 +785,7 @@ export async function loadStorefrontWorkspace(
   const servicePeriods = periodsResult.ok ? periodsResult.data : [];
   const catalogue = catalogueResult.ok ? catalogueResult.data : [];
   const media = mediaResult.ok ? mediaResult.data : [];
-  const geography: WorkspaceGeography = geographyResult.ok
-    ? geographyResult.data
-    : { countries: [], states: [], lgas: [], localities: [] };
+  const geography = normalizeGeography(geographyResult.ok ? geographyResult.data : null);
   return {
     ok: true,
     workspace: {

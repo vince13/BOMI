@@ -16,16 +16,20 @@ export function ServicePeriodForm({
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [name, setName] = useState("Lunch");
-  const [dayOfWeek, setDayOfWeek] = useState("1");
-  const [startTime, setStartTime] = useState("11:30");
-  const [endTime, setEndTime] = useState("15:00");
+  const [name, setName] = useState("");
+  const [dayOfWeek, setDayOfWeek] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (!dayOfWeek) {
+      setError("Choose the approved day for this service period.");
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch("/api/bomi/commerce/service-periods", {
@@ -107,6 +111,7 @@ export function ServicePeriodForm({
             value={dayOfWeek}
             onChange={(event) => setDayOfWeek(event.target.value)}
           >
+            <option value="">Choose day</option>
             {DAYS.map((day, index) => (
               <option key={day} value={String(index)}>
                 {day}

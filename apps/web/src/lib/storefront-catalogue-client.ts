@@ -69,6 +69,7 @@ export async function finalizeProduct(input: {
   leadTimeMinutes?: number | null;
   imageUrl?: string | null;
   altText?: string;
+  publishToStorefront?: boolean;
 }): Promise<void> {
   const variantId = input.product.variants[0]?.id;
   if (!variantId) throw new Error("The product has no variant to price.");
@@ -104,10 +105,12 @@ export async function finalizeProduct(input: {
       position: 0,
     });
   }
-  await apiJson(`/api/bomi/commerce/products/${input.product.id}/publish`, {
-    storefrontId: input.storefrontId,
-    priceListId: input.priceListId,
-  });
+  if (input.publishToStorefront) {
+    await apiJson(`/api/bomi/commerce/products/${input.product.id}/publish`, {
+      storefrontId: input.storefrontId,
+      priceListId: input.priceListId,
+    });
+  }
 }
 
 export interface ParsedProductRow {
@@ -203,6 +206,7 @@ export async function importProductRows(input: {
         priceMinor: row.priceMinor,
         imageUrl: row.imageUrl || undefined,
         altText: row.name,
+        publishToStorefront: false,
       });
     } catch (error) {
       failures.push({

@@ -50,24 +50,58 @@ export function ProductActions({
     }
   }
 
+  async function activate() {
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/bomi/commerce/products/${encodeURIComponent(productId)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", "x-bomi-request": "1" },
+        body: JSON.stringify({ status: "active" }),
+      });
+      const body = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        toast.error(body.message ?? "The product could not be marked ready.");
+        return;
+      }
+      toast.success("Product marked ready to publish.");
+      router.refresh();
+    } catch {
+      toast.error("The product could not be marked ready.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (!storefrontId) {
     return <span className="text-xs text-[var(--bs-muted)]">No active price list</span>;
   }
   return (
-    <button
-      type="button"
-      className={`bs-btn ${published ? "bs-btn-light" : "bs-btn-accent"} px-3 py-2 text-xs`}
-      disabled={saving || (!published && (productStatus !== "active" || !priceListId))}
-      onClick={() => act(published ? "withdraw" : "publish")}
-      title={
-        !published && productStatus !== "active"
-          ? "Only active products can be published"
-          : !published && !priceListId
-            ? "Create a price list first"
-            : undefined
-      }
-    >
-      {saving ? "Working…" : published ? "Withdraw" : "Publish"}
-    </button>
+    <div className="flex flex-col items-stretch gap-2">
+      {productStatus === "draft" ? (
+        <button
+          type="button"
+          className="bs-btn bs-btn-light px-3 py-2 text-xs"
+          disabled={saving}
+          onClick={() => void activate()}
+        >
+          {saving ? "Working…" : "Mark ready"}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className={`bs-btn ${published ? "bs-btn-light" : "bs-btn-accent"} px-3 py-2 text-xs`}
+        disabled={saving || (!published && (productStatus !== "active" || !priceListId))}
+        onClick={() => act(published ? "withdraw" : "publish")}
+        title={
+          !published && productStatus !== "active"
+            ? "Mark the product ready before publishing it to the storefront"
+            : !published && !priceListId
+              ? "Create a price list first"
+              : undefined
+        }
+      >
+        {saving ? "Working…" : published ? "Withdraw" : "Publish to storefront"}
+      </button>
+    </div>
   );
 }

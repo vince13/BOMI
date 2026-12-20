@@ -281,9 +281,8 @@ export function PaymentsManager({
         <div className="mt-5 grid gap-3">
           {settings.providerEnablements.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#d8cfc2] p-6 text-sm text-[var(--bs-muted)]">
-              No provider enablements are configured for this storefront yet. Saving settings via the
-              commerce API will create rows in{" "}
-              <code className="text-xs">commerce_storefront_payment_provider_enablements</code>.
+              No payment providers are enabled. Customers can still place orders when payment is not
+              required. Do not turn payments on unless that has been separately authorized.
             </div>
           ) : (
             settings.providerEnablements.map((enablement) => {
@@ -324,8 +323,9 @@ export function PaymentsManager({
         </div>
 
         <p className="mt-4 text-xs text-[var(--bs-muted)]">
-          API: PUT <code>/api/v1/commerce/payments/settings</code>
-          {settings.updatedAt ? ` · Last updated ${new Date(settings.updatedAt).toLocaleString()}` : ""}
+          Payments stay off until a separate authorized payment activation. This storefront can take
+          orders with payment not required.
+          {settings.updatedAt ? ` Last updated ${new Date(settings.updatedAt).toLocaleString()}` : ""}
         </p>
       </section>
 

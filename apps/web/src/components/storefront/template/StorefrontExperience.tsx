@@ -482,15 +482,17 @@ function HomeView({
       <section className="mx-auto max-w-7xl px-4 pb-14 pt-8 sm:px-6 sm:pt-12 lg:px-8">
         <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
           <div className="sf-rise max-w-xl">
-            <p className="sf-eyebrow flex items-center gap-3">
-              <span className="inline-block h-px w-8 bg-[var(--sf-accent)]" />
-              {data.brand.eyebrow}
-            </p>
+            {data.brand.eyebrow ? (
+              <p className="sf-eyebrow flex items-center gap-3">
+                <span className="inline-block h-px w-8 bg-[var(--sf-accent)]" />
+                {data.brand.eyebrow}
+              </p>
+            ) : null}
             <h1 className="sf-display mt-6 text-[clamp(3.4rem,8vw,6.8rem)]">
               {data.brand.heroTitle}
             </h1>
             <p className="mt-7 max-w-lg text-base leading-relaxed text-[var(--sf-muted)] sm:text-lg">
-              {data.brand.heroBody}
+              {data.brand.heroBody || "Introduction not set yet."}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <a href="#menu" className="sf-btn sf-btn-primary px-6 py-3.5">
@@ -508,9 +510,11 @@ function HomeView({
             <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 border-t border-[var(--sf-line)] pt-6 text-sm text-[var(--sf-muted)]">
               <span>
                 <strong className="block font-semibold text-[var(--sf-ink)]">Kitchen open</strong>
-                {periodsToShow
-                  .map((period) => `${period.name} ${period.startTime}–${period.endTime}`)
-                  .join(" · ")}
+                {periodsToShow.length > 0
+                  ? periodsToShow
+                      .map((period) => `${period.name} ${period.startTime}–${period.endTime}`)
+                      .join(" · ")
+                  : "Hours to be confirmed"}
               </span>
               <span>
                 <strong className="block font-semibold text-[var(--sf-ink)]">Delivery</strong>
@@ -535,13 +539,17 @@ function HomeView({
                   From the kitchen
                 </p>
                 <p className="sf-serif mt-1 text-xl leading-tight sm:text-2xl">
-                  {gridProducts[0]?.name ?? "Today's menu"}
+                  {gridProducts[0]?.name ?? "Menu not set yet"}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs text-[var(--sf-muted)]">starts at</p>
+                <p className="text-xs text-[var(--sf-muted)]">
+                  {gridProducts[0] ? "starts at" : "catalogue"}
+                </p>
                 <p className="sf-serif text-xl">
-                  {formatMoney(gridProducts[0]?.priceMinor ?? 0, data.currency)}
+                  {gridProducts[0]
+                    ? formatMoney(gridProducts[0].priceMinor, data.currency)
+                    : "No items yet"}
                 </p>
               </div>
             </div>
@@ -551,27 +559,46 @@ function HomeView({
 
       <section className="sf-service-strip">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-7 sm:grid-cols-3 sm:px-6 lg:px-8">
-          {[
-            [
-              "01",
-              "Small-batch cooking",
-              "Every plate is cooked to order, never held under a lamp.",
-            ],
-            ["02", "From the fire", "Our grill and clay oven do the heavy lifting."],
-            [
-              "03",
-              data.delivery.available
-                ? "Delivered warm"
-                : data.delivery.collectionEnabled
-                  ? "Ready to collect"
-                  : "Ordering options",
-              data.delivery.available
-                ? data.brand.deliveryNote
-                : data.delivery.collectionEnabled
-                  ? data.brand.collectionNote
-                  : "Checkout shows the current delivery and collection options.",
-            ],
-          ].map(([number, title, body]) => (
+          {(data.demo
+            ? [
+                [
+                  "01",
+                  "Small-batch cooking",
+                  "Every plate is cooked to order, never held under a lamp.",
+                ],
+                ["02", "From the fire", "Our grill and clay oven do the heavy lifting."],
+                [
+                  "03",
+                  data.delivery.available
+                    ? "Delivered warm"
+                    : data.delivery.collectionEnabled
+                      ? "Ready to collect"
+                      : "Ordering options",
+                  data.delivery.available
+                    ? data.brand.deliveryNote
+                    : data.delivery.collectionEnabled
+                      ? data.brand.collectionNote
+                      : "Checkout shows the current delivery and collection options.",
+                ],
+              ]
+            : [
+                ["01", data.brand.tagline || "Tagline not set yet", data.brand.description || "Business description not set yet."],
+                [
+                  "02",
+                  "Delivery",
+                  data.delivery.available
+                    ? data.brand.deliveryNote || "Delivery details are confirmed at checkout."
+                    : deliveryAvailabilityMessage(data.delivery) || "Delivery is not configured yet.",
+                ],
+                [
+                  "03",
+                  "Collection",
+                  data.delivery.collectionEnabled
+                    ? data.brand.collectionNote || "Collection details are confirmed at checkout."
+                    : collectionAvailabilityMessage(data.delivery),
+                ],
+              ]
+          ).map(([number, title, body]) => (
             <div key={number} className="flex gap-4">
               <span className="sf-serif text-lg text-[var(--sf-accent)]">{number}</span>
               <div>
@@ -615,7 +642,9 @@ function HomeView({
             <div className="col-span-full rounded-2xl border border-dashed border-[var(--sf-line-strong)] p-10 text-center">
               <p className="sf-serif text-2xl">Nothing in this section yet.</p>
               <p className="mt-2 text-sm text-[var(--sf-muted)]">
-                Explore the rest of the menu while we finish plating.
+                {data.demo
+                  ? "Explore the rest of the menu while we finish plating."
+                  : "No approved products are on this preview yet."}
               </p>
             </div>
           ) : null}
@@ -643,18 +672,24 @@ function HomeView({
           </div>
           <div className="max-w-xl">
             <p className="sf-eyebrow">Our kitchen</p>
-            <h2 className="sf-display mt-4 text-4xl sm:text-5xl">{data.brand.storyTitle}</h2>
-            <p className="mt-5 text-base leading-relaxed text-[#e8dfd4]">{data.brand.storyBody}</p>
-            <div className="mt-8 flex flex-wrap gap-2">
-              {["Live fire", "Market produce", "Cooked to order", "Small batches"].map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-[#efe7dc]"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
+            <h2 className="sf-display mt-4 text-4xl sm:text-5xl">
+              {data.brand.storyTitle || "Story not set yet"}
+            </h2>
+            <p className="mt-5 text-base leading-relaxed text-[#e8dfd4]">
+              {data.brand.storyBody || "Add the approved kitchen story in Appearance."}
+            </p>
+            {data.demo ? (
+              <div className="mt-8 flex flex-wrap gap-2">
+                {["Live fire", "Market produce", "Cooked to order", "Small batches"].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-[#efe7dc]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -663,9 +698,11 @@ function HomeView({
         <div className="grid gap-8 rounded-[1.75rem] border border-[var(--sf-line)] bg-[var(--sf-surface)] p-6 sm:p-10 lg:grid-cols-[1.2fr_0.8fr]">
           <div>
             <p className="sf-eyebrow">Come by</p>
-            <h2 className="sf-display mt-3 text-4xl sm:text-5xl">Pull up a chair.</h2>
+            <h2 className="sf-display mt-3 text-4xl sm:text-5xl">
+              {data.demo ? "Pull up a chair." : data.brand.name}
+            </h2>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--sf-muted)]">
-              {activeCategory?.description || data.brand.description}
+              {activeCategory?.description || data.brand.description || "Visit details not set yet."}
             </p>
             <div className="mt-8 grid gap-5 sm:grid-cols-2">
               <div>
@@ -687,10 +724,8 @@ function HomeView({
                 </p>
                 <p className="mt-1 text-sm">
                   {data.delivery.available
-                    ? data.brand.deliveryNote
-                    : data.delivery.serviceEnabled
-                      ? deliveryAvailabilityMessage(data.delivery)
-                      : "Delivery is not enabled for this storefront."}
+                    ? data.brand.deliveryNote || "Delivery details are confirmed at checkout."
+                    : deliveryAvailabilityMessage(data.delivery) || "Delivery is not configured yet."}
                 </p>
                 {data.delivery.available ? (
                   <p className="text-xs text-[var(--sf-muted)]">
@@ -729,13 +764,16 @@ function HomeView({
                   </li>
                 ))
               ) : (
-                <li className="text-sm text-[var(--sf-muted)]">Hours shown at checkout.</li>
+                <li className="text-sm text-[var(--sf-muted)]">
+                  {data.demo ? "Hours shown at checkout." : "Hours to be confirmed."}
+                </li>
               )}
             </ul>
             <div className="sf-rule my-5" />
             <p className="text-xs leading-relaxed text-[var(--sf-muted)]">
-              Orders are prepared fresh. Delivery times are estimates and may vary during peak
-              service.
+              {data.demo
+                ? "Orders are prepared fresh. Delivery times are estimates and may vary during peak service."
+                : "Preparation and delivery times appear after they are approved."}
             </p>
           </div>
         </div>

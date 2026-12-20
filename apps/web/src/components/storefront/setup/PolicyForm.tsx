@@ -19,6 +19,7 @@ export function PolicyForm({
   const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().slice(0, 10));
   const [documentUrl, setDocumentUrl] = useState("");
   const [contentHash, setContentHash] = useState("");
+  const [policyText, setPolicyText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,8 +30,15 @@ export function PolicyForm({
       setError("Add the public policy document URL.");
       return;
     }
-    if (!contentHash.trim() || contentHash.trim().length < 8) {
-      setError("Add a content hash or version reference for this policy document.");
+    let nextHash = contentHash.trim();
+    if ((!nextHash || nextHash.length < 8) && policyText.trim().length >= 8) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(policyText.trim()));
+      const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      nextHash = `sha256:${hex}`;
+      setContentHash(nextHash);
+    }
+    if (!nextHash || nextHash.length < 8) {
+      setError("Paste the approved policy wording so BOMI can create a content reference.");
       return;
     }
     setBusy(true);
@@ -44,7 +52,7 @@ export function PolicyForm({
           version: version.trim(),
           effectiveAt: new Date(`${effectiveDate}T00:00:00+01:00`).toISOString(),
           status: "active",
-          contentHash: contentHash.trim(),
+          contentHash: nextHash,
           documentUrl: documentUrl.trim(),
         }),
       });
@@ -69,7 +77,8 @@ export function PolicyForm({
       <h2 className="bs-display mt-1 text-2xl">The fine print, clearly versioned.</h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
         Customers must accept an active privacy version before ordering. Marketing consent is
-        separate and optional. Policy wording itself remains an owner/legal decision.
+        separate and optional. Activate a policy only after the business has approved the wording
+        and public document address.
       </p>
       {policies.length > 0 ? (
         <ul className="mt-4 flex flex-wrap gap-2">
@@ -130,18 +139,21 @@ export function PolicyForm({
             required
           />
         </div>
-        <div>
-          <label htmlFor="policy-hash" className="bs-label">
-            Content hash / reference
+        <div className="sm:col-span-2">
+          <label htmlFor="policy-text" className="bs-label">
+            Approved policy wording
           </label>
-          <input
-            id="policy-hash"
-            className="bs-input"
-            value={contentHash}
-            onChange={(event) => setContentHash(event.target.value)}
-            placeholder="sha256:… or policy-reference"
-            required
+          <textarea
+            id="policy-text"
+            className="bs-textarea"
+            value={policyText}
+            onChange={(event) => setPolicyText(event.target.value)}
+            placeholder="Paste the approved policy text. BOMI will create a content reference from it."
           />
+          <p className="mt-2 text-xs text-[var(--bs-muted)]">
+            BOMI creates the content reference from this approved wording when you activate the
+            policy. You do not need to calculate a hash.
+          </p>
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="policy-url" className="bs-label">
@@ -166,7 +178,7 @@ export function PolicyForm({
         ) : null}
         <div className="sm:col-span-2 flex justify-end">
           <button type="submit" className="bs-btn bs-btn-primary" disabled={busy}>
-            {busy ? "Saving…" : "Activate policy version"}
+            {busy ? "Saving…" : "Activate approved policy"}
           </button>
         </div>
       </form>

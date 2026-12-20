@@ -35,9 +35,8 @@ export default async function StorefrontDeliveryPage({
             <p className="bs-kicker">Delivery & collection</p>
             <h2 className="bs-display mt-1 text-3xl">Make it easy to get your food.</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
-              Configure coverage, charges, minimum orders, free-delivery thresholds, service
-              windows, capacity and collection points. Fees and capacity are calculated by the
-              existing Storefront Commerce contract — not duplicated here.
+              Enter only approved coverage, charges, minimum orders, timing and collection
+              details. Leave a field blank until the business has decided it.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

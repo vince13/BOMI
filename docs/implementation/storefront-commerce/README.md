@@ -39,6 +39,9 @@ It does not change the permanent P00–P21 baseline, the STEP-01–16 roadmap, t
 | `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-OWNER-ACCEPTANCE-001.md` | Owner acceptance record for SC-INT-PRE-01, reconciled to implemented and verified staging scope at final commit `5fee48c` (retained limitations and defect boundary explicit) |
 | `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-FINAL-SECURITY-REVIEW-001.md` | Migration 0035 security design, ACL reconciliation, maintenance-role verification and residual risks |
 | `BOMI-STOREFRONT-COMMERCE-SC-INT-PRE-01-HOSTED-STAGING-VERIFICATION-001.md` | Hosted staging migration 0035/security evidence and final deployed verification at `5fee48c` (historical pre-deployment stage preserved) |
+| `BOMI-EXISTING-WEBSITE-CONNECTION-GUIDE-001.md` | Reusable existing-website connection guide; D Sams is the first pilot |
+| `BOMI-DSAMS-TRANSITION-AND-IMAGE-HANDLING-001.md` | D Sams URL, cart, image and connected-mode transition behaviour |
+| `BOMI-STOREFRONT-COMMERCE-SC-INT-EXISTING-WEBSITE-IMPLEMENTATION-001.md` | Local implementation record; owner acceptance and hosted connection remain outstanding |
 | `BOMI-STOREFRONT-COMMERCE-DEFECT-001-MISSING-STOREFRONT-HTTP-404.md` | `SC-DEF-001` closure record (`58790f6`) |
 | `BOMI-STOREFRONT-COMMERCE-SC-DEF-001-HOSTED-VERIFICATION-001.md` | Hosted Vercel 404/200 verification (16 Dec 2026) |
 | `BOMI-STOREFRONT-COMMERCE-SC-PAY-REGRESSION-AND-ASSESSMENT-REPORT-001.md` | Focused staging regression + SC-PAY assessment summary (16 Dec 2026) |

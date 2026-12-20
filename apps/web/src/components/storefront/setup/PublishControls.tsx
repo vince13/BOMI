@@ -60,7 +60,7 @@ export function PublishControls({
           ? "Customers with access to your storefront address and API credentials can see the published menu."
           : missing.length === 0
             ? "Every setup step is complete. Review the preview, then publish."
-            : "Finish the remaining setup steps before publishing. You can still preview at any time."}
+            : "Publication stays unavailable until the remaining setup steps are complete and the business has approved the catalogue, prices, photographs, fulfilment and policies. You can still preview at any time."}
       </p>
       {missing.length > 0 ? (
         <ul className="mt-4 space-y-1.5 rounded-xl border border-[#e7c99a] bg-[#fff7ea] p-3 text-xs text-[#7a4a12]">

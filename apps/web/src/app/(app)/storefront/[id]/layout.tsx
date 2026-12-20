@@ -19,6 +19,7 @@ export default async function StorefrontWorkspaceLayout({
     status: string;
     publicationState: string;
     slug: string;
+    domains?: Array<{ hostname: string; isPrimary: boolean; status: string }>;
   }>(`/api/v1/commerce/storefronts/${encodeURIComponent(id)}`);
   const info = storefront.ok ? storefront.data : null;
   return (
@@ -38,12 +39,14 @@ export default async function StorefrontWorkspaceLayout({
               {info ? (
                 <>
                   <StatusPill tone={info.status === "active" ? "good" : "neutral"}>
-                    {info.status}
+                    {info.status === "active" ? "Active" : info.status}
                   </StatusPill>
                   <StatusPill tone={info.publicationState === "published" ? "accent" : "warn"}>
-                    {info.publicationState === "published" ? "Published" : info.publicationState}
+                    {info.publicationState === "published" ? "Published" : "Not published"}
                   </StatusPill>
-                  <span className="text-xs text-[var(--bs-muted)]">/store/{info.slug}</span>
+                  <span className="text-xs text-[var(--bs-muted)]">
+                    {info.domains?.find((domain) => domain.isPrimary)?.hostname ?? `/store/${info.slug}`}
+                  </span>
                 </>
               ) : (
                 <StatusPill tone="warn">Setup workspace</StatusPill>
@@ -54,8 +57,8 @@ export default async function StorefrontWorkspaceLayout({
             <Link href={`/storefront/${id}/preview`} className="bs-btn bs-btn-light">
               Preview storefront
             </Link>
-            <Link href="/store/demo" target="_blank" className="bs-btn bs-btn-primary">
-              Open template demo
+            <Link href={`/storefront/${id}/preview`} className="bs-btn bs-btn-primary">
+              Review draft preview
             </Link>
           </div>
         </div>

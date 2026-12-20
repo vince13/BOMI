@@ -39,6 +39,10 @@ export function StorefrontContentForm({
   const [instagram, setInstagram] = useState(value("instagram"));
   const [deliveryNote, setDeliveryNote] = useState(value("deliveryNote"));
   const [collectionNote, setCollectionNote] = useState(value("collectionNote"));
+  const [retainExistingWebsiteImagery, setRetainExistingWebsiteImagery] = useState(
+    publicConfig.retainExistingWebsiteImagery === true ||
+      publicConfig.retainExistingWebsiteImagery === "true",
+  );
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +65,7 @@ export function StorefrontContentForm({
       instagram,
       deliveryNote,
       collectionNote,
+      retainExistingWebsiteImagery,
     };
     try {
       const response = await fetch(
@@ -107,7 +112,7 @@ export function StorefrontContentForm({
               id="sf-tagline"
               value={tagline}
               onChange={setTagline}
-              placeholder="A neighbourhood kitchen, cooked over flame."
+              placeholder="Approved tagline"
             />
             <TextArea
               label="Short introduction"
@@ -175,7 +180,7 @@ export function StorefrontContentForm({
               value={heroTitle}
               onChange={setHeroTitle}
               className="sm:col-span-2"
-              placeholder="Food with a little fire in it."
+              placeholder="Approved hero heading"
             />
             <TextArea
               label="Hero description"
@@ -192,6 +197,18 @@ export function StorefrontContentForm({
               className="sm:col-span-2"
               placeholder="https://…"
             />
+            <label className="flex items-start gap-3 rounded-[0.9rem] border border-[var(--bs-line)] bg-[#fbf7f0] p-3 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={retainExistingWebsiteImagery}
+                onChange={(event) => setRetainExistingWebsiteImagery(event.target.checked)}
+              />
+              <span>
+                Keep the existing website photographs unless a BOMI replacement is approved.
+                Leave the hero image blank when the current website hero should stay.
+              </span>
+            </label>
             <TextField
               label="Story heading"
               id="sf-story-title"

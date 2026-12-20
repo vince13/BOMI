@@ -57,7 +57,8 @@ export default async function StorefrontOverviewPage({
           <div className="p-4">
             <p className="bs-kicker">Customer preview</p>
             <p className="mt-1 text-sm leading-relaxed text-[var(--bs-muted)]">
-              {preview.products.length} product{preview.products.length === 1 ? "" : "s"} ·{" "}
+              {preview.products.length}{" "}
+              {preview.products.length === 1 ? "product" : "products"} ·{" "}
               {preview.brand.tagline}
             </p>
             <Link
@@ -119,6 +120,11 @@ export default async function StorefrontOverviewPage({
           storefrontId={storefront.id}
           slug={storefront.slug}
           publicationState={storefront.publicationState}
+          websiteHostname={
+            storefront.domains.find((domain) => domain.isPrimary)?.hostname ??
+            storefront.domains[0]?.hostname ??
+            null
+          }
         />
 
         <PolicyForm businessId={storefront.businessId} policies={workspace.policies} />

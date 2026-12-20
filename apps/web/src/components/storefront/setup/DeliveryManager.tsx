@@ -29,24 +29,24 @@ export function DeliveryManager({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [zoneName, setZoneName] = useState("");
-  const [fee, setFee] = useState("500");
-  const [minimum, setMinimum] = useState("3000");
-  const [freeThreshold, setFreeThreshold] = useState("15000");
-  const [leadTime, setLeadTime] = useState("35");
-  const [capacity, setCapacity] = useState("8");
-  const [deliveryEnabled, setDeliveryEnabled] = useState(true);
-  const [collectionEnabled, setCollectionEnabled] = useState(true);
+  const [fee, setFee] = useState("");
+  const [minimum, setMinimum] = useState("");
+  const [freeThreshold, setFreeThreshold] = useState("");
+  const [leadTime, setLeadTime] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [deliveryEnabled, setDeliveryEnabled] = useState(false);
+  const [collectionEnabled, setCollectionEnabled] = useState(false);
   const [selectedZoneId, setSelectedZoneId] = useState(zones[0]?.id ?? "");
   const selectedZone = zones.find((zone) => zone.id === selectedZoneId) ?? zones[0];
   const [coverageLevel, setCoverageLevel] = useState<"state" | "lga" | "locality">("state");
-  const [stateId, setStateId] = useState(geography.states[0]?.id ?? "");
+  const [stateId, setStateId] = useState("");
   const [lgaId, setLgaId] = useState("");
   const [localityId, setLocalityId] = useState("");
-  const [slotDay, setSlotDay] = useState("1");
-  const [slotStart, setSlotStart] = useState("09:00");
-  const [slotEnd, setSlotEnd] = useState("12:00");
-  const [slotCutoff, setSlotCutoff] = useState("30");
-  const [slotCapacity, setSlotCapacity] = useState("4");
+  const [slotDay, setSlotDay] = useState("");
+  const [slotStart, setSlotStart] = useState("");
+  const [slotEnd, setSlotEnd] = useState("");
+  const [slotCutoff, setSlotCutoff] = useState("");
+  const [slotCapacity, setSlotCapacity] = useState("");
   const [pointName, setPointName] = useState("");
   const [pointAddress, setPointAddress] = useState("");
 
@@ -75,6 +75,14 @@ export function DeliveryManager({
     setError("");
     if (!zoneName.trim()) {
       setError("Give the delivery zone a name.");
+      return;
+    }
+    if (!deliveryEnabled && !collectionEnabled) {
+      setError("Choose delivery, collection, or both for this zone.");
+      return;
+    }
+    if (deliveryEnabled && fee.trim() === "") {
+      setError("Enter the approved delivery fee, or 0 if delivery is free.");
       return;
     }
     setBusy(true);
@@ -110,8 +118,8 @@ export function DeliveryManager({
     event.preventDefault();
     if (!selectedZone) return;
     setError("");
-    if (!stateId && geography.states.length > 0) {
-      setError("Choose a state.");
+    if (geography.states.length > 0 && !stateId) {
+      setError("Choose the approved state for this coverage area.");
       return;
     }
     setBusy(true);
@@ -136,6 +144,14 @@ export function DeliveryManager({
     event.preventDefault();
     if (!selectedZone) return;
     setError("");
+    if (!slotDay) {
+      setError("Choose the approved day for this slot.");
+      return;
+    }
+    if (!slotStart || !slotEnd) {
+      setError("Enter the approved start and end times for this slot.");
+      return;
+    }
     setBusy(true);
     try {
       await request(`/api/bomi/commerce/delivery-zones/${selectedZone.id}/slots`, {
@@ -213,7 +229,7 @@ export function DeliveryManager({
               className="bs-input"
               value={zoneName}
               onChange={(event) => setZoneName(event.target.value)}
-              placeholder="Abakaliki central"
+              placeholder="Approved zone name"
               required
             />
           </div>
@@ -365,9 +381,9 @@ export function DeliveryManager({
                 )}
                 {geography.states.length === 0 ? (
                   <p className="mt-3 rounded-xl border border-[#e7c99a] bg-[#fff7ea] p-3 text-xs leading-relaxed text-[#7a4a12]">
-                    No authoritative state/LGA data is loaded yet. Geography is not invented in the
-                    application — an owner-approved dataset must be imported before coverage can be
-                    added. The design preview shows sample coverage.
+                    No approved state or local-government coverage list is loaded yet. Coverage cannot
+                    be added until that approved geography list is available. Do not invent delivery
+                    areas.
                   </p>
                 ) : (
                   <form onSubmit={addArea} className="mt-4 grid gap-3">
@@ -504,6 +520,7 @@ export function DeliveryManager({
                       value={slotDay}
                       onChange={(event) => setSlotDay(event.target.value)}
                     >
+                      <option value="">Choose day</option>
                       {DAYS.map((day, index) => (
                         <option key={day} value={String(index)}>
                           {day}
@@ -591,7 +608,7 @@ export function DeliveryManager({
               className="bs-input"
               value={pointName}
               onChange={(event) => setPointName(event.target.value)}
-              placeholder="Kitchen counter"
+              placeholder="Approved collection point name"
             />
           </div>
           <div>
@@ -603,7 +620,7 @@ export function DeliveryManager({
               className="bs-input"
               value={pointAddress}
               onChange={(event) => setPointAddress(event.target.value)}
-              placeholder="12 Market Lane"
+              placeholder="Approved collection address"
             />
           </div>
           <div className="sm:col-span-2 flex justify-end">

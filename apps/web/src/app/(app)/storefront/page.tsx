@@ -27,12 +27,20 @@ export default async function StorefrontDashboardPage() {
                 menu, delivery and mood in a few guided steps — then share one polished storefront.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <a href="#create-storefront" className="bs-btn bs-btn-accent px-5 py-3">
-                  Create a storefront
-                </a>
-                <Link href="/store/demo" target="_blank" className="bs-btn bs-btn-light px-5 py-3">
-                  View the template
-                </Link>
+                {list.length === 0 ? (
+                  <a href="#create-storefront" className="bs-btn bs-btn-accent px-5 py-3">
+                    Create a storefront
+                  </a>
+                ) : (
+                  <a href="#existing-storefronts" className="bs-btn bs-btn-accent px-5 py-3">
+                    Continue existing setup
+                  </a>
+                )}
+                {list.length === 0 ? (
+                  <Link href="/store/demo" target="_blank" className="bs-btn bs-btn-light px-5 py-3">
+                    View the template
+                  </Link>
+                ) : null}
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3 self-end">
@@ -63,15 +71,15 @@ export default async function StorefrontDashboardPage() {
         ) : null}
 
         {list.length > 0 ? (
-          <section className="mt-10">
+          <section id="existing-storefronts" className="mt-10">
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="bs-kicker">Your shops</p>
                 <h2 className="bs-display mt-1 text-3xl">Pick up where you left off.</h2>
               </div>
-              <a href="#create-storefront" className="bs-btn bs-btn-light">
-                New storefront
-              </a>
+              <p className="max-w-sm text-right text-xs text-[var(--bs-muted)]">
+                Use the existing storefront. Do not create a second shop for the same business.
+              </p>
             </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               {list.map((storefront) => {
@@ -82,7 +90,7 @@ export default async function StorefrontDashboardPage() {
                 const tagline =
                   typeof storefront.publicConfig.tagline === "string"
                     ? storefront.publicConfig.tagline
-                    : "A new storefront for your business.";
+                    : "Tagline not set yet.";
                 return (
                   <article key={storefront.id} className="bs-card overflow-hidden">
                     <div className="relative h-36 overflow-hidden bg-[#f2e4da]">
@@ -98,12 +106,12 @@ export default async function StorefrontDashboardPage() {
                       )}
                       <div className="absolute left-4 top-4 flex gap-2">
                         <StatusPill tone={storefront.status === "active" ? "good" : "neutral"}>
-                          {storefront.status}
+                          {storefront.status === "active" ? "Active" : storefront.status}
                         </StatusPill>
                         <StatusPill
                           tone={storefront.publicationState === "published" ? "accent" : "warn"}
                         >
-                          {storefront.publicationState === "published" ? "Published" : "In setup"}
+                          {storefront.publicationState === "published" ? "Published" : "Not published"}
                         </StatusPill>
                       </div>
                     </div>
@@ -139,9 +147,16 @@ export default async function StorefrontDashboardPage() {
           </section>
         ) : null}
 
-        <section id="create-storefront" className="mt-12 scroll-mt-8">
-          <CreateStorefrontForm nodes={nodes.nodes} />
-        </section>
+        {list.length === 0 ? (
+          <section id="create-storefront" className="mt-12 scroll-mt-8">
+            <CreateStorefrontForm nodes={nodes.nodes} />
+          </section>
+        ) : (
+          <p className="mt-10 text-sm text-[var(--bs-muted)]">
+            A storefront already exists for this business. Continue setup from the card above
+            instead of creating another storefront.
+          </p>
+        )}
       </div>
     </main>
   );

@@ -32,9 +32,10 @@ export function ProductCreateForm({
   const [price, setPrice] = useState("");
   const [optionName, setOptionName] = useState("");
   const [optionPrice, setOptionPrice] = useState("");
-  const [availability, setAvailability] = useState("in_stock");
-  const [leadTime, setLeadTime] = useState("25");
+  const [availability, setAvailability] = useState("");
+  const [leadTime, setLeadTime] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [websiteSlug, setWebsiteSlug] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,6 +45,10 @@ export function ProductCreateForm({
     const priceValue = Number.parseFloat(price);
     if (!name.trim() || !Number.isFinite(priceValue) || priceValue < 0) {
       setError("Add a product name and a valid price.");
+      return;
+    }
+    if (!availability) {
+      setError("Choose the approved availability for this product.");
       return;
     }
     setSaving(true);
@@ -59,8 +64,10 @@ export function ProductCreateForm({
           name: name.trim(),
           description: description.trim() || null,
           productType: "menu_item",
-          status: "active",
-          attributes: {},
+          status: "draft",
+          attributes: websiteSlug.trim()
+            ? { websiteSlug: websiteSlug.trim().replace(/^\/products\//, "") }
+            : {},
           variants: [
             {
               sku: `${slugifyProduct(slug || name)
@@ -108,8 +115,9 @@ export function ProductCreateForm({
         leadTimeMinutes: leadTime.trim() ? Number.parseInt(leadTime, 10) : null,
         imageUrl: imageUrl.trim() || undefined,
         altText: name.trim(),
+        publishToStorefront: false,
       });
-      toast.success(`${name.trim()} added and published.`);
+      toast.success(`${name.trim()} saved as a draft. Publish it only after approval.`);
       setName("");
       setSlug("");
       setSlugTouched(false);
@@ -118,6 +126,7 @@ export function ProductCreateForm({
       setOptionName("");
       setOptionPrice("");
       setImageUrl("");
+      setWebsiteSlug("");
       router.refresh();
     } catch (submitError) {
       setError(
@@ -133,7 +142,8 @@ export function ProductCreateForm({
       <p className="bs-kicker">Add a product</p>
       <h2 className="bs-display mt-1 text-2xl">Something new on the menu.</h2>
       <p className="mt-2 text-sm text-[var(--bs-muted)]">
-        Adding a product here prices it and publishes it to this storefront immediately.
+        Save the product as a draft first. It stays off the public menu until you publish it
+        from the catalogue list after business approval.
       </p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
@@ -148,13 +158,29 @@ export function ProductCreateForm({
               setName(event.target.value);
               if (!slugTouched) setSlug(slugifyProduct(event.target.value));
             }}
-            placeholder="Smoked jollof rice"
+            placeholder="Approved product name"
             required
           />
         </div>
         <div>
+          <label htmlFor="product-website-slug" className="bs-label">
+            Existing website address <span className="normal-case tracking-normal">(optional)</span>
+          </label>
+          <input
+            id="product-website-slug"
+            className="bs-input"
+            value={websiteSlug}
+            onChange={(event) => setWebsiteSlug(event.target.value)}
+            placeholder="existing-page-name"
+          />
+          <p className="mt-1 text-xs text-[var(--bs-muted)]">
+            Use this when the product should keep a current website page. Leave the image blank to
+            keep the existing website photograph for that address.
+          </p>
+        </div>
+        <div>
           <label htmlFor="product-slug" className="bs-label">
-            URL slug
+            Catalogue slug
           </label>
           <input
             id="product-slug"
@@ -175,7 +201,7 @@ export function ProductCreateForm({
             className="bs-textarea"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="What makes it good? Keep it short and sensory."
+            placeholder="Approved customer-facing description"
           />
         </div>
         <div>
@@ -208,7 +234,7 @@ export function ProductCreateForm({
             step="100"
             value={price}
             onChange={(event) => setPrice(event.target.value)}
-            placeholder="8500"
+            placeholder="Approved price"
             required
           />
         </div>
@@ -221,7 +247,7 @@ export function ProductCreateForm({
             className="bs-input"
             value={optionName}
             onChange={(event) => setOptionName(event.target.value)}
-            placeholder="With grilled chicken"
+            placeholder="Approved option name"
           />
         </div>
         <div>
@@ -236,7 +262,7 @@ export function ProductCreateForm({
             step="100"
             value={optionPrice}
             onChange={(event) => setOptionPrice(event.target.value)}
-            placeholder="11000"
+            placeholder="Approved option price"
           />
         </div>
         <div>
@@ -249,6 +275,7 @@ export function ProductCreateForm({
             value={availability}
             onChange={(event) => setAvailability(event.target.value)}
           >
+            <option value="">Choose availability</option>
             <option value="in_stock">In stock</option>
             <option value="made_to_order">Made to order</option>
             <option value="preorder">Pre-order</option>
@@ -280,8 +307,8 @@ export function ProductCreateForm({
             placeholder="https://…"
           />
           <p className="mt-1 text-xs text-[var(--bs-muted)]">
-            Use a public HTTPS image URL, or upload an image from the Media library below. Images
-            are saved as pending media and must be approved before customers can see them.
+            Leave blank to keep an existing website photograph. A new HTTPS image is saved as
+            pending media and must be approved before customers can see it.
           </p>
         </div>
       </div>
@@ -295,7 +322,7 @@ export function ProductCreateForm({
       ) : null}
       <div className="mt-5 flex justify-end">
         <button type="submit" className="bs-btn bs-btn-primary" disabled={saving}>
-          {saving ? "Adding product…" : "Add & publish"}
+          {saving ? "Saving draft…" : "Save draft product"}
         </button>
       </div>
     </form>

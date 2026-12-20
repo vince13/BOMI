@@ -10,7 +10,8 @@ export function StorefrontPreviewFrame({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-2">
           <span className="bs-kicker">Customer preview</span>
           <span className="text-xs text-[var(--bs-muted)]">
-            The storefront is rendered from the real setup data, not a mock screen.
+            Draft and ready products can be reviewed here. Customers only see published items after
+            the storefront is published.
           </span>
         </div>
         <div className="flex gap-1 rounded-full border border-[var(--bs-line)] bg-[#fffdf9] p-1">

@@ -199,10 +199,6 @@ export function NotificationsManager({
   const [preferences, setPreferences] = useState(initialPreferences);
   const [preferenceReference, setPreferenceReference] = useState("");
   const [preferenceBusy, setPreferenceBusy] = useState(false);
-  const [preferenceCustomerId, setPreferenceCustomerId] = useState("");
-  const [preferenceChannel, setPreferenceChannel] = useState<"email" | "sms">("email");
-  const [preferenceOptedOut, setPreferenceOptedOut] = useState(true);
-
   const [suppressions, setSuppressions] = useState(initialSuppressions);
   const [suppressionChannel, setSuppressionChannel] = useState<"email" | "sms">("email");
   const [suppressionRecipient, setSuppressionRecipient] = useState("");
@@ -824,57 +820,11 @@ export function NotificationsManager({
             </tbody>
           </table>
         </div>
-        <form
-          className="mt-4 grid gap-3 rounded-xl border border-[var(--bs-line)] bg-white/70 p-3 sm:grid-cols-[1fr_140px_auto]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void setPreference({
-              customerId: preferenceCustomerId.trim(),
-              channel: preferenceChannel,
-              optedOut: preferenceOptedOut,
-            });
-          }}
-        >
-          <label>
-            <span className="bs-label">Customer ID</span>
-            <input
-              className="bs-input"
-              value={preferenceCustomerId}
-              onChange={(event) => setPreferenceCustomerId(event.target.value)}
-              placeholder="UUID"
-              required
-              pattern="[0-9a-fA-F-]{36}"
-            />
-          </label>
-          <label>
-            <span className="bs-label">Channel</span>
-            <select
-              className="bs-select"
-              value={preferenceChannel}
-              onChange={(event) => setPreferenceChannel(event.target.value as "email" | "sms")}
-            >
-              <option value="email">email</option>
-              <option value="sms">sms</option>
-            </select>
-          </label>
-          <div className="flex flex-col justify-end gap-2">
-            <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={preferenceOptedOut}
-                onChange={(event) => setPreferenceOptedOut(event.target.checked)}
-              />
-              Opted out
-            </label>
-            <button
-              type="submit"
-              className="bs-btn bs-btn-primary"
-              disabled={!operateAllowed || preferenceBusy}
-            >
-              Save preference
-            </button>
-          </div>
-        </form>
+        <p className="mt-4 rounded-xl border border-[var(--bs-line)] bg-white/70 p-3 text-sm text-[var(--bs-muted)]">
+          Customer notification preferences appear here after a customer places an order. Look up
+          the order reference above, then allow or opt out that customer. You do not need to enter
+          a customer identifier.
+        </p>
       </section>
 
       <section className="bs-card p-5 sm:p-6" data-testid="notifications-suppressions-card">

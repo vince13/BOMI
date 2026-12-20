@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadStorefrontWorkspace } from "../../../../../lib/storefront-workspace.server";
 import { ProductCreateForm } from "../../../../../components/storefront/setup/ProductCreateForm";
 import { ProductActions } from "../../../../../components/storefront/setup/ProductActions";
+import { ProductEditForm } from "../../../../../components/storefront/setup/ProductEditForm";
 import { BulkImportPanel } from "../../../../../components/storefront/setup/BulkImportPanel";
 import { MediaPanel } from "../../../../../components/storefront/setup/MediaPanel";
 import { ServicePeriodForm } from "../../../../../components/storefront/setup/ServicePeriodForm";
@@ -78,8 +79,9 @@ export default async function StorefrontCataloguePage({
           <div className="mt-5 rounded-2xl border border-dashed border-[#d8cfc2] p-8 text-center">
             <p className="bs-display text-2xl">Your menu starts with one dish.</p>
             <p className="mx-auto mt-2 max-w-md text-sm text-[var(--bs-muted)]">
-              Add a product below, or import a CSV with your whole menu. New products are priced and
-              published to this storefront straight away.
+              Add a product below, or import a CSV with your whole menu. New products are saved as
+              drafts so you can review prices and photographs before publishing anything to the
+              storefront.
             </p>
           </div>
         ) : (
@@ -92,6 +94,12 @@ export default async function StorefrontCataloguePage({
               const publication = publicationByProduct.get(product.id) ?? null;
               const price = product.variants[0]?.prices[0]?.amountMinor ?? 0;
               const availability = product.variants[0]?.availability[0]?.availabilityStatus;
+              const websiteSlug =
+                typeof product.attributes.websiteSlug === "string"
+                  ? product.attributes.websiteSlug
+                  : typeof product.attributes.legacySlug === "string"
+                    ? product.attributes.legacySlug
+                    : "";
               return (
                 <article
                   key={product.id}
@@ -111,12 +119,14 @@ export default async function StorefrontCataloguePage({
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="bs-display text-xl">{product.name}</h3>
                       <StatusPill tone={product.status === "active" ? "good" : "neutral"}>
-                        {product.status}
+                        {product.status === "active"
+                          ? "Ready to publish"
+                          : product.status === "draft"
+                            ? "Draft"
+                            : product.status}
                       </StatusPill>
                       <StatusPill tone={publication === "published" ? "accent" : "warn"}>
-                        {publication === "published"
-                          ? "On storefront"
-                          : (publication ?? "Not published")}
+                        {publication === "published" ? "On storefront" : "Not on storefront"}
                       </StatusPill>
                     </div>
                     <p className="mt-1 line-clamp-1 text-sm text-[var(--bs-muted)]">
@@ -129,7 +139,21 @@ export default async function StorefrontCataloguePage({
                       </span>
                       <span>₦{Math.round(price / 100).toLocaleString("en-NG")}</span>
                       {availability ? <span>{availability.replaceAll("_", " ")}</span> : null}
+                      {websiteSlug ? <span>Website page /products/{websiteSlug}</span> : null}
                     </div>
+                    <ProductEditForm
+                      productId={product.id}
+                      name={product.name}
+                      slug={product.slug}
+                      description={product.description}
+                      websiteSlug={websiteSlug}
+                      categoryId={product.categoryId}
+                      categories={categories.filter((category) => category.status === "active")}
+                      priceListId={defaultPriceList?.id ?? null}
+                      variantId={product.variants[0]?.id ?? null}
+                      priceMinor={price}
+                      availabilityStatus={availability ?? null}
+                    />
                   </div>
                   <div className="shrink-0">
                     <ProductActions

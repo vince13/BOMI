@@ -19,27 +19,15 @@ export function buildStorefrontBrand(
     .join("");
   return {
     name,
-    tagline: text(config, "tagline", "Cooked fresh, served with care."),
-    description: text(
-      config,
-      "description",
-      "A neighbourhood kitchen with a small, considered menu.",
-    ),
-    eyebrow: text(config, "eyebrow", "Open today"),
+    tagline: text(config, "tagline", ""),
+    description: text(config, "description", ""),
+    eyebrow: text(config, "eyebrow", ""),
     heroTitle: text(config, "heroTitle", name),
-    heroBody: text(
-      config,
-      "heroBody",
-      "A small kitchen, a bright menu and a table that always has room for one more.",
-    ),
-    heroImage: text(config, "heroImage", firstImage || SAMPLE_STOREFRONT.brand.heroImage),
-    storyTitle: text(config, "storyTitle", "Cooked with care."),
-    storyBody: text(
-      config,
-      "storyBody",
-      "We build our menu around what is good this week and cook it in small batches.",
-    ),
-    storyImage: text(config, "storyImage", firstImage || SAMPLE_STOREFRONT.brand.storyImage),
+    heroBody: text(config, "heroBody", ""),
+    heroImage: text(config, "heroImage", firstImage),
+    storyTitle: text(config, "storyTitle", ""),
+    storyBody: text(config, "storyBody", ""),
+    storyImage: text(config, "storyImage", firstImage),
     accent: text(config, "accentColor", SAMPLE_STOREFRONT.brand.accent),
     accentSoft: SAMPLE_STOREFRONT.brand.accentSoft,
     ink: SAMPLE_STOREFRONT.brand.ink,
@@ -49,9 +37,9 @@ export function buildStorefrontBrand(
     contactPhone: text(config, "contactPhone", ""),
     address: text(config, "address", ""),
     instagram: text(config, "instagram", ""),
-    deliveryNote: text(config, "deliveryNote", "Delivery available"),
-    collectionNote: text(config, "collectionNote", "Collection available"),
-    footerNote: text(config, "footerNote", "Cooked fresh, in small batches."),
+    deliveryNote: text(config, "deliveryNote", ""),
+    collectionNote: text(config, "collectionNote", ""),
+    footerNote: text(config, "footerNote", ""),
     logoMark: text(config, "logoMark", initials || "S"),
   };
 }
