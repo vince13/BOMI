@@ -8,7 +8,7 @@ import {
 } from "./lib/session-tokens";
 import { refreshSupabaseSession } from "./lib/session-refresh.server";
 
-const PUBLIC_PREFIXES = ["/login", "/register", "/auth", "/f", "/store", "/storefront-studio"];
+const PUBLIC_PREFIXES = ["/login", "/register", "/auth", "/f", "/store", "/storefront-studio", "/brand"];
 const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;
 
 function isPublicPath(pathname: string): boolean {
@@ -67,5 +67,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|brand/).*)"],
 };
