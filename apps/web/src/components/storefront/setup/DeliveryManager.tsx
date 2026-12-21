@@ -298,18 +298,20 @@ export function DeliveryManager({
               onChange={(event) => setCapacity(event.target.value)}
             />
           </div>
-          <div className="flex items-end gap-4 pb-2 text-sm">
-            <label className="flex items-center gap-2">
+          <div className="flex flex-wrap items-end gap-4 pb-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
+                className="h-5 w-5"
                 checked={deliveryEnabled}
                 onChange={(event) => setDeliveryEnabled(event.target.checked)}
               />
               Delivery
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
+                className="h-5 w-5"
                 checked={collectionEnabled}
                 onChange={(event) => setCollectionEnabled(event.target.checked)}
               />

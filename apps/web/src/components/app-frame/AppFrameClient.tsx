@@ -265,7 +265,7 @@ export function AppFrameClient({
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-8 lg:px-8">
+          <main className="mx-auto min-w-0 w-full max-w-6xl flex-1 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-8 lg:px-8">
             {allowed ? (
               children
             ) : (

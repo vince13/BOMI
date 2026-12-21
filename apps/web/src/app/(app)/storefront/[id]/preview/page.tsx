@@ -26,11 +26,11 @@ export default async function StorefrontPreviewPage({
   }
   const existing = result.workspace.onboardingRoute === "existing_website";
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 max-w-full gap-4">
       {existing ? (
-        <section className="bs-card p-5">
+        <section className="bs-card min-w-0 max-w-full p-5">
           <p className="bs-kicker">Existing website retained</p>
-          <h2 className="bs-display mt-1 text-2xl">This preview is BOMI commerce, not the customer website.</h2>
+          <h2 className="bs-display mt-1 break-words text-2xl">This preview is BOMI commerce, not the customer website.</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
             Customers continue to use the established website. Use this preview to inspect the
             unpublished BOMI catalogue. Do not treat this template as a replacement homepage.

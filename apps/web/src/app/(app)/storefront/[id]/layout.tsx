@@ -40,7 +40,7 @@ export default async function StorefrontWorkspaceLayout({
   const existing = route === "existing_website";
   return (
     <div className="bs-shell -mx-4 min-h-screen bg-[#f7f3ec] px-4 pb-16 pt-5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto min-w-0 max-w-6xl">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <Link
@@ -97,7 +97,7 @@ export default async function StorefrontWorkspaceLayout({
         <div className="mt-6 border-b border-[var(--bs-line)] pb-1">
           <StorefrontSubNav storefrontId={id} onboardingRoute={route} />
         </div>
-        <div className="mt-7">{children}</div>
+        <div className="mt-7 min-w-0 max-w-full">{children}</div>
       </div>
     </div>
   );
