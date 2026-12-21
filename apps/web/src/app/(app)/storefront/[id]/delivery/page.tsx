@@ -2,6 +2,9 @@ import Link from "next/link";
 import { loadStorefrontWorkspace } from "../../../../../lib/storefront-workspace.server";
 import { DeliveryManager } from "../../../../../components/storefront/setup/DeliveryManager";
 import { StatusPill } from "../../../../../components/storefront/setup/SetupPrimitives";
+import { ExistingWebsiteCommerceReview } from "../../../../../components/storefront/setup/ExistingWebsiteCommerceReview";
+import { OpeningHoursNoteForm } from "../../../../../components/storefront/setup/OpeningHoursNoteForm";
+import { emptyWebsiteCommerce } from "../../../../../lib/storefront-website-commerce";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +28,7 @@ export default async function StorefrontDeliveryPage({
   }
   const { storefront, zones, geography } = result.workspace;
   const existing = result.workspace.onboardingRoute === "existing_website";
+  const commerce = result.workspace.discovery?.commerce ?? emptyWebsiteCommerce();
   const activeZones = zones.filter((zone) => zone.status === "active");
   const areaCount = activeZones.reduce((total, zone) => total + zone.areas.length, 0);
   const slotCount = activeZones.reduce((total, zone) => total + zone.slots.length, 0);
@@ -37,7 +41,7 @@ export default async function StorefrontDeliveryPage({
             <h2 className="bs-display mt-1 text-3xl">Make it easy to get your food.</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
               {existing
-                ? "Fulfilment on the existing website stays unpublished until the business approves coverage, charges and collection. Website copy is not an approved delivery rule."
+                ? "The existing website fulfilment, charges and hours are shown below. Import them as drafts from Catalogue, then change any value. Coverage still needs a confirmed area before publication."
                 : "Enter only approved coverage, charges, minimum orders, timing and collection details. Leave a field blank until the business has decided it."}
             </p>
           </div>
@@ -62,6 +66,14 @@ export default async function StorefrontDeliveryPage({
           </span>
         </div>
       </section>
+      {existing ? <ExistingWebsiteCommerceReview commerce={commerce} imported={zones.length > 0} /> : null}
+      {existing ? (
+        <OpeningHoursNoteForm
+          storefrontId={storefront.id}
+          publicConfig={storefront.publicConfig}
+          discoveredHours={commerce.hoursNote}
+        />
+      ) : null}
       <DeliveryManager storefrontId={storefront.id} zones={zones} geography={geography} />
     </div>
   );

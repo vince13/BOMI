@@ -4,13 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
 import type { WorkspacePolicy } from "../../../lib/storefront-workspace.server";
+import type { DiscoveredWebsitePolicy } from "../../../lib/storefront-website-commerce";
 
 export function PolicyForm({
   businessId,
   policies,
+  discoveredPolicies = [],
 }: {
   businessId: string;
   policies: readonly WorkspacePolicy[];
+  discoveredPolicies?: readonly DiscoveredWebsitePolicy[];
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -80,6 +83,19 @@ export function PolicyForm({
         separate and optional. Activate a policy only after the business has approved the wording
         and public document address.
       </p>
+      {discoveredPolicies.length > 0 ? (
+        <div className="mt-4 grid gap-2">
+          {discoveredPolicies.map((policy) => (
+            <article key={policy.url} className="rounded-xl border border-[var(--bs-line)] bg-[#fffdf9] p-3">
+              <p className="text-sm font-semibold">
+                {policy.title} · {policy.draft ? "website draft" : "website page"}
+              </p>
+              <p className="mt-1 text-xs text-[var(--bs-muted)]">{policy.url}</p>
+              <p className="mt-2 line-clamp-4 text-sm text-[var(--bs-muted)]">{policy.text}</p>
+            </article>
+          ))}
+        </div>
+      ) : null}
       {policies.length > 0 ? (
         <ul className="mt-4 flex flex-wrap gap-2">
           {policies.map((policy) => (

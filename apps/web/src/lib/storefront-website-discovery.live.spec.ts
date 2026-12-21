@@ -15,5 +15,13 @@ const live = process.env.BOMI_LIVE_WEBSITE_DISCOVERY === "1";
     expect(discovery?.connection?.connected).toBe(false);
     expect(discovery?.policyPages.some((page) => page.draft)).toBe(true);
     expect(discovery?.contactPhone).toBe("070 483 11757");
-  }, 30_000);
+    expect(discovery?.commerce.products.length).toBeGreaterThanOrEqual(30);
+    expect(discovery?.commerce.products[0]?.variants.length).toBeGreaterThan(0);
+    expect(
+      discovery?.commerce.products.find((product) => product.slug === "wedding-and-event-cake")?.images.length,
+    ).toBe(3);
+    expect(discovery?.commerce.fulfilment.length).toBeGreaterThan(0);
+    expect(discovery?.commerce.hoursNote.toLowerCase()).toContain("hours");
+    expect(discovery?.commerce.publicationState).toBe("unpublished");
+  }, 45_000);
 });

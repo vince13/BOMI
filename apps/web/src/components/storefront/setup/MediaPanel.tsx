@@ -5,17 +5,14 @@ import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
 import type { WorkspaceMedia } from "../../../lib/storefront-workspace.server";
 
-async function sha256Hex(file: File): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export function MediaPanel({
   businessId,
   media,
+  associations = [],
 }: {
   businessId: string;
   media: readonly WorkspaceMedia[];
+  associations?: ReadonlyArray<{ mediaId: string; productName: string }>;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -73,64 +70,22 @@ export function MediaPanel({
     setUploadMessage("");
     setBusy(true);
     try {
-      const checksumSha256 = await sha256Hex(file);
-      const intentResponse = await fetch("/api/bomi/commerce/media/upload-intent", {
+      const form = new FormData();
+      form.set("businessId", businessId);
+      form.set("file", file);
+      form.set("altText", altText.trim() || file.name);
+      form.set("rightsNote", rightsNote.trim());
+      const uploadResponse = await fetch("/api/bomi-media-upload", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-bomi-request": "1" },
-        body: JSON.stringify({
-          businessId,
-          fileName: file.name,
-          contentType: file.type,
-          byteSize: file.size,
-          checksumSha256,
-        }),
+        headers: { "x-bomi-request": "1" },
+        body: form,
       });
-      const intent = (await intentResponse.json()) as {
-        message?: string;
-        upload?: {
-          url: string;
-          headers: Record<string, string>;
-          bucket: string;
-          objectKey: string;
-        };
-        metadata?: {
-          bucket: string;
-          objectKey: string;
-          publicPath: string;
-          contentType: string;
-          byteSize: number;
-        };
-      };
-      if (!intentResponse.ok || !intent.upload || !intent.metadata) {
+      const metadata = (await uploadResponse.json()) as { id?: string; message?: string };
+      if (!uploadResponse.ok || !metadata.id) {
         throw new Error(
-          intent.message ??
+          metadata.message ??
             "Product-media storage is not configured. Add an external HTTPS image URL instead.",
         );
-      }
-      const putResponse = await fetch(intent.upload.url, {
-        method: "PUT",
-        headers: intent.upload.headers,
-        body: file,
-      });
-      if (!putResponse.ok) throw new Error("The image upload did not complete.");
-      const metadataResponse = await fetch("/api/bomi/commerce/media", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-bomi-request": "1" },
-        body: JSON.stringify({
-          businessId,
-          bucket: intent.metadata.bucket,
-          objectKey: intent.metadata.objectKey,
-          publicPath: intent.metadata.publicPath,
-          contentType: intent.metadata.contentType,
-          byteSize: intent.metadata.byteSize,
-          altText: altText.trim() || file.name,
-          rightsNote: rightsNote.trim() || null,
-          visibility: "public",
-        }),
-      });
-      const metadata = (await metadataResponse.json()) as { id?: string; message?: string };
-      if (!metadataResponse.ok || !metadata.id) {
-        throw new Error(metadata.message ?? "The uploaded image metadata could not be saved.");
       }
       setFile(null);
       setUploadMessage(
@@ -379,7 +334,7 @@ export function MediaPanel({
         {media.map((item) => {
           const previewUrl = previewUrls[item.id];
           const isExternal = /^https?:\/\//i.test(item.publicPath);
-          const canInlinePreview = isExternal && item.status === "approved";
+          const canInlinePreview = isExternal;
           const imageSrc = previewUrl ?? (canInlinePreview ? item.publicPath : "");
           return (
             <article
@@ -416,7 +371,13 @@ export function MediaPanel({
                   </span>
                 </div>
                 <p className="mt-1 truncate text-[0.68rem] text-[var(--bs-muted)]">
-                  {item.status === "approved" ? item.publicPath : "Pending approval"}
+                  {item.publicPath}
+                  {item.status === "approved" ? "" : " · Pending approval"}
+                </p>
+                <p className="mt-1 text-[0.68rem] text-[var(--bs-muted)]">
+                  {associations.find((entry) => entry.mediaId === item.id)?.productName
+                    ? `Linked to ${associations.find((entry) => entry.mediaId === item.id)?.productName}`
+                    : "Not linked to a product"}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {item.status !== "withdrawn" ? (

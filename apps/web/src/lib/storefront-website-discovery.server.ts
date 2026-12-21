@@ -2,6 +2,10 @@ import {
   hostnameFromWebsiteUrl,
   type DiscoveryClass,
 } from "./storefront-onboarding-route";
+import {
+  parseWebsiteCommerce,
+  type DiscoveredWebsiteCommerce,
+} from "./storefront-website-commerce";
 
 export interface DiscoveredField {
   key: string;
@@ -31,6 +35,7 @@ export interface WebsiteDiscovery {
     catalogueAvailable: boolean;
     state: string;
   } | null;
+  commerce: DiscoveredWebsiteCommerce;
   fields: DiscoveredField[];
   fetchedAt: string;
 }
@@ -154,10 +159,15 @@ export function parseWebsiteDiscovery(input: {
   ]
     .filter((path) => path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/schemas/") && !/\.(png|ico|webmanifest|svg|jpg|xml)$/i.test(path))
     .slice(0, 24);
+  const commerce = parseWebsiteCommerce({
+    websiteUrl: input.websiteUrl,
+    pages: input.pages,
+  });
   const productUrls = [
     ...new Set([
       ...[...html.matchAll(/\/products\/([a-z0-9-]+)/gi)].map((match) => `/products/${match[1]}`),
       ...[...sitemap.matchAll(/\/products\/([a-z0-9-]+)/gi)].map((match) => `/products/${match[1]}`),
+      ...commerce.products.map((product) => `/products/${product.slug}`),
     ]),
   ].filter((path) => !path.includes("error-"));
   const policyPages = [
@@ -203,8 +213,37 @@ export function parseWebsiteDiscovery(input: {
     field(
       "productUrls",
       "Existing product URLs",
-      productUrls.length ? `${productUrls.length} product addresses found` : "Product pages exist; catalogue mapping still needs approval",
+      productUrls.length
+        ? `${productUrls.length} product addresses found`
+        : "Product pages exist; catalogue mapping still needs approval",
       productUrls.length ? "needs_confirmation" : "needs_business_input",
+      "Existing website",
+    ),
+    field(
+      "commerceProducts",
+      "Website products, variants and prices",
+      commerce.products.length
+        ? `${commerce.products.length} products found on the existing website`
+        : "",
+      commerce.products.length ? "needs_confirmation" : "needs_business_input",
+      "Existing website",
+    ),
+    field(
+      "fulfilment",
+      "Delivery and collection",
+      commerce.fulfilment.length
+        ? commerce.fulfilment
+            .map((option) => `${option.name} · ${option.chargeMinor / 100} naira`)
+            .join("; ")
+        : "",
+      commerce.fulfilment.length ? "needs_confirmation" : "needs_business_input",
+      "Existing website",
+    ),
+    field(
+      "hours",
+      "Opening hours",
+      commerce.hoursNote,
+      commerce.hoursNote ? "needs_confirmation" : "needs_business_input",
       "Existing website",
     ),
     field(
@@ -243,6 +282,7 @@ export function parseWebsiteDiscovery(input: {
     productUrls,
     policyPages,
     connection,
+    commerce,
     fields,
     fetchedAt: new Date().toISOString(),
   };
@@ -287,15 +327,36 @@ export async function discoverExistingWebsite(websiteUrl: string): Promise<Websi
     "/privacy",
     "/terms",
     "/refunds",
+    "/allergens",
     "/sitemap.xml",
     "/api/storefront/status",
+    "/api/storefront/catalogue",
   ];
   const entries = await Promise.all(
     paths.map(async (path) => [path, await fetchText(`${origin}${path}`, hostname)] as const),
   );
+  const pages = Object.fromEntries(entries);
+  const scriptPaths = scriptPathsFromPages(pages).slice(0, 16);
+  const scripts = await Promise.all(
+    scriptPaths.map(async (path) => [path, await fetchText(`${origin}${path}`, hostname)] as const),
+  );
+  for (const [path, body] of scripts) pages[path] = body;
   return parseWebsiteDiscovery({
     websiteUrl: origin,
     hostname,
-    pages: Object.fromEntries(entries),
+    pages,
   });
+}
+
+function scriptPathsFromPages(pages: Record<string, string | null>): string[] {
+  const html = Object.values(pages)
+    .filter((page): page is string => Boolean(page))
+    .join("\n");
+  return [
+    ...new Set(
+      [...html.matchAll(/(?:src|href)=["'](\/_next\/static\/[^"']+\.js)["']/gi)].map(
+        (match) => match[1] ?? "",
+      ),
+    ),
+  ].filter((path) => path.startsWith("/_next/static/") && !path.includes("polyfills"));
 }

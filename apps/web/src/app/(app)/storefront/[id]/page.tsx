@@ -13,6 +13,8 @@ import { ExistingWebsiteConnectionPanel } from "../../../../components/storefron
 import { PersistOnboardingRoute } from "../../../../components/storefront/setup/PersistOnboardingRoute";
 import { ReuseDiscoveredIdentity } from "../../../../components/storefront/setup/ReuseDiscoveredIdentity";
 import { ConfirmExistingWebsiteUrl } from "../../../../components/storefront/setup/ConfirmExistingWebsiteUrl";
+import { ExistingWebsiteCommerceReview } from "../../../../components/storefront/setup/ExistingWebsiteCommerceReview";
+import { emptyWebsiteCommerce } from "../../../../lib/storefront-website-commerce";
 
 export const dynamic = "force-dynamic";
 
@@ -123,6 +125,15 @@ export default async function StorefrontOverviewPage({
         ) : null}
 
         {existing ? (
+          <ExistingWebsiteCommerceReview
+            commerce={workspace.discovery?.commerce ?? emptyWebsiteCommerce()}
+            imported={workspace.products.some(
+              (product) => product.attributes.importedFromExistingWebsite === true,
+            )}
+          />
+        ) : null}
+
+        {existing ? (
           <ReuseDiscoveredIdentity
             storefrontId={storefront.id}
             name={storefront.name}
@@ -218,7 +229,11 @@ export default async function StorefrontOverviewPage({
           />
         </div>
 
-        <PolicyForm businessId={storefront.businessId} policies={workspace.policies} />
+        <PolicyForm
+          businessId={storefront.businessId}
+          policies={workspace.policies}
+          discoveredPolicies={workspace.discovery?.commerce.policies ?? []}
+        />
 
         {workspace.unavailable ? (
           <p className="rounded-xl border border-[#e7c99a] bg-[#fff7ea] p-3 text-xs text-[#7a4a12]">

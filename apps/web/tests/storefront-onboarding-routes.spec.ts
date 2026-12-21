@@ -262,6 +262,7 @@ test.describe("Route-aware storefront onboarding", () => {
     ).toBeVisible();
     await page.goto(`/storefront/${EXISTING_STOREFRONT}/catalogue`, { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Approve what customers can buy." })).toBeVisible();
-    await expect(page.getByText("Do not import demonstration items as live inventory")).toBeVisible();
+    await expect(page.getByText("What the current website already has.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Import .* website product/ })).toBeVisible();
   });
 });
