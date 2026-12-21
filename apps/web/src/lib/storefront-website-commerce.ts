@@ -327,11 +327,34 @@ function parsePolicyPages(
 }
 
 function parseHoursNote(html: string): string {
-  const match = html.match(/Opening hours[\s\S]{0,240}/i);
-  const nearby = match ? htmlToText(match[0]).slice(0, 240) : "";
-  if (nearby && !/hours to be confirmed/i.test(nearby)) return nearby;
-  if (/hours to be confirmed/i.test(html)) return "Hours to be confirmed";
-  return nearby;
+  const text = htmlToText(html);
+  const cleaned = sanitizeDiscoveredHours(text);
+  if (cleaned) return cleaned;
+  if (/hours to be confirmed/i.test(html) || /hours to be confirmed/i.test(text)) {
+    return "Hours to be confirmed";
+  }
+  return "";
+}
+
+/** Keep only a short, human-readable hours note. Drop JSON-LD and scraped page debris. */
+export function sanitizeDiscoveredHours(value: string): string {
+  const raw = value.replace(/\s+/g, " ").trim();
+  if (!raw) return "";
+  const timeRange = raw.match(
+    /\b\d{1,2}:\d{2}\s*(?:am|pm)\s+to\s+\d{1,2}:\d{2}\s*(?:am|pm)\b/i,
+  );
+  if (timeRange?.[0]) return timeRange[0].replace(/\s+/g, " ");
+  if (/hours to be confirmed/i.test(raw)) return "Hours to be confirmed";
+  const withoutJson = raw
+    .replace(/\{[\s\S]*$/, " ")
+    .replace(/\[[\s\S]*$/, " ")
+    .replace(/["']?@context["']?\s*:.*/i, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!withoutJson || withoutJson.length > 80) return "";
+  if (/[{}\[\]@]|schema\.org|WebSite|OpeningHoursSpecification/i.test(withoutJson)) return "";
+  return withoutJson;
 }
 
 function parsePublicationState(

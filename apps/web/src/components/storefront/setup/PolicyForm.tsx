@@ -76,14 +76,14 @@ export function PolicyForm({
 
   return (
     <section className="bs-card p-5 sm:p-6">
-      <p className="bs-kicker">Policies & consent</p>
+      <p className="bs-kicker">Checkout consent only</p>
       <h2 className="bs-display mt-1 text-2xl">The fine print, clearly versioned.</h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-        Customers must accept an active privacy version before ordering. Marketing consent is
-        separate and optional. Activate a policy only after the business has approved the wording
-        and public document address. This form records checkout consent. Review drafts are saved
-        from Storefront → Delivery and do not activate checkout consent. Publish from that page
-        only after the owner approves the wording.
+        This form does <strong>not</strong> change the customer website pages at /privacy, /terms,
+        /refunds or /allergens. It only activates a checkout consent version (Privacy, Terms,
+        Marketing or Returns) after the matching website page has already been published from
+        Storefront → Delivery → Website policies. Pasting wording here will not remove “(draft)”
+        from the live site.
       </p>
       {discoveredPolicies.length > 0 ? (
         <div className="mt-4 grid gap-2">

@@ -210,11 +210,12 @@ export function WebsitePolicyPublishForm({
   return (
     <section className="bs-card p-5 sm:p-6" id="website-policies">
       <p className="bs-kicker">Website policies</p>
-      <h2 className="bs-display mt-1 text-2xl">Review the proposed wording.</h2>
+      <h2 className="bs-display mt-1 text-2xl">Publish the customer-facing pages.</h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-        Save a draft for owner review without publishing it. The live pages stay marked as draft
-        until the owner explicitly approves and publishes that policy. Checkout consent versions
-        stay separate and are activated only when a policy is published.
+        This is the form that updates https://dsamsovenandtable.com/privacy, /terms, /refunds and
+        /allergens. Save a draft for review without publishing, or tick the owner box and click
+        Publish this policy to remove “(draft)” from the live site. The overview Policies &amp;
+        consent form is separate and only records checkout consent versions.
       </p>
       <ul className="mt-4 flex flex-wrap gap-2">
         {WEBSITE_POLICY_KEYS.map((key) => (

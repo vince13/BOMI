@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
+import { sanitizeDiscoveredHours } from "../../../lib/storefront-website-commerce";
 import { hoursAreConfirmed, savedOpeningHours } from "../../../lib/storefront-site-content";
 
 async function latestPublicConfig(storefrontId: string, fallback: Record<string, unknown>) {
@@ -26,7 +27,8 @@ export function OpeningHoursNoteForm({
   const router = useRouter();
   const toast = useToast();
   const stored = savedOpeningHours(publicConfig);
-  const [hours, setHours] = useState(stored || discoveredHours);
+  const cleanDiscovered = sanitizeDiscoveredHours(discoveredHours);
+  const [hours, setHours] = useState(stored || cleanDiscovered);
   const [savedHours, setSavedHours] = useState(stored);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -69,8 +71,8 @@ export function OpeningHoursNoteForm({
     <form onSubmit={save} className="bs-card p-5 sm:p-6" id="opening-hours">
       <p className="bs-kicker">Opening hours</p>
       <h2 className="bs-display mt-1 text-2xl">Update the hours customers should see.</h2>
-      <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-        The live website currently shows: {discoveredHours || "Hours were not found."} Save the
+      <p className="mt-2 break-words text-sm leading-relaxed text-[var(--bs-muted)]">
+        The live website currently shows: {cleanDiscovered || "Hours were not found."} Save the
         approved hours here. After the website is updated, those saved hours replace the
         placeholder on the customer site.
       </p>
