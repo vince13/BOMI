@@ -339,9 +339,9 @@ export function PaymentsManager({
         </p>
         <div className="mt-5 grid gap-3 lg:grid-cols-2">
           {registryProviders.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#d8cfc2] p-6 text-sm text-[var(--bs-muted)]">
+            <div className="min-w-0 max-w-full break-words rounded-2xl border border-dashed border-[#d8cfc2] p-6 text-sm text-[var(--bs-muted)]">
               Provider registry could not be loaded. Checkout preview and enablement validation require{" "}
-              <code className="text-xs">GET /api/v1/commerce/payments/providers/registry</code>.
+              <code className="break-all text-xs">GET /api/v1/commerce/payments/providers/registry</code>.
             </div>
           ) : (
             registryProviders.map((provider) => {

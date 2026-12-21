@@ -110,8 +110,9 @@ export function ExistingWebsiteCommerceReview({
           <p className="text-sm font-semibold">Current website policies</p>
           <ul className="mt-2 grid gap-1 text-sm text-[var(--bs-muted)]">
             {commerce.policies.map((policy) => (
-              <li key={policy.url}>
-                {policy.title} · {policy.draft ? "draft" : "published"} · {policy.url}
+              <li key={policy.url} className="break-words">
+                {policy.title.replace(/&amp;/g, "&")} · {policy.draft ? "draft" : "published"} ·{" "}
+                <span className="break-all">{policy.url}</span>
               </li>
             ))}
           </ul>

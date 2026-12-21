@@ -86,11 +86,11 @@ export function PolicyForm({
       {discoveredPolicies.length > 0 ? (
         <div className="mt-4 grid gap-2">
           {discoveredPolicies.map((policy) => (
-            <article key={policy.url} className="rounded-xl border border-[var(--bs-line)] bg-[#fffdf9] p-3">
-              <p className="text-sm font-semibold">
-                {policy.title} · {policy.draft ? "website draft" : "website page"}
+            <article key={policy.url} className="min-w-0 max-w-full rounded-xl border border-[var(--bs-line)] bg-[#fffdf9] p-3">
+              <p className="break-words text-sm font-semibold">
+                {policy.title.replace(/&amp;/g, "&")} · {policy.draft ? "website draft" : "website page"}
               </p>
-              <p className="mt-1 text-xs text-[var(--bs-muted)]">{policy.url}</p>
+              <p className="mt-1 break-all text-xs text-[var(--bs-muted)]">{policy.url}</p>
               <p className="mt-2 line-clamp-4 text-sm text-[var(--bs-muted)]">{policy.text}</p>
             </article>
           ))}
