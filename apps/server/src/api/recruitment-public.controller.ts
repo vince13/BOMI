@@ -19,6 +19,13 @@ import * as recruitment from "../modules/recruitment/application/recruitment";
 export class RecruitmentPublicController {
   constructor(private readonly runner: StorefrontRequestRunner) {}
 
+  @Get("status")
+  async status(@Req() request: StorefrontRequestLike) {
+    return this.runner.withStorefrontSession(request, async ({ client }) =>
+      recruitment.publicRecruitmentStatus(client),
+    );
+  }
+
   @Get("openings")
   async openings(@Req() request: StorefrontRequestLike) {
     return this.runner.withStorefrontSession(request, async ({ client }) =>

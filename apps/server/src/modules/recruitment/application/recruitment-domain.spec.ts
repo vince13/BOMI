@@ -70,6 +70,11 @@ describe("recruitment domain", () => {
       niceToHave: ["Sourdough."],
       reportsTo: "Bakery Lead",
       openings: 1,
+      salaryLabel: null,
+      skills: [],
+      experienceRequirements: [],
+      applicationDeadline: null,
+      publishedAt: null,
     });
   });
 

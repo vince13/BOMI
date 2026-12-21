@@ -19,7 +19,13 @@ export const recruitmentStageSchema = z.enum([
   "withdrawn",
 ]);
 
-export const recruitmentOpeningStatusSchema = z.enum(["draft", "published", "closed", "archived"]);
+export const recruitmentOpeningStatusSchema = z.enum([
+  "draft",
+  "published",
+  "paused",
+  "closed",
+  "archived",
+]);
 
 export const recruitmentPublicApplicationSchema = z
   .object({
@@ -57,11 +63,16 @@ export const recruitmentOpeningCreateSchema = z
     reportsTo: z.string().trim().max(160).optional(),
     openingsCount: z.number().int().min(1).max(50).default(1),
     workforcePositionId: uuid.nullable().optional(),
+    salaryLabel: z.string().trim().max(160).optional(),
+    skills: z.array(z.string().trim().min(1).max(400)).max(30).optional(),
+    experienceRequirements: z.array(z.string().trim().min(1).max(400)).max(30).optional(),
+    applicationDeadline: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   })
   .strict();
 
 export const recruitmentOpeningUpdateSchema = z
   .object({
+    slug: slug.optional(),
     title: z.string().trim().min(2).max(160).optional(),
     departmentLabel: z.string().trim().min(1).max(80).optional(),
     employmentType: z.string().trim().max(80).optional(),
@@ -77,6 +88,10 @@ export const recruitmentOpeningUpdateSchema = z
     openingsCount: z.number().int().min(1).max(50).optional(),
     status: recruitmentOpeningStatusSchema.optional(),
     workforcePositionId: uuid.nullable().optional(),
+    salaryLabel: z.string().trim().max(160).optional(),
+    skills: z.array(z.string().trim().min(1).max(400)).max(30).optional(),
+    experienceRequirements: z.array(z.string().trim().min(1).max(400)).max(30).optional(),
+    applicationDeadline: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   })
   .strict();
 

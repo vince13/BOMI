@@ -116,6 +116,11 @@ type PublishedOpeningRow = {
   nice_to_have: unknown;
   reports_to: string | null;
   openings_count: number;
+  salary_label: string | null;
+  skills: unknown;
+  experience_requirements: unknown;
+  application_deadline: string | null;
+  published_at: string | null;
 };
 
 function mapPublishedOpening(row: PublishedOpeningRow) {
@@ -134,11 +139,28 @@ function mapPublishedOpening(row: PublishedOpeningRow) {
     niceToHave: row.nice_to_have,
     reportsTo: row.reports_to,
     openingsCount: row.openings_count,
+    salaryLabel: row.salary_label,
+    skills: row.skills,
+    experienceRequirements: row.experience_requirements,
+    applicationDeadline: row.application_deadline,
+    publishedAt: row.published_at,
   });
 }
 
 const PUBLISHED_OPENING_COLUMNS = `slug, title, department_label, employment_type, work_pattern, location_label,
-            summary, description, about_role, responsibilities, requirements, nice_to_have, reports_to, openings_count`;
+            summary, description, about_role, responsibilities, requirements, nice_to_have, reports_to, openings_count,
+            salary_label, skills, experience_requirements, application_deadline::text, published_at::text`;
+
+const PUBLIC_OPENING_FILTER = `status = 'published'
+        AND (application_deadline IS NULL OR application_deadline >= CURRENT_DATE)`;
+
+export async function publicRecruitmentStatus(client: SessionQueryClient) {
+  const openings = await listPublishedOpenings(client);
+  return {
+    intakeEnabled: publicIngressEnabled(),
+    publishedCount: openings.length,
+  };
+}
 
 export async function listPublishedOpenings(client: SessionQueryClient) {
   const storefront = await storefrontBusiness(client);
@@ -147,7 +169,7 @@ export async function listPublishedOpenings(client: SessionQueryClient) {
        FROM recruitment_openings
       WHERE tenant_id = bomi.current_tenant_id()
         AND business_id = $1::uuid
-        AND status = 'published'
+        AND ${PUBLIC_OPENING_FILTER}
         AND (storefront_id IS NULL OR storefront_id = $2::uuid)
       ORDER BY title, slug`,
     [storefront.businessId, storefront.storefrontId],
@@ -163,7 +185,7 @@ export async function getPublishedOpening(client: SessionQueryClient, slug: stri
       WHERE tenant_id = bomi.current_tenant_id()
         AND business_id = $1::uuid
         AND slug = $2
-        AND status = 'published'
+        AND ${PUBLIC_OPENING_FILTER}
         AND (storefront_id IS NULL OR storefront_id = $3::uuid)
       LIMIT 1`,
     [storefront.businessId, slug, storefront.storefrontId],
@@ -293,16 +315,88 @@ export async function submitPublicApplication(
   return { reference: application.public_reference, duplicate: false, replayed: false };
 }
 
+const OPENING_LIST_SELECT = `
+  SELECT opening.*,
+         opening.application_deadline::text AS application_deadline,
+         opening.published_at::text AS published_at,
+         COALESCE(counts.application_count, 0)::int AS application_count
+    FROM recruitment_openings AS opening
+    LEFT JOIN (
+      SELECT opening_id, count(*)::int AS application_count
+        FROM recruitment_applications
+       WHERE tenant_id = bomi.current_tenant_id()
+       GROUP BY opening_id
+    ) AS counts ON counts.opening_id = opening.id
+`;
+
+async function recordOpeningEvent(
+  client: SessionQueryClient,
+  openingId: string,
+  eventType: string,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  await client.query(
+    `INSERT INTO recruitment_opening_events (
+       tenant_id, opening_id, actor_user_account_id, event_type, payload
+     ) VALUES (
+       bomi.current_tenant_id(), $1::uuid, bomi.current_user_account_id(), $2, $3::jsonb
+     )`,
+    [openingId, eventType, JSON.stringify(payload)],
+  );
+}
+
+function publicationEventType(previous: string, next: string): string {
+  if (previous === next) return "updated";
+  if (next === "published") return previous === "draft" || previous === "archived" ? "published" : "reopened";
+  if (next === "paused") return "paused";
+  if (next === "closed") return "closed";
+  if (next === "archived") return "archived";
+  if (next === "draft") return "unpublished";
+  return "updated";
+}
+
 export async function listOpenings(client: SessionQueryClient, businessId?: string) {
   if (businessId) {
     await requireRecruitment(client, "recruitment.read", "business", businessId);
   }
   const result = await client.query(
-    `SELECT * FROM recruitment_openings
-      WHERE tenant_id = bomi.current_tenant_id()
-        AND ($1::uuid IS NULL OR business_id = $1::uuid)
-      ORDER BY created_at DESC, id`,
+    `${OPENING_LIST_SELECT}
+      WHERE opening.tenant_id = bomi.current_tenant_id()
+        AND ($1::uuid IS NULL OR opening.business_id = $1::uuid)
+      ORDER BY opening.created_at DESC, opening.id`,
     [businessId ?? null],
+  );
+  return result.rows;
+}
+
+export async function getOpening(client: SessionQueryClient, openingId: string) {
+  const result = await client.query(
+    `${OPENING_LIST_SELECT}
+      WHERE opening.tenant_id = bomi.current_tenant_id()
+        AND opening.id = $1::uuid
+      LIMIT 1`,
+    [openingId],
+  );
+  const opening = result.rows[0] as
+    | { id: string; scope_type: string; scope_id: string }
+    | undefined;
+  if (!opening) {
+    throw new ApiException(404, "not_found", "Opening was not found.");
+  }
+  await requireRecruitment(client, "recruitment.read", opening.scope_type, opening.scope_id);
+  return opening;
+}
+
+export async function listOpeningEvents(client: SessionQueryClient, openingId: string) {
+  const opening = await getOpening(client, openingId);
+  const result = await client.query(
+    `SELECT event.id::text, event.event_type, event.payload, event.created_at::text,
+            event.actor_user_account_id::text
+       FROM recruitment_opening_events AS event
+      WHERE event.tenant_id = bomi.current_tenant_id()
+        AND event.opening_id = $1::uuid
+      ORDER BY event.created_at DESC, event.id DESC`,
+    [opening.id],
   );
   return result.rows;
 }
@@ -314,12 +408,14 @@ export async function createOpening(client: SessionQueryClient, input: Recruitme
        tenant_id, business_id, storefront_id, slug, title, department_label, employment_type,
        work_pattern, location_label, summary, description, about_role, responsibilities, requirements,
        nice_to_have, reports_to, openings_count, status,
-       workforce_position_id, scope_type, scope_id, created_by
+       workforce_position_id, scope_type, scope_id, created_by, updated_by,
+       salary_label, skills, experience_requirements, application_deadline
      ) VALUES (
        bomi.current_tenant_id(), $1::uuid, $2::uuid, $3, $4, $5, $6,
        $7, $8, $9, $10, $11, $12::jsonb, $13::jsonb,
        $14::jsonb, $15, $16, 'draft',
-       $17::uuid, 'business', $1::uuid, bomi.current_user_account_id()
+       $17::uuid, 'business', $1::uuid, bomi.current_user_account_id(), bomi.current_user_account_id(),
+       $18, $19::jsonb, $20::jsonb, $21::date
      )
      RETURNING *`,
     [
@@ -340,8 +436,14 @@ export async function createOpening(client: SessionQueryClient, input: Recruitme
       input.reportsTo ?? null,
       input.openingsCount,
       input.workforcePositionId ?? null,
+      input.salaryLabel ?? null,
+      JSON.stringify(asStringList(input.skills)),
+      JSON.stringify(asStringList(input.experienceRequirements)),
+      input.applicationDeadline ?? null,
     ],
   );
+  const opening = inserted.rows[0] as { id: string; slug: string };
+  await recordOpeningEvent(client, opening.id, "created", { slug: opening.slug, status: "draft" });
   return inserted.rows[0];
 }
 
@@ -350,8 +452,15 @@ export async function updateOpening(
   openingId: string,
   input: RecruitmentOpeningUpdateInput,
 ) {
-  const current = await client.query<{ business_id: string; scope_type: string; scope_id: string }>(
-    `SELECT business_id::text, scope_type, scope_id::text FROM recruitment_openings WHERE id = $1::uuid`,
+  const current = await client.query<{
+    business_id: string;
+    scope_type: string;
+    scope_id: string;
+    status: string;
+    slug: string;
+  }>(
+    `SELECT business_id::text, scope_type, scope_id::text, status, slug
+       FROM recruitment_openings WHERE id = $1::uuid`,
     [openingId],
   );
   if (!current.rows[0]) {
@@ -363,28 +472,40 @@ export async function updateOpening(
     current.rows[0].scope_type,
     current.rows[0].scope_id,
   );
+  const nextStatus = input.status ?? current.rows[0].status;
   const updated = await client.query(
     `UPDATE recruitment_openings
-        SET title = COALESCE($2, title),
-            department_label = COALESCE($3, department_label),
-            employment_type = COALESCE($4, employment_type),
-            work_pattern = COALESCE($5, work_pattern),
-            location_label = COALESCE($6, location_label),
-            summary = COALESCE($7, summary),
-            description = COALESCE($8, description),
-            about_role = COALESCE($9, about_role),
-            responsibilities = COALESCE($10::jsonb, responsibilities),
-            requirements = COALESCE($11::jsonb, requirements),
-            nice_to_have = COALESCE($12::jsonb, nice_to_have),
-            reports_to = COALESCE($13, reports_to),
-            openings_count = COALESCE($14, openings_count),
-            status = COALESCE($15, status),
-            workforce_position_id = COALESCE($16::uuid, workforce_position_id),
+        SET slug = COALESCE($2, slug),
+            title = COALESCE($3, title),
+            department_label = COALESCE($4, department_label),
+            employment_type = COALESCE($5, employment_type),
+            work_pattern = COALESCE($6, work_pattern),
+            location_label = COALESCE($7, location_label),
+            summary = COALESCE($8, summary),
+            description = COALESCE($9, description),
+            about_role = COALESCE($10, about_role),
+            responsibilities = COALESCE($11::jsonb, responsibilities),
+            requirements = COALESCE($12::jsonb, requirements),
+            nice_to_have = COALESCE($13::jsonb, nice_to_have),
+            reports_to = COALESCE($14, reports_to),
+            openings_count = COALESCE($15, openings_count),
+            status = COALESCE($16, status),
+            workforce_position_id = COALESCE($17::uuid, workforce_position_id),
+            salary_label = COALESCE($18, salary_label),
+            skills = COALESCE($19::jsonb, skills),
+            experience_requirements = COALESCE($20::jsonb, experience_requirements),
+            application_deadline = CASE WHEN $21::boolean THEN $22::date ELSE application_deadline END,
+            published_at = CASE
+              WHEN $16 = 'published' AND status IS DISTINCT FROM 'published' THEN now()
+              ELSE published_at
+            END,
+            updated_by = bomi.current_user_account_id(),
             updated_at = now()
       WHERE id = $1::uuid
       RETURNING *`,
     [
       openingId,
+      input.slug ?? null,
       input.title ?? null,
       input.departmentLabel ?? null,
       input.employmentType ?? null,
@@ -400,8 +521,20 @@ export async function updateOpening(
       input.openingsCount ?? null,
       input.status ?? null,
       input.workforcePositionId ?? null,
+      input.salaryLabel ?? null,
+      input.skills ? JSON.stringify(asStringList(input.skills)) : null,
+      input.experienceRequirements ? JSON.stringify(asStringList(input.experienceRequirements)) : null,
+      input.applicationDeadline !== undefined,
+      input.applicationDeadline ?? null,
     ],
   );
+  const opening = updated.rows[0] as { slug: string; status: string; title: string };
+  await recordOpeningEvent(client, openingId, publicationEventType(current.rows[0].status, nextStatus), {
+    slug: opening.slug,
+    previousStatus: current.rows[0].status,
+    status: opening.status,
+    title: opening.title,
+  });
   return updated.rows[0];
 }
 

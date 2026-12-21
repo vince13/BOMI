@@ -83,6 +83,11 @@ export function publicOpeningView(opening: {
   niceToHave?: unknown;
   reportsTo?: string | null;
   openingsCount: number;
+  salaryLabel?: string | null;
+  skills?: unknown;
+  experienceRequirements?: unknown;
+  applicationDeadline?: string | null;
+  publishedAt?: string | null;
 }): Record<string, unknown> {
   return {
     slug: opening.slug,
@@ -99,6 +104,11 @@ export function publicOpeningView(opening: {
     niceToHave: asStringList(opening.niceToHave),
     reportsTo: opening.reportsTo ?? null,
     openings: opening.openingsCount,
+    salaryLabel: opening.salaryLabel ?? null,
+    skills: asStringList(opening.skills),
+    experienceRequirements: asStringList(opening.experienceRequirements),
+    applicationDeadline: opening.applicationDeadline ?? null,
+    publishedAt: opening.publishedAt ?? null,
   };
 }
 

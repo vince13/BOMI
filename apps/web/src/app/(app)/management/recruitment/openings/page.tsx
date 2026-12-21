@@ -7,6 +7,14 @@ import type { JsonRecord } from "../../../../../lib/records";
 
 export const dynamic = "force-dynamic";
 
+function statusLabel(status: string): string {
+  if (status === "published") return "Published";
+  if (status === "paused") return "Paused";
+  if (status === "closed") return "Closed";
+  if (status === "archived") return "Archived";
+  return "Draft";
+}
+
 export default async function RecruitmentOpeningsPage() {
   const openings = await apiGet<JsonRecord[]>("/api/v1/recruitment/openings");
   const rows = openings.ok ? openings.data : [];
@@ -17,21 +25,21 @@ export default async function RecruitmentOpeningsPage() {
         items={[
           { href: "/management", label: "Management" },
           { href: "/management/recruitment", label: "Recruitment" },
-          { href: "/management/recruitment/openings", label: "Openings" },
+          { href: "/management/recruitment/openings", label: "Vacancies" },
         ]}
       />
       <PageHeader
         eyebrow="Recruitment"
-        title="Openings"
-        description="Draft openings stay internal. Only published openings appear on the public careers page."
+        title="Vacancies"
+        description="Create, edit and publish vacancies here. Only published vacancies appear on the public careers page."
       />
       <p className="text-sm">
         <Link href="/management/recruitment/openings/new" className="font-semibold text-[var(--bomi-copper)]">
-          Create a draft opening
+          Create a vacancy
         </Link>
       </p>
       {!openings.ok ? (
-        <Callout tone="warn" title="Openings could not be loaded">
+        <Callout tone="warn" title="Vacancies could not be loaded">
           {openings.message}
         </Callout>
       ) : null}
@@ -40,16 +48,18 @@ export default async function RecruitmentOpeningsPage() {
           <thead className="bg-[var(--bomi-paper)] text-xs uppercase tracking-[0.12em] text-[var(--bomi-text-muted)]">
             <tr>
               <th className="px-4 py-3">Title</th>
-              <th className="px-4 py-3">Slug</th>
+              <th className="px-4 py-3">Public URL</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Department</th>
+              <th className="px-4 py-3">Applications</th>
+              <th className="px-4 py-3">Updated</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td className="px-4 py-6 text-[var(--bomi-text-muted)]" colSpan={4}>
-                  No openings are visible to this actor.
+                <td className="px-4 py-6 text-[var(--bomi-text-muted)]" colSpan={6}>
+                  No vacancies are visible to this actor.
                 </td>
               </tr>
             ) : (
@@ -60,12 +70,14 @@ export default async function RecruitmentOpeningsPage() {
                       href={`/management/recruitment/openings/${String(row.id)}`}
                       className="font-semibold text-[var(--bomi-copper)]"
                     >
-                      {String(row.title ?? "Opening")}
+                      {String(row.title ?? "Vacancy")}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">{String(row.slug ?? "")}</td>
-                  <td className="px-4 py-3">{String(row.status ?? "")}</td>
+                  <td className="px-4 py-3">/careers/{String(row.slug ?? "")}</td>
+                  <td className="px-4 py-3">{statusLabel(String(row.status ?? "draft"))}</td>
                   <td className="px-4 py-3">{String(row.department_label ?? "")}</td>
+                  <td className="px-4 py-3">{String(row.application_count ?? 0)}</td>
+                  <td className="px-4 py-3">{String(row.updated_at ?? "").replace("T", " ").slice(0, 16)}</td>
                 </tr>
               ))
             )}

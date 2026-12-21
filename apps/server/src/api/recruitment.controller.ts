@@ -39,6 +39,18 @@ export class RecruitmentController {
     );
   }
 
+  @Get("openings/:id")
+  async opening(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => recruitment.getOpening(client, id));
+  }
+
+  @Get("openings/:id/events")
+  async openingEvents(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      recruitment.listOpeningEvents(client, id),
+    );
+  }
+
   @Post("openings")
   @HttpCode(201)
   async createOpening(
