@@ -120,6 +120,7 @@ try {
   const { readFileSync } = await import("node:fs");
   await admin.query(readFileSync(path.join(root, "database/functions/009_recruitment.sql"), "utf8"));
   await admin.query(readFileSync(path.join(root, "database/policies/034_recruitment_rls.sql"), "utf8"));
+  await admin.query(readFileSync(path.join(root, "database/migrations/0060_recruitment_consent_and_test_intake.sql"), "utf8"));
 
   const keyPrefix = generateCredentialKeyPrefix();
   const signingSecret = randomBytes(32).toString("base64url");
@@ -207,7 +208,7 @@ try {
   form.set("availability", "Immediately");
   form.set("message", "Disposable BFF application used only for recruitment deployment closure.");
   form.set("consent", "true");
-  form.set("privacyNoticeVersion", "draft-owner-review-2026-12-21");
+  form.set("privacyNoticeVersion", "draft-owner-review-63843-2026-12-21");
   form.set("cv", new File([pdf], "disposable-cv.pdf", { type: "application/pdf" }));
 
   const idempotencyKey = `bff-63839-${randomBytes(6).toString("hex")}`;
@@ -259,7 +260,7 @@ try {
   invalid.set("availability", "Immediately");
   invalid.set("message", "Disposable invalid CV check.");
   invalid.set("consent", "true");
-  invalid.set("privacyNoticeVersion", "draft-owner-review-2026-12-21");
+  invalid.set("privacyNoticeVersion", "draft-owner-review-63843-2026-12-21");
   invalid.set("cv", new File([Buffer.from("MZ not a cv")], "cv.pdf", { type: "application/pdf" }));
   const invalidResponse = await fetch(`http://127.0.0.1:${dsamsPort}/api/careers/applications`, {
     method: "POST",
@@ -548,7 +549,7 @@ try {
   withdrawForm.set("availability", "Immediately");
   withdrawForm.set("message", "Disposable withdrawal and CV purge check.");
   withdrawForm.set("consent", "true");
-  withdrawForm.set("privacyNoticeVersion", "draft-owner-review-2026-12-21");
+  withdrawForm.set("privacyNoticeVersion", "draft-owner-review-63843-2026-12-21");
   withdrawForm.set("cv", new File([pdf], "withdraw-cv.pdf", { type: "application/pdf" }));
   const withdrawSubmit = await fetch(`http://127.0.0.1:${dsamsPort}/api/careers/applications`, {
     method: "POST",

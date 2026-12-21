@@ -40,14 +40,25 @@ function publicIngressEnabled(): boolean {
   return process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS === "1";
 }
 
-function requirePublicIngress(): void {
-  if (!publicIngressEnabled()) {
-    throw new ApiException(
-      503,
-      "recruitment_ingress_disabled",
-      "Recruitment application intake is not enabled.",
-    );
-  }
+function testIngressEnabled(): boolean {
+  return process.env.BOMI_RECRUITMENT_TEST_INGRESS === "1";
+}
+
+function expectedPrivacyNoticeVersion(): string {
+  return (
+    process.env.BOMI_RECRUITMENT_PRIVACY_NOTICE_VERSION?.trim() ||
+    "draft-owner-review-63843-2026-12-21"
+  );
+}
+
+function requireApplicationIntake(testIntake: boolean): void {
+  if (publicIngressEnabled()) return;
+  if (testIngressEnabled() && testIntake) return;
+  throw new ApiException(
+    503,
+    "recruitment_ingress_disabled",
+    "Recruitment application intake is not enabled.",
+  );
 }
 
 async function requireRecruitment(
@@ -158,6 +169,8 @@ export async function publicRecruitmentStatus(client: SessionQueryClient) {
   const openings = await listPublishedOpenings(client);
   return {
     intakeEnabled: publicIngressEnabled(),
+    testIntakeEnabled: testIngressEnabled() && !publicIngressEnabled(),
+    privacyNoticeVersion: expectedPrivacyNoticeVersion(),
     publishedCount: openings.length,
   };
 }
@@ -202,9 +215,17 @@ export async function submitPublicApplication(
   input: RecruitmentPublicApplicationInput,
   idempotencyKey: string,
 ) {
-  requirePublicIngress();
+  const testIntake = input.testIntake === true;
+  requireApplicationIntake(testIntake);
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
     throw new ApiException(400, "idempotency_key_required", "A valid idempotency key is required.");
+  }
+  if (input.privacyNoticeVersion !== expectedPrivacyNoticeVersion()) {
+    throw new ApiException(
+      400,
+      "privacy_notice_mismatch",
+      "Please review the current applicant privacy notice and try again.",
+    );
   }
   const storefront = await storefrontBusiness(client);
   const fingerprint = requestFingerprint(input);
@@ -234,7 +255,7 @@ export async function submitPublicApplication(
       WHERE tenant_id = bomi.current_tenant_id()
         AND business_id = $1::uuid
         AND slug = $2
-        AND status = 'published'
+        AND ${PUBLIC_OPENING_FILTER}
         AND (storefront_id IS NULL OR storefront_id = $3::uuid)
       LIMIT 1`,
     [storefront.businessId, input.openingSlug, storefront.storefrontId],
@@ -271,12 +292,14 @@ export async function submitPublicApplication(
        tenant_id, business_id, storefront_id, opening_id, public_reference, stage,
        full_name, email, email_normalized, phone, location, experience, availability,
        "current_role", portfolio_url, message, consent_recorded, privacy_notice_version,
+       consent_recorded_at, consent_evidence, is_test,
        fingerprint, idempotency_key, request_fingerprint, scope_type, scope_id
      ) VALUES (
        bomi.current_tenant_id(), $1::uuid, $2::uuid, $3::uuid, $4, 'new',
        $5, $6, $7, $8, $9, $10, $11,
        $12, $13, $14, true, $15,
-       $16, $17, $18, 'business', $1::uuid
+       now(), $16::jsonb, $17,
+       $18, $19, $20, 'business', $1::uuid
      )
      RETURNING id::text, public_reference`,
     [
@@ -295,6 +318,13 @@ export async function submitPublicApplication(
       input.portfolioUrl ?? null,
       input.message,
       input.privacyNoticeVersion,
+      JSON.stringify({
+        source: "dsams-careers-form",
+        noticeVersion: input.privacyNoticeVersion,
+        accepted: true,
+        testIntake,
+      }),
+      testIntake,
       duplicateKey,
       idempotencyKey,
       fingerprint,
@@ -310,7 +340,14 @@ export async function submitPublicApplication(
      ) VALUES (
        bomi.current_tenant_id(), $1::uuid, 'submitted', 'new', $2::jsonb
      )`,
-    [application.id, JSON.stringify({ reference: application.public_reference })],
+    [
+      application.id,
+      JSON.stringify({
+        reference: application.public_reference,
+        privacyNoticeVersion: input.privacyNoticeVersion,
+        testIntake,
+      }),
+    ],
   );
   return { reference: application.public_reference, duplicate: false, replayed: false };
 }
@@ -862,10 +899,9 @@ export async function storePublicCv(
   publicReference: string,
   input: RecruitmentCvUploadInput,
 ) {
-  requirePublicIngress();
   const storefront = await storefrontBusiness(client);
-  const application = await client.query<{ id: string; tenant_id: string }>(
-    `SELECT id::text, tenant_id::text
+  const application = await client.query<{ id: string; tenant_id: string; is_test: boolean }>(
+    `SELECT id::text, tenant_id::text, is_test
        FROM recruitment_applications
       WHERE tenant_id = bomi.current_tenant_id()
         AND storefront_id = $1::uuid
@@ -877,6 +913,7 @@ export async function storePublicCv(
   if (!row) {
     throw new ApiException(404, "application_not_found", "The application could not be found.");
   }
+  requireApplicationIntake(row.is_test === true);
   const existing = await client.query<{ id: string }>(
     `SELECT id::text FROM recruitment_application_documents
       WHERE application_id = $1::uuid AND kind = 'cv'
@@ -961,6 +998,9 @@ export async function createApplicationDocumentDownload(
   const row = document.rows[0];
   if (!row) {
     throw new ApiException(404, "not_found", "Document was not found.");
+  }
+  if (!row.object_key.startsWith(`${row.tenant_id}/recruitment/`)) {
+    throw new ApiException(400, "validation_failed", "Object key is not a recruitment document.");
   }
   const download = await createPrivateRecruitmentDownload({
     tenantId: row.tenant_id,

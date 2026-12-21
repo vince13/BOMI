@@ -10,25 +10,60 @@ import {
   putLocalRecruitmentObject,
 } from "./recruitment-local-storage";
 
+export function recruitmentBucketConfiguration(): {
+  bucket: string;
+  dedicated: boolean;
+  r2Configured: boolean;
+} {
+  const dedicated = process.env.RECRUITMENT_R2_BUCKET?.trim() ?? "";
+  const evidence = process.env.R2_BUCKET?.trim() ?? "";
+  const publicMedia = process.env.COMMERCE_PUBLIC_MEDIA_BUCKET?.trim() ?? "";
+  const bucket = dedicated || evidence;
+  const credentials = readR2Configuration({
+    R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
+    R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+    R2_BUCKET: bucket,
+  });
+  const privateBucket =
+    Boolean(bucket) &&
+    bucket !== "public" &&
+    (!publicMedia || bucket !== publicMedia);
+  return {
+    bucket: privateBucket ? bucket : "",
+    dedicated: Boolean(dedicated) && dedicated === bucket && privateBucket,
+    r2Configured: credentials.ok && privateBucket,
+  };
+}
+
 function r2Env() {
+  const configuration = recruitmentBucketConfiguration();
   return {
     R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
     R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
     R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
-    R2_BUCKET: process.env.R2_BUCKET,
+    R2_BUCKET: configuration.bucket,
   };
+}
+
+function assertRecruitmentObjectKey(tenantId: string, objectKey: string): void {
+  if (!objectKey.startsWith(`${tenantId}/recruitment/`) || objectKey.includes("..") || objectKey.includes("\\")) {
+    throw new ApiException(400, "validation_failed", "Object key is not a recruitment document.");
+  }
 }
 
 export function recruitmentStorageStatus(): {
   r2Configured: boolean;
   bucketPrivate: boolean;
+  dedicatedBucket: boolean;
   localDisposableStore: boolean;
 } {
+  const configuration = recruitmentBucketConfiguration();
   const configured = createR2ObjectStorageFromEnv(r2Env()) instanceof R2ObjectStorage;
-  const bucket = process.env.R2_BUCKET?.trim() ?? "";
   return {
     r2Configured: configured,
-    bucketPrivate: configured && bucket !== "public",
+    bucketPrivate: configured && configuration.bucket !== "" && configuration.bucket !== "public",
+    dedicatedBucket: configuration.dedicated,
     localDisposableStore: Boolean(localRecruitmentObjectDir()),
   };
 }
@@ -42,7 +77,7 @@ function requireRecruitmentStorage(): R2ObjectStorage {
       "Private CV storage is not configured on this environment.",
     );
   }
-  const bucket = process.env.R2_BUCKET?.trim() ?? "";
+  const bucket = recruitmentBucketConfiguration().bucket;
   if (!bucket || bucket === "public") {
     throw new ApiException(503, "r2_not_configured", "Private CV storage is not configured on this environment.");
   }
@@ -59,6 +94,7 @@ export async function putPrivateRecruitmentObject(input: {
   contentType: string;
   bytes: Buffer;
 }): Promise<{ bucket: string; objectKey: string }> {
+  assertRecruitmentObjectKey(input.tenantId, input.objectKey);
   if (localRecruitmentObjectDir()) {
     await putLocalRecruitmentObject({ objectKey: input.objectKey, bytes: input.bytes });
     return { bucket: "local-private-disposable", objectKey: input.objectKey };
@@ -87,6 +123,7 @@ export async function createPrivateRecruitmentDownload(input: {
   objectKey: string;
   expiresInSeconds?: number;
 }): Promise<{ url: string; expiresInSeconds: number }> {
+  assertRecruitmentObjectKey(input.tenantId, input.objectKey);
   if (localRecruitmentObjectDir()) {
     const baseUrl = process.env.BOMI_API_PUBLIC_URL?.trim() || `http://127.0.0.1:${process.env.PORT ?? "4000"}`;
     return createLocalRecruitmentDownload({
@@ -108,6 +145,7 @@ export async function deletePrivateRecruitmentObject(input: {
   tenantId: string;
   objectKey: string;
 }): Promise<void> {
+  assertRecruitmentObjectKey(input.tenantId, input.objectKey);
   if (localRecruitmentObjectDir()) {
     await deleteLocalRecruitmentObject(input.objectKey);
     return;
@@ -115,9 +153,6 @@ export async function deletePrivateRecruitmentObject(input: {
   const configuration = readR2Configuration(r2Env());
   if (!configuration.ok || configuration.bucket === "public") {
     throw new ApiException(503, "r2_not_configured", "Private CV storage is not configured on this environment.");
-  }
-  if (!input.objectKey.startsWith(`${input.tenantId}/recruitment/`)) {
-    throw new ApiException(400, "validation_failed", "Object key is not a recruitment document.");
   }
   const client = new S3Client({
     region: "auto",

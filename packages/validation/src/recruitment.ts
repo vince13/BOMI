@@ -41,6 +41,7 @@ export const recruitmentPublicApplicationSchema = z
     message: z.string().trim().min(30).max(3000),
     consent: z.literal(true),
     privacyNoticeVersion: z.string().trim().min(1).max(80),
+    testIntake: z.literal(true).optional(),
   })
   .strict();
 

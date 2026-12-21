@@ -48,6 +48,22 @@ dbDescribe("Recruitment HTTP APIs over disposable PostgreSQL", () => {
   beforeAll(async () => {
     admin = new Client({ connectionString: process.env.DATABASE_ADMIN_URL });
     await admin.connect();
+    await admin.query(`DELETE FROM recruitment_application_documents WHERE tenant_id IN ($1::uuid, $2::uuid)`, [
+      tenantA,
+      tenantB,
+    ]);
+    await admin.query(`DELETE FROM recruitment_application_notes WHERE tenant_id IN ($1::uuid, $2::uuid)`, [
+      tenantA,
+      tenantB,
+    ]);
+    await admin.query(`DELETE FROM recruitment_application_events WHERE tenant_id IN ($1::uuid, $2::uuid)`, [
+      tenantA,
+      tenantB,
+    ]);
+    await admin.query(`DELETE FROM recruitment_applications WHERE tenant_id IN ($1::uuid, $2::uuid)`, [
+      tenantA,
+      tenantB,
+    ]);
     process.env.SUPABASE_JWT_SECRET = secret;
     process.env.SUPABASE_JWT_ISSUER = issuer;
     process.env.SUPABASE_JWT_AUDIENCE = audience;
@@ -208,6 +224,7 @@ dbDescribe("Recruitment HTTP APIs over disposable PostgreSQL", () => {
 
   it("does not acknowledge success when intake is disabled", async () => {
     process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS = "0";
+    process.env.BOMI_RECRUITMENT_TEST_INGRESS = "0";
     const body = { ...applicationBody("fixture-published"), email: "other@example.test" };
     const failed = await request(app.getHttpServer())
       .post("/api/v1/storefront/recruitment/applications")
@@ -219,6 +236,50 @@ dbDescribe("Recruitment HTTP APIs over disposable PostgreSQL", () => {
     expect(failed.status).toBe(503);
     expect(failed.body.reference).toBeUndefined();
     process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS = "1";
+  });
+
+  it("accepts a controlled test application while genuine intake stays disabled", async () => {
+    process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS = "0";
+    process.env.BOMI_RECRUITMENT_TEST_INGRESS = "1";
+    const genuine = { ...applicationBody("fixture-published"), email: "genuine@example.test" };
+    const blocked = await request(app.getHttpServer())
+      .post("/api/v1/storefront/recruitment/applications")
+      .set("idempotency-key", "genuine-blocked-key-01")
+      .set(
+        signed("POST", "/api/v1/storefront/recruitment/applications", genuine, keyPrefixA, signingSecretA),
+      )
+      .send(genuine);
+    expect(blocked.status).toBe(503);
+
+    const testBody = {
+      ...applicationBody("fixture-published"),
+      email: "owner-test@example.test",
+      testIntake: true as const,
+    };
+    const accepted = await request(app.getHttpServer())
+      .post("/api/v1/storefront/recruitment/applications")
+      .set("idempotency-key", "owner-test-apply-key-01")
+      .set(
+        signed("POST", "/api/v1/storefront/recruitment/applications", testBody, keyPrefixA, signingSecretA),
+      )
+      .send(testBody)
+      .expect(201);
+    expect(accepted.body.reference).toMatch(/^APP-[A-F0-9]{10,16}$/);
+
+    const stored = await admin.query<{
+      is_test: boolean;
+      consent_recorded_at: Date | null;
+      privacy_notice_version: string;
+    }>(
+      `SELECT is_test, consent_recorded_at, privacy_notice_version
+         FROM recruitment_applications
+        WHERE email_normalized = 'owner-test@example.test'`,
+    );
+    expect(stored.rows[0]?.is_test).toBe(true);
+    expect(stored.rows[0]?.consent_recorded_at).toBeTruthy();
+    expect(stored.rows[0]?.privacy_notice_version).toBe("draft-owner-review-63843-2026-12-21");
+    process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS = "1";
+    process.env.BOMI_RECRUITMENT_TEST_INGRESS = "0";
   });
 
   it("keeps tenant B from reading tenant A applications", async () => {
@@ -273,6 +334,6 @@ function applicationBody(openingSlug: string) {
     availability: "Immediately",
     message: "Disposable fixture used only to validate recruitment intake fields.",
     consent: true,
-    privacyNoticeVersion: "draft-owner-review-2026-12-21",
+    privacyNoticeVersion: "draft-owner-review-63843-2026-12-21",
   };
 }

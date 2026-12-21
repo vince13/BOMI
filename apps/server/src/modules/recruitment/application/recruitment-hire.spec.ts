@@ -13,7 +13,7 @@ describe("recruitment hire boundary", () => {
       availability: "Immediately",
       message: "Disposable fixture used only to validate recruitment intake fields.",
       consent: true,
-      privacyNoticeVersion: "draft-owner-review",
+      privacyNoticeVersion: "draft-owner-review-63843-2026-12-21",
     });
     expect(parsed.openingSlug).toBe("baker");
     expect(hireCreatesWorkforceRecords()).toBe(false);
@@ -30,7 +30,7 @@ describe("recruitment hire boundary", () => {
       availability: "Immediately",
       message: "Disposable fixture used only to validate recruitment intake fields.",
       consent: false,
-      privacyNoticeVersion: "draft-owner-review",
+      privacyNoticeVersion: "draft-owner-review-63843-2026-12-21",
     });
     expect(result.success).toBe(false);
   });

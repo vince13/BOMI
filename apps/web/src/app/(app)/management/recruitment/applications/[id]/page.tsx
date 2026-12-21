@@ -96,6 +96,18 @@ export default async function RecruitmentApplicationDetailPage({
             <dd>{String(application.public_reference ?? "")}</dd>
           </div>
           <div>
+            <dt className="text-[var(--bomi-text-muted)]">Privacy notice</dt>
+            <dd>{String(application.privacy_notice_version ?? "")}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--bomi-text-muted)]">Consent recorded</dt>
+            <dd>{String(application.consent_recorded_at ?? application.submitted_at ?? "")}</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--bomi-text-muted)]">Submission path</dt>
+            <dd>{application.is_test === true || application.is_test === "t" ? "Controlled test application" : "Applicant submission"}</dd>
+          </div>
+          <div>
             <dt className="text-[var(--bomi-text-muted)]">Reviewer</dt>
             <dd>{String(application.reviewer_user_account_id ?? "Unassigned")}</dd>
           </div>

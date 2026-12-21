@@ -39,13 +39,14 @@ export default async function RecruitmentApplicationsPage() {
               <th className="px-4 py-3">Position</th>
               <th className="px-4 py-3">Submitted</th>
               <th className="px-4 py-3">Stage</th>
+              <th className="px-4 py-3">Path</th>
               <th className="px-4 py-3">Reviewer</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td className="px-4 py-6 text-[var(--bomi-text-muted)]" colSpan={6}>
+                <td className="px-4 py-6 text-[var(--bomi-text-muted)]" colSpan={7}>
                   No applications are visible to this actor.
                 </td>
               </tr>
@@ -67,6 +68,9 @@ export default async function RecruitmentApplicationsPage() {
                   <td className="px-4 py-3">{String(row.opening_title ?? row.opening_slug ?? "")}</td>
                   <td className="px-4 py-3">{String(row.submitted_at ?? "")}</td>
                   <td className="px-4 py-3">{String(row.stage ?? "").replaceAll("_", " ")}</td>
+                  <td className="px-4 py-3">
+                    {row.is_test === true || row.is_test === "t" ? "Test" : "Applicant"}
+                  </td>
                   <td className="px-4 py-3">{String(row.reviewer_user_account_id ?? "Unassigned")}</td>
                 </tr>
               ))

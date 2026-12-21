@@ -64,11 +64,17 @@ try {
       "database/migrations/0058_recruitment.sql",
       "database/functions/009_recruitment.sql",
       "database/policies/034_recruitment_rls.sql",
+      "database/migrations/0059_recruitment_vacancy_management.sql",
+      "database/policies/035_recruitment_opening_events_rls.sql",
+      "database/migrations/0060_recruitment_consent_and_test_intake.sql",
     ]);
   } else {
     await applyFiles(admin, [
       "database/functions/009_recruitment.sql",
       "database/policies/034_recruitment_rls.sql",
+      "database/migrations/0059_recruitment_vacancy_management.sql",
+      "database/policies/035_recruitment_opening_events_rls.sql",
+      "database/migrations/0060_recruitment_consent_and_test_intake.sql",
     ]);
   }
 

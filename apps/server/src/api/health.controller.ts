@@ -5,13 +5,17 @@ import { isGrantablePermissionCode } from "../modules/organisation/application/p
 import { probeDatabaseConnection } from "../infrastructure/health/dependency-probe";
 import { otelExportConfigured } from "../infrastructure/observability/structured-log";
 import { readR2Configuration } from "../infrastructure/storage/r2-object-storage";
+import { recruitmentBucketConfiguration } from "../modules/recruitment/application/recruitment-storage";
 
 /** Environment variables present – not proof that dependencies are reachable. */
 export interface ConfigurationReadinessResponse {
   status: "ok" | "degraded";
   service: "bomi-server";
   kind: "configuration";
-  checks: Record<string, "ok" | "not_configured" | "missing" | "enabled" | "disabled">;
+  checks: Record<
+    string,
+    "ok" | "not_configured" | "missing" | "enabled" | "disabled" | "dedicated" | "shared_private"
+  >;
 }
 
 export interface OperationalReadinessResponse {
@@ -94,15 +98,21 @@ export class HealthController {
     const otel = otelExportConfigured({
       OTEL_EXPORTER_OTLP_ENDPOINT: process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
     });
-    const recruitmentBucket = process.env.R2_BUCKET?.trim() ?? "";
+    const recruitmentBucket = recruitmentBucketConfiguration();
     const checks: ConfigurationReadinessResponse["checks"] = {
       database_url: databaseUrl ? "ok" : "missing",
       r2_credentials: r2.ok ? "ok" : "not_configured",
       otel_exporter: otel ? "ok" : "not_configured",
       recruitment_public_ingress:
         process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS === "1" ? "enabled" : "disabled",
-      recruitment_cv_storage:
-        r2.ok && recruitmentBucket !== "" && recruitmentBucket !== "public" ? "ok" : "not_configured",
+      recruitment_test_ingress:
+        process.env.BOMI_RECRUITMENT_TEST_INGRESS === "1" ? "enabled" : "disabled",
+      recruitment_cv_storage: recruitmentBucket.r2Configured ? "ok" : "not_configured",
+      recruitment_cv_bucket: recruitmentBucket.dedicated
+        ? "dedicated"
+        : recruitmentBucket.r2Configured
+          ? "shared_private"
+          : "not_configured",
     };
     const degraded = checks.database_url === "missing";
     return {
