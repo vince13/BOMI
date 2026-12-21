@@ -26,6 +26,7 @@ export function grantTableForPermissionCode(code: string): PermissionGrantTable 
   if (code.startsWith("hospitality.")) return "hospitality_permission_grants";
   if (code.startsWith("construction.")) return "construction_permission_grants";
   if (code.startsWith("commerce.")) return "commerce_permission_grants";
+  if (code.startsWith("recruitment.")) return "recruitment_permission_grants";
   throw new Error(`No grant table mapping for permission code: ${code}`);
 }
 
@@ -39,7 +40,11 @@ export function resolveGrantScopeForCode(
   if (code === "audit.read") {
     return { scopeType: "tenant", scopeId: null };
   }
-  if (templateScopeKind === "tenant" && code.startsWith("workforce.") && anchorBusinessScopeId) {
+  if (
+    templateScopeKind === "tenant" &&
+    (code.startsWith("workforce.") || code.startsWith("recruitment.")) &&
+    anchorBusinessScopeId
+  ) {
     return { scopeType: "business", scopeId: anchorBusinessScopeId };
   }
   if (templateScopeKind === "tenant") {

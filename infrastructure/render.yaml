@@ -59,3 +59,6 @@ services:
         value: "30"
       - key: DATABASE_POOL_MAX
         value: "5"
+      # Keep public recruitment intake off until privacy, consent and technical gates are approved.
+      - key: BOMI_RECRUITMENT_PUBLIC_INGRESS
+        value: "0"

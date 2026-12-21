@@ -1,0 +1,148 @@
+{
+  "startedAt": "2026-12-21T18:05:10.362Z",
+  "checks": [
+    {
+      "name": "bff openings lists published fixture only",
+      "ok": true,
+      "detail": "status=200 count=1"
+    },
+    {
+      "name": "bff persist returns APP reference",
+      "ok": true,
+      "detail": "status=201 reference=APP-55F3DA0D239E cvStored=true"
+    },
+    {
+      "name": "bff idempotent replay returns same reference",
+      "ok": true,
+      "detail": "status=201 replayed=true"
+    },
+    {
+      "name": "application persisted in BOMI",
+      "ok": true,
+      "detail": "rows=1"
+    },
+    {
+      "name": "bff rejects CV magic-byte mismatch",
+      "ok": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "management register shows persisted application",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "management overview returns stage counts",
+      "ok": true,
+      "detail": "total=2"
+    },
+    {
+      "name": "application detail includes private CV metadata and history",
+      "ok": true,
+      "detail": "documents=1 events=2"
+    },
+    {
+      "name": "tenant B cannot read tenant A application",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "authorised reviewer receives private signed download",
+      "ok": true,
+      "detail": "status=200 public=false expires=300"
+    },
+    {
+      "name": "signed download returns disposable CV bytes",
+      "ok": true,
+      "detail": "status=200 bytes=31"
+    },
+    {
+      "name": "unsigned local object path is denied",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "tenant B cannot download tenant A CV",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "signed CV access expires",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "CV stored privately on local disposable disk",
+      "ok": true,
+      "detail": "objects=3"
+    },
+    {
+      "name": "stage under_review",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "stage shortlisted",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "stage interview",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "stage offer",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "reviewer note recorded",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "reviewer assigned",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "hired does not create workforce records",
+      "ok": true,
+      "detail": "status=201 members=0"
+    },
+    {
+      "name": "prepare onboarding does not create staff",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "confirm onboarding fails closed without workforce employment authority",
+      "ok": true,
+      "detail": "status=403 code=permission_denied"
+    },
+    {
+      "name": "confirm onboarding invokes existing path and fails closed without invitation credentials",
+      "ok": true,
+      "detail": "status=503 code=provisioning_not_configured"
+    },
+    {
+      "name": "management can list draft and published openings",
+      "ok": true,
+      "detail": "count=3"
+    },
+    {
+      "name": "withdrawal purges private CV metadata",
+      "ok": true,
+      "detail": "submit=201 withdraw=201 docs=0 ref=APP-9C78E321EBDD"
+    },
+    {
+      "name": "disposable test records and local CV files removed",
+      "ok": true,
+      "detail": "cleaned"
+    }
+  ],
+  "finishedAt": "2026-12-21T18:05:22.441Z",
+  "passed": 28,
+  "failed": 0
+}

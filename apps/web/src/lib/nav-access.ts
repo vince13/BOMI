@@ -16,12 +16,19 @@ export const MODULE_ACCESS: ReadonlyArray<{
   tenantScope?: boolean;
 }> = [
   { prefix: "/", anyOf: [] },
-  { prefix: "/management", anyOf: ["workforce.read", "access.manage_grants"] },
+  {
+    prefix: "/management",
+    anyOf: ["workforce.read", "access.manage_grants", "recruitment.read", "recruitment.manage"],
+  },
   {
     prefix: "/management/people",
     anyOf: ["workforce.read", "workforce.manage_employment", "access.manage_grants"],
   },
   { prefix: "/management/access", anyOf: ["access.manage_grants"], tenantScope: true },
+  {
+    prefix: "/management/recruitment",
+    anyOf: ["recruitment.read", "recruitment.manage", "recruitment.hire"],
+  },
   { prefix: "/workflow", anyOf: ["workflow.read", "workflow.submit", "workflow.approve"] },
   { prefix: "/forms", anyOf: ["workflow.read", "workflow.submit", "workflow.approve"] },
   { prefix: "/evidence", anyOf: ["evidence.read", "audit.read"] },

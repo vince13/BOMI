@@ -1,0 +1,21 @@
+{
+  "purpose": "Disposable recruitment fixture. Do not submit this payload to production.",
+  "opening": {
+    "slug": "fixture-role",
+    "title": "Fixture role",
+    "departmentLabel": "Operations",
+    "summary": "Local test opening only."
+  },
+  "application": {
+    "openingSlug": "fixture-role",
+    "fullName": "Disposable Candidate",
+    "email": "candidate@example.test",
+    "phone": "08000000000",
+    "location": "Okposi",
+    "experience": "1-2 years",
+    "availability": "Immediately",
+    "message": "Disposable fixture used only to validate recruitment intake fields.",
+    "consent": true,
+    "privacyNoticeVersion": "draft-owner-review"
+  }
+}

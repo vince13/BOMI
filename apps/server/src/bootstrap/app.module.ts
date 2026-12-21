@@ -17,6 +17,9 @@ import { HealthController } from "../api/health.controller";
 import { OnboardingController } from "../api/onboarding.controller";
 import { OperationalReadController } from "../api/operational-read.controller";
 import { ReportingOperationalController } from "../api/reporting-operational.controller";
+import { RecruitmentController } from "../api/recruitment.controller";
+import { RecruitmentLocalObjectsController } from "../api/recruitment-local-objects.controller";
+import { RecruitmentPublicController } from "../api/recruitment-public.controller";
 import { StorefrontPublicController } from "../api/storefront-public.controller";
 import { OrganisationController } from "../api/organisation.controller";
 import { WorkflowController } from "../api/workflow.controller";
@@ -53,6 +56,9 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     CommerceController,
     CommercePaymentWebhookController,
     StorefrontPublicController,
+    RecruitmentController,
+    RecruitmentLocalObjectsController,
+    RecruitmentPublicController,
   ],
   providers: [
     DatabasePool,

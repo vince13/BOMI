@@ -11,6 +11,7 @@ export async function createServer() {
     logger: false,
     rawBody: true,
   });
+  app.useBodyParser("json", { limit: "8mb" });
   const config = new DocumentBuilder()
     .setTitle("BOMI API")
     .setDescription("Authoritative API for Business Operations and Management Infrastructure.")

@@ -11,7 +11,7 @@ export interface ConfigurationReadinessResponse {
   status: "ok" | "degraded";
   service: "bomi-server";
   kind: "configuration";
-  checks: Record<string, "ok" | "not_configured" | "missing">;
+  checks: Record<string, "ok" | "not_configured" | "missing" | "enabled" | "disabled">;
 }
 
 export interface OperationalReadinessResponse {
@@ -51,14 +51,17 @@ export class HealthController {
   @Get("grant-routing")
   @ApiOkResponse({
     description:
-      "Read-only probe that commerce catalogue codes map to grant tables. Not an auth bypass.",
+      "Read-only probe that commerce and recruitment catalogue codes map to grant tables. Not an auth bypass.",
   })
   getGrantRoutingProbe(): {
     status: "ok";
     service: "bomi-server";
     kind: "grant_routing_probe";
     buildCommit: string | null;
-    checks: { commerce_storefront_write_grantable: boolean };
+    checks: {
+      commerce_storefront_write_grantable: boolean;
+      recruitment_read_grantable: boolean;
+    };
   } {
     return {
       status: "ok",
@@ -69,6 +72,7 @@ export class HealthController {
         commerce_storefront_write_grantable: isGrantablePermissionCode(
           "commerce.storefront.write",
         ),
+        recruitment_read_grantable: isGrantablePermissionCode("recruitment.read"),
       },
     };
   }
@@ -90,10 +94,15 @@ export class HealthController {
     const otel = otelExportConfigured({
       OTEL_EXPORTER_OTLP_ENDPOINT: process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
     });
+    const recruitmentBucket = process.env.R2_BUCKET?.trim() ?? "";
     const checks: ConfigurationReadinessResponse["checks"] = {
       database_url: databaseUrl ? "ok" : "missing",
       r2_credentials: r2.ok ? "ok" : "not_configured",
       otel_exporter: otel ? "ok" : "not_configured",
+      recruitment_public_ingress:
+        process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS === "1" ? "enabled" : "disabled",
+      recruitment_cv_storage:
+        r2.ok && recruitmentBucket !== "" && recruitmentBucket !== "public" ? "ok" : "not_configured",
     };
     const degraded = checks.database_url === "missing";
     return {

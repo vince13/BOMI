@@ -17,7 +17,8 @@ export type PermissionGrantTable =
   | "construction_permission_grants"
   | "ai_permission_grants"
   | "reporting_permission_grants"
-  | "commerce_permission_grants";
+  | "commerce_permission_grants"
+  | "recruitment_permission_grants";
 
 const allowedTables = new Set<PermissionGrantTable>([
   "access_permission_grants",
@@ -34,6 +35,7 @@ const allowedTables = new Set<PermissionGrantTable>([
   "ai_permission_grants",
   "reporting_permission_grants",
   "commerce_permission_grants",
+  "recruitment_permission_grants",
 ]);
 
 export interface PermissionRequirement {

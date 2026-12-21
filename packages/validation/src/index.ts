@@ -18,3 +18,4 @@ export * from "./business-control-construction";
 export * from "./business-control-ai";
 export * from "./business-control-reporting";
 export * from "./storefront-commerce";
+export * from "./recruitment";

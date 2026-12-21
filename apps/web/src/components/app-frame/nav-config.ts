@@ -21,6 +21,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/management", label: "Management hub" },
       { href: "/management/people", label: "People & team" },
+      { href: "/management/recruitment", label: "Recruitment" },
       { href: "/management/access", label: "Access & permissions" },
     ],
   },

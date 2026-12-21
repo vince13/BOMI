@@ -118,6 +118,8 @@ export const GRANT_AUDIT_OBJECT_TYPES = new Set([
   "ai_permission_grants",
   "hospitality_permission_grants",
   "construction_permission_grants",
+  "commerce_permission_grants",
+  "recruitment_permission_grants",
 ]);
 
 export function filterGrantAuditEvents(rows: JsonRecord[]): JsonRecord[] {

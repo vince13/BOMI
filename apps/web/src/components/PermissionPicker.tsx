@@ -32,6 +32,7 @@ export function permissionGroupLabel(code: string): string {
     shared: "Shared authority",
     workflow: "Workflow",
     workforce: "Workforce",
+    recruitment: "Recruitment",
   };
   return labels[prefix] ?? prefix.charAt(0).toUpperCase() + prefix.slice(1).replace(/_/g, " ");
 }

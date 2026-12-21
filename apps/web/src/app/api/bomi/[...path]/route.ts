@@ -27,6 +27,7 @@ const roots = [
   "onboarding",
   "forms",
   "commerce",
+  "recruitment",
 ];
 const MAX_BODY = 1_000_000;
 export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
@@ -113,6 +114,7 @@ async function proxy(
       ].includes(path[1] ?? "")
     ) &&
     !(root === "onboarding" && path.length >= 2) &&
+    !(root === "recruitment" && path[1] === "openings" && path.length === 3) &&
     !(
       root === "organisation" &&
       (path[1] === "access-grants" || path[1] === "module-access-grants") &&

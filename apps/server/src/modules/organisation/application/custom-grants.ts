@@ -70,12 +70,12 @@ export function planCustomGrants(input: CustomGrantInput): CustomGrantPlan[] {
         plans.push({ code, table, scopeType: "tenant", scopeId: null });
         continue;
       }
-      if (table === "workforce_permission_grants") {
+      if (table === "workforce_permission_grants" || table === "recruitment_permission_grants") {
         if (!input.anchorBusinessScopeId) {
           throw new ApiException(
             400,
             "anchor_business_required",
-            "Workforce permissions need a business to attach to when granted tenant-wide.",
+            "Workforce and recruitment permissions need a business to attach to when granted tenant-wide.",
           );
         }
         plans.push({

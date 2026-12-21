@@ -29,6 +29,8 @@ describe("BOMI API foundation", () => {
     expect(response.body.checks).toMatchObject({
       r2_credentials: expect.stringMatching(/^(ok|not_configured)$/),
       otel_exporter: expect.stringMatching(/^(ok|not_configured)$/),
+      recruitment_public_ingress: expect.stringMatching(/^(enabled|disabled)$/),
+      recruitment_cv_storage: expect.stringMatching(/^(ok|not_configured)$/),
     });
     expect(response.body.kind).toBe("configuration");
     expect(["ok", "degraded"]).toContain(response.body.status);

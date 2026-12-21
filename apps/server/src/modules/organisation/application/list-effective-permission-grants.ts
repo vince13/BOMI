@@ -15,6 +15,7 @@ const PERMISSION_GRANT_TABLES = [
   "hospitality_permission_grants",
   "construction_permission_grants",
   "commerce_permission_grants",
+  "recruitment_permission_grants",
 ] as const;
 
 export type EffectivePermissionGrantRow = {
@@ -44,15 +45,28 @@ export async function listEffectivePermissionGrants(
   if (filter.scopeType && filter.scopeType !== "tenant" && filter.scopeId) {
     params.push(filter.scopeType, filter.scopeId);
   }
-  const union = PERMISSION_GRANT_TABLES.map(
-    (table) =>
-      `SELECT permission.code, access_grant.scope_type, access_grant.scope_id, '${table}' AS source
+  const present = await client.query<{ table_name: string }>(
+    `SELECT table_name
+       FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_name = ANY($1::text[])`,
+    [PERMISSION_GRANT_TABLES],
+  );
+  const tables = PERMISSION_GRANT_TABLES.filter((table) =>
+    present.rows.some((row) => row.table_name === table),
+  );
+  if (tables.length === 0) return [];
+  const union = tables
+    .map(
+      (table) =>
+        `SELECT permission.code, access_grant.scope_type, access_grant.scope_id, '${table}' AS source
          FROM ${table} AS access_grant
          JOIN permissions AS permission ON permission.id = access_grant.permission_id
         WHERE access_grant.tenant_id = bomi.current_tenant_id()
           AND access_grant.actor_user_account_id = $1::uuid
           AND access_grant.status = 'active'${scopeClause}`,
-  ).join(" UNION ALL ");
+    )
+    .join(" UNION ALL ");
   const result = await client.query<EffectivePermissionGrantRow>(
     `${union} ORDER BY code, scope_type, scope_id`,
     params,

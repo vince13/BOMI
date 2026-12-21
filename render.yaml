@@ -70,3 +70,6 @@ services:
         value: mock
       - key: NOTIFICATION_SMS_PROVIDER
         value: mock
+      # Keep public recruitment intake off until privacy, consent and technical gates are approved.
+      - key: BOMI_RECRUITMENT_PUBLIC_INGRESS
+        value: "0"
