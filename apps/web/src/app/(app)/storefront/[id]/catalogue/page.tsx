@@ -60,7 +60,7 @@ export default async function StorefrontCataloguePage({
   );
   const publishedCount = catalogue.filter((item) => item.status === "published").length;
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <section className="bs-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div>
           <p className="bs-kicker">{existing ? "Commerce catalogue" : "Catalogue"}</p>
@@ -288,14 +288,14 @@ export default async function StorefrontCataloguePage({
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         <ProductCreateForm
           storefrontId={storefront.id}
           businessId={storefront.businessId}
           categories={categories.filter((category) => category.status === "active")}
           priceLists={priceLists}
         />
-        <div className="grid gap-6">
+        <div className="grid min-w-0 gap-6">
           <CategoryCreateForm businessId={storefront.businessId} categories={categories} />
           <ServicePeriodForm storefrontId={storefront.id} periods={workspace.servicePeriods} />
         </div>
