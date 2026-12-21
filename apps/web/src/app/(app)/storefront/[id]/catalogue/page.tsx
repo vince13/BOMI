@@ -159,9 +159,9 @@ export default async function StorefrontCataloguePage({
               return (
                 <article
                   key={product.id}
-                  className="flex flex-col gap-4 rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-3 sm:flex-row sm:items-center"
+                  className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-3 lg:flex-row lg:items-start"
                 >
-                  <div className="h-24 w-full shrink-0 overflow-hidden rounded-xl bg-[#f2e4da] sm:w-28">
+                  <div className="h-24 w-full shrink-0 overflow-hidden rounded-xl bg-[#f2e4da] lg:w-28">
                     {image ? (
                       <ProductMediaThumb
                         mediaId={image.mediaId}
@@ -177,7 +177,7 @@ export default async function StorefrontCataloguePage({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="bs-display text-xl">{product.name}</h3>
+                      <h3 className="bs-display break-words text-xl">{product.name}</h3>
                       <StatusPill tone={product.status === "active" ? "good" : "neutral"}>
                         {product.status === "active"
                           ? "Ready to publish"
@@ -272,7 +272,7 @@ export default async function StorefrontCataloguePage({
                       }))}
                     />
                   </div>
-                  <div className="shrink-0">
+                  <div className="flex min-w-0 flex-wrap gap-2 lg:w-44 lg:shrink-0 lg:flex-col">
                     <ProductActions
                       productId={product.id}
                       storefrontId={storefront.id}

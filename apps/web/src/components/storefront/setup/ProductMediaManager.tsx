@@ -211,14 +211,14 @@ export function ProductMediaManager({
   }
 
   return (
-    <div className="mt-3 grid gap-3 rounded-xl border border-[var(--bs-line)] bg-white p-3">
+    <div className="mt-3 grid min-w-0 max-w-full gap-3 rounded-xl border border-[var(--bs-line)] bg-white p-3">
       <p className="text-xs text-[var(--bs-muted)]">
         {ordered.length} image{ordered.length === 1 ? "" : "s"} linked to {productName}. The first image is primary.
       </p>
-      <div className="grid gap-2">
+      <div className="grid min-w-0 gap-2">
         {ordered.map((image, index) => (
-          <article key={image.mediaId} className="grid gap-2 rounded-xl border border-[var(--bs-line)] p-2 sm:grid-cols-[72px_1fr]">
-            <div className="h-16 overflow-hidden rounded-lg bg-[#f2e4da]">
+          <article key={image.mediaId} className="grid min-w-0 gap-2 rounded-xl border border-[var(--bs-line)] p-2 sm:grid-cols-[72px_minmax(0,1fr)]">
+            <div className="h-16 overflow-hidden rounded-lg bg-[#f2e4da] sm:h-full">
               <ProductMediaThumb
                 mediaId={image.mediaId}
                 src={image.publicPath}
@@ -226,26 +226,26 @@ export function ProductMediaManager({
                 className="h-full w-full object-cover"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-semibold">
                 {index === 0 ? "Primary" : `Image ${index + 1}`} · {image.status}
               </p>
-              <p className="truncate text-[0.68rem] text-[var(--bs-muted)]">{image.altText || productName}</p>
-              <p className="truncate text-[0.68rem] text-[var(--bs-muted)]">{image.publicPath}</p>
+              <p className="break-words text-[0.68rem] text-[var(--bs-muted)]">{image.altText || productName}</p>
+              <p className="break-all text-[0.68rem] text-[var(--bs-muted)]">{image.publicPath}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className="bs-btn bs-btn-light px-2 py-1 text-[0.68rem]" disabled={busy || index === 0} onClick={() => void makePrimary(image.mediaId)}>
+                <button type="button" className="bs-btn bs-btn-light px-3 py-2 text-xs" disabled={busy || index === 0} onClick={() => void makePrimary(image.mediaId)}>
                   Make primary
                 </button>
-                <button type="button" className="bs-btn bs-btn-light px-2 py-1 text-[0.68rem]" disabled={busy || index === 0} onClick={() => void move(image.mediaId, -1)}>
+                <button type="button" className="bs-btn bs-btn-light px-3 py-2 text-xs" disabled={busy || index === 0} onClick={() => void move(image.mediaId, -1)}>
                   Move up
                 </button>
-                <button type="button" className="bs-btn bs-btn-light px-2 py-1 text-[0.68rem]" disabled={busy || index === ordered.length - 1} onClick={() => void move(image.mediaId, 1)}>
+                <button type="button" className="bs-btn bs-btn-light px-3 py-2 text-xs" disabled={busy || index === ordered.length - 1} onClick={() => void move(image.mediaId, 1)}>
                   Move down
                 </button>
-                <button type="button" className="bs-btn bs-btn-light px-2 py-1 text-[0.68rem]" disabled={busy} onClick={() => setReplaceId(image.mediaId)}>
+                <button type="button" className="bs-btn bs-btn-light px-3 py-2 text-xs" disabled={busy} onClick={() => setReplaceId(image.mediaId)}>
                   Replace
                 </button>
-                <button type="button" className="bs-btn bs-btn-light px-2 py-1 text-[0.68rem]" disabled={busy} onClick={() => void remove(image)}>
+                <button type="button" className="bs-btn bs-btn-light px-3 py-2 text-xs" disabled={busy} onClick={() => void remove(image)}>
                   Remove
                 </button>
               </div>

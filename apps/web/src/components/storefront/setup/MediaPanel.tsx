@@ -339,7 +339,7 @@ export function MediaPanel({
           return (
             <article
               key={item.id}
-              className="overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-white"
+              className="min-w-0 overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-white"
             >
               <div className="aspect-[4/3] overflow-hidden bg-[#f4efe7]">
                 {imageSrc ? (
@@ -370,7 +370,7 @@ export function MediaPanel({
                     {item.status}
                   </span>
                 </div>
-                <p className="mt-1 truncate text-[0.68rem] text-[var(--bs-muted)]">
+                <p className="mt-1 break-all text-[0.68rem] text-[var(--bs-muted)]">
                   {item.publicPath}
                   {item.status === "approved" ? "" : " · Pending approval"}
                 </p>

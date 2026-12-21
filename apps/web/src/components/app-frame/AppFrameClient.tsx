@@ -139,7 +139,7 @@ export function AppFrameClient({
         <div className="flex min-w-0 flex-1 flex-col">
           <header
             data-app-header
-            className="sticky top-0 z-30 border-b border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]/95 px-4 py-3 backdrop-blur-sm"
+            className="sticky top-0 z-30 border-b border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)]/95 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-sm"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -265,7 +265,7 @@ export function AppFrameClient({
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8 lg:px-8">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-8 lg:px-8">
             {allowed ? (
               children
             ) : (

@@ -52,7 +52,7 @@ export function ExistingWebsiteCommerceReview({
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="bs-display text-xl">{product.name}</h3>
+                  <h3 className="bs-display break-words text-xl">{product.name}</h3>
                   <StatusPill tone="neutral">{product.categoryName || "Uncategorised"}</StatusPill>
                   <StatusPill tone="warn">{product.availability.replaceAll("-", " ")}</StatusPill>
                 </div>

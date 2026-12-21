@@ -17,7 +17,7 @@ export function StatusPill({
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold ${styles[tone]}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold ${styles[tone]}`}
     >
       {children}
     </span>

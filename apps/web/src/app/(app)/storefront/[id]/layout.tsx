@@ -45,14 +45,14 @@ export default async function StorefrontWorkspaceLayout({
           <div>
             <Link
               href="/storefront"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--bs-muted)] hover:text-[var(--bs-accent)]"
+              className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[var(--bs-muted)] hover:text-[var(--bs-accent)]"
             >
               <span aria-hidden>←</span> All storefronts
             </Link>
             <p className="bs-kicker mt-4">
               {existing ? "Existing website connected" : (info?.businessName ?? "Storefront setup")}
             </p>
-            <h1 className="bs-display mt-1 text-4xl sm:text-5xl">{info?.name ?? "Storefront"}</h1>
+            <h1 className="bs-display mt-1 break-words text-3xl sm:text-5xl">{info?.name ?? "Storefront"}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {info ? (
                 <>

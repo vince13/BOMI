@@ -3,12 +3,19 @@ import "./globals.css";
 import "./storefront.css";
 import "./storefront-setup.css";
 import { ToastProvider } from "../components/ToastProvider";
+import { PwaRegister } from "../components/PwaRegister";
+import { OfflineNotice } from "../components/OfflineNotice";
 
 export const metadata: Metadata = {
   title: "BOMI",
   description: "Business Operations and Management Infrastructure",
   applicationName: "BOMI",
   robots: { index: false, follow: false },
+  appleWebApp: {
+    capable: true,
+    title: "BOMI",
+    statusBarStyle: "default",
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -23,12 +30,15 @@ export const viewport: Viewport = {
   themeColor: "#0e1a24",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <PwaRegister />
+        <OfflineNotice />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

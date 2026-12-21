@@ -76,7 +76,7 @@ export function ProductActions({
     return <span className="text-xs text-[var(--bs-muted)]">No active price list</span>;
   }
   return (
-    <div className="flex flex-col items-stretch gap-2">
+    <div className="flex w-full flex-row flex-wrap items-stretch gap-2 lg:flex-col">
       {productStatus === "draft" ? (
         <button
           type="button"

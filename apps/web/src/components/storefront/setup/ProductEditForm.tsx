@@ -177,7 +177,7 @@ export function ProductEditForm({
   }
 
   return (
-    <form onSubmit={save} className="mt-3 grid gap-3 rounded-xl border border-[var(--bs-line)] bg-white p-3">
+    <form onSubmit={save} className="mt-3 grid min-w-0 max-w-full gap-3 rounded-xl border border-[var(--bs-line)] bg-white p-3">
       <label className="bs-label">
         Name
         <input className="bs-input mt-1" value={nextName} onChange={(event) => setNextName(event.target.value)} required />

@@ -25,14 +25,17 @@ export function StorefrontSubNav({
     { href: `${base}/preview`, label: onboardingRoute === "existing_website" ? "Commerce preview" : "Preview" },
   ];
   return (
-    <nav aria-label="Storefront sections" className="flex gap-1 overflow-x-auto pb-1">
+    <nav
+      aria-label="Storefront sections"
+      className="flex flex-wrap gap-1 pb-1 lg:flex-nowrap lg:overflow-x-auto"
+    >
       {tabs.map((tab) => {
         const active = tab.href === base ? pathname === base : pathname.startsWith(tab.href);
         return (
           <Link
             key={tab.href}
             href={tab.href}
-            className={`bs-tab ${active ? "bs-tab-active" : ""}`}
+            className={`bs-tab min-h-11 ${active ? "bs-tab-active" : ""}`}
             aria-current={active ? "page" : undefined}
           >
             {tab.label}
