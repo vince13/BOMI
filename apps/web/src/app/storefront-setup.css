@@ -27,6 +27,8 @@
   }
 
   .bs-card {
+    min-width: 0;
+    max-width: 100%;
     background: var(--bs-surface);
     border: 1px solid var(--bs-line);
     border-radius: 1.2rem;
@@ -34,6 +36,8 @@
   }
 
   .bs-card-raised {
+    min-width: 0;
+    max-width: 100%;
     background: var(--bs-surface);
     border: 1px solid var(--bs-line);
     border-radius: 1.4rem;

@@ -400,7 +400,7 @@ export function NotificationsManager({
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 max-w-full gap-6">
       <section
         className="bs-card p-5 sm:p-6"
         data-testid="notifications-banner"
@@ -606,7 +606,7 @@ export function NotificationsManager({
             </p>
           </div>
         ) : (
-          <div className="mt-5 overflow-x-auto">
+          <div className="mt-5 min-w-0 max-w-full overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-left text-sm" data-testid="notifications-list">
               <thead>
                 <tr className="border-b border-[var(--bs-line)] text-xs uppercase tracking-wider text-[var(--bs-muted)]">
@@ -755,7 +755,7 @@ export function NotificationsManager({
           for future order-status notifications; it never changes marketing consent.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <label className="min-w-[220px] flex-1">
+          <label className="min-w-0 w-full flex-1 sm:min-w-[220px]">
             <span className="bs-label">Filter by order reference</span>
             <input
               className="bs-input"
@@ -773,7 +773,7 @@ export function NotificationsManager({
             Look up
           </button>
         </div>
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
           <table className="w-full min-w-[620px] border-collapse text-left text-sm" data-testid="preferences-list">
             <thead>
               <tr className="border-b border-[var(--bs-line)] text-xs uppercase tracking-wider text-[var(--bs-muted)]">
@@ -869,7 +869,7 @@ export function NotificationsManager({
             </button>
           </div>
         </form>
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 min-w-0 max-w-full overflow-x-auto">
           <table className="w-full min-w-[620px] border-collapse text-left text-sm" data-testid="suppressions-list">
             <thead>
               <tr className="border-b border-[var(--bs-line)] text-xs uppercase tracking-wider text-[var(--bs-muted)]">
