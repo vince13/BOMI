@@ -39,7 +39,7 @@ export default async function StorefrontWorkspaceLayout({
   const websiteUrl = identity ? existingWebsiteUrl(identity) : null;
   const existing = route === "existing_website";
   return (
-    <div className="bs-shell -mx-4 min-h-screen bg-[#f7f3ec] px-4 pb-16 pt-5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <div className="bs-shell -mx-4 min-h-screen max-w-[100vw] overflow-x-hidden bg-[#f7f3ec] px-4 pb-16 pt-5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       <div className="mx-auto min-w-0 max-w-6xl">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

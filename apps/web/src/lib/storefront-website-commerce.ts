@@ -107,7 +107,7 @@ export function parseWebsiteCommerce(input: {
     catalogueApi.categories.length > 0 ? catalogueApi.categories : scriptCommerce.categories;
   const fulfilment = scriptCommerce.fulfilment;
   const policies = parsePolicyPages(input.websiteUrl, input.pages);
-  const hoursNote = parseHoursNote(html);
+  const hoursNote = parseHoursNote(input.pages, html);
   const publicationState = parsePublicationState(input.pages["/api/storefront/status"] ?? "", html);
   return {
     products,
@@ -326,11 +326,18 @@ function parsePolicyPages(
   });
 }
 
-function parseHoursNote(html: string): string {
-  const text = htmlToText(html);
-  const cleaned = sanitizeDiscoveredHours(text);
-  if (cleaned) return cleaned;
-  if (/hours to be confirmed/i.test(html) || /hours to be confirmed/i.test(text)) {
+function parseHoursNote(
+  pages: Record<string, string | null | undefined>,
+  fallbackHtml: string,
+): string {
+  const contactHtml = pages["/contact"] ?? "";
+  const sourceHtml = contactHtml.trim().length > 0 ? contactHtml : fallbackHtml;
+  const text = htmlToText(sourceHtml);
+  return sanitizeDiscoveredHours(text) || hoursNoteFallback(sourceHtml, text);
+}
+
+function hoursNoteFallback(sourceHtml: string, text: string): string {
+  if (/hours to be confirmed/i.test(sourceHtml) || /hours to be confirmed/i.test(text)) {
     return "Hours to be confirmed";
   }
   return "";
@@ -353,7 +360,7 @@ export function sanitizeDiscoveredHours(value: string): string {
     .replace(/\s+/g, " ")
     .trim();
   if (!withoutJson || withoutJson.length > 80) return "";
-  if (/[{}\[\]@]|schema\.org|WebSite|OpeningHoursSpecification/i.test(withoutJson)) return "";
+  if (/[{}[\]@]|schema\.org|WebSite|OpeningHoursSpecification/i.test(withoutJson)) return "";
   return withoutJson;
 }
 

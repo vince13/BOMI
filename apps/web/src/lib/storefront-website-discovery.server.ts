@@ -4,6 +4,7 @@ import {
 } from "./storefront-onboarding-route";
 import {
   parseWebsiteCommerce,
+  sanitizeDiscoveredHours,
   type DiscoveredWebsiteCommerce,
 } from "./storefront-website-commerce";
 
@@ -242,7 +243,7 @@ export function parseWebsiteDiscovery(input: {
     field(
       "hours",
       "Opening hours",
-      commerce.hoursNote,
+      sanitizeDiscoveredHours(commerce.hoursNote),
       commerce.hoursNote ? "needs_confirmation" : "needs_business_input",
       "Existing website",
     ),

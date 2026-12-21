@@ -43,7 +43,7 @@ export function ExistingWebsiteCommerceReview({
           {commerce.products.map((product) => (
             <article
               key={product.slug}
-              className="grid gap-3 rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-3 sm:grid-cols-[88px_1fr]"
+              className="grid min-w-0 gap-3 overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-3 sm:grid-cols-[88px_minmax(0,1fr)]"
             >
               <div className="h-20 overflow-hidden rounded-xl bg-[#f2e4da]">
                 {product.imageUrl ? (
@@ -53,8 +53,8 @@ export function ExistingWebsiteCommerceReview({
                   <div className="grid h-full place-items-center text-xs text-[var(--bs-muted)]">No image</div>
                 )}
               </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <h3 className="bs-display break-words text-xl">{product.name}</h3>
                   <StatusPill tone="neutral">{product.categoryName || "Uncategorised"}</StatusPill>
                   <StatusPill tone="warn">{product.availability.replaceAll("-", " ")}</StatusPill>
