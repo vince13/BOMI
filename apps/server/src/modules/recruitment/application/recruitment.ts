@@ -83,19 +83,19 @@ function publicReference(): string {
 async function storefrontBusiness(
   client: SessionQueryClient,
 ): Promise<{ tenantId: string; storefrontId: string; businessId: string }> {
+  // Storefront sessions cannot SELECT unpublished commerce_storefronts rows.
+  // Careers must still resolve the bound business while the catalogue stays unpublished.
   const result = await client.query<{
-    tenant_id: string;
-    storefront_id: string;
-    business_id: string;
+    tenant_id: string | null;
+    storefront_id: string | null;
+    business_id: string | null;
   }>(
-    `SELECT tenant_id::text, id::text AS storefront_id, business_id::text
-       FROM commerce_storefronts
-      WHERE id = bomi.current_storefront_id()
-        AND tenant_id = bomi.current_tenant_id()
-      LIMIT 1`,
+    `SELECT bomi.current_tenant_id()::text AS tenant_id,
+            bomi.current_storefront_id()::text AS storefront_id,
+            bomi.storefront_business_id(bomi.current_storefront_id())::text AS business_id`,
   );
   const row = result.rows[0];
-  if (!row) {
+  if (!row?.tenant_id || !row.storefront_id || !row.business_id) {
     throw new ApiException(403, "storefront_not_found", "Storefront is not available.");
   }
   return { tenantId: row.tenant_id, storefrontId: row.storefront_id, businessId: row.business_id };
