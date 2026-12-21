@@ -1,6 +1,9 @@
 import {
   hoursAreConfirmed,
+  looksLikeUnfinishedPolicyNotes,
+  readPublishedWebsitePolicies,
   readWebsitePolicies,
+  readWebsitePolicyHistory,
   savedOpeningHours,
 } from "./storefront-site-content";
 
@@ -11,8 +14,8 @@ describe("storefront site content helpers", () => {
     expect(hoursAreConfirmed("Hours to be confirmed")).toBe(false);
   });
 
-  it("reads only stored website policies", () => {
-    const policies = readWebsitePolicies({
+  it("reads review drafts without treating them as published", () => {
+    const config = {
       websitePolicies: {
         privacy: {
           title: "Privacy notice",
@@ -22,8 +25,31 @@ describe("storefront site content helpers", () => {
           publishedAt: "2026-12-21T00:00:00.000Z",
         },
       },
-    });
+      websitePolicyReviews: {
+        terms: {
+          title: "Terms of use",
+          body: "Proposed terms wording for owner review before publication.",
+          status: "review",
+          version: "draft-owner-review-63844-2026-12-21",
+          updatedAt: "2026-12-21T12:00:00.000Z",
+        },
+      },
+      websitePolicyHistory: [
+        {
+          key: "terms",
+          title: "Terms of use",
+          version: "draft-owner-review-63844-2026-12-21",
+          status: "review",
+          updatedAt: "2026-12-21T12:00:00.000Z",
+          contentHash: "sha256:abc",
+        },
+      ],
+    };
+    const policies = readWebsitePolicies(config);
     expect(policies.privacy?.status).toBe("published");
-    expect(policies.terms).toBeUndefined();
+    expect(policies.terms?.status).toBe("review");
+    expect(readPublishedWebsitePolicies(config).terms).toBeUndefined();
+    expect(readWebsitePolicyHistory(config)).toHaveLength(1);
+    expect(looksLikeUnfinishedPolicyNotes("Owner input required before publication")).toBe(true);
   });
 });

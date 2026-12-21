@@ -31,5 +31,26 @@ describe("public site content", () => {
     expect(content.websitePolicies.privacy?.title).toBe("Privacy notice");
     expect(content.websitePolicies.terms).toBeUndefined();
     expect(content.websitePolicies.allergens).toBeUndefined();
+    expect(content.websitePolicyReviews.allergens?.status).toBe("draft");
+  });
+
+  it("returns review drafts separately and never treats them as published", () => {
+    const content = normalizeSiteContent({
+      openingHoursNote: "8:00am to 11:00pm",
+      websitePolicies: {},
+      websitePolicyReviews: {
+        privacy: {
+          title: "Privacy notice",
+          body: "This review draft explains how D Sams Oven and Table handles customer information for owner approval.",
+          status: "review",
+          version: "draft-owner-review-63844-2026-12-21",
+          updatedAt: "2026-12-21T00:00:00.000Z",
+        },
+      },
+    });
+
+    expect(content.websitePolicies.privacy).toBeUndefined();
+    expect(content.websitePolicyReviews.privacy?.title).toBe("Privacy notice");
+    expect(content.websitePolicyReviews.privacy?.status).toBe("review");
   });
 });

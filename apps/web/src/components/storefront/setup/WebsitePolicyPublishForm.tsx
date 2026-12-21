@@ -1,13 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
 import {
+  looksLikeUnfinishedPolicyNotes,
+  readPublishedWebsitePolicies,
   readWebsitePolicies,
+  readWebsitePolicyHistory,
   sha256ContentHash,
   WEBSITE_POLICY_KEYS,
   WEBSITE_POLICY_LABELS,
+  websitePolicyStatusLabel,
+  type SavedWebsitePolicy,
   type WebsitePolicyKey,
 } from "../../../lib/storefront-site-content";
 import { StatusPill } from "./SetupPrimitives";
@@ -19,6 +24,19 @@ async function latestPublicConfig(storefrontId: string, fallback: Record<string,
   if (!response.ok) return fallback;
   const body = (await response.json()) as { publicConfig?: Record<string, unknown> };
   return body.publicConfig && typeof body.publicConfig === "object" ? body.publicConfig : fallback;
+}
+
+function emptyPolicy(key: WebsitePolicyKey): SavedWebsitePolicy {
+  return {
+    title: WEBSITE_POLICY_LABELS[key].title,
+    body: "",
+    status: "draft",
+    version: "1.0",
+    publishedAt: "",
+    updatedAt: "",
+    ownerApprovalStatus: "required",
+    publicationStatus: "unpublished",
+  };
 }
 
 export function WebsitePolicyPublishForm({
@@ -35,56 +53,94 @@ export function WebsitePolicyPublishForm({
   const router = useRouter();
   const toast = useToast();
   const saved = useMemo(() => readWebsitePolicies(publicConfig), [publicConfig]);
+  const history = useMemo(() => readWebsitePolicyHistory(publicConfig), [publicConfig]);
   const [policyKey, setPolicyKey] = useState<WebsitePolicyKey>("privacy");
-  const selected = saved[policyKey];
-  const [title, setTitle] = useState(selected?.title || WEBSITE_POLICY_LABELS.privacy.title);
-  const [version, setVersion] = useState(selected?.version || "1.0");
-  const [body, setBody] = useState(selected?.body || "");
-  const [busy, setBusy] = useState(false);
+  const selected = saved[policyKey] ?? emptyPolicy(policyKey);
+  const [title, setTitle] = useState(selected.title || WEBSITE_POLICY_LABELS.privacy.title);
+  const [version, setVersion] = useState(selected.version || "1.0");
+  const [body, setBody] = useState(selected.body || "");
+  const [ownerConfirmed, setOwnerConfirmed] = useState(false);
+  const [busy, setBusy] = useState<"save" | "publish" | null>(null);
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
 
   function choosePolicy(next: WebsitePolicyKey) {
-    const current = saved[next];
+    const current = saved[next] ?? emptyPolicy(next);
     setPolicyKey(next);
-    setTitle(current?.title || WEBSITE_POLICY_LABELS[next].title);
-    setVersion(current?.version || "1.0");
-    setBody(current?.body || "");
+    setTitle(current.title || WEBSITE_POLICY_LABELS[next].title);
+    setVersion(current.version || "1.0");
+    setBody(current.body || "");
+    setOwnerConfirmed(false);
     setError("");
     setSavedMessage("");
   }
 
-  async function publish(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  useEffect(() => {
+    const current = saved[policyKey] ?? emptyPolicy(policyKey);
+    setTitle(current.title || WEBSITE_POLICY_LABELS[policyKey].title);
+    setVersion(current.version || "1.0");
+    setBody(current.body || "");
+  }, [policyKey, saved]);
+
+  async function persist(mode: "save" | "publish") {
     setError("");
     setSavedMessage("");
     const nextTitle = title.trim();
     const nextBody = body.trim();
     const nextVersion = version.trim() || "1.0";
-    if (nextBody.length < 80) {
-      setError("Paste the approved policy wording before publishing. Draft notes cannot be published.");
-      return;
-    }
     if (!nextTitle) {
-      setError("Give the published policy a title.");
+      setError("Give the policy a title.");
       return;
     }
-    setBusy(true);
+    if (nextBody.length < 80) {
+      setError("Save the full proposed wording. Short notes cannot be stored as a review draft.");
+      return;
+    }
+    if (looksLikeUnfinishedPolicyNotes(nextBody)) {
+      setError("Remove unfinished owner-question notes before saving this wording.");
+      return;
+    }
+    if (mode === "publish" && !ownerConfirmed) {
+      setError("Publication requires the owner to confirm approval of this exact wording.");
+      return;
+    }
+    setBusy(mode);
     try {
       const currentConfig = await latestPublicConfig(storefrontId, publicConfig);
-      const currentPolicies = readWebsitePolicies(currentConfig);
-      const publishedAt = new Date().toISOString();
-      const nextPolicies = {
-        ...Object.fromEntries(
-          Object.entries(currentPolicies).map(([key, policy]) => [key, policy]),
-        ),
-        [policyKey]: {
-          title: nextTitle,
-          body: nextBody,
-          status: "published",
-          version: nextVersion,
-          publishedAt,
-        },
+      const currentPublished = readPublishedWebsitePolicies(currentConfig);
+      const currentReviews = readWebsitePolicies({
+        websitePolicyReviews: currentConfig.websitePolicyReviews,
+      });
+      const currentHistory = readWebsitePolicyHistory(currentConfig);
+      const updatedAt = new Date().toISOString();
+      const contentHash = await sha256ContentHash(nextBody);
+      const reviewPolicy = {
+        title: nextTitle,
+        body: nextBody,
+        status: "review" as const,
+        version: nextVersion,
+        publishedAt: currentPublished[policyKey]?.publishedAt ?? "",
+        updatedAt,
+        ownerApprovalStatus: "required" as const,
+        publicationStatus: currentPublished[policyKey] ? "published" : "unpublished",
+      };
+      const publishedPolicy = {
+        title: nextTitle,
+        body: nextBody,
+        status: "published" as const,
+        version: nextVersion,
+        publishedAt: updatedAt,
+        updatedAt,
+        ownerApprovalStatus: "approved" as const,
+        publicationStatus: "published" as const,
+      };
+      const nextPublished = {
+        ...Object.fromEntries(Object.entries(currentPublished).map(([key, policy]) => [key, policy])),
+        ...(mode === "publish" ? { [policyKey]: publishedPolicy } : {}),
+      };
+      const nextReviews = {
+        ...Object.fromEntries(Object.entries(currentReviews).map(([key, policy]) => [key, policy])),
+        [policyKey]: mode === "publish" ? { ...publishedPolicy, status: "published" as const } : reviewPolicy,
       };
       const response = await fetch(`/api/bomi/commerce/storefronts/${encodeURIComponent(storefrontId)}`, {
         method: "PATCH",
@@ -92,14 +148,26 @@ export function WebsitePolicyPublishForm({
         body: JSON.stringify({
           publicConfig: {
             ...currentConfig,
-            websitePolicies: nextPolicies,
+            websitePolicies: nextPublished,
+            websitePolicyReviews: nextReviews,
+            websitePolicyHistory: [
+              ...currentHistory,
+              {
+                key: policyKey,
+                title: nextTitle,
+                version: nextVersion,
+                status: mode === "publish" ? "published" : "review",
+                updatedAt,
+                contentHash,
+              },
+            ].slice(-40),
           },
         }),
       });
       const payload = (await response.json()) as { message?: string };
-      if (!response.ok) throw new Error(payload.message ?? "The policy could not be published.");
+      if (!response.ok) throw new Error(payload.message ?? "The policy could not be saved.");
 
-      if (policyKey !== "allergens" && websiteUrl) {
+      if (mode === "publish" && policyKey !== "allergens" && websiteUrl) {
         const documentUrl = `${websiteUrl.replace(/\/+$/, "")}${WEBSITE_POLICY_LABELS[policyKey].path}`;
         const policyResponse = await fetch("/api/bomi/commerce/policy-versions", {
           method: "POST",
@@ -108,9 +176,9 @@ export function WebsitePolicyPublishForm({
             businessId,
             policyType: policyKey,
             version: nextVersion,
-            effectiveAt: publishedAt,
+            effectiveAt: updatedAt,
             status: "active",
-            contentHash: await sha256ContentHash(nextBody),
+            contentHash,
             documentUrl,
           }),
         });
@@ -123,27 +191,30 @@ export function WebsitePolicyPublishForm({
         }
       }
 
-      const message = `${WEBSITE_POLICY_LABELS[policyKey].title} published as version ${nextVersion}.`;
+      const message =
+        mode === "publish"
+          ? `${WEBSITE_POLICY_LABELS[policyKey].title} published as version ${nextVersion}.`
+          : `${WEBSITE_POLICY_LABELS[policyKey].title} saved for owner review. It is not published.`;
       setSavedMessage(message);
       toast.success(message);
       router.refresh();
-    } catch (publishError) {
-      setError(
-        publishError instanceof Error ? publishError.message : "The policy could not be published.",
-      );
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "The policy could not be saved.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
+
+  const selectedHistory = history.filter((entry) => entry.key === policyKey).slice(-5).reverse();
 
   return (
     <section className="bs-card p-5 sm:p-6" id="website-policies">
       <p className="bs-kicker">Website policies</p>
-      <h2 className="bs-display mt-1 text-2xl">Publish the approved wording.</h2>
+      <h2 className="bs-display mt-1 text-2xl">Review the proposed wording.</h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-        The live pages stay marked as draft until you paste the owner-approved text and publish it
-        here. Publishing replaces the draft page with that wording. BOMI does not write legal text
-        for you.
+        Save a draft for owner review without publishing it. The live pages stay marked as draft
+        until the owner explicitly approves and publishes that policy. Checkout consent versions
+        stay separate and are activated only when a policy is published.
       </p>
       <ul className="mt-4 flex flex-wrap gap-2">
         {WEBSITE_POLICY_KEYS.map((key) => (
@@ -157,18 +228,42 @@ export function WebsitePolicyPublishForm({
               }`}
               onClick={() => choosePolicy(key)}
             >
-              {WEBSITE_POLICY_LABELS[key].title} ·{" "}
-              {saved[key]?.status === "published" ? "published" : "draft"}
+              {WEBSITE_POLICY_LABELS[key].title} · {websitePolicyStatusLabel(saved[key])}
             </button>
           </li>
         ))}
       </ul>
+      <dl className="mt-4 grid gap-3 rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-[var(--bs-muted)]">Policy name</dt>
+          <dd className="mt-1 font-semibold">{WEBSITE_POLICY_LABELS[policyKey].title}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-[var(--bs-muted)]">Draft or review status</dt>
+          <dd className="mt-1">
+            <StatusPill tone={selected.status === "published" ? "good" : "warn"}>
+              {websitePolicyStatusLabel(saved[policyKey])}
+            </StatusPill>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-[var(--bs-muted)]">Version number</dt>
+          <dd className="mt-1">{selected.version || "Not saved"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-[var(--bs-muted)]">Last updated</dt>
+          <dd className="mt-1">{selected.updatedAt ? selected.updatedAt.slice(0, 19).replace("T", " ") : "Not saved"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-[var(--bs-muted)]">Owner approval status</dt>
+          <dd className="mt-1">{selected.ownerApprovalStatus === "approved" ? "Approved" : "Owner approval required"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs uppercase tracking-wide text-[var(--bs-muted)]">Publication status</dt>
+          <dd className="mt-1">{selected.publicationStatus === "published" ? "Published" : "Unpublished"}</dd>
+        </div>
+      </dl>
       <div className="mt-4 flex flex-wrap gap-2">
-        <StatusPill tone={saved[policyKey]?.status === "published" ? "good" : "warn"}>
-          {saved[policyKey]?.status === "published"
-            ? `${WEBSITE_POLICY_LABELS[policyKey].title} published in BOMI`
-            : `${WEBSITE_POLICY_LABELS[policyKey].title} still draft`}
-        </StatusPill>
         {websiteUrl ? (
           <a
             href={`${websiteUrl.replace(/\/+$/, "")}${WEBSITE_POLICY_LABELS[policyKey].path}`}
@@ -180,10 +275,16 @@ export function WebsitePolicyPublishForm({
           </a>
         ) : null}
       </div>
-      <form onSubmit={publish} className="mt-5 grid gap-4">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void persist("save");
+        }}
+        className="mt-5 grid gap-4"
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="bs-label">
-            Published title
+            Policy title
             <input
               className="bs-input mt-1"
               value={title}
@@ -200,14 +301,26 @@ export function WebsitePolicyPublishForm({
           </label>
         </div>
         <label className="bs-label">
-          Approved policy wording
+          Full policy text
           <textarea
-            className="bs-textarea mt-1 min-h-48"
+            className="bs-textarea mt-1 min-h-64"
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            placeholder="Paste the approved policy text. Draft owner-decision notes cannot be published."
+            placeholder="Paste or edit the proposed policy wording for owner review."
           />
         </label>
+        {selectedHistory.length > 0 ? (
+          <div className="rounded-xl border border-[var(--bs-line)] p-3 text-xs text-[var(--bs-muted)]">
+            <p className="font-semibold text-[var(--bs-ink)]">Recent version history</p>
+            <ul className="mt-2 grid gap-1">
+              {selectedHistory.map((entry) => (
+                <li key={`${entry.updatedAt}-${entry.version}-${entry.status}`}>
+                  {entry.version} · {entry.status} · {entry.updatedAt.slice(0, 19).replace("T", " ")}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {savedMessage ? (
           <p className="rounded-xl border border-[#b9d8c6] bg-[#edf7f1] p-3 text-sm text-[#1f6b4a]">
             {savedMessage}
@@ -218,9 +331,35 @@ export function WebsitePolicyPublishForm({
             {error}
           </p>
         ) : null}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="submit" className="bs-btn bs-btn-light" disabled={busy !== null}>
+            {busy === "save" ? "Saving…" : "Save draft for review"}
+          </button>
+        </div>
+      </form>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void persist("publish");
+        }}
+        className="mt-5 grid gap-3 rounded-2xl border border-[#e7c99a] bg-[#fff7ea] p-4"
+      >
+        <p className="text-sm leading-relaxed text-[#7a4a12]">
+          Publishing is a separate owner action. Saving a review draft does not publish the policy
+          and does not activate a checkout consent version.
+        </p>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={ownerConfirmed}
+            onChange={(event) => setOwnerConfirmed(event.target.checked)}
+          />
+          <span>I am the owner and I approve this exact wording for publication.</span>
+        </label>
         <div className="flex justify-end">
-          <button type="submit" className="bs-btn bs-btn-primary" disabled={busy}>
-            {busy ? "Publishing…" : "Publish this policy"}
+          <button type="submit" className="bs-btn bs-btn-primary" disabled={busy !== null}>
+            {busy === "publish" ? "Publishing…" : "Publish this policy"}
           </button>
         </div>
       </form>

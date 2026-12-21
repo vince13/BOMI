@@ -45,7 +45,7 @@ export default async function StorefrontDeliveryPage({
             <h2 className="bs-display mt-1 text-3xl">Make it easy to get your food.</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
               {existing
-                ? "Use the editors on this page to change hours, delivery zones, slots, collection points and published website policies. The website snapshot below is read-only."
+                ? "Use the editors on this page to change hours, delivery zones, slots, collection points and website policy drafts. The website snapshot below is read-only."
                 : "Enter only approved coverage, charges, minimum orders, timing and collection details. Leave a field blank until the business has decided it."}
             </p>
           </div>

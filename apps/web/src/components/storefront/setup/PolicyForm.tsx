@@ -81,8 +81,9 @@ export function PolicyForm({
       <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
         Customers must accept an active privacy version before ordering. Marketing consent is
         separate and optional. Activate a policy only after the business has approved the wording
-        and public document address. This form records checkout consent. To replace the draft
-        pages on the customer website, publish the approved wording from Storefront → Delivery.
+        and public document address. This form records checkout consent. Review drafts are saved
+        from Storefront → Delivery and do not activate checkout consent. Publish from that page
+        only after the owner approves the wording.
       </p>
       {discoveredPolicies.length > 0 ? (
         <div className="mt-4 grid gap-2">

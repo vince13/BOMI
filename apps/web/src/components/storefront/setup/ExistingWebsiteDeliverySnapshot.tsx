@@ -115,7 +115,11 @@ export function ExistingWebsiteDeliverySnapshot({
             return (
               <li key={policy.url} className="break-words">
                 {policy.title.replace(/&amp;/g, "&")} · website {policy.draft ? "draft" : "published"}
-                {published ? " · BOMI published wording ready" : " · BOMI wording not published"} ·{" "}
+                {published
+                  ? " · BOMI published wording ready"
+                  : saved?.status === "review"
+                    ? " · BOMI review draft saved"
+                    : " · BOMI wording not published"} ·{" "}
                 <span className="break-all">{policy.url}</span>
               </li>
             );
@@ -124,14 +128,18 @@ export function ExistingWebsiteDeliverySnapshot({
             ? WEBSITE_POLICY_KEYS.map((key) => (
                 <li key={key}>
                   {WEBSITE_POLICY_LABELS[key].title} ·{" "}
-                  {policies[key]?.status === "published" ? "BOMI published" : "still draft"}
+                  {policies[key]?.status === "published"
+                    ? "BOMI published"
+                    : policies[key]?.status === "review"
+                      ? "BOMI owner review"
+                      : "still draft"}
                 </li>
               ))
             : null}
         </ul>
         <p className="mt-3 text-xs leading-relaxed text-[var(--bs-muted)]">
-          Draft pages stay draft until you paste the approved wording and publish it below. BOMI
-          will not invent legal policy text. Checkout consent versions remain on the{" "}
+          Review drafts can be saved without publishing. Live pages stay draft until the owner
+          approves and publishes each policy. Checkout consent versions remain on the{" "}
           <Link href={`/storefront/${storefrontId}`} className="underline underline-offset-2">
             storefront overview
           </Link>
