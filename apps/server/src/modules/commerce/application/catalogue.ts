@@ -749,6 +749,31 @@ export async function publishProduct(
   if (!priceList.rows[0] || priceList.rows[0].business_id !== product.business_id) {
     throw new ApiException(400, "validation_failed", "Price list is not in this business.");
   }
+  await client.query(
+    `UPDATE commerce_product_variants AS variant
+        SET status = 'active', updated_at = now()
+      FROM commerce_prices AS price
+     WHERE price.variant_id = variant.id
+       AND price.price_list_id = $2::uuid
+       AND price.tenant_id = variant.tenant_id
+       AND variant.product_id = $1::uuid
+       AND variant.status = 'draft'`,
+    [productId, input.priceListId],
+  );
+  const publishable = await client.query<{ count: string }>(
+    `SELECT count(*)::text AS count
+       FROM commerce_product_variants AS variant
+      WHERE variant.product_id = $1::uuid
+        AND variant.status = 'active'`,
+    [productId],
+  );
+  if (Number(publishable.rows[0]?.count ?? "0") === 0) {
+    throw new ApiException(
+      409,
+      "variant_not_publishable",
+      "At least one priced variant must be ready before this product can go on the storefront.",
+    );
+  }
   const unpriced = await client.query<{ sku: string }>(
     `SELECT variant.sku
        FROM commerce_product_variants AS variant
