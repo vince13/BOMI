@@ -232,12 +232,23 @@ export interface WorkspaceGeography {
 
 export type { SetupStep } from "./storefront-onboarding-checklist";
 
+export interface WorkspaceCollectionPoint {
+  id: string;
+  storefrontId: string;
+  name: string;
+  addressLine: string;
+  instructions: string | null;
+  status: string;
+}
+
 export interface StorefrontWorkspace {
   storefront: WorkspaceStorefront;
   products: WorkspaceProduct[];
   categories: WorkspaceCategory[];
   priceLists: WorkspacePriceList[];
   zones: WorkspaceDeliveryZone[];
+  collectionPoints: WorkspaceCollectionPoint[];
+  collectionPointsUnavailable: boolean;
   policies: WorkspacePolicy[];
   servicePeriods: WorkspaceServicePeriod[];
   catalogue: WorkspaceCatalogueItem[];
@@ -612,6 +623,7 @@ export async function loadStorefrontWorkspace(
     categoriesResult,
     priceListsResult,
     zonesResult,
+    collectionPointsResult,
     policiesResult,
     periodsResult,
     catalogueResult,
@@ -625,6 +637,7 @@ export async function loadStorefrontWorkspace(
     apiGet<unknown[]>("/api/v1/commerce/categories"),
     apiGet<unknown[]>("/api/v1/commerce/price-lists"),
     apiGet<unknown[]>("/api/v1/commerce/delivery-zones"),
+    apiGet<unknown[]>("/api/v1/commerce/collection-points"),
     apiGet<unknown[]>("/api/v1/commerce/policy-versions"),
     apiGet<WorkspaceServicePeriod[]>(
       `/api/v1/commerce/service-periods?storefrontId=${encodeURIComponent(storefrontId)}`,
@@ -700,6 +713,21 @@ export async function loadStorefrontWorkspace(
       };
     })
     .filter((zone) => zone.storefrontId === storefrontId);
+  const collectionPoints: WorkspaceCollectionPoint[] = (
+    collectionPointsResult.ok ? collectionPointsResult.data : []
+  )
+    .map((value) => {
+      const row = asRecord(value);
+      return {
+        id: String(row.id),
+        storefrontId: String(row.storefront_id ?? row.storefrontId ?? ""),
+        name: String(row.name ?? ""),
+        addressLine: String(row.address_line ?? row.addressLine ?? ""),
+        instructions: typeof row.instructions === "string" ? row.instructions : null,
+        status: String(row.status ?? "active"),
+      };
+    })
+    .filter((point) => point.storefrontId === storefrontId);
   const policies: WorkspacePolicy[] = (policiesResult.ok ? policiesResult.data : [])
     .map((value) => {
       const row = asRecord(value);
@@ -735,6 +763,8 @@ export async function loadStorefrontWorkspace(
       categories,
       priceLists,
       zones,
+      collectionPoints,
+      collectionPointsUnavailable: !collectionPointsResult.ok,
       policies,
       servicePeriods,
       catalogue,

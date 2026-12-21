@@ -483,6 +483,13 @@ export class CommerceController {
     );
   }
 
+  @Get("collection-points")
+  async listCollectionPoints(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      delivery.listCollectionPoints(client),
+    );
+  }
+
   @Post("collection-points")
   @HttpCode(201)
   async createCollectionPoint(

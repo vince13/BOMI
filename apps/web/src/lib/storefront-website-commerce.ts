@@ -327,9 +327,11 @@ function parsePolicyPages(
 }
 
 function parseHoursNote(html: string): string {
-  if (/hours to be confirmed/i.test(html)) return "Hours to be confirmed";
   const match = html.match(/Opening hours[\s\S]{0,240}/i);
-  return match ? htmlToText(match[0]).slice(0, 240) : "";
+  const nearby = match ? htmlToText(match[0]).slice(0, 240) : "";
+  if (nearby && !/hours to be confirmed/i.test(nearby)) return nearby;
+  if (/hours to be confirmed/i.test(html)) return "Hours to be confirmed";
+  return nearby;
 }
 
 function parsePublicationState(

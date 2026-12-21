@@ -242,6 +242,15 @@ export async function createDeliverySlot(
   }
 }
 
+export async function listCollectionPoints(client: SessionQueryClient) {
+  const result = await client.query(
+    `SELECT id, storefront_id, branch_id, location_id, name, address_line, instructions, status
+       FROM commerce_collection_points
+      ORDER BY name, id`,
+  );
+  return result.rows;
+}
+
 export async function createCollectionPoint(
   client: SessionQueryClient,
   input: CommerceCollectionPointInput,

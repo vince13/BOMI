@@ -3,6 +3,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
+import { hoursAreConfirmed, savedOpeningHours } from "../../../lib/storefront-site-content";
+
+async function latestPublicConfig(storefrontId: string, fallback: Record<string, unknown>) {
+  const response = await fetch(`/api/bomi/commerce/storefronts/${encodeURIComponent(storefrontId)}`, {
+    headers: { "x-bomi-request": "1" },
+  });
+  if (!response.ok) return fallback;
+  const body = (await response.json()) as { publicConfig?: Record<string, unknown> };
+  return body.publicConfig && typeof body.publicConfig === "object" ? body.publicConfig : fallback;
+}
 
 export function OpeningHoursNoteForm({
   storefrontId,
@@ -15,9 +25,9 @@ export function OpeningHoursNoteForm({
 }) {
   const router = useRouter();
   const toast = useToast();
-  const stored =
-    typeof publicConfig.openingHoursNote === "string" ? publicConfig.openingHoursNote : "";
+  const stored = savedOpeningHours(publicConfig);
   const [hours, setHours] = useState(stored || discoveredHours);
+  const [savedHours, setSavedHours] = useState(stored);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -25,20 +35,28 @@ export function OpeningHoursNoteForm({
     event.preventDefault();
     setBusy(true);
     setError("");
+    const nextHours = hours.trim();
+    if (!hoursAreConfirmed(nextHours)) {
+      setBusy(false);
+      setError("Enter the approved opening hours, for example 8:00am to 11:00pm.");
+      return;
+    }
     try {
+      const currentConfig = await latestPublicConfig(storefrontId, publicConfig);
       const response = await fetch(`/api/bomi/commerce/storefronts/${encodeURIComponent(storefrontId)}`, {
         method: "PATCH",
         headers: { "content-type": "application/json", "x-bomi-request": "1" },
         body: JSON.stringify({
           publicConfig: {
-            ...publicConfig,
-            openingHoursNote: hours.trim(),
+            ...currentConfig,
+            openingHoursNote: nextHours,
           },
         }),
       });
       const body = (await response.json()) as { message?: string };
       if (!response.ok) throw new Error(body.message ?? "Opening hours could not be saved.");
-      toast.success("Opening hours saved. The existing website is unchanged.");
+      setSavedHours(nextHours);
+      toast.success(`Opening hours saved as ${nextHours}.`);
       router.refresh();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Opening hours could not be saved.");
@@ -48,19 +66,30 @@ export function OpeningHoursNoteForm({
   }
 
   return (
-    <form onSubmit={save} className="bs-card p-5 sm:p-6">
+    <form onSubmit={save} className="bs-card p-5 sm:p-6" id="opening-hours">
       <p className="bs-kicker">Opening hours</p>
-      <h2 className="bs-display mt-1 text-2xl">Keep the website hours visible.</h2>
+      <h2 className="bs-display mt-1 text-2xl">Update the hours customers should see.</h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-        The existing website currently says: {discoveredHours || "Hours were not found."} Change the
-        BOMI value if needed. The customer website stays as it is until you decide otherwise.
+        The live website currently shows: {discoveredHours || "Hours were not found."} Save the
+        approved hours here. After the website is updated, those saved hours replace the
+        placeholder on the customer site.
       </p>
+      {hoursAreConfirmed(savedHours) ? (
+        <p className="mt-4 rounded-xl border border-[#b9d8c6] bg-[#edf7f1] p-3 text-sm text-[#1f6b4a]">
+          Saved in BOMI: <strong>{savedHours}</strong>
+        </p>
+      ) : (
+        <p className="mt-4 rounded-xl border border-[#e7c99a] bg-[#fff7ea] p-3 text-sm text-[#7a4a12]">
+          No confirmed hours are saved in BOMI yet.
+        </p>
+      )}
       <label className="bs-label mt-4">
-        Hours shown in BOMI
+        Hours shown to customers
         <input
           className="bs-input mt-1"
           value={hours}
           onChange={(event) => setHours(event.target.value)}
+          placeholder="8:00am to 11:00pm"
         />
       </label>
       {error ? (

@@ -52,6 +52,13 @@ describe("existing website commerce discovery", () => {
     expect(commerce.fulfilment).toHaveLength(2);
     expect(commerce.fulfilment[1]?.chargeMinor).toBe(250000);
     expect(commerce.hoursNote).toBe("Hours to be confirmed");
+    const confirmed = parseWebsiteCommerce({
+      websiteUrl: "https://dsamsovenandtable.com",
+      pages: {
+        "/contact": "<html><body><h2>Opening hours</h2><p>8:00am to 11:00pm</p></body></html>",
+      },
+    });
+    expect(confirmed.hoursNote).toContain("8:00am to 11:00pm");
     expect(commerce.policies).toHaveLength(4);
     expect(commerce.policies.every((policy) => policy.draft)).toBe(true);
     expect(commerce.publicationState).toBe("unpublished");

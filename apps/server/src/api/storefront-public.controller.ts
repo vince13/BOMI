@@ -29,6 +29,7 @@ import * as orders from "../modules/commerce/application/orders";
 import * as notifications from "../modules/commerce/application/notifications";
 import * as payments from "../modules/commerce/application/payments";
 import * as catalogueOperations from "../modules/commerce/application/catalogue-operations";
+import * as siteContent from "../modules/commerce/application/site-content";
 
 /** Storefront Commerce public API. Authentication is the storefront service credential, not a user JWT. */
 @ApiTags("storefront-public")
@@ -76,6 +77,13 @@ export class StorefrontPublicController {
   async policies(@Req() request: StorefrontRequestLike) {
     return this.runner.withStorefrontSession(request, async ({ client }) =>
       customers.publicPolicies(client),
+    );
+  }
+
+  @Get("site-content")
+  async siteContent(@Req() request: StorefrontRequestLike) {
+    return this.runner.withStorefrontSession(request, async ({ client }) =>
+      siteContent.publicSiteContent(client),
     );
   }
 
