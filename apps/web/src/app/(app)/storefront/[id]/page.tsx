@@ -43,14 +43,14 @@ export default async function StorefrontOverviewPage({
   const existing = workspace.onboardingRoute === "existing_website";
   const publishedCount = workspace.catalogue.filter((item) => item.status === "published").length;
   return (
-    <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <PersistOnboardingRoute
         storefrontId={storefront.id}
         publicConfig={storefront.publicConfig}
         route={workspace.onboardingRoute}
         websiteUrl={workspace.existingWebsiteUrl}
       />
-      <aside className="grid h-fit gap-4 lg:sticky lg:top-24">
+      <aside className="grid h-fit min-w-0 gap-4 lg:sticky lg:top-24">
         <section className="bs-card p-5">
           <p className="bs-kicker mb-3">
             {existing ? "Existing website connection" : "New website setup"}
@@ -103,7 +103,7 @@ export default async function StorefrontOverviewPage({
         </section>
       </aside>
 
-      <div className="grid gap-6">
+      <div className="grid min-w-0 gap-6">
         {existing && workspace.existingWebsiteUrl ? (
           <ExistingWebsiteConnectionPanel
             storefrontName={storefront.name}
@@ -199,7 +199,7 @@ export default async function StorefrontOverviewPage({
           </section>
         )}
 
-        <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
           <StorefrontContentForm
             storefrontId={storefront.id}
             name={storefront.name}

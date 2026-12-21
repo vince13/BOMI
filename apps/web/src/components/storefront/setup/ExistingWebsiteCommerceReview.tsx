@@ -1,6 +1,7 @@
 import { StatusPill } from "./SetupPrimitives";
 import {
   formatNaira,
+  sanitizeDiscoveredHours,
   type DiscoveredWebsiteCommerce,
 } from "../../../lib/storefront-website-commerce";
 
@@ -11,10 +12,12 @@ export function ExistingWebsiteCommerceReview({
   commerce: DiscoveredWebsiteCommerce;
   imported: boolean;
 }) {
+  const hoursNote = sanitizeDiscoveredHours(commerce.hoursNote);
+
   return (
-    <section className="bs-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <section className="bs-card overflow-hidden p-5 sm:p-6">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 max-w-full">
           <p className="bs-kicker">Existing website commerce</p>
           <h2 className="bs-display mt-1 text-2xl">What the current website already has.</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
@@ -23,7 +26,7 @@ export function ExistingWebsiteCommerceReview({
             not publish the catalogue or alter the customer website.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2">
           <StatusPill tone="neutral">{commerce.products.length} products</StatusPill>
           <StatusPill tone="neutral">{commerce.fulfilment.length} fulfilment options</StatusPill>
           <StatusPill tone={commerce.publicationState === "published" ? "accent" : "warn"}>
@@ -56,10 +59,10 @@ export function ExistingWebsiteCommerceReview({
                   <StatusPill tone="neutral">{product.categoryName || "Uncategorised"}</StatusPill>
                   <StatusPill tone="warn">{product.availability.replaceAll("-", " ")}</StatusPill>
                 </div>
-                <p className="mt-1 text-sm text-[var(--bs-muted)]">
+                <p className="mt-1 break-words text-sm text-[var(--bs-muted)]">
                   {product.description || product.shortDescription || "No description on the website."}
                 </p>
-                <p className="mt-2 text-xs text-[var(--bs-muted)]">
+                <p className="mt-2 break-words text-xs text-[var(--bs-muted)] [overflow-wrap:anywhere]">
                   Website page /products/{product.slug} · Base {formatNaira(product.priceMinor)} ·{" "}
                   {product.availabilityNote || product.availabilityStatus.replaceAll("_", " ")} ·{" "}
                   {product.images.length} image{product.images.length === 1 ? "" : "s"} retained from the
@@ -92,25 +95,25 @@ export function ExistingWebsiteCommerceReview({
         </p>
       )}
 
-      <div className="mt-5 grid gap-3 lg:grid-cols-2">
-        <article className="rounded-2xl border border-[var(--bs-line)] bg-[#fbf7f0] p-4">
+      <div className="mt-5 grid min-w-0 gap-3 lg:grid-cols-2">
+        <article className="min-w-0 overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-[#fbf7f0] p-4">
           <p className="text-sm font-semibold">Delivery, collection and hours</p>
-          <p className="mt-2 text-sm text-[var(--bs-muted)]">
-            Hours: {commerce.hoursNote || "Not stated on the website."}
+          <p className="mt-2 break-words text-sm text-[var(--bs-muted)]">
+            Hours: {hoursNote || "Not stated on the website."}
           </p>
           <ul className="mt-2 grid gap-1 text-sm text-[var(--bs-muted)]">
             {commerce.fulfilment.map((option) => (
-              <li key={option.id}>
+              <li key={option.id} className="min-w-0 break-words">
                 {option.name}: {formatNaira(option.chargeMinor)} · {option.estimatedTime || option.description}
               </li>
             ))}
           </ul>
         </article>
-        <article className="rounded-2xl border border-[var(--bs-line)] bg-[#fbf7f0] p-4">
+        <article className="min-w-0 overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-[#fbf7f0] p-4">
           <p className="text-sm font-semibold">Current website policies</p>
           <ul className="mt-2 grid gap-1 text-sm text-[var(--bs-muted)]">
             {commerce.policies.map((policy) => (
-              <li key={policy.url} className="break-words">
+              <li key={policy.url} className="min-w-0 break-words">
                 {policy.title.replace(/&amp;/g, "&")} · {policy.draft ? "draft" : "published"} ·{" "}
                 <span className="break-all">{policy.url}</span>
               </li>

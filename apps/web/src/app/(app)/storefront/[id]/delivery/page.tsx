@@ -37,7 +37,7 @@ export default async function StorefrontDeliveryPage({
   const slotCount = activeZones.reduce((total, zone) => total + zone.slots.length, 0);
   const savedHours = savedOpeningHours(storefront.publicConfig);
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <section className="bs-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

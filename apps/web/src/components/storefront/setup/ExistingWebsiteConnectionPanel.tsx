@@ -6,6 +6,7 @@ import {
   sameText,
   textConfig,
 } from "../../../lib/storefront-onboarding-route";
+import { sanitizeDiscoveredHours } from "../../../lib/storefront-website-commerce";
 import type { WebsiteDiscovery } from "../../../lib/storefront-website-discovery.server";
 
 export function ExistingWebsiteConnectionPanel({
@@ -41,11 +42,11 @@ export function ExistingWebsiteConnectionPanel({
       : "Credential needed";
 
   return (
-    <section className="bs-card-raised p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <section className="bs-card-raised overflow-hidden p-5 sm:p-6">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 max-w-full">
           <p className="bs-kicker">Existing website connected</p>
-          <h2 className="bs-display mt-1 text-3xl">{storefrontName}</h2>
+          <h2 className="bs-display mt-1 break-words text-3xl">{storefrontName}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
             This business already has a customer website. BOMI is connecting commerce to that
             website. The current pages, branding and routes stay in place.
@@ -53,7 +54,7 @@ export function ExistingWebsiteConnectionPanel({
         </div>
         <StatusPill tone="accent">{hostname}</StatusPill>
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryStat label="Customer website" value={hostname} />
         <SummaryStat label="Integration" value={connectionLabel} />
         <SummaryStat
@@ -78,23 +79,30 @@ export function ExistingWebsiteConnectionPanel({
           Review commerce gaps
         </Link>
       </div>
-      <div className="mt-6">
+      <div className="mt-6 min-w-0">
         <p className="bs-kicker">What BOMI found</p>
         <h3 className="bs-display mt-1 text-2xl">Reuse first, confirm only where needed.</h3>
-        <div className="mt-4 grid gap-3">
-          {(discovery?.fields ?? []).map((field) => (
-            <article key={field.key} className="rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold">{field.label}</p>
-                <StatusPill tone={toneFor(field.classification)}>
-                  {DISCOVERY_CLASS_LABEL[field.classification]}
-                </StatusPill>
-              </div>
-              <p className="mt-2 text-sm text-[var(--bs-muted)]">
-                {field.value || "Not found on the current website."}
-              </p>
-            </article>
-          ))}
+        <div className="mt-4 grid min-w-0 gap-3">
+          {(discovery?.fields ?? []).map((field) => {
+            const displayValue =
+              field.key === "hours" ? sanitizeDiscoveredHours(field.value) : field.value;
+            return (
+              <article
+                key={field.key}
+                className="min-w-0 overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-4"
+              >
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 break-words text-sm font-semibold">{field.label}</p>
+                  <StatusPill tone={toneFor(field.classification)}>
+                    {DISCOVERY_CLASS_LABEL[field.classification]}
+                  </StatusPill>
+                </div>
+                <p className="mt-2 break-words text-sm text-[var(--bs-muted)] [overflow-wrap:anywhere]">
+                  {displayValue || "Not found on the current website."}
+                </p>
+              </article>
+            );
+          })}
           <ComparisonRow
             label="Saved contact email"
             stored={storedEmail}
@@ -113,12 +121,12 @@ export function ExistingWebsiteConnectionPanel({
             discovered={discovery?.address ?? ""}
             match={Boolean(storedAddress && discovery?.address && sameText(storedAddress, discovery.address))}
           />
-          <article className="rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold">BOMI credential and catalogue authority</p>
+          <article className="min-w-0 overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-4">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0 break-words text-sm font-semibold">BOMI credential and catalogue authority</p>
               <StatusPill tone="warn">{DISCOVERY_CLASS_LABEL.business_approval}</StatusPill>
             </div>
-            <p className="mt-2 text-sm text-[var(--bs-muted)]">
+            <p className="mt-2 break-words text-sm text-[var(--bs-muted)]">
               Connection status: {connectionState}. Products, prices, stock, delivery and policies
               become BOMI records only after business approval. Existing website copy is proposed
               information, not an approved commerce catalogue.
@@ -132,9 +140,9 @@ export function ExistingWebsiteConnectionPanel({
 
 function SummaryStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-[var(--bs-line)] bg-white/80 p-4">
+    <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-white/80 p-4">
       <p className="text-xs text-[var(--bs-muted)]">{label}</p>
-      <p className="mt-1 text-sm font-semibold">{value}</p>
+      <p className="mt-1 break-words text-sm font-semibold [overflow-wrap:anywhere]">{value}</p>
     </div>
   );
 }
@@ -158,12 +166,12 @@ function ComparisonRow({
         ? "needs_confirmation"
         : "needs_confirmation";
   return (
-    <article className="rounded-2xl border border-[var(--bs-line)] bg-[#fbf7f0] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold">{label}</p>
+    <article className="min-w-0 overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-[#fbf7f0] p-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 break-words text-sm font-semibold">{label}</p>
         <StatusPill tone={toneFor(classification)}>{DISCOVERY_CLASS_LABEL[classification]}</StatusPill>
       </div>
-      <p className="mt-2 text-sm text-[var(--bs-muted)]">
+      <p className="mt-2 break-words text-sm text-[var(--bs-muted)] [overflow-wrap:anywhere]">
         BOMI: {stored || "Not stored yet."}
         {discovered ? ` · Website: ${discovered}` : ""}
       </p>

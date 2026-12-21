@@ -21,7 +21,10 @@ const live = process.env.BOMI_LIVE_WEBSITE_DISCOVERY === "1";
       discovery?.commerce.products.find((product) => product.slug === "wedding-and-event-cake")?.images.length,
     ).toBe(3);
     expect(discovery?.commerce.fulfilment.length).toBeGreaterThan(0);
-    expect(discovery?.commerce.hoursNote.toLowerCase()).toContain("hours");
+    expect(discovery?.commerce.hoursNote.toLowerCase()).toMatch(
+      /hours to be confirmed|\d{1,2}:\d{2}\s*(am|pm)\s+to\s+\d{1,2}:\d{2}\s*(am|pm)/i,
+    );
+    expect(discovery?.commerce.hoursNote).not.toMatch(/schema\.org|@context/i);
     expect(discovery?.commerce.publicationState).toBe("unpublished");
   }, 45_000);
 });
