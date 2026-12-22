@@ -145,7 +145,10 @@ export default async function StorefrontCataloguePage({
                   ...entry,
                   url: publicUrl(entry.publicPath, storefront.tenantId) || entry.publicPath,
                 }));
-              const image = images[0];
+              const image =
+                images.find((entry) => entry.status === "approved") ??
+                images.find((entry) => /^https?:\/\//i.test(entry.url)) ??
+                images[0];
               const category = product.categoryId ? categoryById.get(product.categoryId) : null;
               const publication = publicationByProduct.get(product.id) ?? null;
               const price = product.variants[0]?.prices[0]?.amountMinor ?? 0;

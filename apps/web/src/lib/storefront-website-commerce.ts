@@ -215,7 +215,7 @@ function productFromScriptBlock(
     currency: first(block, /currency:"([^"]+)"/) || "NGN",
     imageSrc,
     imageAlt: decodeJs(imageAlt),
-    imageUrl: absoluteUrl(websiteUrl, imageSrc),
+    imageUrl: resolveDiscoveredImageDisplayUrl(websiteUrl, imageSrc),
     images,
     galleryNote: decodeJs(first(block, /galleryNote:"([^"]*)"/)),
     tags: stringList(block, /tags:\[(.*?)\]/),
@@ -412,7 +412,7 @@ function productFromUnknown(
     currency: typeof row.currency === "string" ? row.currency : "NGN",
     imageSrc,
     imageAlt,
-    imageUrl: absoluteUrl(websiteUrl, imageSrc),
+    imageUrl: resolveDiscoveredImageDisplayUrl(websiteUrl, imageSrc),
     images,
     galleryNote: typeof row.galleryNote === "string" ? row.galleryNote : "",
     tags: Array.isArray(row.tags) ? row.tags.filter((tag): tag is string => typeof tag === "string") : [],
@@ -469,7 +469,7 @@ function imagesFromScriptBlock(
     images.push({
       src: primarySrc,
       alt: decodeJs(imageAlt) || name,
-      url: absoluteUrl(websiteUrl, primarySrc),
+      url: resolveDiscoveredImageDisplayUrl(websiteUrl, primarySrc),
     });
   }
   const gallery = block.match(/gallery:\[(.*?)\]/)?.[1] ?? "";
@@ -479,7 +479,7 @@ function imagesFromScriptBlock(
     images.push({
       src,
       alt: decodeJs(match[2] ?? "") || name,
-      url: absoluteUrl(websiteUrl, src),
+      url: resolveDiscoveredImageDisplayUrl(websiteUrl, src),
     });
   }
   return images.filter((image) => image.url);
@@ -493,7 +493,11 @@ function imagesFromUnknown(
 ): DiscoveredWebsiteImage[] {
   const images: DiscoveredWebsiteImage[] = [];
   if (imageSrc) {
-    images.push({ src: imageSrc, alt: imageAlt, url: absoluteUrl(websiteUrl, imageSrc) });
+    images.push({
+      src: imageSrc,
+      alt: imageAlt,
+      url: resolveDiscoveredImageDisplayUrl(websiteUrl, imageSrc),
+    });
   }
   if (Array.isArray(row.gallery)) {
     for (const entry of row.gallery) {
@@ -504,7 +508,7 @@ function imagesFromUnknown(
       images.push({
         src,
         alt: typeof image.alt === "string" ? image.alt : imageAlt,
-        url: absoluteUrl(websiteUrl, src),
+        url: resolveDiscoveredImageDisplayUrl(websiteUrl, src),
       });
     }
   }
@@ -592,6 +596,36 @@ function absoluteUrl(websiteUrl: string, src: string): string {
   if (/^https:\/\//i.test(src)) return src;
   if (src.startsWith("/")) return `${websiteUrl.replace(/\/+$/, "")}${src}`;
   return "";
+}
+
+/** Resolve catalogue/BFF image paths for admin preview (unwrap media proxy tokens to /images/). */
+export function resolveDiscoveredImageDisplayUrl(websiteUrl: string, src: string): string {
+  if (!src) return "";
+  let resolved = src;
+  const token = src.match(/^\/api\/storefront\/media\/([^/?#]+)/);
+  if (token?.[1]) {
+    try {
+      resolved = Buffer.from(token[1], "base64url").toString("utf8");
+    } catch {
+      return absoluteUrl(websiteUrl, src);
+    }
+  }
+  const localPath = resolved.startsWith("/images/")
+    ? resolved
+    : (() => {
+        try {
+          const target = new URL(resolved);
+          const site = new URL(websiteUrl);
+          if (target.origin === site.origin && target.pathname.startsWith("/images/")) {
+            return target.pathname;
+          }
+        } catch {
+          return null;
+        }
+        return null;
+      })();
+  if (localPath) return absoluteUrl(websiteUrl, localPath);
+  return absoluteUrl(websiteUrl, resolved);
 }
 
 function htmlToText(html: string): string {

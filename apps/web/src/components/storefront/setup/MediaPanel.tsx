@@ -19,7 +19,8 @@ export function MediaPanel({
   const [externalUrl, setExternalUrl] = useState("");
   const [altText, setAltText] = useState("");
   const [rightsNote, setRightsNote] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [formBusy, setFormBusy] = useState(false);
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [uploadMessage, setUploadMessage] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -32,7 +33,7 @@ export function MediaPanel({
       setError("Enter a public HTTPS image URL.");
       return;
     }
-    setBusy(true);
+    setFormBusy(true);
     try {
       const response = await fetch("/api/bomi/commerce/media", {
         method: "POST",
@@ -60,7 +61,7 @@ export function MediaPanel({
         submitError instanceof Error ? submitError.message : "The image could not be saved.",
       );
     } finally {
-      setBusy(false);
+      setFormBusy(false);
     }
   }
 
@@ -68,7 +69,7 @@ export function MediaPanel({
     if (!file) return;
     setError("");
     setUploadMessage("");
-    setBusy(true);
+    setFormBusy(true);
     try {
       const form = new FormData();
       form.set("businessId", businessId);
@@ -98,12 +99,12 @@ export function MediaPanel({
         uploadError instanceof Error ? uploadError.message : "The upload could not complete.",
       );
     } finally {
-      setBusy(false);
+      setFormBusy(false);
     }
   }
 
   async function preview(id: string) {
-    setBusy(true);
+    setActionBusyId(id);
     setError("");
     try {
       const response = await fetch(`/api/bomi/commerce/media/${id}/preview`, {
@@ -117,12 +118,12 @@ export function MediaPanel({
     } catch (previewError) {
       setError(previewError instanceof Error ? previewError.message : "Preview is not available.");
     } finally {
-      setBusy(false);
+      setActionBusyId(null);
     }
   }
 
   async function approve(id: string) {
-    setBusy(true);
+    setActionBusyId(id);
     setError("");
     try {
       const response = await fetch(`/api/bomi/commerce/media/${id}/approve`, {
@@ -144,12 +145,12 @@ export function MediaPanel({
         approveError instanceof Error ? approveError.message : "The image could not be approved.",
       );
     } finally {
-      setBusy(false);
+      setActionBusyId(null);
     }
   }
 
   async function reject(id: string) {
-    setBusy(true);
+    setActionBusyId(id);
     setError("");
     try {
       const response = await fetch(`/api/bomi/commerce/media/${id}/reject`, {
@@ -166,12 +167,12 @@ export function MediaPanel({
         rejectError instanceof Error ? rejectError.message : "The image could not be rejected.",
       );
     } finally {
-      setBusy(false);
+      setActionBusyId(null);
     }
   }
 
   async function withdraw(id: string) {
-    setBusy(true);
+    setActionBusyId(id);
     setError("");
     try {
       const response = await fetch(`/api/bomi/commerce/media/${id}/withdraw`, {
@@ -190,7 +191,7 @@ export function MediaPanel({
           : "The image could not be withdrawn.",
       );
     } finally {
-      setBusy(false);
+      setActionBusyId(null);
     }
   }
 
@@ -255,7 +256,7 @@ export function MediaPanel({
             <button
               type="submit"
               className="bs-btn bs-btn-primary justify-self-start"
-              disabled={busy}
+              disabled={formBusy}
             >
               Add image
             </button>
@@ -282,10 +283,10 @@ export function MediaPanel({
             <button
               type="button"
               className="bs-btn bs-btn-light justify-self-start"
-              disabled={busy || !file}
+              disabled={formBusy || !file}
               onClick={() => void uploadFile()}
             >
-              {busy ? "Uploading…" : "Upload to quarantine"}
+              {formBusy ? "Uploading…" : "Upload to quarantine"}
             </button>
             <div>
               <label htmlFor="upload-alt" className="bs-label">
@@ -336,6 +337,7 @@ export function MediaPanel({
           const isExternal = /^https?:\/\//i.test(item.publicPath);
           const canInlinePreview = isExternal;
           const imageSrc = previewUrl ?? (canInlinePreview ? item.publicPath : "");
+          const rowBusy = actionBusyId === item.id;
           return (
             <article
               key={item.id}
@@ -351,9 +353,11 @@ export function MediaPanel({
                   />
                 ) : (
                   <div className="grid h-full place-items-center p-4 text-center text-xs text-[var(--bs-muted)]">
-                    {item.status === "approved"
-                      ? item.publicPath
-                      : "Private quarantine — preview required"}
+                    {item.status === "withdrawn"
+                      ? "Withdrawn from the storefront — quarantine previews are not available"
+                      : item.status === "approved"
+                        ? item.publicPath
+                        : "Private quarantine — preview required"}
                   </div>
                 )}
               </div>
@@ -364,7 +368,9 @@ export function MediaPanel({
                     className={`rounded-full px-2 py-0.5 text-[0.62rem] font-semibold ${
                       item.status === "approved"
                         ? "bg-[#edf7f1] text-[#1f6b4a]"
-                        : "bg-[#fff7ea] text-[#8a5a12]"
+                        : item.status === "withdrawn"
+                          ? "bg-[#f3f0ec] text-[#5c5348]"
+                          : "bg-[#fff7ea] text-[#8a5a12]"
                     }`}
                   >
                     {item.status}
@@ -372,7 +378,11 @@ export function MediaPanel({
                 </div>
                 <p className="mt-1 break-all text-[0.68rem] text-[var(--bs-muted)]">
                   {item.publicPath}
-                  {item.status === "approved" ? "" : " · Pending approval"}
+                  {item.status === "approved"
+                    ? ""
+                    : item.status === "withdrawn"
+                      ? " · Not shown to customers"
+                      : " · Pending approval"}
                 </p>
                 <p className="mt-1 text-[0.68rem] text-[var(--bs-muted)]">
                   {associations.find((entry) => entry.mediaId === item.id)?.productName
@@ -384,10 +394,10 @@ export function MediaPanel({
                     <button
                       type="button"
                       className="bs-btn bs-btn-light px-3 py-1.5 text-xs"
-                      disabled={busy}
+                      disabled={rowBusy}
                       onClick={() => void preview(item.id)}
                     >
-                      Preview
+                      {rowBusy ? "Opening…" : "Preview"}
                     </button>
                   ) : null}
                   {item.status === "pending" ? (
@@ -395,18 +405,18 @@ export function MediaPanel({
                       <button
                         type="button"
                         className="bs-btn bs-btn-primary px-3 py-1.5 text-xs"
-                        disabled={busy}
+                        disabled={rowBusy}
                         onClick={() => void approve(item.id)}
                       >
-                        Approve
+                        {rowBusy ? "Approving…" : "Approve"}
                       </button>
                       <button
                         type="button"
                         className="bs-btn bs-btn-light px-3 py-1.5 text-xs"
-                        disabled={busy}
+                        disabled={rowBusy}
                         onClick={() => void reject(item.id)}
                       >
-                        Reject
+                        {rowBusy ? "Rejecting…" : "Reject"}
                       </button>
                     </>
                   ) : null}
@@ -414,10 +424,10 @@ export function MediaPanel({
                     <button
                       type="button"
                       className="bs-btn bs-btn-light px-3 py-1.5 text-xs"
-                      disabled={busy}
+                      disabled={rowBusy}
                       onClick={() => void withdraw(item.id)}
                     >
-                      Withdraw
+                      {rowBusy ? "Withdrawing…" : "Withdraw"}
                     </button>
                   ) : null}
                 </div>
