@@ -3,7 +3,14 @@ import { Callout } from "../../../../../../components/Callout";
 import { PageBreadcrumbs } from "../../../../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../../../../components/PageHeader";
 import { RecruitmentOpeningEditor } from "../../../../../../components/recruitment/RecruitmentOpeningEditor";
+import { RecruitmentOpeningStatusBadge } from "../../../../../../components/recruitment/RecruitmentOpeningStatusBadge";
 import type { JsonRecord } from "../../../../../../lib/records";
+
+function actorLabel(event: JsonRecord): string {
+  const name = String(event.actor_display_name ?? "").trim();
+  if (name) return name;
+  return "Unknown user";
+}
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +50,21 @@ export default async function RecruitmentOpeningDetailPage({
         title={String(opening?.title ?? "Vacancy")}
         description="Edit the listing, publish or pause it, and review who last changed this vacancy."
       />
+      {opening ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <RecruitmentOpeningStatusBadge status={String(opening.status ?? "draft")} />
+          {opening.status === "published" && opening.slug ? (
+            <a
+              href={`https://dsamsovenandtable.com/careers/${String(opening.slug)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-sm font-semibold text-[var(--bomi-copper)]"
+            >
+              View on D Sams careers site →
+            </a>
+          ) : null}
+        </div>
+      ) : null}
       {!openingResult.ok ? (
         <Callout tone="warn" title="Vacancy could not be loaded">
           {openingResult.message}
@@ -108,9 +130,7 @@ export default async function RecruitmentOpeningDetailPage({
                     <span className="font-semibold capitalize">{eventLabel(String(event.event_type ?? "updated"))}</span>
                     {" · "}
                     {String(event.created_at ?? "").replace("T", " ").slice(0, 16)}
-                    {event.actor_user_account_id
-                      ? ` · changed by ${String(event.actor_user_account_id)}`
-                      : ""}
+                    {event.actor_user_account_id ? ` · changed by ${actorLabel(event)}` : ""}
                   </li>
                 ))}
               </ul>

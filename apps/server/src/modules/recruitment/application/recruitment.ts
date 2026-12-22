@@ -428,8 +428,12 @@ export async function listOpeningEvents(client: SessionQueryClient, openingId: s
   const opening = await getOpening(client, openingId);
   const result = await client.query(
     `SELECT event.id::text, event.event_type, event.payload, event.created_at::text,
-            event.actor_user_account_id::text
+            event.actor_user_account_id::text,
+            actor.legal_name AS actor_display_name
        FROM recruitment_opening_events AS event
+       LEFT JOIN workforce_members AS actor
+         ON actor.tenant_id = event.tenant_id
+        AND actor.user_account_id = event.actor_user_account_id
       WHERE event.tenant_id = bomi.current_tenant_id()
         AND event.opening_id = $1::uuid
       ORDER BY event.created_at DESC, event.id DESC`,
@@ -658,10 +662,15 @@ export async function getApplication(client: SessionQueryClient, applicationId: 
       [applicationId],
     ),
     client.query(
-      `SELECT id, event_type, from_stage, to_stage, payload, actor_user_account_id, occurred_at
-         FROM recruitment_application_events
-        WHERE application_id = $1::uuid
-        ORDER BY occurred_at, id`,
+      `SELECT event.id, event.event_type, event.from_stage, event.to_stage, event.payload,
+              event.actor_user_account_id, event.occurred_at,
+              actor.legal_name AS actor_display_name
+         FROM recruitment_application_events AS event
+         LEFT JOIN workforce_members AS actor
+           ON actor.tenant_id = event.tenant_id
+          AND actor.user_account_id = event.actor_user_account_id
+        WHERE event.application_id = $1::uuid
+        ORDER BY event.occurred_at, event.id`,
       [applicationId],
     ),
   ]);

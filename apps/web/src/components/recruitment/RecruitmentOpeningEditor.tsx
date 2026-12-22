@@ -364,6 +364,19 @@ export function RecruitmentOpeningEditor({
       {openingId ? (
         <section className="space-y-4">
           <h2 className="text-base font-semibold">Publication controls</h2>
+          {form.status === "published" ? (
+            <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+              This vacancy is <strong>published</strong> and listed on the D Sams careers website.
+              {previewUrl ? (
+                <>
+                  {" "}
+                  <a href={previewUrl} target="_blank" rel="noreferrer" className="font-semibold underline">
+                    Open public listing
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
           <Field label="Opening status">
             <select
               className={inputClass}

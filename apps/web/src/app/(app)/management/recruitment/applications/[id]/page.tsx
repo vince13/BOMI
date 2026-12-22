@@ -161,7 +161,7 @@ export default async function RecruitmentApplicationDetailPage({
               {String(event.occurred_at)} · {String(event.event_type)}
               {event.to_stage ? ` → ${String(event.to_stage)}` : ""}
               {event.actor_user_account_id
-                ? ` · reviewer ${String(event.actor_user_account_id)}`
+                ? ` · reviewer ${String(event.actor_display_name ?? "Unknown user")}`
                 : ""}
             </li>
           ))}

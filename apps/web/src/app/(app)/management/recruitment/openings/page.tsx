@@ -3,17 +3,10 @@ import { apiGet } from "../../../../../lib/api.server";
 import { Callout } from "../../../../../components/Callout";
 import { PageBreadcrumbs } from "../../../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../../../components/PageHeader";
+import { RecruitmentOpeningStatusBadge } from "../../../../../components/recruitment/RecruitmentOpeningStatusBadge";
 import type { JsonRecord } from "../../../../../lib/records";
 
 export const dynamic = "force-dynamic";
-
-function statusLabel(status: string): string {
-  if (status === "published") return "Published";
-  if (status === "paused") return "Paused";
-  if (status === "closed") return "Closed";
-  if (status === "archived") return "Archived";
-  return "Draft";
-}
 
 export default async function RecruitmentOpeningsPage() {
   const openings = await apiGet<JsonRecord[]>("/api/v1/recruitment/openings");
@@ -74,7 +67,9 @@ export default async function RecruitmentOpeningsPage() {
                     </Link>
                   </td>
                   <td className="px-4 py-3">/careers/{String(row.slug ?? "")}</td>
-                  <td className="px-4 py-3">{statusLabel(String(row.status ?? "draft"))}</td>
+                  <td className="px-4 py-3">
+                    <RecruitmentOpeningStatusBadge status={String(row.status ?? "draft")} />
+                  </td>
                   <td className="px-4 py-3">{String(row.department_label ?? "")}</td>
                   <td className="px-4 py-3">{String(row.application_count ?? 0)}</td>
                   <td className="px-4 py-3">{String(row.updated_at ?? "").replace("T", " ").slice(0, 16)}</td>
