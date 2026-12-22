@@ -26,9 +26,11 @@ export function RecruitmentApplicationArchiveButton({
       const response = await fetch(path, {
         method: "POST",
         headers: {
+          "content-type": "application/json",
           accept: "application/json",
           "x-bomi-request": "1",
         },
+        body: JSON.stringify({}),
       });
       const payload = (await response.json().catch(() => null)) as { message?: string } | null;
       if (!response.ok) {
@@ -55,10 +57,14 @@ export function RecruitmentApplicationArchiveButton({
         }
       >
         {saving
-          ? "Saving…"
+          ? "…"
           : archived
-            ? "Restore to active register"
-            : "Archive application"}
+            ? compact
+              ? "Restore"
+              : "Restore to active register"
+            : compact
+              ? "Archive"
+              : "Archive application"}
       </button>
       {error ? <p className="text-xs text-[var(--bomi-danger,#9b2c2c)]">{error}</p> : null}
     </div>
