@@ -110,8 +110,18 @@ export default async function FinanceWorkspace() {
                       endpoint="/api/bomi/business-control/finance/ledger-accounts"
                       nodes={nodes}
                       fields={[
-                        { name: "code", label: "Account code", required: true },
-                        { name: "name", label: "Account name", required: true },
+                        {
+                          name: "code",
+                          label: "Account code",
+                          required: true,
+                          placeholder: "Unique chart ID, e.g. 6100",
+                        },
+                        {
+                          name: "name",
+                          label: "Account name",
+                          required: true,
+                          placeholder: "Descriptive label, e.g. Office supplies",
+                        },
                         {
                           name: "accountType",
                           label: "Account type",

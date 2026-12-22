@@ -322,9 +322,9 @@ export class ReportingOperationalController {
         period: { start: query.periodStart, end: query.periodEnd },
         criteria: {
           invoiceSettlement:
-            "matched when summed finance_payments.amount >= finance_invoices.amount for the invoice; partial when 0 < paid < invoice; unmatched when no payments.",
+            "Matched — payments for the invoice add up to at least the invoice amount. Partially paid — at least one payment exists but the total is still below the invoice. Unpaid — no payments are linked to the invoice.",
           ledgerTotals:
-            "Sums finance_journal_lines debit/credit for journals posted in the period at this scope.",
+            "For each ledger account, we total debit and credit amounts from journal entries posted between your chosen start and end dates.",
         },
         invoices: invoiceRows,
         ledgerAccounts: ledger.rows.map((row) => ({

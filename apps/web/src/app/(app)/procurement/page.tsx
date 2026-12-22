@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
 import { canAny, listNodes, listPermissions } from "../../../lib/organisation.server";
 import {
@@ -8,15 +9,24 @@ import {
   receiptsToOptions,
   requisitionsToOptions,
 } from "../../../lib/entity-options";
+import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
 import { ContentSection } from "../../../components/ContentSection";
 import { ProcurementPrerequisites } from "../../../components/ProcurementPrerequisites";
 import { Callout } from "../../../components/Callout";
+import { WriteAccessCallout } from "../../../components/WriteAccessCallout";
 import type { JsonRecord } from "../../../lib/records";
 
 export const dynamic = "force-dynamic";
+
+function fulfillmentLabel(status: unknown): string {
+  const value = String(status ?? "");
+  if (value === "received") return "Received";
+  if (value === "awaiting_receipt") return "Awaiting receipt";
+  return value || "–";
+}
 
 export default async function ProcurementWorkspace() {
   const [nodes, ps, suppliers, requisitions, orders, receipts, matches, items, invoices, orderStatus] =
@@ -48,16 +58,93 @@ export default async function ProcurementWorkspace() {
   const canOrder = canAny(p, "procurement.order", nodes);
   const canReceive = canAny(p, "procurement.receive", nodes);
   const canMatch = canAny(p, "procurement.match_invoice", nodes);
+  const canProcurementWrite =
+    canManageSuppliers || canRequest || canOrder || canReceive || canMatch;
+
+  const supplierLabels = suppliers.ok ? labelMap(suppliers.data, "id", ["name"]) : new Map();
+  const itemLabels = items.ok ? labelMap(items.data, "id", ["name", "sku"]) : new Map();
+  const reqLabels = requisitions.ok
+    ? labelMap(requisitions.data, "id", ["description"])
+    : new Map();
+  const locLabels = locations.ok ? labelMap(locations.data, "id", ["name"]) : new Map();
+  const invoiceLabels = invoices.ok ? labelMap(invoices.data, "id", ["description"]) : new Map();
+  const orderLabels = orders.ok
+    ? new Map(
+        orders.data.map((row) => {
+          const id = String(row.id);
+          const supplier = supplierLabels.get(String(row.supplier_id)) ?? "";
+          const item = itemLabels.get(String(row.item_id)) ?? "";
+          const parts = [supplier, item].filter(Boolean);
+          return [id, parts.length ? parts.join(" · ") : `Order ${id.slice(0, 8)}…`];
+        }),
+      )
+    : new Map<string, string>();
+  const receiptLabels = receipts.ok
+    ? new Map(
+        receipts.data.map((row) => {
+          const id = String(row.id);
+          const order = orderLabels.get(String(row.order_id)) ?? `order ${String(row.order_id).slice(0, 8)}…`;
+          return [id, `Receipt · ${order}`];
+        }),
+      )
+    : new Map<string, string>();
+
+  const requisitionsDisplay = requisitions.ok
+    ? enrichRowLabels(requisitions.data, [
+        { sourceKey: "item_id", targetKey: "item_label", lookup: itemLabels },
+      ])
+    : [];
+  const ordersDisplay = orders.ok
+    ? enrichRowLabels(orders.data, [
+        { sourceKey: "supplier_id", targetKey: "supplier_label", lookup: supplierLabels },
+        { sourceKey: "item_id", targetKey: "item_label", lookup: itemLabels },
+        { sourceKey: "requisition_id", targetKey: "requisition_label", lookup: reqLabels },
+      ])
+    : [];
+  const receiptsDisplay = receipts.ok
+    ? enrichRowLabels(receipts.data, [
+        { sourceKey: "order_id", targetKey: "order_label", lookup: orderLabels },
+        { sourceKey: "location_id", targetKey: "location_label", lookup: locLabels },
+      ])
+    : [];
+  const matchesDisplay = matches.ok
+    ? enrichRowLabels(matches.data, [
+        { sourceKey: "receipt_id", targetKey: "receipt_label", lookup: receiptLabels },
+        { sourceKey: "invoice_id", targetKey: "invoice_label", lookup: invoiceLabels },
+      ])
+    : [];
+
+  const orderStatusDisplay = orderStatus.ok
+    ? {
+        ok: true as const,
+        data: orderStatus.data.map((row) => ({
+          ...row,
+          fulfillment_status: fulfillmentLabel(row.fulfillment_status),
+        })),
+      }
+    : orderStatus;
+
   const receiveConfirm =
     "Receiving posts stock for the full purchase order quantity. You cannot receive the same order twice.";
+
+  const formButton = { variant: "text" as const };
 
   const supplierForm = (
     <ApiForm
       title="New supplier"
+      description="Register a vendor before you place purchase orders. The supplier is saved for the scope you pick below."
       endpoint="/api/bomi/business-control/procurement/suppliers"
       nodes={nodes}
-      fields={[{ name: "name", label: "Supplier name", required: true }]}
+      fields={[
+        {
+          name: "name",
+          label: "Supplier name",
+          required: true,
+          placeholder: "Trading name, e.g. Fresh Farms Ltd",
+        },
+      ]}
       submitLabel="Add supplier"
+      testId="form-Add supplier"
     />
   );
   const requisitionForm = (
@@ -80,8 +167,14 @@ export default async function ProcurementWorkspace() {
           type: "number",
           min: "0.0001",
           step: "0.0001",
+          placeholder: "e.g. 10",
         },
-        { name: "description", label: "Description", required: true },
+        {
+          name: "description",
+          label: "Description",
+          required: true,
+          placeholder: "Why you need this stock, e.g. Weekly produce order",
+        },
       ]}
       submitLabel="Create requisition"
     />
@@ -89,6 +182,7 @@ export default async function ProcurementWorkspace() {
   const orderForm = (
     <ApiForm
       title="New purchase order"
+      description="Turn an approved internal request into an order with a chosen supplier."
       endpoint="/api/bomi/business-control/procurement/orders"
       nodes={nodes}
       fields={[
@@ -177,12 +271,25 @@ export default async function ProcurementWorkspace() {
     />
   );
 
+  const supplierDescription = canManageSuppliers
+    ? "Vendors you buy from. Click Add supplier (top right), enter their trading name, choose scope, then submit — they appear in this list and in purchase order forms."
+    : "Vendors you buy from. To add new suppliers you need supplier-management permission; ask an administrator in Access & permissions.";
+
   return (
     <main>
       <PageHeader
         title="Procurement"
-        description="Request stock, place orders, receive goods into inventory, and optionally match receipts to finance invoices."
+        description="Request stock, place orders with suppliers, receive goods into inventory, and optionally tie receipts to finance invoices."
       />
+      <Callout tone="info" title="Typical flow">
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+          <li>Add suppliers if none are listed yet.</li>
+          <li>Create a requisition for the stock you need.</li>
+          <li>Raise a purchase order from that requisition and pick a supplier.</li>
+          <li>When goods arrive, record a goods receipt to increase stock.</li>
+          <li>Optionally match the receipt to a finance invoice for three-way alignment.</li>
+        </ol>
+      </Callout>
       <Callout tone="info" title="How stock changes">
         Creating a purchase order does not increase stock. Stock is posted only when you record a
         goods receipt. Each order can be received once for its full quantity (partial receipts need a
@@ -197,8 +304,9 @@ export default async function ProcurementWorkspace() {
       <ContentSection title="Order pipeline">
         <DataPanel
           title="Purchase orders (status)"
+          description="Every open and completed order with item, supplier, quantity, and whether goods have been received."
           className="mt-0"
-          result={orderStatus}
+          result={orderStatusDisplay}
           columns={[
             "item_name",
             "supplier_name",
@@ -212,41 +320,69 @@ export default async function ProcurementWorkspace() {
       <ContentSection title="Procurement records">
         <DataPanel
           title="Suppliers"
+          description={supplierDescription}
           className="mt-0"
-          create={canManageSuppliers ? { label: "Add supplier", form: supplierForm } : undefined}
+          create={
+            canManageSuppliers
+              ? { ...formButton, label: "Add supplier", form: supplierForm }
+              : undefined
+          }
           result={suppliers}
           columns={["name", "scope_type", "created_at"]}
         />
         <DataPanel
           title="Requisitions"
+          description="Internal requests for stock before you commit to a supplier or purchase order."
           className="mt-0"
-          create={canRequest ? { label: "Create requisition", form: requisitionForm } : undefined}
-          result={requisitions}
-          columns={["description", "quantity", "scope_type", "created_at"]}
+          create={
+            canRequest ? { ...formButton, label: "Create requisition", form: requisitionForm } : undefined
+          }
+          result={requisitions.ok ? { ok: true as const, data: requisitionsDisplay } : requisitions}
+          columns={["description", "item_label", "quantity", "scope_type", "created_at"]}
         />
         <DataPanel
           title="Purchase orders"
+          description="Committed buys linked to a requisition, supplier, and item. Stock is not updated until you receive goods."
           className="mt-0"
-          create={canOrder ? { label: "Create purchase order", form: orderForm } : undefined}
-          result={orders}
-          columns={["quantity", "scope_type", "created_at"]}
+          create={
+            canOrder ? { ...formButton, label: "Create purchase order", form: orderForm } : undefined
+          }
+          result={orders.ok ? { ok: true as const, data: ordersDisplay } : orders}
+          columns={["supplier_label", "item_label", "quantity", "requisition_label", "scope_type", "created_at"]}
         />
         <DataPanel
           title="Goods receiving"
+          description="Confirm delivery against a purchase order and post the full order quantity into a storage location."
           className="mt-0"
-          create={canReceive ? { label: "Record goods receipt", form: receiptForm } : undefined}
-          result={receipts}
-          columns={["scope_type", "created_at"]}
+          create={
+            canReceive ? { ...formButton, label: "Record goods receipt", form: receiptForm } : undefined
+          }
+          result={receipts.ok ? { ok: true as const, data: receiptsDisplay } : receipts}
+          columns={["order_label", "location_label", "scope_type", "created_at"]}
         />
         <DataPanel
           title="Invoice matching"
+          description="Links a goods receipt to a finance invoice for audit — it does not pay the invoice or post the ledger."
           className="mt-0"
-          create={canMatch ? { label: "Match receipt to invoice", form: matchForm } : undefined}
-          result={matches}
-          columns={["scope_type", "created_at"]}
+          create={
+            canMatch ? { ...formButton, label: "Match receipt to invoice", form: matchForm } : undefined
+          }
+          result={matches.ok ? { ok: true as const, data: matchesDisplay } : matches}
+          columns={["receipt_label", "invoice_label", "scope_type", "created_at"]}
           empty="No invoice match is visible."
         />
       </ContentSection>
+      {!canProcurementWrite ? (
+        <WriteAccessCallout>
+          You can browse procurement lists when read access is granted. To add suppliers, requisitions,
+          orders, or receipts, ask a tenant administrator to assign the right procurement permissions
+          in{" "}
+          <Link href="/management/access" className="font-medium text-[var(--bomi-copper)]">
+            Access & permissions
+          </Link>
+          .
+        </WriteAccessCallout>
+      ) : null}
     </main>
   );
 }

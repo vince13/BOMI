@@ -8,6 +8,12 @@ import { Unavailable } from "../../../../components/DataPanel";
 
 export const dynamic = "force-dynamic";
 
+const INVOICE_SETTLEMENT_LABEL: Record<string, string> = {
+  matched: "Matched (fully paid)",
+  partial: "Partially paid",
+  unmatched: "Unpaid",
+};
+
 type Reconciliation = {
   scope: { type: string; id: string };
   period: { start: string; end: string };
@@ -61,7 +67,7 @@ export default async function FinanceReconciliationPage({
     <main>
       <PageHeader
         title="Finance reconciliation"
-        description="Read-only comparison of invoices, payments and ledger activity. Settlement labels follow documented matching rules."
+        description="Check whether invoices are fully paid, partly paid, or still open, and see ledger posting totals for the dates you pick. Nothing on this page can be edited."
       />
       <p className="mb-4 text-sm">
         <Link href="/finance" className="underline">
@@ -98,20 +104,23 @@ export default async function FinanceReconciliationPage({
           ) : (
             <>
               <section className="mb-6 rounded-xl border bg-white/70 p-4 text-sm">
-                <h2 className="font-semibold">Matching criteria</h2>
-                <p className="mt-2">{data.criteria.invoiceSettlement}</p>
-                <p className="mt-1">{data.criteria.ledgerTotals}</p>
+                <h2 className="font-semibold">How this report works</h2>
+                <p className="mt-2 leading-relaxed">{data.criteria.invoiceSettlement}</p>
+                <p className="mt-2 leading-relaxed">{data.criteria.ledgerTotals}</p>
                 <p className="mt-3 text-[var(--bomi-text-muted)]">
-                  Posted journals in period: {data.journalActivity.postedJournalCount}; journal lines:{" "}
-                  {data.journalActivity.journalLineCount}.
+                  In this period: {data.journalActivity.postedJournalCount}{" "}
+                  {Number(data.journalActivity.postedJournalCount) === 1 ? "journal entry" : "journal entries"}{" "}
+                  posted ({data.journalActivity.journalLineCount}{" "}
+                  {Number(data.journalActivity.journalLineCount) === 1 ? "line" : "lines"} in total).
                 </p>
               </section>
               <DataTable
                 title="Invoice settlement"
+                description="Invoices created in the selected dates, with payments recorded against each one in this scope."
                 result={{
                   ok: true,
                   data: data.invoices.map((row) => ({
-                    settlement: row.settlement,
+                    settlement: INVOICE_SETTLEMENT_LABEL[row.settlement] ?? row.settlement,
                     description: row.description,
                     invoice_amount: row.invoiceAmount,
                     paid_amount: row.paidAmount,
@@ -125,6 +134,7 @@ export default async function FinanceReconciliationPage({
               />
               <DataTable
                 title="Ledger activity by account"
+                description="Debit and credit totals per account from journals posted in the selected period."
                 result={{
                   ok: true,
                   data: data.ledgerAccounts.map((row) => ({

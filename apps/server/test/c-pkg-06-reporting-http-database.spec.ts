@@ -131,7 +131,7 @@ dbDescribe("C-PKG-06 reporting read APIs (disposable PostgreSQL)", () => {
       .expect(200);
     expect(res.body.invoices).toBeInstanceOf(Array);
     expect(res.body.ledgerAccounts).toBeInstanceOf(Array);
-    expect(res.body.criteria.invoiceSettlement).toContain("finance_payments");
+    expect(res.body.criteria.invoiceSettlement).toMatch(/Matched|Partially paid|Unpaid/i);
   });
 
   it("rejects reconciliation for unauthorised scope", async () => {

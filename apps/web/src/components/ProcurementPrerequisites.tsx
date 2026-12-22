@@ -23,7 +23,7 @@ export function ProcurementPrerequisites({
       <h2 className="text-lg font-semibold">Procurement prerequisites</h2>
       <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
         Requisitions and goods receipts need stock items and receive locations. Create them here if
-        you hold `inventory.manage`, or use the{" "}
+        you can manage inventory, or use the{" "}
         <Link href="/inventory" className="underline">
           inventory workspace
         </Link>
@@ -39,7 +39,7 @@ export function ProcurementPrerequisites({
         />
       ) : needsItem ? (
         <p className="mt-3 text-sm" role="status">
-          No stock items are visible. `inventory.manage` is required to add items.
+          No stock items are visible. Inventory management permission is required to add items.
         </p>
       ) : null}
       {needsLocation && canManageInventory ? (
@@ -52,7 +52,7 @@ export function ProcurementPrerequisites({
         />
       ) : needsLocation ? (
         <p className="mt-3 text-sm" role="status">
-          No inventory locations are visible. `inventory.manage` is required to add locations.
+          No inventory locations are visible. Inventory management permission is required to add locations.
         </p>
       ) : null}
     </section>
