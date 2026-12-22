@@ -27,6 +27,7 @@ export function DataTable({
   description,
   create,
   rowActions,
+  viewToggle,
 }: {
   title: string;
   description?: string;
@@ -38,6 +39,7 @@ export function DataTable({
   className?: string;
   create?: { label: string; form: ReactNode; variant?: "icon" | "text" };
   rowActions?: (row: JsonRecord) => ReactNode;
+  viewToggle?: ReactNode;
 }) {
   const createPanelId = useId();
   const timeDisplay = useBusinessTimeDisplay();
@@ -83,13 +85,14 @@ export function DataTable({
             </p>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          {result.ok && (
-            <span className="text-xs font-medium text-[var(--bomi-text-muted)]">
-              {filtered.length} {filtered.length === 1 ? "record" : "records"}
-            </span>
-          )}
-          {create ? (
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <div className="flex items-center gap-3">
+            {result.ok && (
+              <span className="text-xs font-medium text-[var(--bomi-text-muted)]">
+                {filtered.length} {filtered.length === 1 ? "record" : "records"}
+              </span>
+            )}
+            {create ? (
             <button
               type="button"
               aria-label={createOpen ? "Close form" : create.label}
@@ -106,7 +109,9 @@ export function DataTable({
             >
               {create.variant === "text" ? (createOpen ? "Close" : create.label) : createOpen ? "×" : "+"}
             </button>
-          ) : null}
+            ) : null}
+          </div>
+          {viewToggle}
         </div>
       </div>
       {create && createOpen ? (

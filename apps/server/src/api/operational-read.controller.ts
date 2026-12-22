@@ -565,7 +565,10 @@ export class OperationalReadController {
            AND location.scope_type = item.scope_type AND location.scope_id = item.scope_id
          LEFT JOIN inventory_movements movement ON movement.tenant_id = item.tenant_id AND movement.item_id = item.id
            AND (movement.source_location_id = location.id OR movement.destination_location_id = location.id)
-         WHERE item.tenant_id = bomi.current_tenant_id() AND location.tenant_id = bomi.current_tenant_id()${scope}
+         WHERE item.tenant_id = bomi.current_tenant_id()
+           AND location.tenant_id = bomi.current_tenant_id()
+           AND item.archived_at IS NULL
+           AND location.archived_at IS NULL${scope}
          GROUP BY item.id, item.name, item.scope_type, item.scope_id, location.id, location.name
          ORDER BY item.name, location.name, item.id, location.id
          LIMIT $${limitIndex} OFFSET $${limitIndex + 1}`,

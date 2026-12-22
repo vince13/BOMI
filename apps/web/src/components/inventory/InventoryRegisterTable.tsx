@@ -9,6 +9,7 @@ import {
   InventoryItemEditForm,
   InventoryLocationEditForm,
 } from "./InventoryRecordActions";
+import { InventoryRegisterViewToggle } from "./InventoryRegisterViewLinks";
 
 export function InventoryItemRegisterTable({
   title,
@@ -18,9 +19,12 @@ export function InventoryItemRegisterTable({
   nodes,
   canManage,
   archivedView,
+  itemsArchived,
+  locationsArchived,
   create,
   empty,
   testId,
+  className,
 }: {
   title: string;
   description: string;
@@ -29,9 +33,12 @@ export function InventoryItemRegisterTable({
   nodes: readonly NodeChoice[];
   canManage: boolean;
   archivedView: boolean;
+  itemsArchived: boolean;
+  locationsArchived: boolean;
   create?: { label: string; form: ReactNode };
   empty: string;
   testId?: string;
+  className?: string;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const display = useMemo(
@@ -68,7 +75,17 @@ export function InventoryItemRegisterTable({
       columns={columns}
       empty={empty}
       testId={testId}
+      className={className}
       create={create}
+      viewToggle={
+        <InventoryRegisterViewToggle
+          param="items"
+          value={archivedView ? "archive" : "active"}
+          itemsArchived={itemsArchived}
+          locationsArchived={locationsArchived}
+          archiveLabel="Archived items"
+        />
+      }
       rowActions={
         canManage
           ? (row) => {
@@ -116,9 +133,12 @@ export function InventoryLocationRegisterTable({
   nodes,
   canManage,
   archivedView,
+  itemsArchived,
+  locationsArchived,
   create,
   empty,
   testId,
+  className,
 }: {
   title: string;
   description: string;
@@ -126,9 +146,12 @@ export function InventoryLocationRegisterTable({
   nodes: readonly NodeChoice[];
   canManage: boolean;
   archivedView: boolean;
+  itemsArchived: boolean;
+  locationsArchived: boolean;
   create?: { label: string; form: ReactNode };
   empty: string;
   testId?: string;
+  className?: string;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -140,7 +163,17 @@ export function InventoryLocationRegisterTable({
       columns={["name", "scope_type", "created_at"]}
       empty={empty}
       testId={testId}
+      className={className}
       create={create}
+      viewToggle={
+        <InventoryRegisterViewToggle
+          param="locations"
+          value={archivedView ? "archive" : "active"}
+          itemsArchived={itemsArchived}
+          locationsArchived={locationsArchived}
+          archiveLabel="Archived locations"
+        />
+      }
       rowActions={
         canManage
           ? (row) => {

@@ -10,7 +10,6 @@ import { ContentSection } from "../../../components/ContentSection";
 import { OperationalMetricGrid } from "../../../components/OperationalMetricGrid";
 import { Callout } from "../../../components/Callout";
 import { WriteAccessCallout } from "../../../components/WriteAccessCallout";
-import { InventoryRegisterViewLinks } from "../../../components/inventory/InventoryRegisterViewLinks";
 import {
   InventoryItemRegisterTable,
   InventoryLocationRegisterTable,
@@ -79,6 +78,24 @@ export default async function InventoryWorkspace({
       ])
     : [];
 
+  const activeItemIds = new Set(
+    activeItemsRes.ok ? activeItemsRes.data.map((row) => String(row.id ?? "")) : [],
+  );
+  const activeLocationIds = new Set(
+    activeLocationsRes.ok ? activeLocationsRes.data.map((row) => String(row.id ?? "")) : [],
+  );
+  const stockLevelsResult =
+    levels.ok
+      ? {
+          ok: true as const,
+          data: levels.data.filter(
+            (row) =>
+              activeItemIds.has(String(row.item_id ?? "")) &&
+              activeLocationIds.has(String(row.location_id ?? "")),
+          ),
+        }
+      : levels;
+
   const stockConfirm =
     "This will change stock on hand. Confirm the item, location, and quantity are correct.";
   const formButton = { variant: "text" as const };
@@ -99,12 +116,10 @@ export default async function InventoryWorkspace({
         ) : null}
       </ContentSection>
       <ContentSection title="Registers">
-        <InventoryRegisterViewLinks
-          param="items"
-          value={itemsArchived ? "archive" : "active"}
-          archiveLabel="Archived items"
-        />
         <InventoryItemRegisterTable
+          className="mt-0"
+          itemsArchived={itemsArchived}
+          locationsArchived={locationsArchived}
           title="Stock items"
           description={
             itemsArchived
@@ -152,12 +167,9 @@ export default async function InventoryWorkspace({
               : undefined
           }
         />
-        <InventoryRegisterViewLinks
-          param="locations"
-          value={locationsArchived ? "archive" : "active"}
-          archiveLabel="Archived locations"
-        />
         <InventoryLocationRegisterTable
+          itemsArchived={itemsArchived}
+          locationsArchived={locationsArchived}
           title="Locations"
           description={
             locationsArchived
@@ -203,9 +215,9 @@ export default async function InventoryWorkspace({
       <ContentSection title="Balances & activity">
         <DataPanel
           title="Stock levels"
-          description="On-hand quantity for each item at each location — calculated from every movement posted so far."
+          description="On-hand quantity for each active item at each active location — calculated from every movement posted so far. Archived registers are hidden until restored."
           className="mt-0"
-          result={levels}
+          result={stockLevelsResult}
           columns={["item_name", "location_name", "on_hand_quantity", "scope_type"]}
           empty="No stock at any location yet. Record opening stock or receive a purchase order."
           create={
