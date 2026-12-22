@@ -1,0 +1,7 @@
+-- Hosted apply for migration 0057_commerce_limited_availability.sql
+--
+-- Preferred (idempotent verify + apply):
+--   COMMERCE_0057_VERIFY_ONLY=1 node scripts/database/apply-commerce-0057-limited-availability.mjs
+--   HOSTED_EXECUTION_APPROVED=1 node scripts/database/apply-commerce-0057-limited-availability.mjs
+--
+-- Requires DATABASE_ADMIN_URL and explicit HOSTED_EXECUTION_APPROVED=1 to apply.
