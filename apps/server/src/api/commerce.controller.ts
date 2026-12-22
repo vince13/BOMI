@@ -42,6 +42,8 @@ import {
   commercePaymentReconcileSchema,
   commercePaymentExceptionSchema,
   commerceOperatorOrderQuerySchema,
+  commerceOperatorEnquiryQuerySchema,
+  type CommerceOperatorEnquiryQuery,
   commerceOrderAssignSchema,
   commerceOrderOperatorsQuerySchema,
   commerceOrderStatusUpdateSchema,
@@ -127,6 +129,7 @@ import * as catalogue from "../modules/commerce/application/catalogue";
 import * as delivery from "../modules/commerce/application/delivery";
 import * as customers from "../modules/commerce/application/customers";
 import * as orders from "../modules/commerce/application/orders";
+import * as enquiries from "../modules/commerce/application/enquiries";
 import * as security from "../modules/commerce/application/security";
 import * as catalogueOperations from "../modules/commerce/application/catalogue-operations";
 import * as mediaUpload from "../modules/commerce/application/media-upload";
@@ -528,6 +531,17 @@ export class CommerceController {
     query: CommerceOperatorOrderQuery,
   ) {
     return this.runner.withSession(request, async ({ client }) => orders.listOrders(client, query));
+  }
+
+  @Get("enquiries")
+  async listEnquiries(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(commerceOperatorEnquiryQuerySchema))
+    query: CommerceOperatorEnquiryQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      enquiries.listStorefrontEnquiries(client, query),
+    );
   }
 
   @Get("order-operators")

@@ -5,6 +5,8 @@ import {
   commercePublicDeliveryQuerySchema,
   commercePublicOrderCreateSchema,
   commercePublicQuoteCreateSchema,
+  commercePublicEnquirySchema,
+  type CommercePublicEnquiryInput,
   commercePaymentIntentCreateSchema,
   commercePublicPaymentCheckoutOptionsQuerySchema,
   type CommercePublicPaymentCheckoutOptionsQuery,
@@ -30,6 +32,7 @@ import * as notifications from "../modules/commerce/application/notifications";
 import * as payments from "../modules/commerce/application/payments";
 import * as catalogueOperations from "../modules/commerce/application/catalogue-operations";
 import * as siteContent from "../modules/commerce/application/site-content";
+import * as enquiries from "../modules/commerce/application/enquiries";
 
 /** Storefront Commerce public API. Authentication is the storefront service credential, not a user JWT. */
 @ApiTags("storefront-public")
@@ -158,6 +161,19 @@ export class StorefrontPublicController {
   ) {
     return this.runner.withStorefrontSession(request, async ({ client }) =>
       payments.getPaymentIntentForStorefront(client, reference),
+    );
+  }
+
+  @Post("enquiries")
+  @HttpCode(201)
+  async enquiry(
+    @Req() request: StorefrontRequestLike,
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Body(new ZodValidationPipe(commercePublicEnquirySchema))
+    body: CommercePublicEnquiryInput,
+  ) {
+    return this.runner.withStorefrontSession(request, async ({ client }) =>
+      enquiries.submitPublicEnquiry(client, body, idempotencyKey ?? ""),
     );
   }
 

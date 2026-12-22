@@ -1007,3 +1007,56 @@ export const commercePaymentExceptionSchema = z
   .strict();
 
 export type CommercePaymentExceptionInput = z.infer<typeof commercePaymentExceptionSchema>;
+
+export const commercePublicEnquiryTypes = [
+  "custom-cake",
+  "bulk-bread",
+  "catering",
+  "restaurant",
+  "events",
+  "general",
+] as const;
+
+export const commercePublicEnquirySchema = z
+  .object({
+    type: z.enum(commercePublicEnquiryTypes),
+    fullName: z.string().trim().min(2).max(100),
+    phone: z
+      .string()
+      .trim()
+      .max(40)
+      .refine(isStorefrontContactPhone, "Enter a valid phone number."),
+    email: z.string().trim().email().max(254).optional().or(z.literal("")),
+    productSlug: z
+      .string()
+      .trim()
+      .max(80)
+      .regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters, digits and dashes only")
+      .optional()
+      .or(z.literal("")),
+    optionsText: z.string().trim().max(500).optional().or(z.literal("")),
+    eventDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.")
+      .optional()
+      .or(z.literal("")),
+    servings: z.number().int().min(1).max(100_000).optional(),
+    occasion: z.string().trim().max(100).optional().or(z.literal("")),
+    budget: z.string().trim().max(100).optional().or(z.literal("")),
+    message: z.string().trim().min(10).max(4000),
+    privacyConsent: z.literal(true),
+    privacyNoticeVersion: z.string().trim().min(3).max(120),
+  })
+  .strict();
+
+export type CommercePublicEnquiryInput = z.infer<typeof commercePublicEnquirySchema>;
+
+export const commerceOperatorEnquiryQuerySchema = z
+  .object({
+    storefrontId: uuid,
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  })
+  .strict();
+
+export type CommerceOperatorEnquiryQuery = z.infer<typeof commerceOperatorEnquiryQuerySchema>;
