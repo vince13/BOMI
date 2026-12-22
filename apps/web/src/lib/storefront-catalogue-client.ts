@@ -59,6 +59,7 @@ export async function ensurePriceList(
 }
 
 export const MAX_PRODUCT_IMAGES = 5;
+export const MAX_PRODUCT_CHOICES = 30;
 
 function contentTypeForImageUrl(url: string): string {
   if (/\.png(\?|$)/i.test(url)) return "image/png";
@@ -143,11 +144,19 @@ export async function finalizeProduct(input: {
       taxBehavior: "unspecified",
     });
   }
+  const availabilityStatus = input.availabilityStatus ?? "in_stock";
   await apiJson("/api/bomi/commerce/availability", {
     variantId,
-    availabilityStatus: input.availabilityStatus ?? "in_stock",
+    availabilityStatus,
     leadTimeMinutes: input.leadTimeMinutes ?? null,
   });
+  for (const extra of input.additionalVariants ?? []) {
+    if (!extra.variantId) continue;
+    await apiJson("/api/bomi/commerce/availability", {
+      variantId: extra.variantId,
+      availabilityStatus,
+    });
+  }
   if (input.imageUrl?.trim()) {
     const media = await apiJson<{ id: string }>("/api/bomi/commerce/media", {
       businessId: input.businessId,

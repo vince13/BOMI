@@ -7,6 +7,13 @@ import type { WorkspaceServicePeriod } from "../../../lib/storefront-workspace.s
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+function toggleDay(selected: Set<number>, day: number): Set<number> {
+  const next = new Set(selected);
+  if (next.has(day)) next.delete(day);
+  else next.add(day);
+  return next;
+}
+
 export function ServicePeriodForm({
   storefrontId,
   periods,
@@ -17,7 +24,7 @@ export function ServicePeriodForm({
   const router = useRouter();
   const toast = useToast();
   const [name, setName] = useState("");
-  const [dayOfWeek, setDayOfWeek] = useState("");
+  const [selectedDays, setSelectedDays] = useState<Set<number>>(() => new Set());
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,26 +33,40 @@ export function ServicePeriodForm({
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (!dayOfWeek) {
-      setError("Choose the approved day for this service period.");
+    if (selectedDays.size === 0) {
+      setError("Choose at least one day for this service period.");
       return;
     }
     setBusy(true);
     try {
-      const response = await fetch("/api/bomi/commerce/service-periods", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-bomi-request": "1" },
-        body: JSON.stringify({
-          storefrontId,
-          name: name.trim(),
-          dayOfWeek: Number.parseInt(dayOfWeek, 10),
-          startTime,
-          endTime,
-        }),
-      });
-      const body = (await response.json()) as { message?: string };
-      if (!response.ok) throw new Error(body.message ?? "The service period could not be added.");
-      toast.success("Service period added.");
+      const days = [...selectedDays].sort((left, right) => left - right);
+      let created = 0;
+      for (const dayOfWeek of days) {
+        const response = await fetch("/api/bomi/commerce/service-periods", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-bomi-request": "1" },
+          body: JSON.stringify({
+            storefrontId,
+            name: name.trim(),
+            dayOfWeek,
+            startTime,
+            endTime,
+          }),
+        });
+        const body = (await response.json()) as { message?: string };
+        if (!response.ok) {
+          throw new Error(
+            body.message ??
+              `The service period could not be added for ${DAYS[dayOfWeek] ?? "that day"}.`,
+          );
+        }
+        created += 1;
+      }
+      toast.success(
+        created === 1
+          ? "Service period added."
+          : `Service period added for ${created} days.`,
+      );
       router.refresh();
     } catch (submitError) {
       setError(
@@ -86,68 +107,122 @@ export function ServicePeriodForm({
       <p className="bs-kicker">Service periods</p>
       <h2 className="bs-display mt-1 text-2xl">When the kitchen is serving.</h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-        Name your lunch, dinner or weekend windows. Customers see them on the storefront.
+        Name your lunch, dinner or weekend windows. Select several days at once to create matching
+        periods with the same hours.
       </p>
-      <form onSubmit={create} className="mt-5 grid gap-3 sm:grid-cols-5">
-        <div className="sm:col-span-2">
-          <label htmlFor="sp-name" className="bs-label">
-            Name
-          </label>
-          <input
-            id="sp-name"
-            className="bs-input"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-          />
+      <form onSubmit={create} className="mt-5 grid gap-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="sp-name" className="bs-label">
+              Name
+            </label>
+            <input
+              id="sp-name"
+              className="bs-input"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Lunch service"
+              required
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="sp-start" className="bs-label">
+                Start
+              </label>
+              <input
+                id="sp-start"
+                type="time"
+                className="bs-input"
+                value={startTime}
+                onChange={(event) => setStartTime(event.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="sp-end" className="bs-label">
+                End
+              </label>
+              <input
+                id="sp-end"
+                type="time"
+                className="bs-input"
+                value={endTime}
+                onChange={(event) => setEndTime(event.target.value)}
+                required
+              />
+            </div>
+          </div>
         </div>
-        <div>
-          <label htmlFor="sp-day" className="bs-label">
-            Day
-          </label>
-          <select
-            id="sp-day"
-            className="bs-select"
-            value={dayOfWeek}
-            onChange={(event) => setDayOfWeek(event.target.value)}
-          >
-            <option value="">Choose day</option>
-            {DAYS.map((day, index) => (
-              <option key={day} value={String(index)}>
-                {day}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="sp-start" className="bs-label">
-            Start
-          </label>
-          <input
-            id="sp-start"
-            type="time"
-            className="bs-input"
-            value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="sp-end" className="bs-label">
-            End
-          </label>
-          <input
-            id="sp-end"
-            type="time"
-            className="bs-input"
-            value={endTime}
-            onChange={(event) => setEndTime(event.target.value)}
-            required
-          />
-        </div>
-        <div className="sm:col-span-5 flex justify-end">
+
+        <fieldset className="rounded-xl border border-[var(--bs-line)] bg-[#fbf7f0] p-3">
+          <legend className="px-1 text-xs font-semibold text-[var(--bs-ink)]">Days</legend>
+          <p className="mb-2 text-xs text-[var(--bs-muted)]">
+            Tick every day this window applies. One submit creates one period per day with the same
+            name and hours.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="bs-btn bs-btn-light px-2 py-1 text-[0.65rem]"
+              onClick={() => setSelectedDays(new Set([1, 2, 3, 4, 5]))}
+            >
+              Weekdays
+            </button>
+            <button
+              type="button"
+              className="bs-btn bs-btn-light px-2 py-1 text-[0.65rem]"
+              onClick={() => setSelectedDays(new Set([0, 6]))}
+            >
+              Weekend
+            </button>
+            <button
+              type="button"
+              className="bs-btn bs-btn-light px-2 py-1 text-[0.65rem]"
+              onClick={() => setSelectedDays(new Set([0, 1, 2, 3, 4, 5, 6]))}
+            >
+              Every day
+            </button>
+            <button
+              type="button"
+              className="bs-btn bs-btn-light px-2 py-1 text-[0.65rem]"
+              onClick={() => setSelectedDays(new Set())}
+            >
+              Clear
+            </button>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {DAYS.map((day, index) => {
+              const checked = selectedDays.has(index);
+              return (
+                <label
+                  key={day}
+                  className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                    checked
+                      ? "border-[#1f6b4a] bg-[#edf7f1] text-[#1f6b4a]"
+                      : "border-[var(--bs-line)] bg-white text-[var(--bs-muted)]"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={checked}
+                    onChange={() => setSelectedDays((current) => toggleDay(current, index))}
+                  />
+                  {day}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="flex justify-end">
           <button type="submit" className="bs-btn bs-btn-primary" disabled={busy}>
-            {busy ? "Saving…" : "Add service period"}
+            {busy
+              ? "Saving…"
+              : selectedDays.size > 1
+                ? `Add ${selectedDays.size} service periods`
+                : "Add service period"}
           </button>
         </div>
       </form>

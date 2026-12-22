@@ -7,6 +7,7 @@ import {
   attachProductImages,
   ensurePriceList,
   finalizeProduct,
+  MAX_PRODUCT_CHOICES,
   MAX_PRODUCT_IMAGES,
   slugifyProduct,
   type CreatedProduct,
@@ -14,9 +15,18 @@ import {
 } from "../../../lib/storefront-catalogue-client";
 
 type DraftImageRow = { key: string; url: string; file: File | null };
+type DraftChoiceRow = { key: string; name: string; price: string };
 
 function newImageRow(): DraftImageRow {
   return { key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, url: "", file: null };
+}
+
+function newChoiceRow(): DraftChoiceRow {
+  return { key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, name: "", price: "" };
+}
+
+function variantSku(base: string, suffix: string): string {
+  return `${slugifyProduct(base).toUpperCase().slice(0, 20)}-${suffix}`.slice(0, 80);
 }
 
 export function ProductCreateForm({
@@ -37,9 +47,9 @@ export function ProductCreateForm({
   const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [firstChoiceName, setFirstChoiceName] = useState("Standard");
   const [price, setPrice] = useState("");
-  const [optionName, setOptionName] = useState("");
-  const [optionPrice, setOptionPrice] = useState("");
+  const [extraChoices, setExtraChoices] = useState<DraftChoiceRow[]>([]);
   const [availability, setAvailability] = useState("");
   const [leadTime, setLeadTime] = useState("");
   const [imageRows, setImageRows] = useState<DraftImageRow[]>([newImageRow()]);
@@ -47,28 +57,74 @@ export function ProductCreateForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  function parsedExtraChoices(): Array<{ name: string; priceMinor: number }> {
+    const result: Array<{ name: string; priceMinor: number }> = [];
+    for (const row of extraChoices) {
+      const choiceName = row.name.trim();
+      const priceValue = Number.parseFloat(row.price);
+      if (!choiceName && !row.price.trim()) continue;
+      if (!choiceName || !Number.isFinite(priceValue) || priceValue < 0) continue;
+      result.push({ name: choiceName, priceMinor: Math.round(priceValue * 100) });
+    }
+    return result;
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     const priceValue = Number.parseFloat(price);
     if (!name.trim() || !Number.isFinite(priceValue) || priceValue < 0) {
-      setError("Add a product name and a valid price.");
+      setError("Add a product name and a valid price for the first choice.");
       return;
     }
     if (!availability) {
       setError("Choose the approved availability for this product.");
       return;
     }
+    const incompleteChoice = extraChoices.some((row) => {
+      const hasName = Boolean(row.name.trim());
+      const hasPrice = row.price.trim() !== "" && Number.isFinite(Number.parseFloat(row.price));
+      return (hasName && !hasPrice) || (!hasName && hasPrice);
+    });
+    if (incompleteChoice) {
+      setError("Each extra choice needs both a name and a full price.");
+      return;
+    }
+    const extras = parsedExtraChoices();
+    const totalChoices = 1 + extras.length;
+    if (totalChoices > MAX_PRODUCT_CHOICES) {
+      setError(`This product can have at most ${MAX_PRODUCT_CHOICES} choices.`);
+      return;
+    }
     setSaving(true);
     try {
       const priceListId = await ensurePriceList(businessId, priceLists);
+      const slugBase = slugifyProduct(slug || name);
+      const stamp = Date.now().toString(36).toUpperCase().slice(-4);
+      const primaryName = firstChoiceName.trim() || "Standard";
+      const variantsPayload = [
+        {
+          sku: variantSku(slugBase, stamp),
+          name: primaryName,
+          optionValues: {},
+          position: 0,
+          status: "active",
+        },
+        ...extras.map((choice, index) => ({
+          sku: variantSku(slugBase, `${stamp}-${index + 1}`),
+          name: choice.name,
+          optionValues: { option: choice.name },
+          position: index + 1,
+          status: "active",
+        })),
+      ];
       const product = await fetch("/api/bomi/commerce/products", {
         method: "POST",
         headers: { "content-type": "application/json", "x-bomi-request": "1" },
         body: JSON.stringify({
           businessId,
           ...(categoryId ? { categoryId } : {}),
-          slug: slugifyProduct(slug || name),
+          slug: slugBase,
           name: name.trim(),
           description: description.trim() || null,
           productType: "menu_item",
@@ -76,30 +132,7 @@ export function ProductCreateForm({
           attributes: websiteSlug.trim()
             ? { websiteSlug: websiteSlug.trim().replace(/^\/products\//, "") }
             : {},
-          variants: [
-            {
-              sku: `${slugifyProduct(slug || name)
-                .toUpperCase()
-                .slice(0, 24)}-${Date.now().toString(36).toUpperCase().slice(-4)}`,
-              name: "Standard",
-              optionValues: {},
-              position: 0,
-              status: "active",
-            },
-            ...(optionName.trim() && Number.isFinite(Number.parseFloat(optionPrice))
-              ? [
-                  {
-                    sku: `${slugifyProduct(slug || name)
-                      .toUpperCase()
-                      .slice(0, 20)}-${Date.now().toString(36).toUpperCase().slice(-4)}-B`,
-                    name: optionName.trim(),
-                    optionValues: { option: optionName.trim() },
-                    position: 1,
-                    status: "active",
-                  },
-                ]
-              : []),
-          ],
+          variants: variantsPayload,
         }),
       });
       const created = (await product.json()) as CreatedProduct & { message?: string };
@@ -110,15 +143,10 @@ export function ProductCreateForm({
         storefrontId,
         priceListId,
         priceMinor: Math.round(priceValue * 100),
-        additionalVariants:
-          optionName.trim() && Number.isFinite(Number.parseFloat(optionPrice))
-            ? [
-                {
-                  variantId: created.variants[1]?.id ?? "",
-                  priceMinor: Math.round(Number.parseFloat(optionPrice) * 100),
-                },
-              ].filter((entry) => Boolean(entry.variantId))
-            : [],
+        additionalVariants: extras.map((choice, index) => ({
+          variantId: created.variants[index + 1]?.id ?? "",
+          priceMinor: choice.priceMinor,
+        })).filter((entry) => Boolean(entry.variantId)),
         availabilityStatus: availability,
         leadTimeMinutes: leadTime.trim() ? Number.parseInt(leadTime, 10) : null,
         publishToStorefront: false,
@@ -134,9 +162,9 @@ export function ProductCreateForm({
       setSlug("");
       setSlugTouched(false);
       setDescription("");
+      setFirstChoiceName("Standard");
       setPrice("");
-      setOptionName("");
-      setOptionPrice("");
+      setExtraChoices([]);
       setImageRows([newImageRow()]);
       setWebsiteSlug("");
       router.refresh();
@@ -148,6 +176,8 @@ export function ProductCreateForm({
       setSaving(false);
     }
   }
+
+  const choiceCount = 1 + parsedExtraChoices().length;
 
   return (
     <form onSubmit={submit} className="bs-card p-5 sm:p-6">
@@ -234,61 +264,112 @@ export function ProductCreateForm({
             ))}
           </select>
         </div>
-        <div>
-          <label htmlFor="product-price" className="bs-label">
-            Price (₦)
-          </label>
-          <input
-            id="product-price"
-            className="bs-input"
-            type="number"
-            min="0"
-            step="100"
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-            placeholder="Approved price"
-            required
-          />
-        </div>
+
         <div className="sm:col-span-2 rounded-xl border border-[#e7dfd2] bg-[#fbf7f0] p-3">
-          <p className="text-xs font-semibold text-[var(--bs-ink)]">Optional second choice for customers</p>
+          <p className="text-xs font-semibold text-[var(--bs-ink)]">
+            Customer choices ({choiceCount} of {MAX_PRODUCT_CHOICES})
+          </p>
           <p className="mt-1 text-xs leading-relaxed text-[var(--bs-muted)]">
-            Use this when shoppers pick between two versions at checkout (for example{" "}
-            <span className="font-medium">Regular</span> and <span className="font-medium">Large</span>). The
-            price above is for the first choice (<span className="font-medium">Standard</span>). The option
-            price below is the <span className="font-medium">full price</span> for the second choice—not an
-            extra amount added on top of the base price. Leave both fields blank for a single-price product.
+            Each row is one choice at checkout (for example cake sizes: 6 inch, 8 inch, 10 inch).
+            Every price is the <span className="font-medium">full price</span> for that choice—not an
+            add-on to another row. Add as many choices as you need for cakes, tiers, or protein options.
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="product-option-name" className="bs-label">
-                Second choice name
+              <label htmlFor="product-first-choice" className="bs-label">
+                First choice name
               </label>
               <input
-                id="product-option-name"
+                id="product-first-choice"
                 className="bs-input"
-                value={optionName}
-                onChange={(event) => setOptionName(event.target.value)}
-                placeholder="e.g. Large"
+                value={firstChoiceName}
+                onChange={(event) => setFirstChoiceName(event.target.value)}
+                placeholder="e.g. 6 inch"
               />
             </div>
             <div>
-              <label htmlFor="product-option-price" className="bs-label">
-                Second choice price (₦)
+              <label htmlFor="product-price" className="bs-label">
+                First choice price (₦)
               </label>
               <input
-                id="product-option-price"
+                id="product-price"
                 className="bs-input"
                 type="number"
                 min="0"
                 step="100"
-                value={optionPrice}
-                onChange={(event) => setOptionPrice(event.target.value)}
-                placeholder="Full price for that choice"
+                value={price}
+                onChange={(event) => setPrice(event.target.value)}
+                placeholder="Full price for this choice"
+                required
               />
             </div>
           </div>
+          {extraChoices.length > 0 ? (
+            <div className="mt-3 grid gap-2">
+              {extraChoices.map((row, index) => (
+                <div
+                  key={row.key}
+                  className="grid gap-2 rounded-lg border border-[var(--bs-line)] bg-white p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+                >
+                  <div>
+                    <label className="bs-label text-[0.68rem]">Choice {index + 2} name</label>
+                    <input
+                      className="bs-input"
+                      value={row.name}
+                      onChange={(event) =>
+                        setExtraChoices((rows) =>
+                          rows.map((entry) =>
+                            entry.key === row.key ? { ...entry, name: event.target.value } : entry,
+                          ),
+                        )
+                      }
+                      placeholder="e.g. 8 inch"
+                    />
+                  </div>
+                  <div>
+                    <label className="bs-label text-[0.68rem]">Full price (₦)</label>
+                    <input
+                      className="bs-input"
+                      type="number"
+                      min="0"
+                      step="100"
+                      value={row.price}
+                      onChange={(event) =>
+                        setExtraChoices((rows) =>
+                          rows.map((entry) =>
+                            entry.key === row.key ? { ...entry, price: event.target.value } : entry,
+                          ),
+                        )
+                      }
+                      placeholder="Price for this choice"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <button
+                      type="button"
+                      className="bs-btn bs-btn-light text-xs"
+                      onClick={() =>
+                        setExtraChoices((rows) => rows.filter((entry) => entry.key !== row.key))
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {choiceCount < MAX_PRODUCT_CHOICES ? (
+            <button
+              type="button"
+              className="bs-btn bs-btn-light mt-3 text-xs"
+              onClick={() => setExtraChoices((rows) => [...rows, newChoiceRow()])}
+            >
+              Add another choice
+            </button>
+          ) : null}
         </div>
+
         <div>
           <label htmlFor="product-availability" className="bs-label">
             Availability

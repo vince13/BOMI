@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
-import { slugifyProduct } from "../../../lib/storefront-catalogue-client";
+import { MAX_PRODUCT_CHOICES, slugifyProduct } from "../../../lib/storefront-catalogue-client";
 import { sourceLimitedAvailability } from "../../../lib/storefront-availability-display";
 
 interface EditableVariant {
@@ -295,13 +295,17 @@ export function ProductEditForm({
           </label>
         </fieldset>
       ))}
+      <p className="text-xs leading-relaxed text-[var(--bs-muted)]">
+        Add more customer choices (cake sizes, portions, proteins). Each variant price is the full
+        checkout price for that choice. You can have up to {MAX_PRODUCT_CHOICES} variants per product.
+      </p>
       <div className="grid gap-3 rounded-xl border border-dashed border-[var(--bs-line)] p-3 sm:grid-cols-3">
         <label className="bs-label">
-          New variant name
+          New choice name
           <input className="bs-input mt-1" value={newVariantName} onChange={(event) => setNewVariantName(event.target.value)} />
         </label>
         <label className="bs-label">
-          New variant price (₦)
+          Full price (₦)
           <input className="bs-input mt-1" type="number" min="0" value={newVariantPrice} onChange={(event) => setNewVariantPrice(event.target.value)} />
         </label>
         <label className="bs-label">
@@ -313,6 +317,10 @@ export function ProductEditForm({
           className="bs-btn bs-btn-light px-3 py-2 text-xs sm:col-span-3 justify-self-start"
           onClick={() => {
             if (!newVariantName.trim()) return;
+            if (nextVariants.length >= MAX_PRODUCT_CHOICES) {
+              setError(`This product can have at most ${MAX_PRODUCT_CHOICES} choices.`);
+              return;
+            }
             setNextVariants((current) => [
               ...current,
               {
@@ -331,7 +339,7 @@ export function ProductEditForm({
             setNewVariantOptions("");
           }}
         >
-          Add variant
+          Add choice
         </button>
       </div>
       {error ? (
