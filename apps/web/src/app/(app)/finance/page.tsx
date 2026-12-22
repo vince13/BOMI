@@ -95,6 +95,7 @@ export default async function FinanceWorkspace() {
       <ContentSection title="Ledger">
         <DataPanel
           title="Ledger accounts"
+          description="Chart of accounts you post to — assets, liabilities, income, and expenses for this scope."
           className="mt-0"
           result={accounts}
           columns={["code", "name", "account_type", "status", "currency_code", "scope_type"]}
@@ -127,6 +128,7 @@ export default async function FinanceWorkspace() {
         />
         <DataPanel
           title="Posted journals"
+          description="Balanced debit/credit entries that update the ledger; each journal is a dated posting batch."
           className="mt-0"
           result={journals}
           columns={["created_at", "currency_code", "status", "scope_type"]}
@@ -149,6 +151,7 @@ export default async function FinanceWorkspace() {
         />
         <DataPanel
           title="Journal lines"
+          description="Line-by-line detail of posted journals — which account was debited or credited and by how much."
           className="mt-0"
           result={lines.ok ? { ok: true as const, data: linesDisplay } : lines}
           columns={[
@@ -163,6 +166,7 @@ export default async function FinanceWorkspace() {
       <ContentSection title="Payables & planning (read where noted)">
         <DataPanel
           title="Invoices"
+          description="Money owed to or from the business; recording an invoice does not pay it or post the ledger."
           className="mt-0"
           result={invoices.ok ? { ok: true as const, data: invoicesDisplay } : invoices}
           columns={[
@@ -214,6 +218,7 @@ export default async function FinanceWorkspace() {
         />
         <DataPanel
           title="Payments"
+          description="Cash or bank outflows linked to invoices when relevant; separate from journal posting."
           className="mt-0"
           result={payments.ok ? { ok: true as const, data: paymentsDisplay } : payments}
           columns={["created_at", "amount", "currency_code", "invoice_label", "scope_type"]}
@@ -262,12 +267,14 @@ export default async function FinanceWorkspace() {
         />
         <DataPanel
           title="Budgets (read-only)"
+          description="Planned spending limits by account for comparison against actuals — view only here."
           className="mt-0"
           result={budgets.ok ? { ok: true as const, data: budgetsDisplay } : budgets}
           columns={["account_label", "amount", "currency_code", "scope_type"]}
         />
         <DataPanel
           title="Commitments (read-only)"
+          description="Obligations already earmarked against accounts (for example orders approved but not yet spent)."
           className="mt-0"
           result={commitments.ok ? { ok: true as const, data: commitmentsDisplay } : commitments}
           columns={["account_label", "amount", "currency_code", "scope_type"]}

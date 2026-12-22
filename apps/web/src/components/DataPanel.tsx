@@ -12,9 +12,11 @@ export function DataPanel({
   empty = "No records are visible to this actor.",
   testId,
   className,
+  description,
   create,
 }: {
   title: string;
+  description?: string;
   result: ApiResult<JsonRecord[]>;
   columns: readonly string[];
   empty?: string;
@@ -26,6 +28,7 @@ export function DataPanel({
   return (
     <DataTable
       title={title}
+      description={description}
       result={result}
       columns={cols}
       empty={empty}
