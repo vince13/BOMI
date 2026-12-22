@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "../../../../lib/api.server";
+import { StorefrontStickyHeader } from "../../../../components/storefront/setup/StorefrontStickyHeader";
 import { StorefrontSubNav } from "../../../../components/storefront/setup/StorefrontSubNav";
 import { StatusPill } from "../../../../components/storefront/setup/SetupPrimitives";
 import {
@@ -39,9 +40,9 @@ export default async function StorefrontWorkspaceLayout({
   const websiteUrl = identity ? existingWebsiteUrl(identity) : null;
   const existing = route === "existing_website";
   return (
-    <div className="bs-shell -mx-4 min-h-screen max-w-[100vw] overflow-x-hidden bg-[#f7f3ec] px-4 pb-16 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <div className="bs-shell -mx-4 min-h-screen max-w-[100vw] bg-[#f7f3ec] px-4 pb-16 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       <div className="mx-auto min-w-0 max-w-6xl">
-        <div className="sticky top-0 z-20 -mx-4 border-b border-[var(--bs-line)] bg-[#f7f3ec]/95 px-4 pb-3 pt-5 shadow-[0_8px_24px_-16px_rgba(35,24,18,0.35)] backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <StorefrontStickyHeader>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <Link
@@ -98,8 +99,8 @@ export default async function StorefrontWorkspaceLayout({
           <div className="mt-6 pb-1">
             <StorefrontSubNav storefrontId={id} onboardingRoute={route} />
           </div>
-        </div>
-        <div className="mt-7 min-w-0 max-w-full">{children}</div>
+        </StorefrontStickyHeader>
+        <div className="mt-7 min-w-0 max-w-full overflow-x-hidden">{children}</div>
       </div>
     </div>
   );
