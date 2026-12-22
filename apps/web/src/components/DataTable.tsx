@@ -33,7 +33,7 @@ export function DataTable({
   testId?: string;
   searchable?: boolean;
   className?: string;
-  create?: { label: string; form: ReactNode };
+  create?: { label: string; form: ReactNode; variant?: "icon" | "text" };
 }) {
   const createPanelId = useId();
   const timeDisplay = useBusinessTimeDisplay();
@@ -86,10 +86,14 @@ export function DataTable({
               aria-controls={createPanelId}
               title={createOpen ? "Close form" : create.label}
               onClick={() => setCreateOpen((value) => !value)}
-              className="bomi-focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] text-lg font-semibold leading-none text-[var(--bomi-ink)] transition-colors hover:border-[var(--bomi-ink)] hover:bg-[var(--bomi-surface)]"
+              className={
+                create.variant === "text"
+                  ? "bomi-btn-secondary bomi-focus-ring text-sm font-semibold"
+                  : "bomi-focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] text-lg font-semibold leading-none text-[var(--bomi-ink)] transition-colors hover:border-[var(--bomi-ink)] hover:bg-[var(--bomi-surface)]"
+              }
               data-testid={`create-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
             >
-              {createOpen ? "×" : "+"}
+              {create.variant === "text" ? (createOpen ? "Close" : create.label) : createOpen ? "×" : "+"}
             </button>
           ) : null}
         </div>

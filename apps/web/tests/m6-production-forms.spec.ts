@@ -77,6 +77,9 @@ for (const { path, testId } of m6Forms) {
     if (path === "/reporting") {
       await page.getByRole("button", { name: "Add exception" }).click();
     }
+    if (path === "/finance") {
+      await page.getByLabel("Payments").getByRole("button", { name: "Record payment" }).click();
+    }
     await expect(page.getByTestId(testId)).toBeVisible({ timeout: 60_000 });
   });
 }

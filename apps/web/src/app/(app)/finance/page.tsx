@@ -11,11 +11,12 @@ import { ApiForm } from "../../../components/ApiForm";
 import { JournalForm } from "../../../components/JournalForm";
 import { PageHeader } from "../../../components/PageHeader";
 import { ContentSection } from "../../../components/ContentSection";
-import { RecordPanel } from "../../../components/RecordPanel";
 import { PageBreadcrumbs } from "../../../components/PageBreadcrumbs";
 import { WriteAccessCallout } from "../../../components/WriteAccessCallout";
 import type { JsonRecord } from "../../../lib/records";
+
 export const dynamic = "force-dynamic";
+
 export default async function FinanceWorkspace() {
   const [nodes, ps, accounts, journals, lines, invoices, payments, budgets, commitments, evidence] =
     await Promise.all([
@@ -31,6 +32,10 @@ export default async function FinanceWorkspace() {
       apiGet<JsonRecord[]>("/api/v1/evidence/objects"),
     ]);
   const permissions = ps.ok ? ps.data : [];
+  const canManageAccounts = canAny(permissions, "finance.manage_accounts", nodes);
+  const canPost = canAny(permissions, "finance.post", nodes);
+  const canRecordInvoice = canAny(permissions, "finance.record_invoice", nodes);
+  const canRecordPayment = canAny(permissions, "finance.record_payment", nodes);
   const accountOpts = accounts.ok ? ledgerAccountsToOptions(accounts.data) : [];
   const evidenceOpts = evidence.ok ? evidenceToOptions(evidence.data) : [];
   const invoiceOpts = invoices.ok ? invoicesToOptions(invoices.data) : [];
@@ -71,11 +76,9 @@ export default async function FinanceWorkspace() {
       ])
     : [];
 
-  const canFinanceWrite =
-    canAny(permissions, "finance.manage_accounts", nodes) ||
-    canAny(permissions, "finance.post", nodes) ||
-    canAny(permissions, "finance.record_invoice", nodes) ||
-    canAny(permissions, "finance.record_payment", nodes);
+  const canFinanceWrite = canManageAccounts || canPost || canRecordInvoice || canRecordPayment;
+
+  const formButton = { variant: "text" as const };
 
   return (
     <main>
@@ -95,12 +98,54 @@ export default async function FinanceWorkspace() {
           className="mt-0"
           result={accounts}
           columns={["code", "name", "account_type", "status", "currency_code", "scope_type"]}
+          create={
+            canManageAccounts
+              ? {
+                  ...formButton,
+                  label: "Open ledger account",
+                  form: (
+                    <ApiForm
+                      title="Open ledger account"
+                      endpoint="/api/bomi/business-control/finance/ledger-accounts"
+                      nodes={nodes}
+                      fields={[
+                        { name: "code", label: "Account code", required: true },
+                        { name: "name", label: "Account name", required: true },
+                        {
+                          name: "accountType",
+                          label: "Account type",
+                          type: "select",
+                          options: ["asset", "liability", "equity", "income", "expense"],
+                        },
+                      ]}
+                      submitLabel="Open account"
+                    />
+                  ),
+                }
+              : undefined
+          }
         />
         <DataPanel
           title="Posted journals"
           className="mt-0"
           result={journals}
           columns={["created_at", "currency_code", "status", "scope_type"]}
+          create={
+            canPost
+              ? {
+                  ...formButton,
+                  label: "Post journal",
+                  form: (
+                    <JournalForm
+                      title="Post balanced journal"
+                      endpoint="/api/bomi/business-control/finance/journals"
+                      nodes={nodes}
+                      ledgerAccountOptions={accountOpts}
+                    />
+                  ),
+                }
+              : undefined
+          }
         />
         <DataPanel
           title="Journal lines"
@@ -128,12 +173,92 @@ export default async function FinanceWorkspace() {
             "evidence_label",
             "scope_type",
           ]}
+          create={
+            canRecordInvoice
+              ? {
+                  ...formButton,
+                  label: "Record invoice",
+                  form: (
+                    <ApiForm
+                      title="Record invoice"
+                      endpoint="/api/bomi/business-control/finance/invoices"
+                      nodes={nodes}
+                      fields={[
+                        {
+                          name: "amount",
+                          label: "Amount",
+                          required: true,
+                          type: "number",
+                          min: "0.0001",
+                          step: "0.0001",
+                        },
+                        { name: "currencyCode", label: "Currency", required: true, placeholder: "USD" },
+                        { name: "description", label: "Description", required: true },
+                        {
+                          name: "evidenceObjectId",
+                          label: "Supporting evidence (optional)",
+                          type: "entity",
+                          entityOptions: evidenceOpts,
+                          help:
+                            evidenceOpts.length > 0
+                              ? "Link existing evidence metadata."
+                              : "No evidence visible yet at your scopes.",
+                        },
+                      ]}
+                      submitLabel="Record invoice"
+                    />
+                  ),
+                }
+              : undefined
+          }
         />
         <DataPanel
           title="Payments"
           className="mt-0"
           result={payments.ok ? { ok: true as const, data: paymentsDisplay } : payments}
           columns={["created_at", "amount", "currency_code", "invoice_label", "scope_type"]}
+          create={
+            canRecordPayment
+              ? {
+                  ...formButton,
+                  label: "Record payment",
+                  form: (
+                    <ApiForm
+                      title="Record payment"
+                      description="A payment is separate from an invoice and does not post a journal."
+                      endpoint="/api/bomi/business-control/finance/payments"
+                      nodes={nodes}
+                      fields={[
+                        {
+                          name: "amount",
+                          label: "Amount",
+                          required: true,
+                          type: "number",
+                          min: "0.0001",
+                          step: "0.0001",
+                        },
+                        { name: "currencyCode", label: "Currency", required: true, placeholder: "NGN" },
+                        { name: "description", label: "Description", required: true },
+                        {
+                          name: "invoiceId",
+                          label: "Linked invoice (optional)",
+                          type: "entity",
+                          entityOptions: invoiceOpts,
+                        },
+                        {
+                          name: "evidenceObjectId",
+                          label: "Supporting evidence (optional)",
+                          type: "entity",
+                          entityOptions: evidenceOpts,
+                        },
+                      ]}
+                      submitLabel="Record payment"
+                      testId="form-record-payment"
+                    />
+                  ),
+                }
+              : undefined
+          }
         />
         <DataPanel
           title="Budgets (read-only)"
@@ -148,100 +273,7 @@ export default async function FinanceWorkspace() {
           columns={["account_label", "amount", "currency_code", "scope_type"]}
         />
       </ContentSection>
-      {canFinanceWrite ? (
-        <RecordPanel title="Finance actions" className="mt-10">
-          {canAny(permissions, "finance.manage_accounts", nodes) && (
-            <ApiForm
-              title="Open ledger account"
-              endpoint="/api/bomi/business-control/finance/ledger-accounts"
-              nodes={nodes}
-              fields={[
-                { name: "code", label: "Account code", required: true },
-                { name: "name", label: "Account name", required: true },
-                {
-                  name: "accountType",
-                  label: "Account type",
-                  type: "select",
-                  options: ["asset", "liability", "equity", "income", "expense"],
-                },
-              ]}
-              submitLabel="Open account"
-            />
-          )}
-          {canAny(permissions, "finance.post", nodes) && (
-            <JournalForm
-              title="Post balanced journal"
-              endpoint="/api/bomi/business-control/finance/journals"
-              nodes={nodes}
-              ledgerAccountOptions={accountOpts}
-            />
-          )}
-          {canAny(permissions, "finance.record_invoice", nodes) && (
-            <ApiForm
-              title="Record invoice"
-              endpoint="/api/bomi/business-control/finance/invoices"
-              nodes={nodes}
-              fields={[
-                {
-                  name: "amount",
-                  label: "Amount",
-                  required: true,
-                  type: "number",
-                  min: "0.0001",
-                  step: "0.0001",
-                },
-                { name: "currencyCode", label: "Currency", required: true, placeholder: "USD" },
-                { name: "description", label: "Description", required: true },
-                {
-                  name: "evidenceObjectId",
-                  label: "Supporting evidence (optional)",
-                  type: "entity",
-                  entityOptions: evidenceOpts,
-                  help:
-                    evidenceOpts.length > 0
-                      ? "Link existing evidence metadata. File upload uses R2 when enabled."
-                      : "No evidence metadata visible yet; create metadata elsewhere or upload when R2 is live.",
-                },
-              ]}
-              submitLabel="Record invoice"
-            />
-          )}
-          {canAny(permissions, "finance.record_payment", nodes) && (
-            <ApiForm
-              title="Record payment"
-              description="A payment is separate from an invoice and does not post a journal."
-              endpoint="/api/bomi/business-control/finance/payments"
-              nodes={nodes}
-              fields={[
-                {
-                  name: "amount",
-                  label: "Amount",
-                  required: true,
-                  type: "number",
-                  min: "0.0001",
-                  step: "0.0001",
-                },
-                { name: "currencyCode", label: "Currency", required: true, placeholder: "NGN" },
-                { name: "description", label: "Description", required: true },
-                {
-                  name: "invoiceId",
-                  label: "Linked invoice (optional)",
-                  type: "entity",
-                  entityOptions: invoiceOpts,
-                },
-                {
-                  name: "evidenceObjectId",
-                  label: "Supporting evidence (optional)",
-                  type: "entity",
-                  entityOptions: evidenceOpts,
-                },
-              ]}
-              submitLabel="Record payment"
-              testId="form-record-payment"
-            />
-          )}
-        </RecordPanel>
-      ) : (
+      {!canFinanceWrite ? (
         <WriteAccessCallout>
           You can browse ledger and invoice lists when reads are granted. To record payments or
           invoices, ask a tenant administrator to apply a role template (for example operations
@@ -251,7 +283,7 @@ export default async function FinanceWorkspace() {
           </a>
           .
         </WriteAccessCallout>
-      )}
+      ) : null}
     </main>
   );
 }

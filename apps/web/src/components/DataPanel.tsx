@@ -20,7 +20,7 @@ export function DataPanel({
   empty?: string;
   testId?: string;
   className?: string;
-  create?: { label: string; form: ReactNode };
+  create?: { label: string; form: ReactNode; variant?: "icon" | "text" };
 }) {
   const cols: DataColumn[] = columns.map((c) => (typeof c === "string" ? { key: c } : c));
   return (
