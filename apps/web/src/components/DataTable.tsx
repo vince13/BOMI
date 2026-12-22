@@ -26,6 +26,7 @@ export function DataTable({
   className = "",
   description,
   create,
+  rowActions,
 }: {
   title: string;
   description?: string;
@@ -36,6 +37,7 @@ export function DataTable({
   searchable?: boolean;
   className?: string;
   create?: { label: string; form: ReactNode; variant?: "icon" | "text" };
+  rowActions?: (row: JsonRecord) => ReactNode;
 }) {
   const createPanelId = useId();
   const timeDisplay = useBusinessTimeDisplay();
@@ -159,6 +161,14 @@ export function DataTable({
                       {col.label ?? columnLabel(col.key)}
                     </th>
                   ))}
+                  {rowActions ? (
+                    <th
+                      scope="col"
+                      className="border-b border-[var(--bomi-border)] px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
+                    >
+                      Actions
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -172,6 +182,11 @@ export function DataTable({
                         {cell(col, row[col.key])}
                       </td>
                     ))}
+                    {rowActions ? (
+                      <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                        {rowActions(row)}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

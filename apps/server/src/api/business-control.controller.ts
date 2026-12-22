@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Body, Controller, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, HttpCode, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiCreatedResponse, ApiTags } from "@nestjs/swagger";
 import {
   assetSchema,
@@ -9,7 +9,9 @@ import {
   goodsReceiptSchema,
   inventoryCountSchema,
   inventoryItemSchema,
+  inventoryItemUpdateSchema,
   inventoryLocationSchema,
+  inventoryLocationUpdateSchema,
   postFinanceJournalSchema,
   procurementInvoiceMatchSchema,
   procurementOrderSchema,
@@ -35,6 +37,14 @@ import {
   recordGoodsReceipt,
   recordStockMovement,
 } from "../modules/procurement/application/record-supply";
+import {
+  archiveInventoryItem,
+  archiveInventoryLocation,
+  unarchiveInventoryItem,
+  unarchiveInventoryLocation,
+  updateInventoryItem,
+  updateInventoryLocation,
+} from "../modules/inventory/application/manage-records";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import { ApiException } from "./api-exception";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
@@ -283,9 +293,75 @@ export class BusinessControlController {
       });
       return insert(
         client,
-        `INSERT INTO inventory_items (tenant_id, name, scope_type, scope_id, owner_user_account_id) VALUES (bomi.current_tenant_id(), $1, $2, $3::uuid, bomi.current_user_account_id())`,
-        [body.name, body.scopeType, body.scopeId],
+        `INSERT INTO inventory_items (tenant_id, name, sku, scope_type, scope_id, owner_user_account_id) VALUES (bomi.current_tenant_id(), $1, $2, $3, $4::uuid, bomi.current_user_account_id())`,
+        [body.name, body.sku ?? null, body.scopeType, body.scopeId],
       );
+    });
+  }
+
+  @Patch("inventory/items/:id")
+  async patchInventoryItem(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(inventoryItemUpdateSchema)) body: z.infer<typeof inventoryItemUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text FROM inventory_items
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Stock item was not found.");
+      await requirePermission(client, {
+        table: "inventory_permission_grants",
+        permissionCode: "inventory.manage",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return updateInventoryItem(client, id, body);
+    });
+  }
+
+  @Post("inventory/items/:id/archive")
+  @HttpCode(200)
+  async archiveInventoryItemRoute(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text FROM inventory_items
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Stock item was not found.");
+      await requirePermission(client, {
+        table: "inventory_permission_grants",
+        permissionCode: "inventory.manage",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return archiveInventoryItem(client, id);
+    });
+  }
+
+  @Post("inventory/items/:id/unarchive")
+  @HttpCode(200)
+  async unarchiveInventoryItemRoute(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text FROM inventory_items
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Stock item was not found.");
+      await requirePermission(client, {
+        table: "inventory_permission_grants",
+        permissionCode: "inventory.manage",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return unarchiveInventoryItem(client, id);
     });
   }
 
@@ -308,6 +384,73 @@ export class BusinessControlController {
         `INSERT INTO inventory_locations (tenant_id, name, scope_type, scope_id, owner_user_account_id) VALUES (bomi.current_tenant_id(), $1, $2, $3::uuid, bomi.current_user_account_id())`,
         [body.name, body.scopeType, body.scopeId],
       );
+    });
+  }
+
+  @Patch("inventory/locations/:id")
+  async patchInventoryLocation(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(inventoryLocationUpdateSchema))
+    body: z.infer<typeof inventoryLocationUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text FROM inventory_locations
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Stock location was not found.");
+      await requirePermission(client, {
+        table: "inventory_permission_grants",
+        permissionCode: "inventory.manage",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return updateInventoryLocation(client, id, body);
+    });
+  }
+
+  @Post("inventory/locations/:id/archive")
+  @HttpCode(200)
+  async archiveInventoryLocationRoute(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text FROM inventory_locations
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Stock location was not found.");
+      await requirePermission(client, {
+        table: "inventory_permission_grants",
+        permissionCode: "inventory.manage",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return archiveInventoryLocation(client, id);
+    });
+  }
+
+  @Post("inventory/locations/:id/unarchive")
+  @HttpCode(200)
+  async unarchiveInventoryLocationRoute(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text FROM inventory_locations
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Stock location was not found.");
+      await requirePermission(client, {
+        table: "inventory_permission_grants",
+        permissionCode: "inventory.manage",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return unarchiveInventoryLocation(client, id);
     });
   }
 

@@ -7,6 +7,7 @@ export const operationalListQuerySchema = z
     q: z.string().trim().min(1).max(200).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(100),
     offset: z.coerce.number().int().min(0).default(0),
+    archived: z.enum(["true", "false", "1", "0"]).optional(),
   })
   .strict()
   .refine((value) => (value.scopeType === undefined) === (value.scopeId === undefined), {
@@ -14,6 +15,19 @@ export const operationalListQuerySchema = z
   });
 
 export type OperationalListQuery = z.infer<typeof operationalListQuerySchema>;
+
+export function archivedOnly(query: OperationalListQuery): boolean {
+  return query.archived === "true" || query.archived === "1";
+}
+
+export function archiveVisibilitySql(
+  query: OperationalListQuery,
+  tableAlias: string,
+): string {
+  return archivedOnly(query)
+    ? ` AND ${tableAlias}.archived_at IS NOT NULL`
+    : ` AND ${tableAlias}.archived_at IS NULL`;
+}
 
 export function scopeSql(
   query: OperationalListQuery,

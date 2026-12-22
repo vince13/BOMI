@@ -81,8 +81,24 @@ export const procurementOrderSchema = z
   })
   .strict();
 export const goodsReceiptSchema = z.object({ orderId: uuid, locationId: uuid }).strict();
-export const inventoryItemSchema = z.object({ name, ...scope }).strict();
+export const inventoryItemSchema = z
+  .object({
+    name,
+    sku: z.string().trim().min(1).max(40).optional(),
+    ...scope,
+  })
+  .strict();
+export const inventoryItemUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    sku: z.union([z.string().trim().min(1).max(40), z.null()]).optional(),
+  })
+  .strict()
+  .refine((value) => value.name !== undefined || value.sku !== undefined, {
+    message: "At least one field is required",
+  });
 export const inventoryLocationSchema = z.object({ name, ...scope }).strict();
+export const inventoryLocationUpdateSchema = z.object({ name }).strict();
 export const stockMovementSchema = z
   .object({
     ...scope,

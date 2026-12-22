@@ -2,6 +2,7 @@ import { Controller, Get, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
 import {
+  archiveVisibilitySql,
   operationalListQuerySchema,
   scopeSql,
   searchSql,
@@ -21,6 +22,7 @@ import { effectivePermissionsForSessionActor } from "../modules/organisation/app
 import {
   inventoryOperationalSummary,
   listInventoryCountVariances,
+  listInventoryItemInsights,
   listPurchaseOrderStatus,
 } from "../modules/inventory/application/operational-insights";
 import { ZodValidationPipe } from "./zod-validation.pipe";
@@ -35,6 +37,7 @@ interface ReadRoute {
   grantTable: PermissionGrantTable;
   order: string;
   searchColumns?: readonly string[];
+  supportsArchive?: boolean;
 }
 
 const routes: readonly ReadRoute[] = [
@@ -131,6 +134,7 @@ const routes: readonly ReadRoute[] = [
     grantTable: "inventory_permission_grants",
     order: "created_at, id",
     searchColumns: ["name", "sku"],
+    supportsArchive: true,
   },
   {
     path: "inventory/locations",
@@ -139,6 +143,7 @@ const routes: readonly ReadRoute[] = [
     grantTable: "inventory_permission_grants",
     order: "created_at, id",
     searchColumns: ["name"],
+    supportsArchive: true,
   },
   {
     path: "inventory/movements",
@@ -478,6 +483,21 @@ export class OperationalReadController {
     );
   }
 
+  @Get("inventory/item-insights")
+  @ApiOkResponse({
+    description:
+      "Per active stock item: total on-hand quantity, issues in the last 30 days, and inbound receipts in the last 30 days.",
+  })
+  async inventoryItemInsights(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(querySchema)) query: Query,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await checkScope(client, query, "inventory.read", "inventory_permission_grants");
+      return listInventoryItemInsights(client, query);
+    });
+  }
+
   @Get("inventory/operational-summary")
   @ApiOkResponse({
     description:
@@ -613,10 +633,12 @@ for (const route of routes) {
       const params: unknown[] = [];
       const scope = scopeSql(query, params, `${route.table}.scope_type`, `${route.table}.scope_id`);
       const search = searchSql(query, params, route.table, route.searchColumns ?? []);
+      const archive =
+        route.supportsArchive === true ? archiveVisibilitySql(query, route.table) : "";
       const limitIndex = params.length + 1;
       params.push(query.limit, query.offset);
       const result = await client.query(
-        `SELECT ${route.table}.* FROM ${route.table} WHERE ${route.table}.tenant_id = bomi.current_tenant_id()${scope}${search}
+        `SELECT ${route.table}.* FROM ${route.table} WHERE ${route.table}.tenant_id = bomi.current_tenant_id()${scope}${archive}${search}
          ORDER BY ${route.order} LIMIT $${limitIndex} OFFSET $${limitIndex + 1}`,
         params,
       );

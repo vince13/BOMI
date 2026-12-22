@@ -74,6 +74,62 @@ export async function listInventoryCountVariances(
   return result.rows;
 }
 
+export async function listInventoryItemInsights(
+  client: SessionQueryClient,
+  query: OperationalListQuery,
+): Promise<Record<string, unknown>[]> {
+  const params: unknown[] = [];
+  const scope = scopeSql(query, params, "item.scope_type", "item.scope_id");
+  const limitIndex = params.length + 1;
+  params.push(query.limit, query.offset);
+  const result = await client.query(
+    `WITH scoped_items AS (
+       SELECT item.id, item.name, item.sku, item.scope_type, item.scope_id
+         FROM inventory_items item
+        WHERE item.tenant_id = bomi.current_tenant_id()
+          AND item.archived_at IS NULL${scope}
+     ),
+     on_hand AS (
+       SELECT movement.item_id,
+              COALESCE(SUM(CASE WHEN movement.destination_location_id IS NOT NULL THEN movement.quantity ELSE 0 END), 0)
+                - COALESCE(SUM(CASE WHEN movement.source_location_id IS NOT NULL THEN movement.quantity ELSE 0 END), 0) AS total_on_hand
+         FROM inventory_movements movement
+        INNER JOIN scoped_items item ON item.id = movement.item_id
+        WHERE movement.tenant_id = bomi.current_tenant_id()
+        GROUP BY movement.item_id
+     ),
+     usage AS (
+       SELECT movement.item_id,
+              COALESCE(SUM(CASE WHEN movement.movement_kind = 'issue'
+                   AND movement.created_at >= (now() - interval '30 days')
+                  THEN movement.quantity ELSE 0 END), 0) AS issued_30d,
+              COALESCE(SUM(CASE WHEN movement.movement_kind IN ('receipt', 'adjustment')
+                   AND movement.destination_location_id IS NOT NULL
+                   AND movement.created_at >= (now() - interval '30 days')
+                  THEN movement.quantity ELSE 0 END), 0) AS inbound_30d
+         FROM inventory_movements movement
+        INNER JOIN scoped_items item ON item.id = movement.item_id
+        WHERE movement.tenant_id = bomi.current_tenant_id()
+        GROUP BY movement.item_id
+     )
+     SELECT item.id::text AS item_id,
+            item.name AS item_name,
+            item.sku,
+            item.scope_type,
+            item.scope_id::text AS scope_id,
+            COALESCE(on_hand.total_on_hand, 0)::text AS total_on_hand,
+            COALESCE(usage.issued_30d, 0)::text AS issued_last_30d,
+            COALESCE(usage.inbound_30d, 0)::text AS inbound_last_30d
+       FROM scoped_items item
+       LEFT JOIN on_hand ON on_hand.item_id = item.id
+       LEFT JOIN usage ON usage.item_id = item.id
+      ORDER BY item.name, item.id
+      LIMIT $${limitIndex} OFFSET $${limitIndex + 1}`,
+    params,
+  );
+  return result.rows;
+}
+
 export async function inventoryOperationalSummary(
   client: SessionQueryClient,
   query: OperationalListQuery,
@@ -88,10 +144,11 @@ export async function inventoryOperationalSummary(
     variance_count: string;
     zero_stock_rows: string;
   }>(
-    `WITH scoped_items AS (
+     `WITH scoped_items AS (
        SELECT item.id, item.scope_type, item.scope_id
          FROM inventory_items item
-        WHERE item.tenant_id = bomi.current_tenant_id()${scope}
+        WHERE item.tenant_id = bomi.current_tenant_id()
+          AND item.archived_at IS NULL${scope}
      ),
      levels AS (
        SELECT item.id AS item_id,
@@ -113,6 +170,7 @@ export async function inventoryOperationalSummary(
        (SELECT COUNT(*)::text FROM scoped_items) AS stock_item_count,
        (SELECT COUNT(*)::text FROM inventory_locations loc
          WHERE loc.tenant_id = bomi.current_tenant_id()
+           AND loc.archived_at IS NULL
            AND EXISTS (
              SELECT 1 FROM scoped_items si
               WHERE si.scope_type = loc.scope_type AND si.scope_id = loc.scope_id

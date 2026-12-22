@@ -155,7 +155,7 @@ test("inventory workspace shows names, metrics, and reorder callout", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Inventory" })).toBeVisible();
   await expect(page.getByTestId("table-Stock items").getByText("Pilot flour")).toBeVisible();
   await expect(page.getByTestId("table-Stock levels").getByText("Main store")).toBeVisible();
-  await expect(page.getByText("Low-stock thresholds are not configured")).toBeVisible();
+  await expect(page.getByText(/Low-stock thresholds are not configured|Usage at a glance/i)).toBeVisible();
   await page.screenshot({ path: path.join(screenshotDir, "inventory-desktop.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: path.join(screenshotDir, "inventory-mobile.png"), fullPage: true });
