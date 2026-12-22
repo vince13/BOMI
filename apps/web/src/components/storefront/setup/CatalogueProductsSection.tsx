@@ -78,6 +78,16 @@ export function CatalogueProductsSection({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
   const [sort, setSort] = useState<SortKey>("name");
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  function toggleExpanded(productId: string) {
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      if (next.has(productId)) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+  }
 
   const visible = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -209,125 +219,151 @@ export function CatalogueProductsSection({
               product.images.find((entry) => entry.status === "approved") ??
               product.images.find((entry) => /^https?:\/\//i.test(entry.url)) ??
               product.images[0];
+            const open = expandedIds.has(product.id);
             return (
               <article
                 key={product.id}
-                className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9] p-3 lg:flex-row lg:items-start"
+                className="overflow-hidden rounded-2xl border border-[var(--bs-line)] bg-[#fffdf9]"
               >
-                <div className="h-24 w-full shrink-0 overflow-hidden rounded-xl bg-[#f2e4da] lg:w-28">
-                  {image ? (
-                    <ProductMediaThumb
-                      mediaId={image.mediaId}
-                      src={image.url}
-                      alt={product.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="grid h-full place-items-center text-xs text-[var(--bs-muted)]">
-                      No image
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="bs-display break-words text-xl">{product.name}</h3>
-                    <StatusPill tone={product.status === "active" ? "good" : "neutral"}>
-                      {product.status === "active"
-                        ? "Ready in BOMI"
-                        : product.status === "draft"
-                          ? "Draft in BOMI"
-                          : product.status}
-                    </StatusPill>
-                    <StatusPill tone={product.publication === "published" ? "accent" : "warn"}>
-                      {product.publication === "published" ? "On storefront" : "Not on storefront"}
-                    </StatusPill>
+                <div className="flex min-w-0 flex-col gap-3 p-3 sm:flex-row sm:items-start">
+                  <div className="h-24 w-full shrink-0 overflow-hidden rounded-xl bg-[#f2e4da] sm:w-28">
+                    {image ? (
+                      <ProductMediaThumb
+                        mediaId={image.mediaId}
+                        src={image.url}
+                        alt={product.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="grid h-full place-items-center text-xs text-[var(--bs-muted)]">
+                        No image
+                      </div>
+                    )}
                   </div>
-                  <p className="mt-1 line-clamp-1 text-sm text-[var(--bs-muted)]">
-                    {product.description || "No description yet."}
-                  </p>
-                  <p className="mt-2 text-xs text-[var(--bs-muted)]">{customerPhotoLine(product.images)}</p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--bs-muted)]">
-                    <span>{product.categoryName}</span>
-                    <span>
-                      {product.variants.length} variant{product.variants.length === 1 ? "" : "s"}
-                    </span>
-                    <span>₦{Math.round(product.priceMinor / 100).toLocaleString("en-NG")}</span>
-                    {product.availabilityStatus ? (
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="bs-display break-words text-xl">{product.name}</h3>
+                      <StatusPill tone={product.status === "active" ? "good" : "neutral"}>
+                        {product.status === "active"
+                          ? "Ready in BOMI"
+                          : product.status === "draft"
+                            ? "Draft in BOMI"
+                            : product.status}
+                      </StatusPill>
+                      <StatusPill tone={product.publication === "published" ? "accent" : "warn"}>
+                        {product.publication === "published" ? "On storefront" : "Not on storefront"}
+                      </StatusPill>
+                    </div>
+                    <p className="mt-1 line-clamp-1 text-sm text-[var(--bs-muted)]">
+                      {product.description || "No description yet."}
+                    </p>
+                    <p className="mt-2 text-xs text-[var(--bs-muted)]">{customerPhotoLine(product.images)}</p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--bs-muted)]">
+                      <span>{product.categoryName}</span>
                       <span>
-                        {representativeAvailabilityLabel(product.availabilityStatus, product.attributes)}
+                        {product.variants.length} choice{product.variants.length === 1 ? "" : "s"}
                       </span>
-                    ) : null}
-                    {product.websiteSlug ? (
-                      <span>Website page /products/{product.websiteSlug}</span>
+                      <span>from ₦{Math.round(product.priceMinor / 100).toLocaleString("en-NG")}</span>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col gap-2 sm:w-36">
+                    <button
+                      type="button"
+                      className="bs-btn bs-btn-light text-xs"
+                      onClick={() => toggleExpanded(product.id)}
+                      aria-expanded={open}
+                    >
+                      {open ? "Collapse" : "Expand"}
+                    </button>
+                    {open ? (
+                      <ProductActions
+                        productId={product.id}
+                        storefrontId={storefrontId}
+                        priceListId={defaultPriceListId}
+                        publicationStatus={product.publication}
+                        productStatus={product.status}
+                      />
                     ) : null}
                   </div>
-                  {product.images.length > 1 ? (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {product.images.map((entry, index) => (
-                        <div
-                          key={entry.mediaId}
-                          className="h-12 w-12 overflow-hidden rounded-lg bg-[#f2e4da]"
-                        >
-                          <ProductMediaThumb
-                            mediaId={entry.mediaId}
-                            src={entry.url}
-                            alt={entry.altText || `${product.name} image ${index + 1}`}
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  {product.variants.length > 1 ? (
-                    <ul className="mt-2 grid gap-1 text-xs text-[var(--bs-muted)]">
-                      {product.variants.map((variant) => (
-                        <li key={variant.id}>
-                          {variant.name}: ₦
-                          {Math.round(variant.priceMinor / 100).toLocaleString("en-NG")}
-                          {variant.availabilityStatus
-                            ? ` · ${representativeAvailabilityLabel(
-                                variant.availabilityStatus,
+                </div>
+                {open ? (
+                  <div className="border-t border-[var(--bs-line)] p-3 pt-4">
+                    <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--bs-muted)]">
+                          {product.availabilityStatus ? (
+                            <span>
+                              {representativeAvailabilityLabel(
+                                product.availabilityStatus,
                                 product.attributes,
-                              )}`
-                            : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <ProductEditForm
-                    productId={product.id}
-                    name={product.name}
-                    slug={product.slug}
-                    description={product.description}
-                    websiteSlug={product.websiteSlug}
-                    categoryId={product.categoryId}
-                    categories={categories}
-                    attributes={product.attributes}
-                    priceListId={defaultPriceListId}
-                    variants={product.variants}
-                  />
-                  <ProductMediaManager
-                    businessId={businessId}
-                    productId={product.id}
-                    productName={product.name}
-                    images={product.images.map((entry) => ({
-                      mediaId: entry.mediaId,
-                      publicPath: entry.url,
-                      altText: entry.altText,
-                      status: entry.status,
-                      position: entry.position,
-                    }))}
-                  />
-                </div>
-                <div className="flex min-w-0 flex-wrap gap-2 lg:w-44 lg:shrink-0 lg:flex-col">
-                  <ProductActions
-                    productId={product.id}
-                    storefrontId={storefrontId}
-                    priceListId={defaultPriceListId}
-                    publicationStatus={product.publication}
-                    productStatus={product.status}
-                  />
-                </div>
+                              )}
+                            </span>
+                          ) : null}
+                          {product.websiteSlug ? (
+                            <span>Website page /products/{product.websiteSlug}</span>
+                          ) : null}
+                        </div>
+                        {product.images.length > 1 ? (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {product.images.map((entry, index) => (
+                              <div
+                                key={entry.mediaId}
+                                className="h-12 w-12 overflow-hidden rounded-lg bg-[#f2e4da]"
+                              >
+                                <ProductMediaThumb
+                                  mediaId={entry.mediaId}
+                                  src={entry.url}
+                                  alt={entry.altText || `${product.name} image ${index + 1}`}
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                        {product.variants.length > 0 ? (
+                          <ul className="mt-2 grid gap-1 text-xs text-[var(--bs-muted)]">
+                            {product.variants.map((variant) => (
+                              <li key={variant.id}>
+                                {variant.name}: ₦
+                                {Math.round(variant.priceMinor / 100).toLocaleString("en-NG")}
+                                {variant.availabilityStatus
+                                  ? ` · ${representativeAvailabilityLabel(
+                                      variant.availabilityStatus,
+                                      product.attributes,
+                                    )}`
+                                  : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        <ProductEditForm
+                          productId={product.id}
+                          name={product.name}
+                          slug={product.slug}
+                          description={product.description}
+                          websiteSlug={product.websiteSlug}
+                          categoryId={product.categoryId}
+                          categories={categories}
+                          attributes={product.attributes}
+                          priceListId={defaultPriceListId}
+                          variants={product.variants}
+                        />
+                        <ProductMediaManager
+                          businessId={businessId}
+                          productId={product.id}
+                          productName={product.name}
+                          images={product.images.map((entry) => ({
+                            mediaId: entry.mediaId,
+                            publicPath: entry.url,
+                            altText: entry.altText,
+                            status: entry.status,
+                            position: entry.position,
+                          }))}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
               </article>
             );
           })}

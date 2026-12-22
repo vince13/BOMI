@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
 import type { WorkspaceMedia } from "../../../lib/storefront-workspace.server";
@@ -25,6 +25,17 @@ export function MediaPanel({
   const [uploadMessage, setUploadMessage] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
+  const [view, setView] = useState<"library" | "archive">("library");
+
+  const activeMedia = useMemo(
+    () => media.filter((item) => item.status !== "withdrawn" && item.status !== "rejected"),
+    [media],
+  );
+  const archivedMedia = useMemo(
+    () => media.filter((item) => item.status === "withdrawn" || item.status === "rejected"),
+    [media],
+  );
+  const visibleMedia = view === "archive" ? archivedMedia : activeMedia;
 
   async function addExternal(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -199,14 +210,26 @@ export function MediaPanel({
     <section className="bs-card p-5 sm:p-6">
       <p className="bs-kicker">Media library</p>
       <h2 className="bs-display mt-1 text-2xl">Photography that sells the plate.</h2>
-      <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
-        New images start as pending. Uploaded files stay in a private quarantine area until an
-        authorised administrator previews and approves them; only then are they copied to public
-        product-media storage. <span className="font-medium">Withdrawn</span> images are hidden from
-        customers; external HTTPS links may still show a thumbnail here, but quarantine files cannot be
-        previewed again.
-      </p>
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
+          {view === "archive"
+            ? "Archived images are withdrawn or rejected and are not shown in the active library. They stay on record for audit only."
+            : "New images start as pending. Approve them before customers see them on the storefront. Withdrawn images move to the archive."}
+        </p>
+        {archivedMedia.length > 0 ? (
+          <button
+            type="button"
+            className="bs-btn bs-btn-light shrink-0 text-xs"
+            onClick={() => setView((current) => (current === "archive" ? "library" : "archive"))}
+          >
+            {view === "archive"
+              ? "Back to media library"
+              : `View archive (${archivedMedia.length})`}
+          </button>
+        ) : null}
+      </div>
 
+      {view === "library" ? (
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <form
           onSubmit={addExternal}
@@ -318,6 +341,7 @@ export function MediaPanel({
           </div>
         </div>
       </div>
+      ) : null}
 
       {error ? (
         <p
@@ -329,17 +353,20 @@ export function MediaPanel({
       ) : null}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {media.length === 0 ? (
+        {visibleMedia.length === 0 ? (
           <p className="col-span-full rounded-xl border border-dashed border-[#d8cfc2] p-6 text-center text-sm text-[var(--bs-muted)]">
-            No media yet. Add a product photo to bring the storefront to life.
+            {view === "archive"
+              ? "No archived images."
+              : "No active media yet. Add a product photo to bring the storefront to life."}
           </p>
         ) : null}
-        {media.map((item) => {
+        {visibleMedia.map((item) => {
           const previewUrl = previewUrls[item.id];
           const isExternal = /^https?:\/\//i.test(item.publicPath);
           const canInlinePreview = isExternal;
           const imageSrc = previewUrl ?? (canInlinePreview ? item.publicPath : "");
           const rowBusy = actionBusyId === item.id;
+          const readOnly = view === "archive";
           return (
             <article
               key={item.id}
@@ -391,8 +418,10 @@ export function MediaPanel({
                     ? `Linked to ${associations.find((entry) => entry.mediaId === item.id)?.productName}`
                     : "Not linked to a product"}
                 </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {item.status !== "withdrawn" ? (
+                {readOnly ? (
+                  <p className="mt-2 text-[0.68rem] text-[var(--bs-muted)]">Archived — read-only</p>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
                       className="bs-btn bs-btn-light px-3 py-1.5 text-xs"
@@ -401,38 +430,38 @@ export function MediaPanel({
                     >
                       {rowBusy ? "Opening…" : "Preview"}
                     </button>
-                  ) : null}
-                  {item.status === "pending" ? (
-                    <>
-                      <button
-                        type="button"
-                        className="bs-btn bs-btn-primary px-3 py-1.5 text-xs"
-                        disabled={rowBusy}
-                        onClick={() => void approve(item.id)}
-                      >
-                        {rowBusy ? "Approving…" : "Approve"}
-                      </button>
+                    {item.status === "pending" ? (
+                      <>
+                        <button
+                          type="button"
+                          className="bs-btn bs-btn-primary px-3 py-1.5 text-xs"
+                          disabled={rowBusy}
+                          onClick={() => void approve(item.id)}
+                        >
+                          {rowBusy ? "Approving…" : "Approve"}
+                        </button>
+                        <button
+                          type="button"
+                          className="bs-btn bs-btn-light px-3 py-1.5 text-xs"
+                          disabled={rowBusy}
+                          onClick={() => void reject(item.id)}
+                        >
+                          {rowBusy ? "Rejecting…" : "Reject"}
+                        </button>
+                      </>
+                    ) : null}
+                    {item.status === "approved" ? (
                       <button
                         type="button"
                         className="bs-btn bs-btn-light px-3 py-1.5 text-xs"
                         disabled={rowBusy}
-                        onClick={() => void reject(item.id)}
+                        onClick={() => void withdraw(item.id)}
                       >
-                        {rowBusy ? "Rejecting…" : "Reject"}
+                        {rowBusy ? "Archiving…" : "Withdraw to archive"}
                       </button>
-                    </>
-                  ) : null}
-                  {item.status === "approved" ? (
-                    <button
-                      type="button"
-                      className="bs-btn bs-btn-light px-3 py-1.5 text-xs"
-                      disabled={rowBusy}
-                      onClick={() => void withdraw(item.id)}
-                    >
-                      {rowBusy ? "Withdrawing…" : "Withdraw"}
-                    </button>
-                  ) : null}
-                </div>
+                    ) : null}
+                  </div>
+                )}
               </div>
             </article>
           );

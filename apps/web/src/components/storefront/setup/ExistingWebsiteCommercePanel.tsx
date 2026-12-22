@@ -53,10 +53,16 @@ export function ExistingWebsiteCommercePanel({
             className="bs-btn bs-btn-light text-xs"
             onClick={() => setOpen((value) => !value)}
           >
-            {open ? "Collapse snapshot" : "Show website snapshot"}
+            {open ? "Collapse snapshot" : `Expand snapshot (${commerce.products.length} products)`}
           </button>
         </div>
       </div>
+      {!open ? (
+        <p className="mt-3 rounded-xl border border-dashed border-[#d8cfc2] bg-[#fffdf9] px-4 py-3 text-sm text-[var(--bs-muted)]">
+          Snapshot collapsed to keep focus on your BOMI products. Expand to compare names, prices, and photos
+          from the live website ({commerce.products.length} product{commerce.products.length === 1 ? "" : "s"}).
+        </p>
+      ) : null}
       {open ? (
         <div className="mt-4 border-t border-[var(--bs-line)] pt-4">
           <ExistingWebsiteCommerceReview commerce={commerce} imported={imported} bare />
