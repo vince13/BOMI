@@ -42,7 +42,11 @@ export function InventoryArchiveButton({
       });
       const payload = (await response.json().catch(() => null)) as { message?: string } | null;
       if (!response.ok) {
-        throw new Error(payload?.message ?? "The record could not be updated.");
+        const hint =
+          payload?.message === "Permission is not granted."
+            ? " You need inventory.manage at this item’s scope (see Access & permissions)."
+            : "";
+        throw new Error((payload?.message ?? "The record could not be updated.") + hint);
       }
       router.refresh();
     } catch (err) {

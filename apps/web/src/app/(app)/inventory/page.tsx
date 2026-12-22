@@ -109,7 +109,7 @@ export default async function InventoryWorkspace({
           description={
             itemsArchived
               ? "Items removed from active pickers and procurement lists. Restore to use again."
-              : "Products and materials you track. On-hand totals sum every location; 30-day columns help spot fast movers and recent receipts."
+              : "Products and materials you track. On-hand totals sum every location; 30-day columns help spot fast movers and recent receipts. Edit and archive need inventory.manage at the same scope as the item."
           }
           rows={items.ok ? items.data : []}
           insightByItemId={insightByItemId}
@@ -162,7 +162,7 @@ export default async function InventoryWorkspace({
           description={
             locationsArchived
               ? "Storage places no longer used for new movements. Restore if you need them again."
-              : "Stores, fridges, and other places where quantity is held. Stock levels are shown per item and location below."
+              : "Stores, fridges, and other places where quantity is held. Edit and archive need inventory.manage at the same scope as the location."
           }
           rows={locations.ok ? locations.data : []}
           nodes={nodes}
