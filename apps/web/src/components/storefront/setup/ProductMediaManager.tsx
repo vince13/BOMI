@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
+import { MAX_PRODUCT_IMAGES } from "../../../lib/storefront-catalogue-client";
 import { ProductMediaThumb } from "./ProductMediaThumb";
 
 interface ProductImage {
@@ -92,9 +93,15 @@ export function ProductMediaManager({
     return media.id;
   }
 
+  const atImageLimit = !replaceId && ordered.length >= MAX_PRODUCT_IMAGES;
+
   async function saveUrl(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (atImageLimit) {
+      setError(`This product already has ${MAX_PRODUCT_IMAGES} photos. Remove or replace one first.`);
+      return;
+    }
     if (!/^https:\/\//i.test(url.trim())) {
       setError("Enter a public HTTPS image URL.");
       return;
@@ -117,6 +124,10 @@ export function ProductMediaManager({
   }
 
   async function upload(file: File) {
+    if (atImageLimit) {
+      setError(`This product already has ${MAX_PRODUCT_IMAGES} photos. Remove or replace one first.`);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -213,7 +224,8 @@ export function ProductMediaManager({
   return (
     <div className="mt-3 grid min-w-0 max-w-full gap-3 rounded-xl border border-[var(--bs-line)] bg-white p-3">
       <p className="text-xs text-[var(--bs-muted)]">
-        {ordered.length} image{ordered.length === 1 ? "" : "s"} linked to {productName}. The first image is primary.
+        {ordered.length} of {MAX_PRODUCT_IMAGES} image{ordered.length === 1 ? "" : "s"} linked to {productName}. The
+        first image is primary.
       </p>
       <div className="grid min-w-0 gap-2">
         {ordered.map((image, index) => (
@@ -263,15 +275,18 @@ export function ProductMediaManager({
           <input className="bs-input mt-1" value={altText} onChange={(event) => setAltText(event.target.value)} />
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="bs-btn bs-btn-primary px-3 py-2 text-xs" disabled={busy}>
+          <button type="submit" className="bs-btn bs-btn-primary px-3 py-2 text-xs" disabled={busy || atImageLimit}>
             {replaceId ? "Replace image" : "Add image"}
           </button>
-          <label className="bs-btn bs-btn-light cursor-pointer px-3 py-2 text-xs">
+          <label
+            className={`bs-btn bs-btn-light px-3 py-2 text-xs ${atImageLimit ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
+          >
             Upload image
             <input
               type="file"
               accept="image/*"
               className="sr-only"
+              disabled={atImageLimit}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file) void upload(file);

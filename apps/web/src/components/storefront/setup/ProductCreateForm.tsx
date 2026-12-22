@@ -4,12 +4,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
 import {
+  attachProductImages,
   ensurePriceList,
   finalizeProduct,
+  MAX_PRODUCT_IMAGES,
   slugifyProduct,
   type CreatedProduct,
   type PriceListChoice,
 } from "../../../lib/storefront-catalogue-client";
+
+type DraftImageRow = { key: string; url: string; file: File | null };
+
+function newImageRow(): DraftImageRow {
+  return { key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, url: "", file: null };
+}
 
 export function ProductCreateForm({
   storefrontId,
@@ -34,7 +42,7 @@ export function ProductCreateForm({
   const [optionPrice, setOptionPrice] = useState("");
   const [availability, setAvailability] = useState("");
   const [leadTime, setLeadTime] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [imageRows, setImageRows] = useState<DraftImageRow[]>([newImageRow()]);
   const [websiteSlug, setWebsiteSlug] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -113,9 +121,13 @@ export function ProductCreateForm({
             : [],
         availabilityStatus: availability,
         leadTimeMinutes: leadTime.trim() ? Number.parseInt(leadTime, 10) : null,
-        imageUrl: imageUrl.trim() || undefined,
-        altText: name.trim(),
         publishToStorefront: false,
+      });
+      await attachProductImages({
+        businessId,
+        productId: created.id,
+        productName: name.trim(),
+        images: imageRows.map((row) => ({ url: row.url, file: row.file, altText: name.trim() })),
       });
       toast.success(`${name.trim()} saved as a draft. Publish it only after approval.`);
       setName("");
@@ -125,7 +137,7 @@ export function ProductCreateForm({
       setPrice("");
       setOptionName("");
       setOptionPrice("");
-      setImageUrl("");
+      setImageRows([newImageRow()]);
       setWebsiteSlug("");
       router.refresh();
     } catch (submitError) {
@@ -238,32 +250,44 @@ export function ProductCreateForm({
             required
           />
         </div>
-        <div>
-          <label htmlFor="product-option-name" className="bs-label">
-            Second option <span className="normal-case tracking-normal">(optional)</span>
-          </label>
-          <input
-            id="product-option-name"
-            className="bs-input"
-            value={optionName}
-            onChange={(event) => setOptionName(event.target.value)}
-            placeholder="Approved option name"
-          />
-        </div>
-        <div>
-          <label htmlFor="product-option-price" className="bs-label">
-            Option price (₦)
-          </label>
-          <input
-            id="product-option-price"
-            className="bs-input"
-            type="number"
-            min="0"
-            step="100"
-            value={optionPrice}
-            onChange={(event) => setOptionPrice(event.target.value)}
-            placeholder="Approved option price"
-          />
+        <div className="sm:col-span-2 rounded-xl border border-[#e7dfd2] bg-[#fbf7f0] p-3">
+          <p className="text-xs font-semibold text-[var(--bs-ink)]">Optional second choice for customers</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--bs-muted)]">
+            Use this when shoppers pick between two versions at checkout (for example{" "}
+            <span className="font-medium">Regular</span> and <span className="font-medium">Large</span>). The
+            price above is for the first choice (<span className="font-medium">Standard</span>). The option
+            price below is the <span className="font-medium">full price</span> for the second choice—not an
+            extra amount added on top of the base price. Leave both fields blank for a single-price product.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="product-option-name" className="bs-label">
+                Second choice name
+              </label>
+              <input
+                id="product-option-name"
+                className="bs-input"
+                value={optionName}
+                onChange={(event) => setOptionName(event.target.value)}
+                placeholder="e.g. Large"
+              />
+            </div>
+            <div>
+              <label htmlFor="product-option-price" className="bs-label">
+                Second choice price (₦)
+              </label>
+              <input
+                id="product-option-price"
+                className="bs-input"
+                type="number"
+                min="0"
+                step="100"
+                value={optionPrice}
+                onChange={(event) => setOptionPrice(event.target.value)}
+                placeholder="Full price for that choice"
+              />
+            </div>
+          </div>
         </div>
         <div>
           <label htmlFor="product-availability" className="bs-label">
@@ -296,20 +320,44 @@ export function ProductCreateForm({
           />
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="product-image" className="bs-label">
-            Image URL <span className="normal-case tracking-normal">(optional)</span>
-          </label>
-          <input
-            id="product-image"
-            className="bs-input"
-            value={imageUrl}
-            onChange={(event) => setImageUrl(event.target.value)}
-            placeholder="https://…"
-          />
-          <p className="mt-1 text-xs text-[var(--bs-muted)]">
-            Leave blank to keep an existing website photograph. A new HTTPS image is saved as
-            pending media and must be approved before customers can see it.
+          <p className="bs-label">
+            Product photos <span className="normal-case tracking-normal">(optional, up to {MAX_PRODUCT_IMAGES})</span>
           </p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--bs-muted)]">
+            Add a public HTTPS link or upload a file. The first photo becomes the primary image. New photos
+            stay <span className="font-medium">pending</span> until you approve them in Media library.
+            Leave empty to keep an existing website photograph when the website address is set above.
+          </p>
+          <div className="mt-3 grid gap-3">
+            {imageRows.map((row, index) => (
+              <CreateImageRow
+                key={row.key}
+                index={index}
+                row={row}
+                onUrlChange={(url) =>
+                  setImageRows((rows) =>
+                    rows.map((entry) => (entry.key === row.key ? { ...entry, url, file: null } : entry)),
+                  )
+                }
+                onFileChange={(file) =>
+                  setImageRows((rows) =>
+                    rows.map((entry) => (entry.key === row.key ? { ...entry, file, url: "" } : entry)),
+                  )
+                }
+                onRemove={() => setImageRows((rows) => rows.filter((entry) => entry.key !== row.key))}
+                canRemove={imageRows.length > 1}
+              />
+            ))}
+            {imageRows.length < MAX_PRODUCT_IMAGES ? (
+              <button
+                type="button"
+                className="bs-btn bs-btn-light justify-self-start text-xs"
+                onClick={() => setImageRows((rows) => [...rows, newImageRow()])}
+              >
+                Add another photo
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
       {error ? (
@@ -326,5 +374,58 @@ export function ProductCreateForm({
         </button>
       </div>
     </form>
+  );
+}
+
+function CreateImageRow({
+  index,
+  row,
+  onUrlChange,
+  onFileChange,
+  onRemove,
+  canRemove,
+}: {
+  index: number;
+  row: DraftImageRow;
+  onUrlChange: (url: string) => void;
+  onFileChange: (file: File | null) => void;
+  onRemove: () => void;
+  canRemove: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-[var(--bs-line)] bg-white p-3">
+      <p className="text-xs font-semibold text-[var(--bs-muted)]">
+        Photo {index + 1}
+        {index === 0 ? " · primary when approved" : ""}
+      </p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div>
+          <label className="bs-label text-[0.68rem]">HTTPS image URL</label>
+          <input
+            className="bs-input"
+            value={row.url}
+            onChange={(event) => onUrlChange(event.target.value)}
+            placeholder="https://yoursite.com/images/dish.jpg"
+            disabled={Boolean(row.file)}
+          />
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="bs-btn bs-btn-light cursor-pointer text-xs">
+            {row.file ? row.file.name : "Upload file"}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
+            />
+          </label>
+          {canRemove ? (
+            <button type="button" className="bs-btn bs-btn-light text-xs" onClick={onRemove}>
+              Remove
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
   );
 }

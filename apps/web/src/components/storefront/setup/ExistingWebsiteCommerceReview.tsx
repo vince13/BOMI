@@ -8,24 +8,28 @@ import {
 export function ExistingWebsiteCommerceReview({
   commerce,
   imported,
+  bare = false,
 }: {
   commerce: DiscoveredWebsiteCommerce;
   imported: boolean;
+  bare?: boolean;
 }) {
   const hoursNote = sanitizeDiscoveredHours(commerce.hoursNote);
 
-  return (
-    <section className="bs-card overflow-hidden p-5 sm:p-6">
+  const body = (
+    <>
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 max-w-full">
-          <p className="bs-kicker">Existing website commerce</p>
-          <h2 className="bs-display mt-1 text-2xl">What the current website already has.</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
-            These values come from the existing website. Import them into BOMI as drafts, then change
-            any field you need. Unchanged values stay visible here and on the website. Importing does
-            not publish the catalogue or alter the customer website.
-          </p>
-        </div>
+        {!bare ? (
+          <div className="min-w-0 max-w-full">
+            <p className="bs-kicker">Existing website commerce</p>
+            <h2 className="bs-display mt-1 text-2xl">What the current website already has.</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--bs-muted)]">
+              These values come from the existing website. Import them into BOMI as drafts, then change
+              any field you need. Unchanged values stay visible here and on the website. Importing does
+              not publish the catalogue or alter the customer website.
+            </p>
+          </div>
+        ) : null}
         <div className="flex min-w-0 flex-wrap gap-2">
           <StatusPill tone="neutral">{commerce.products.length} products</StatusPill>
           <StatusPill tone="neutral">{commerce.fulfilment.length} fulfilment options</StatusPill>
@@ -121,6 +125,13 @@ export function ExistingWebsiteCommerceReview({
           </ul>
         </article>
       </div>
+    </>
+  );
+
+  if (bare) return body;
+  return (
+    <section className="bs-card overflow-hidden p-5 sm:p-6">
+      {body}
     </section>
   );
 }

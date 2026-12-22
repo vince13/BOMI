@@ -58,6 +58,64 @@ export async function ensurePriceList(
   return created.id;
 }
 
+export const MAX_PRODUCT_IMAGES = 5;
+
+function contentTypeForImageUrl(url: string): string {
+  if (/\.png(\?|$)/i.test(url)) return "image/png";
+  if (/\.webp(\?|$)/i.test(url)) return "image/webp";
+  if (/\.gif(\?|$)/i.test(url)) return "image/gif";
+  if (/\.avif(\?|$)/i.test(url)) return "image/avif";
+  return "image/jpeg";
+}
+
+export async function attachProductImages(input: {
+  businessId: string;
+  productId: string;
+  productName: string;
+  images: ReadonlyArray<{ url?: string; file?: File | null; altText?: string }>;
+}): Promise<void> {
+  const candidates = input.images
+    .filter((entry) => (entry.url?.trim() && /^https:\/\//i.test(entry.url.trim())) || entry.file)
+    .slice(0, MAX_PRODUCT_IMAGES);
+  for (const [position, entry] of candidates.entries()) {
+    let mediaId: string | undefined;
+    if (entry.file) {
+      const form = new FormData();
+      form.set("businessId", input.businessId);
+      form.set("file", entry.file);
+      form.set("altText", entry.altText?.trim() || input.productName);
+      const uploadResponse = await fetch("/api/bomi-media-upload", {
+        method: "POST",
+        headers: { "x-bomi-request": "1" },
+        body: form,
+      });
+      const payload = (await uploadResponse.json()) as { id?: string; message?: string };
+      if (!uploadResponse.ok || !payload.id) {
+        throw new Error(payload.message ?? "Image upload is not configured. Use an HTTPS image URL instead.");
+      }
+      mediaId = payload.id;
+    } else if (entry.url?.trim()) {
+      const media = await apiJson<{ id: string }>("/api/bomi/commerce/media", {
+        businessId: input.businessId,
+        bucket: "external",
+        objectKey: `external/${input.productId}/${Date.now()}-${position}`,
+        publicPath: entry.url.trim(),
+        contentType: contentTypeForImageUrl(entry.url.trim()),
+        altText: entry.altText?.trim() || input.productName,
+        rightsNote: "Added by the business representative.",
+        visibility: "public",
+      });
+      mediaId = media.id;
+    }
+    if (mediaId) {
+      await apiJson(`/api/bomi/commerce/products/${encodeURIComponent(input.productId)}/media`, {
+        mediaId,
+        position,
+      });
+    }
+  }
+}
+
 export async function finalizeProduct(input: {
   product: CreatedProduct;
   businessId: string;

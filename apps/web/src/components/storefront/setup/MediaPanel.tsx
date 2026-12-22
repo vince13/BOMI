@@ -202,7 +202,9 @@ export function MediaPanel({
       <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
         New images start as pending. Uploaded files stay in a private quarantine area until an
         authorised administrator previews and approves them; only then are they copied to public
-        product-media storage. Private evidence storage is never used for storefront images.
+        product-media storage. <span className="font-medium">Withdrawn</span> images are hidden from
+        customers; external HTTPS links may still show a thumbnail here, but quarantine files cannot be
+        previewed again.
       </p>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
