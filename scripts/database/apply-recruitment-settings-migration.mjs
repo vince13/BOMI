@@ -28,6 +28,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const files = [
   "database/migrations/0064_recruitment_business_settings.sql",
   "database/policies/036_recruitment_business_settings_rls.sql",
+  "database/migrations/0065_recruitment_optional_applicant_consent.sql",
 ];
 
 const client = new pg.Client({ connectionString: url, ssl: pgSslOption() });

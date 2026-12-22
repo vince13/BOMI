@@ -13,13 +13,13 @@ describe("recruitment hire boundary", () => {
       availability: "Immediately",
       message: "Disposable fixture used only to validate recruitment intake fields.",
       consent: true,
-      privacyNoticeVersion: "draft-owner-review-63843-2026-12-21",
+      privacyNoticeVersion: "1.0",
     });
     expect(parsed.openingSlug).toBe("baker");
     expect(hireCreatesWorkforceRecords()).toBe(false);
   });
 
-  it("rejects public intake without recorded consent", () => {
+  it("allows public intake without optional consent checkbox", () => {
     const result = recruitmentPublicApplicationSchema.safeParse({
       openingSlug: "baker",
       fullName: "Disposable Candidate",
@@ -30,8 +30,8 @@ describe("recruitment hire boundary", () => {
       availability: "Immediately",
       message: "Disposable fixture used only to validate recruitment intake fields.",
       consent: false,
-      privacyNoticeVersion: "draft-owner-review-63843-2026-12-21",
+      privacyNoticeVersion: "1.0",
     });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 });

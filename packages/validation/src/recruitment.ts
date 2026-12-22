@@ -39,8 +39,8 @@ export const recruitmentPublicApplicationSchema = z
     currentRole: z.string().trim().max(120).optional(),
     portfolioUrl: z.string().trim().url().max(500).optional(),
     message: z.string().trim().min(30).max(3000),
-    consent: z.literal(true),
-    privacyNoticeVersion: z.string().trim().min(1).max(80),
+    consent: z.boolean().default(false),
+    privacyNoticeVersion: z.string().trim().min(1).max(80).default("1.0"),
     testIntake: z.literal(true).optional(),
   })
   .strict();

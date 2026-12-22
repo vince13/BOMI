@@ -128,8 +128,8 @@ export function RecruitmentCareersControls({
         <span>
           <span className="font-semibold">Accept applications on the careers website</span>
           <span className="mt-0.5 block text-[var(--bomi-text-muted)]">
-            Candidates can submit applications for published vacancies. Requires a matching applicant
-            privacy notice version.
+            Candidates can submit applications for published vacancies. Set the notice version to match
+            the careers site applicant notice.
           </span>
         </span>
       </label>

@@ -58,10 +58,7 @@ function envTestIngressEnabled(): boolean {
 }
 
 function defaultPrivacyNoticeVersion(): string {
-  return (
-    process.env.BOMI_RECRUITMENT_PRIVACY_NOTICE_VERSION?.trim() ||
-    "draft-owner-review-63843-2026-12-21"
-  );
+  return process.env.BOMI_RECRUITMENT_PRIVACY_NOTICE_VERSION?.trim() || "1.0";
 }
 
 async function loadBusinessSettingsRow(
@@ -357,14 +354,9 @@ export async function submitPublicApplication(
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
     throw new ApiException(400, "idempotency_key_required", "A valid idempotency key is required.");
   }
-  const privacyNoticeVersion = await expectedPrivacyNoticeVersion(client, storefront.businessId);
-  if (input.privacyNoticeVersion !== privacyNoticeVersion) {
-    throw new ApiException(
-      400,
-      "privacy_notice_mismatch",
-      "Please review the current applicant privacy notice and try again.",
-    );
-  }
+  const configuredNoticeVersion = await expectedPrivacyNoticeVersion(client, storefront.businessId);
+  const recordedNoticeVersion =
+    input.privacyNoticeVersion?.trim() || configuredNoticeVersion;
   const fingerprint = requestFingerprint(input);
 
   const existingKey = await client.query<{
@@ -434,9 +426,9 @@ export async function submitPublicApplication(
      ) VALUES (
        bomi.current_tenant_id(), $1::uuid, $2::uuid, $3::uuid, $4, 'new',
        $5, $6, $7, $8, $9, $10, $11,
-       $12, $13, $14, true, $15,
-       now(), $16::jsonb, $17,
-       $18, $19, $20, 'business', $1::uuid
+       $12, $13, $14, $15, $16,
+       now(), $17::jsonb, $18,
+       $19, $20, $21, 'business', $1::uuid
      )
      RETURNING id::text, public_reference`,
     [
@@ -454,11 +446,13 @@ export async function submitPublicApplication(
       input.currentRole ?? null,
       input.portfolioUrl ?? null,
       input.message,
-      input.privacyNoticeVersion,
+      input.consent === true,
+      recordedNoticeVersion,
       JSON.stringify({
         source: "dsams-careers-form",
-        noticeVersion: input.privacyNoticeVersion,
-        accepted: true,
+        noticeVersion: recordedNoticeVersion,
+        accepted: input.consent === true,
+        optionalConsentPath: true,
         testIntake,
       }),
       testIntake,
