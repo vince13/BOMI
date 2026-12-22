@@ -38,7 +38,11 @@ export type RemoteEntityListKind =
   | "cons-work-packages"
   | "cons-activities"
   | "cons-boq-versions"
-  | "cons-project-budgets";
+  | "cons-project-budgets"
+  | "procurement-orders"
+  | "procurement-receipts"
+  | "workflow-tasks"
+  | "finance-invoices";
 export interface Field {
   name: string;
   label: string;

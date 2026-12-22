@@ -105,6 +105,36 @@ export function ordersToOptions(rows: JsonRecord[]): EntityOption[] {
   }));
 }
 
+export function procurementOrdersToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => {
+    const ref = String(row.reference ?? row.description ?? "").trim();
+    return {
+      id: String(row.id),
+      label: ref || `Purchase order ${String(row.id).slice(0, 8)}…`,
+      detail: row.status ? String(row.status) : row.created_at ? String(row.created_at).slice(0, 10) : undefined,
+    };
+  });
+}
+
+export function procurementReceiptsToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: `Receipt ${String(row.id).slice(0, 8)}…`,
+    detail: row.created_at ? String(row.created_at).slice(0, 10) : undefined,
+  }));
+}
+
+export function financeInvoicesToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => ({
+    id: String(row.id),
+    label: String(row.description ?? `Invoice ${String(row.id).slice(0, 8)}…`),
+    detail:
+      row.amount != null
+        ? `${row.amount}${row.currency_code ? ` ${row.currency_code}` : ""}`
+        : undefined,
+  }));
+}
+
 export function receiptsToOptions(rows: JsonRecord[]): EntityOption[] {
   return rows.map((row) => ({
     id: String(row.id),

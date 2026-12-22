@@ -1,14 +1,11 @@
 import { apiGet } from "../../../lib/api.server";
 import { listNodes, listPermissions, canAny } from "../../../lib/organisation.server";
 import { exceptionsToOptions } from "../../../lib/entity-options";
-import { ApiForm } from "../../../components/ApiForm";
 import { Callout } from "../../../components/Callout";
-import { ContentSection } from "../../../components/ContentSection";
-import { DataPanel } from "../../../components/DataPanel";
 import { PageBreadcrumbs } from "../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../components/PageHeader";
-import { RecordPanel } from "../../../components/RecordPanel";
 import { ReportingScopePanel } from "../../../components/ReportingScopePanel";
+import { OperationalExceptionsPanel } from "../../../components/reporting/OperationalExceptionsPanel";
 import { SurfaceCard } from "../../../components/SurfaceCard";
 import { Unavailable } from "../../../components/DataPanel";
 import type { JsonRecord } from "../../../lib/records";
@@ -126,59 +123,17 @@ export default async function ReportingPage({
               ))}
             </section>
           )}
-          <ContentSection title="Exceptions (read)">
-            <DataPanel
-              title="Operational exceptions"
-              className="mt-0"
+          <div className="mt-10">
+            <OperationalExceptionsPanel
               result={exceptions}
-              columns={["created_at", "source_module", "source_kind", "description", "scope_type"]}
-              empty="No exceptions recorded."
+              nodes={nodes}
+              canRecord={canRecordException}
+              canReview={canReviewException}
+              exceptionOptions={exceptionOpts}
+              defaultScopeType={scopeType}
+              defaultScopeId={scopeId}
             />
-          </ContentSection>
-          {(canRecordException || canReviewException) && (
-            <RecordPanel
-              title="Exception actions"
-              description="Recording an exception does not change the cited record. Reviews must be by a different actor."
-              className="mt-10"
-            >
-              {canRecordException && (
-                <ApiForm
-                  title="Record operational exception"
-                  endpoint="/api/bomi/operational/reporting/exceptions"
-                  nodes={nodes}
-                  fields={[
-                    { name: "sourceModule", label: "Source module", required: true, placeholder: "inventory" },
-                    { name: "sourceKind", label: "Source kind", required: true, placeholder: "inventory_item" },
-                    { name: "sourceId", label: "Source record id (UUID)", required: true },
-                    { name: "description", label: "Description", required: true, type: "textarea" },
-                  ]}
-                  submitLabel="Record exception"
-                  testId="form-record-exception"
-                />
-              )}
-              {canReviewException && exceptionOpts.length > 0 && (
-                <ApiForm
-                  title="Review exception"
-                  endpoint="/api/bomi/operational/reporting/exceptions/{taskId}/reviews"
-                  endpointField="exceptionId"
-                  endpointToken="{taskId}"
-                  scope={false}
-                  fields={[
-                    {
-                      name: "exceptionId",
-                      label: "Exception",
-                      required: true,
-                      type: "entity",
-                      entityOptions: exceptionOpts,
-                    },
-                    { name: "finding", label: "Review finding", required: true, type: "textarea" },
-                  ]}
-                  submitLabel="Record review"
-                  testId="form-review-exception"
-                />
-              )}
-            </RecordPanel>
-          )}
+          </div>
         </>
       )}
     </main>

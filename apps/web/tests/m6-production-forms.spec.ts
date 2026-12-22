@@ -74,6 +74,9 @@ for (const { path, testId } of m6Forms) {
   test(`M6 form visible ${testId} on ${path}`, async ({ page }) => {
     await customerLogin(page);
     await page.goto(path, { waitUntil: "domcontentloaded", timeout: 90_000 });
+    if (path === "/reporting") {
+      await page.getByRole("button", { name: "Add exception" }).click();
+    }
     await expect(page.getByTestId(testId)).toBeVisible({ timeout: 60_000 });
   });
 }

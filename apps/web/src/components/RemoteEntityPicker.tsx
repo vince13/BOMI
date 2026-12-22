@@ -11,6 +11,10 @@ import {
   serviceOrdersToOptions,
   locationsToOptions,
   genericNameOptions,
+  procurementOrdersToOptions,
+  procurementReceiptsToOptions,
+  financeInvoicesToOptions,
+  tasksToOptions,
 } from "../lib/entity-options";
 import type { JsonRecord } from "../lib/records";
 
@@ -32,7 +36,11 @@ type ListKind =
   | "cons-work-packages"
   | "cons-activities"
   | "cons-boq-versions"
-  | "cons-project-budgets";
+  | "cons-project-budgets"
+  | "procurement-orders"
+  | "procurement-receipts"
+  | "workflow-tasks"
+  | "finance-invoices";
 
 const pathByKind: Record<ListKind, string> = {
   "procurement-suppliers": "/api/bomi/operational/procurement/suppliers",
@@ -53,6 +61,10 @@ const pathByKind: Record<ListKind, string> = {
   "cons-activities": "/api/bomi/operational/cons/activities",
   "cons-boq-versions": "/api/bomi/operational/cons/boq-versions",
   "cons-project-budgets": "/api/bomi/operational/cons/project-budgets",
+  "procurement-orders": "/api/bomi/operational/procurement/orders",
+  "procurement-receipts": "/api/bomi/operational/procurement/receipts",
+  "workflow-tasks": "/api/bomi/workflow/tasks",
+  "finance-invoices": "/api/bomi/operational/finance/invoices",
 };
 
 function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
@@ -99,6 +111,10 @@ function toOptions(kind: ListKind, rows: JsonRecord[]): EntityOption[] {
       id: String(row.id),
       label: `Budget v${String(row.version_number ?? "")} (${String(row.currency_code ?? "")})`,
     }));
+  if (kind === "procurement-orders") return procurementOrdersToOptions(rows);
+  if (kind === "procurement-receipts") return procurementReceiptsToOptions(rows);
+  if (kind === "workflow-tasks") return tasksToOptions(rows);
+  if (kind === "finance-invoices") return financeInvoicesToOptions(rows);
   return ledgerAccountsToOptions(rows);
 }
 
@@ -111,6 +127,7 @@ export function RemoteEntityPicker({
   scopeType,
   scopeId,
   help,
+  onValueChange,
 }: {
   id: string;
   name: string;
@@ -120,6 +137,7 @@ export function RemoteEntityPicker({
   scopeType: string;
   scopeId: string;
   help?: string;
+  onValueChange?: (value: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
@@ -227,6 +245,7 @@ export function RemoteEntityPicker({
                 onClick={() => {
                   setSelected(opt.id);
                   setQuery(opt.label);
+                  onValueChange?.(opt.id);
                 }}
                 className={`w-full px-3 py-2 text-left text-sm hover:bg-[var(--bomi-surface)] ${
                   selected === opt.id ? "bg-[var(--bomi-surface)] font-medium" : ""
