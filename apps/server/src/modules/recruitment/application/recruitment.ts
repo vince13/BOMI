@@ -723,12 +723,91 @@ export async function recruitmentOverview(client: SessionQueryClient, businessId
   return overviewCounts(result.rows.map((row) => row.stage));
 }
 
+export async function listRecruitmentCollaborators(
+  client: SessionQueryClient,
+  scopeType: string,
+  scopeId: string,
+) {
+  await requireRecruitment(client, "recruitment.read", scopeType, scopeId);
+  const result = await client.query<{
+    user_account_id: string;
+    display_name: string | null;
+    can_review: boolean;
+    can_observe: boolean;
+  }>(
+    `SELECT grants.actor_user_account_id::text AS user_account_id,
+            (
+              SELECT member.legal_name
+                FROM workforce_members AS member
+               WHERE member.tenant_id = grants.tenant_id
+                 AND member.user_account_id = grants.actor_user_account_id
+                 AND member.status = 'active'
+               ORDER BY member.updated_at DESC
+               LIMIT 1
+            ) AS display_name,
+            BOOL_OR(permission.code IN ('recruitment.manage', 'recruitment.hire')) AS can_review,
+            BOOL_OR(permission.code IN ('recruitment.read', 'recruitment.manage', 'recruitment.hire')) AS can_observe
+       FROM recruitment_permission_grants AS grants
+       JOIN permissions AS permission ON permission.id = grants.permission_id
+      WHERE grants.tenant_id = bomi.current_tenant_id()
+        AND grants.status = 'active'
+        AND grants.scope_type = $1
+        AND grants.scope_id = $2::uuid
+        AND permission.code LIKE 'recruitment.%'
+      GROUP BY grants.tenant_id, grants.actor_user_account_id
+      ORDER BY display_name NULLS LAST, grants.actor_user_account_id`,
+    [scopeType, scopeId],
+  );
+  return result.rows.map((row) => {
+    const canReview = row.can_review === true;
+    const canObserve = row.can_observe === true;
+    let permission_summary = "Recruitment access";
+    if (canReview && canObserve) permission_summary = "Can review and manage";
+    else if (canObserve) permission_summary = "Can follow (read only)";
+    return {
+      user_account_id: row.user_account_id,
+      display_name: String(row.display_name ?? "").trim() || "Unknown user",
+      can_review: canReview,
+      can_observe: canObserve,
+      permission_summary,
+    };
+  });
+}
+
 export async function listApplications(client: SessionQueryClient, businessId?: string) {
   if (businessId) {
     await requireRecruitment(client, "recruitment.read", "business", businessId);
   }
   const result = await client.query(
-    `SELECT application.*, opening.title AS opening_title, opening.slug AS opening_slug
+    `SELECT application.*, opening.title AS opening_title, opening.slug AS opening_slug,
+            (
+              SELECT string_agg(sub.display_name, ', ' ORDER BY sub.display_name)
+                FROM (
+                  SELECT COALESCE(
+                    (
+                      SELECT member.legal_name
+                        FROM workforce_members AS member
+                       WHERE member.tenant_id = reviewer.tenant_id
+                         AND member.user_account_id = reviewer.user_account_id
+                         AND member.status = 'active'
+                       ORDER BY member.updated_at DESC
+                       LIMIT 1
+                    ),
+                    'Unknown user'
+                  ) AS display_name
+                    FROM recruitment_application_participants AS reviewer
+                   WHERE reviewer.tenant_id = application.tenant_id
+                     AND reviewer.application_id = application.id
+                     AND reviewer.participant_role = 'reviewer'
+                ) AS sub
+            ) AS reviewer_display_names,
+            (
+              SELECT COUNT(*)::int
+                FROM recruitment_application_participants AS observer
+               WHERE observer.tenant_id = application.tenant_id
+                 AND observer.application_id = application.id
+                 AND observer.participant_role = 'observer'
+            ) AS observer_count
        FROM recruitment_applications AS application
        JOIN recruitment_openings AS opening
          ON opening.tenant_id = application.tenant_id
@@ -767,9 +846,73 @@ async function loadApplication(client: SessionQueryClient, applicationId: string
   return row;
 }
 
+async function listApplicationParticipants(client: SessionQueryClient, applicationId: string) {
+  const result = await client.query<{
+    user_account_id: string;
+    participant_role: string;
+    display_name: string | null;
+    created_at: string;
+  }>(
+    `SELECT participant.user_account_id::text,
+            participant.participant_role,
+            participant.created_at::text,
+            COALESCE(
+              (
+                SELECT member.legal_name
+                  FROM workforce_members AS member
+                 WHERE member.tenant_id = participant.tenant_id
+                   AND member.user_account_id = participant.user_account_id
+                   AND member.status = 'active'
+                 ORDER BY member.updated_at DESC
+                 LIMIT 1
+              ),
+              'Unknown user'
+            ) AS display_name
+       FROM recruitment_application_participants AS participant
+      WHERE participant.tenant_id = bomi.current_tenant_id()
+        AND participant.application_id = $1::uuid
+      ORDER BY participant.participant_role, display_name, participant.user_account_id`,
+    [applicationId],
+  );
+  return result.rows.map((row) => ({
+    user_account_id: row.user_account_id,
+    participant_role: row.participant_role,
+    display_name: row.display_name ?? "Unknown user",
+    created_at: row.created_at,
+  }));
+}
+
+async function userMayRecruitAs(
+  client: SessionQueryClient,
+  scopeType: string,
+  scopeId: string,
+  userAccountId: string,
+  mode: "reviewer" | "observer",
+): Promise<boolean> {
+  const codes =
+    mode === "reviewer"
+      ? ["recruitment.manage", "recruitment.hire"]
+      : ["recruitment.read", "recruitment.manage", "recruitment.hire"];
+  const result = await client.query<{ ok: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+         FROM recruitment_permission_grants AS grants
+         JOIN permissions AS permission ON permission.id = grants.permission_id
+        WHERE grants.tenant_id = bomi.current_tenant_id()
+          AND grants.actor_user_account_id = $1::uuid
+          AND grants.status = 'active'
+          AND grants.scope_type = $2
+          AND grants.scope_id = $3::uuid
+          AND permission.code = ANY($4::text[])
+     ) AS ok`,
+    [userAccountId, scopeType, scopeId, codes],
+  );
+  return result.rows[0]?.ok === true;
+}
+
 export async function getApplication(client: SessionQueryClient, applicationId: string) {
   const application = await loadApplication(client, applicationId);
-  const [detail, notes, documents, events] = await Promise.all([
+  const [detail, notes, documents, events, participants] = await Promise.all([
     client.query(
       `SELECT application.*, opening.title AS opening_title, opening.slug AS opening_slug
          FROM recruitment_applications AS application
@@ -804,12 +947,14 @@ export async function getApplication(client: SessionQueryClient, applicationId: 
         ORDER BY event.occurred_at, event.id`,
       [applicationId],
     ),
+    listApplicationParticipants(client, applicationId),
   ]);
   return {
     application: detail.rows[0] ?? application,
     notes: notes.rows,
     documents: documents.rows,
     events: events.rows,
+    participants,
   };
 }
 
@@ -904,22 +1049,99 @@ export async function assignApplication(
 ) {
   const application = await loadApplication(client, applicationId);
   await requireRecruitment(client, "recruitment.manage", application.scope_type, application.scope_id);
+  const reviewers = [...new Set(input.reviewers)];
+  const observers = [...new Set(input.observers.filter((id) => !reviewers.includes(id)))];
+  for (const userAccountId of reviewers) {
+    if (
+      !(await userMayRecruitAs(
+        client,
+        application.scope_type,
+        application.scope_id,
+        userAccountId,
+        "reviewer",
+      ))
+    ) {
+      throw new ApiException(
+        400,
+        "invalid_reviewer",
+        "Each responsible reviewer must hold recruitment.manage or recruitment.hire at this business.",
+      );
+    }
+  }
+  for (const userAccountId of observers) {
+    if (
+      !(await userMayRecruitAs(
+        client,
+        application.scope_type,
+        application.scope_id,
+        userAccountId,
+        "observer",
+      ))
+    ) {
+      throw new ApiException(
+        400,
+        "invalid_observer",
+        "Each follower must hold recruitment.read or higher at this business.",
+      );
+    }
+  }
+  await client.query(
+    `DELETE FROM recruitment_application_participants
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND application_id = $1::uuid`,
+    [applicationId],
+  );
+  const actorId = await client.query<{ id: string }>(
+    `SELECT bomi.current_user_account_id()::text AS id`,
+  );
+  const assignedBy = actorId.rows[0]?.id ?? null;
+  for (const userAccountId of reviewers) {
+    await client.query(
+      `INSERT INTO recruitment_application_participants (
+         tenant_id, application_id, user_account_id, participant_role, assigned_by
+       ) VALUES (
+         bomi.current_tenant_id(), $1::uuid, $2::uuid, 'reviewer', $3::uuid
+       )`,
+      [applicationId, userAccountId, assignedBy],
+    );
+  }
+  for (const userAccountId of observers) {
+    await client.query(
+      `INSERT INTO recruitment_application_participants (
+         tenant_id, application_id, user_account_id, participant_role, assigned_by
+       ) VALUES (
+         bomi.current_tenant_id(), $1::uuid, $2::uuid, 'observer', $3::uuid
+       )`,
+      [applicationId, userAccountId, assignedBy],
+    );
+  }
+  const primaryReviewer = reviewers[0] ?? null;
   const updated = await client.query(
     `UPDATE recruitment_applications
         SET reviewer_user_account_id = $2::uuid, updated_at = now()
       WHERE id = $1::uuid
       RETURNING *`,
-    [applicationId, input.reviewerUserAccountId],
+    [applicationId, primaryReviewer],
   );
   await client.query(
     `INSERT INTO recruitment_application_events (
        tenant_id, application_id, event_type, payload, actor_user_account_id
      ) VALUES (
-       bomi.current_tenant_id(), $1::uuid, 'reviewer_assigned', $2::jsonb, bomi.current_user_account_id()
+       bomi.current_tenant_id(), $1::uuid, 'participants_updated', $2::jsonb, bomi.current_user_account_id()
      )`,
-    [applicationId, JSON.stringify({ reviewerUserAccountId: input.reviewerUserAccountId })],
+    [
+      applicationId,
+      JSON.stringify({
+        reviewers,
+        observers,
+        primaryReviewerUserAccountId: primaryReviewer,
+      }),
+    ],
   );
-  return updated.rows[0];
+  return {
+    application: updated.rows[0],
+    participants: await listApplicationParticipants(client, applicationId),
+  };
 }
 
 export async function addApplicationNote(

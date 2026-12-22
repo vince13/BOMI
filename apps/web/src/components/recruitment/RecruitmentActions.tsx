@@ -172,58 +172,6 @@ export function RecruitmentNoteForm({ applicationId }: { applicationId: string }
   );
 }
 
-export function RecruitmentAssignForm({
-  applicationId,
-  reviewerUserAccountId,
-}: {
-  applicationId: string;
-  reviewerUserAccountId: string;
-}) {
-  const router = useRouter();
-  const [reviewer, setReviewer] = useState(reviewerUserAccountId);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        setSaving(true);
-        setError("");
-        try {
-          await postJson(`/api/bomi/recruitment/applications/${applicationId}/assign`, {
-            reviewerUserAccountId: reviewer.trim() || null,
-          });
-          router.refresh();
-        } catch (err) {
-          setError(err instanceof Error ? err.message : "Reviewer could not be assigned.");
-        } finally {
-          setSaving(false);
-        }
-      }}
-    >
-      <label className="block text-sm">
-        Responsible reviewer account ID
-        <input
-          className="mt-1 w-full rounded-md border border-[var(--bomi-border)] bg-white px-3 py-2"
-          value={reviewer}
-          onChange={(event) => setReviewer(event.target.value)}
-          placeholder="Leave blank to unassign"
-        />
-      </label>
-      {error ? <p className="text-sm text-[var(--bomi-danger,#9b2c2c)]">{error}</p> : null}
-      <button
-        type="submit"
-        disabled={saving}
-        className="rounded-md bg-[var(--bomi-ink)] px-4 py-2 text-sm font-semibold text-white"
-      >
-        {saving ? "Saving…" : "Assign reviewer"}
-      </button>
-    </form>
-  );
-}
-
 export function RecruitmentDocumentDownload({
   applicationId,
   documentId,

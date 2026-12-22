@@ -92,6 +92,17 @@ export class RecruitmentController {
     );
   }
 
+  @Get("collaborators")
+  async collaborators(
+    @Req() request: RequestLike,
+    @Query("scopeType") scopeType: string,
+    @Query("scopeId") scopeId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      recruitment.listRecruitmentCollaborators(client, scopeType, scopeId),
+    );
+  }
+
   @Get("applications")
   async applications(@Req() request: RequestLike, @Query("businessId") businessId?: string) {
     return this.runner.withSession(request, async ({ client }) =>

@@ -126,7 +126,8 @@ export const recruitmentApplicationStageSchema = z
 
 export const recruitmentApplicationAssignSchema = z
   .object({
-    reviewerUserAccountId: uuid.nullable(),
+    reviewers: z.array(uuid).max(12),
+    observers: z.array(uuid).max(24),
   })
   .strict();
 

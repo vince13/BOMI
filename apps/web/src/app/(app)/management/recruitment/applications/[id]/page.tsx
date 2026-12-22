@@ -4,12 +4,17 @@ import { ContentSection } from "../../../../../../components/ContentSection";
 import { PageBreadcrumbs } from "../../../../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../../../../components/PageHeader";
 import {
-  RecruitmentAssignForm,
   RecruitmentDocumentDownload,
   RecruitmentHireForm,
   RecruitmentNoteForm,
   RecruitmentStageForm,
 } from "../../../../../../components/recruitment/RecruitmentActions";
+import {
+  RecruitmentParticipantsForm,
+  RecruitmentParticipantsSummary,
+  type ApplicationParticipant,
+  type RecruitmentCollaborator,
+} from "../../../../../../components/recruitment/RecruitmentParticipantsForm";
 import type { JsonRecord } from "../../../../../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +24,7 @@ type ApplicationDetail = {
   notes: JsonRecord[];
   documents: JsonRecord[];
   events: JsonRecord[];
+  participants: ApplicationParticipant[];
 };
 
 export default async function RecruitmentApplicationDetailPage({
@@ -32,6 +38,14 @@ export default async function RecruitmentApplicationDetailPage({
   const notes = detail.ok ? detail.data.notes : [];
   const documents = detail.ok ? detail.data.documents : [];
   const events = detail.ok ? detail.data.events : [];
+  const participants = detail.ok ? detail.data.participants ?? [] : [];
+  const scopeType = String(application.scope_type ?? "business");
+  const scopeId = String(application.scope_id ?? application.business_id ?? "");
+  const collaborators = scopeId
+    ? await apiGet<RecruitmentCollaborator[]>(
+        `/api/v1/recruitment/collaborators?scopeType=${encodeURIComponent(scopeType)}&scopeId=${encodeURIComponent(scopeId)}`,
+      )
+    : { ok: false as const, message: "" };
 
   return (
     <div className="space-y-8">
@@ -107,11 +121,10 @@ export default async function RecruitmentApplicationDetailPage({
             <dt className="text-[var(--bomi-text-muted)]">Submission path</dt>
             <dd>{application.is_test === true || application.is_test === "t" ? "Controlled test application" : "Applicant submission"}</dd>
           </div>
-          <div>
-            <dt className="text-[var(--bomi-text-muted)]">Reviewer</dt>
-            <dd>{String(application.reviewer_user_account_id ?? "Unassigned")}</dd>
-          </div>
         </dl>
+        <div className="mt-4">
+          <RecruitmentParticipantsSummary participants={participants} />
+        </div>
         <p className="mt-4 whitespace-pre-wrap text-sm">{String(application.message ?? "")}</p>
       </ContentSection>
       <ContentSection title="Supporting documents">
@@ -133,11 +146,19 @@ export default async function RecruitmentApplicationDetailPage({
           </ul>
         )}
       </ContentSection>
-      <ContentSection title="Reviewer">
-        <RecruitmentAssignForm
-          applicationId={id}
-          reviewerUserAccountId={String(application.reviewer_user_account_id ?? "")}
-        />
+      <ContentSection
+        title="Reviewers and followers"
+        description="Assign people who manage this application and others who may follow the hiring process read-only."
+      >
+        {collaborators.ok ? (
+          <RecruitmentParticipantsForm
+            applicationId={id}
+            collaborators={collaborators.data}
+            participants={participants}
+          />
+        ) : (
+          <p className="text-sm text-[var(--bomi-text-muted)]">{collaborators.message}</p>
+        )}
       </ContentSection>
       <ContentSection title="Stage">
         <RecruitmentStageForm applicationId={id} currentStage={String(application.stage ?? "new")} />
@@ -161,7 +182,7 @@ export default async function RecruitmentApplicationDetailPage({
               {String(event.occurred_at)} · {String(event.event_type)}
               {event.to_stage ? ` → ${String(event.to_stage)}` : ""}
               {event.actor_user_account_id
-                ? ` · reviewer ${String(event.actor_display_name ?? "Unknown user")}`
+                ? ` · ${String(event.actor_display_name ?? "Unknown user")}`
                 : ""}
             </li>
           ))}
