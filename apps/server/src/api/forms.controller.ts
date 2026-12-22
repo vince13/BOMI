@@ -23,6 +23,7 @@ import {
   formShareSchema,
   formSubmitSchema,
   formVoidSchema,
+  formEvidenceAttachSchema,
   type DailyExpenseDateQuery,
   type ExpenseVendorCreateInput,
   type FormDraftUpdateInput,
@@ -34,6 +35,7 @@ import {
   type FormShareInput,
   type FormSubmitInput,
   type FormVoidInput,
+  type FormEvidenceAttachInput,
 } from "@bomi/validation";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
 import {
@@ -118,6 +120,25 @@ export class FormsController {
       forms.listTeammates(client),
     );
     return attachFormDirectoryLabels(rows);
+  }
+
+  @Get(":id/attachments")
+  async attachments(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.listFormAttachments(client, id),
+    );
+  }
+
+  @Post(":id/attachments")
+  @HttpCode(201)
+  async attachEvidence(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formEvidenceAttachSchema)) body: FormEvidenceAttachInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.attachEvidenceToForm(client, id, body),
+    );
   }
 
   @Get(":id")

@@ -112,6 +112,34 @@ export class EvidenceController {
     });
   }
 
+  @Get("objects/:id/form-links")
+  async listFormLinks(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const exists = await client.query("SELECT 1 FROM evidence_objects WHERE id = $1::uuid", [id]);
+      if (!exists.rows[0]) {
+        throw new ApiException(403, "evidence_access_not_granted", "Permission is not granted.");
+      }
+      return (
+        await client.query(
+          `SELECT link.id,
+                  link.kind,
+                  link.created_at,
+                  instance.id AS instance_id,
+                  instance.template_code,
+                  instance.status AS form_status
+             FROM form_attachments AS link
+             JOIN form_instances AS instance
+               ON instance.tenant_id = link.tenant_id
+              AND instance.id = link.instance_id
+            WHERE link.tenant_id = bomi.current_tenant_id()
+              AND link.evidence_object_id = $1::uuid
+            ORDER BY link.created_at DESC, link.id`,
+          [id],
+        )
+      ).rows;
+    });
+  }
+
   @Get("objects/:id/annotations")
   async listAnnotations(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(

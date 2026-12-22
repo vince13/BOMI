@@ -153,3 +153,12 @@ export type FormReviewInput = z.infer<typeof formReviewSchema>;
 export type FormVoidInput = z.infer<typeof formVoidSchema>;
 export type FormShareInput = z.infer<typeof formShareSchema>;
 export type FormPublicSubmitInput = z.infer<typeof formPublicSubmitSchema>;
+
+export const formEvidenceAttachSchema = z
+  .object({
+    evidenceObjectId: uuidSchema,
+    kind: z.enum(["scan", "photo", "pdf", "supporting"]).default("supporting"),
+  })
+  .strict();
+
+export type FormEvidenceAttachInput = z.infer<typeof formEvidenceAttachSchema>;

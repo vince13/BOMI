@@ -12,6 +12,7 @@ import type {
   FormShareInput,
   FormSubmitInput,
   FormVoidInput,
+  FormEvidenceAttachInput,
 } from "@bomi/validation";
 
 export interface FormRow {
@@ -1007,6 +1008,93 @@ export async function publicSubmitForm(
     const code = dbCode(error);
     if (code === "42501")
       throw new ApiException(403, "form_link_invalid", "This form link is invalid or has expired.");
+    rethrowForm(error);
+  }
+}
+
+export type FormAttachmentRow = {
+  id: string;
+  instance_id: string;
+  evidence_object_id: string;
+  kind: string;
+  created_at: string;
+  object_key: string | null;
+  content_type: string | null;
+  byte_size: string | null;
+};
+
+export async function listFormAttachments(
+  client: SessionQueryClient,
+  formId: string,
+): Promise<FormAttachmentRow[]> {
+  await getForm(client, formId);
+  const result = await client.query<FormAttachmentRow>(
+    `SELECT attachment.id,
+            attachment.instance_id,
+            attachment.evidence_object_id,
+            attachment.kind,
+            attachment.created_at,
+            evidence.object_key,
+            evidence.content_type,
+            evidence.byte_size::text
+       FROM form_attachments AS attachment
+       JOIN evidence_objects AS evidence
+         ON evidence.tenant_id = attachment.tenant_id
+        AND evidence.id = attachment.evidence_object_id
+      WHERE attachment.tenant_id = bomi.current_tenant_id()
+        AND attachment.instance_id = $1::uuid
+      ORDER BY attachment.created_at DESC, attachment.id`,
+    [formId],
+  );
+  return result.rows;
+}
+
+export async function attachEvidenceToForm(
+  client: SessionQueryClient,
+  formId: string,
+  input: FormEvidenceAttachInput,
+): Promise<FormAttachmentRow> {
+  const form = await getForm(client, formId);
+  if (form.status === "void") {
+    throw new ApiException(400, "form_void", "Void forms cannot accept new supporting evidence.");
+  }
+  const evidence = await client.query<{ id: string }>(
+    `SELECT id FROM evidence_objects
+      WHERE id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+    [input.evidenceObjectId],
+  );
+  if (!evidence.rows[0]) {
+    throw new ApiException(404, "evidence_not_found", "Evidence metadata was not found.");
+  }
+  try {
+    const inserted = await client.query<{ id: string }>(
+      `INSERT INTO form_attachments (tenant_id, instance_id, evidence_object_id, kind, created_by)
+       VALUES (
+         bomi.current_tenant_id(),
+         $1::uuid,
+         $2::uuid,
+         $3,
+         bomi.current_user_account_id()
+       )
+       RETURNING id`,
+      [formId, input.evidenceObjectId, input.kind],
+    );
+    const attachmentId = inserted.rows[0]?.id;
+    if (!attachmentId) throw new ApiException(400, "form_validation", "Evidence could not be linked.");
+    const enriched = await listFormAttachments(client, formId);
+    const match = enriched.find((item) => item.id === attachmentId);
+    if (!match) throw new ApiException(400, "form_validation", "Evidence could not be linked.");
+    return match;
+  } catch (error) {
+    if (error instanceof ApiException) throw error;
+    const code = dbCode(error);
+    if (code === "23505") {
+      throw new ApiException(
+        409,
+        "form_evidence_duplicate",
+        "This evidence file is already attached to the form.",
+      );
+    }
     rethrowForm(error);
   }
 }

@@ -18,9 +18,11 @@ export const dynamic = "force-dynamic";
 
 export default async function EvidenceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [object, annotations, capabilities, nodes, members, permissions] = await Promise.all([
+  const [object, annotations, formLinks, capabilities, nodes, members, permissions] =
+    await Promise.all([
     apiGet<JsonRecord>(`/api/v1/evidence/objects/${id}`),
     apiGet<JsonRecord[]>(`/api/v1/evidence/objects/${id}/annotations`),
+    apiGet<JsonRecord[]>(`/api/v1/evidence/objects/${id}/form-links`),
     apiGet<{ r2Configured?: boolean; uploadSupported?: boolean }>("/api/v1/evidence/capabilities"),
     listNodes(),
     apiGet<JsonRecord[]>("/api/v1/workforce/members"),
@@ -57,7 +59,9 @@ export default async function EvidenceDetailPage({ params }: { params: Promise<{
       permission.scope_type === scopeType &&
       (permission.scope_id ?? null) === (row.scope_id ?? null),
   );
-  const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
+  const actorLabels = members.ok
+    ? labelMap(members.data, "user_account_id", ["legal_name", "name"])
+    : new Map();
   const annotationsDisplay = annotations.ok
     ? enrichRowLabels(annotations.data, [
         {
@@ -118,6 +122,41 @@ export default async function EvidenceDetailPage({ params }: { params: Promise<{
             r2Ready ? undefined : "Private R2 credentials are not configured on the API service."
           }
         />
+      </section>
+
+      <section className="mt-6 rounded-xl border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
+        <h2 className="text-lg font-semibold">Linked forms</h2>
+        <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
+          When this file supports a filled form (for example a market receipt on a daily expense), the
+          link is recorded here.
+        </p>
+        {formLinks.ok && formLinks.data.length > 0 ? (
+          <ul className="mt-3 space-y-2 text-sm">
+            {formLinks.data.map((link) => (
+              <li key={String(link.id)}>
+                <Link
+                  href={`/forms/${String(link.instance_id)}`}
+                  className="font-semibold text-[var(--bomi-copper)]"
+                >
+                  {String(link.template_code ?? "Form").replaceAll("_", " ")}
+                </Link>
+                <span className="text-[var(--bomi-text-muted)]">
+                  {" "}
+                  · {String(link.form_status ?? "").replaceAll("_", " ")} · {String(link.kind ?? "")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
+            Not linked to a form yet. Attach from the form&apos;s supporting evidence section, or link
+            after upload from{" "}
+            <Link href="/evidence" className="underline">
+              Evidence and audit
+            </Link>
+            .
+          </p>
+        )}
       </section>
 
       <DataPanel

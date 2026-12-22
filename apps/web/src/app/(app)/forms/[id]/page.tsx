@@ -6,6 +6,7 @@ import { ContentSection } from "../../../../components/ContentSection";
 import { FormDocument } from "../../../../components/forms/FormDocument";
 import { FormMemberShare } from "../../../../components/forms/FormMemberShare";
 import { FormOwnerCard } from "../../../../components/forms/FormOwnerCard";
+import { FormEvidenceSection } from "../../../../components/forms/FormEvidenceSection";
 import { FormWorkbench } from "../../../../components/forms/FormWorkbench";
 import { PageHeader } from "../../../../components/PageHeader";
 import { SurfaceCard } from "../../../../components/SurfaceCard";
@@ -41,7 +42,7 @@ function Meta({ label, value }: { label: string; value: string }) {
 
 export default async function FormDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [formResult, templates, permissions, members, teammates, session, vendors, nodes] =
+  const [formResult, templates, permissions, members, teammates, session, vendors, nodes, attachments] =
     await Promise.all([
       apiGet<FormRow>(`/api/v1/forms/${encodeURIComponent(id)}`),
       apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
@@ -53,6 +54,16 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
       apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
       apiGet<ExpenseVendor[]>("/api/v1/forms/vendors"),
       listNodes(),
+      apiGet<
+        Array<{
+          id: string;
+          evidence_object_id: string;
+          kind: string;
+          created_at: string;
+          object_key: string | null;
+          content_type: string | null;
+        }>
+      >(`/api/v1/forms/${encodeURIComponent(id)}/attachments`),
     ]);
 
   if (!formResult.ok) {
@@ -102,6 +113,16 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
     ? (nodes.find((node) => node.id === form.scope_id)?.name ??
       form.scope_type.replaceAll("_", " "))
     : "Tenant";
+  const canCaptureEvidence = p.some(
+    (permission) =>
+      permission.code === "evidence.capture" &&
+      permission.scope_type === form.scope_type &&
+      (permission.scope_id ?? null) === (form.scope_id ?? null),
+  );
+  const captureNodes =
+    form.scope_type === "tenant"
+      ? nodes.filter((node) => node.scopeType === "business")
+      : nodes.filter((node) => node.id === form.scope_id && node.scopeType === form.scope_type);
 
   return (
     <main>
@@ -212,6 +233,13 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
           ) : null}
         </ContentSection>
       )}
+      <FormEvidenceSection
+        formId={form.id}
+        formStatus={form.status}
+        captureNodes={captureNodes}
+        attachments={attachments.ok ? attachments.data : []}
+        canAttach={canCaptureEvidence}
+      />
     </main>
   );
 }

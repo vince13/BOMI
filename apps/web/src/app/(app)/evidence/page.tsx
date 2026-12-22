@@ -1,6 +1,7 @@
 import { apiGet } from "../../../lib/api.server";
 import { can, listNodes, listPermissions } from "../../../lib/organisation.server";
-import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
+import { actorLabel } from "../../../lib/access-grants";
+import { buildUserLabelMap, buildUserEmailMap } from "../../../lib/access-admin.server";
 import { enrichEvidenceRows, scopeLabelMap } from "../../../lib/evidence-display";
 import { ContentSection } from "../../../components/ContentSection";
 import { AuditHistoryTable } from "../../../components/evidence/AuditHistoryTable";
@@ -16,28 +17,32 @@ import type { JsonRecord } from "../../../lib/records";
 export const dynamic = "force-dynamic";
 
 export default async function EvidenceWorkspace() {
-  const [evidence, audit, capabilities, nodes, members, permissions] = await Promise.all([
+  const [evidence, audit, capabilities, nodes, directory, members, permissions] = await Promise.all([
     apiGet<JsonRecord[]>("/api/v1/evidence/objects"),
     apiGet<JsonRecord[]>("/api/v1/audit/events"),
     apiGet<{ r2Configured?: boolean; uploadSupported?: boolean }>("/api/v1/evidence/capabilities"),
     listNodes(),
+    apiGet<JsonRecord[]>("/api/v1/organisation/directory/user-accounts"),
     apiGet<JsonRecord[]>("/api/v1/workforce/members"),
     listPermissions(),
   ]);
   const p = permissions.ok ? permissions.data : [];
   const captureNodes = nodes.filter((node) => can(p, "evidence.capture", node));
-  const actorLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
+  const userLabels = directory.ok ? buildUserLabelMap(directory.data) : new Map<string, string>();
+  const userEmails = directory.ok ? buildUserEmailMap(directory.data) : new Map<string, string>();
+  if (members.ok) {
+    for (const row of members.data) {
+      const accountId = String(row.user_account_id ?? "");
+      const name = String(row.legal_name ?? "").trim();
+      if (accountId && name) userLabels.set(accountId, name);
+    }
+  }
   const scopeLabels = scopeLabelMap(nodes);
   const evidenceRows = evidence.ok ? enrichEvidenceRows(evidence.data, scopeLabels) : [];
   const scopeOptions = nodes.map((node) => ({ id: node.id, label: `${node.name} (${node.scopeType})` }));
   const auditDisplay = audit.ok
-    ? enrichRowLabels(audit.data, [
-        {
-          sourceKey: "actor_user_account_id",
-          targetKey: "actor_label",
-          lookup: actorLabels,
-        },
-      ]).map((row) => {
+    ? audit.data.map((row) => {
+        const actorId = String(row.actor_user_account_id ?? "");
         const { scopeId } = (() => {
           const payload = row.payload;
           if (typeof payload === "object" && payload !== null && "scopeId" in payload) {
@@ -47,6 +52,8 @@ export default async function EvidenceWorkspace() {
         })();
         return {
           ...row,
+          actor_label: actorLabel(actorId, userLabels),
+          actor_email: userEmails.get(actorId) ?? null,
           scope_label: formatAuditScopeLabel(row.payload, scopeLabels),
           scope_id: scopeId,
         };
