@@ -56,12 +56,12 @@ export default async function AssetsWorkspace() {
     <main>
       <PageHeader
         title="Assets"
-        description="Equipment and other long-lived items you track by name — separate from stock on hand. Registering here records custody and references; it does not move inventory or post to the ledger."
+        description="Equipment and other long-lived items you track by name – separate from stock on hand. Registering here records custody and references; it does not move inventory or post to the ledger."
       />
       <ContentSection title="Register">
         <DataTable
           title="Shared assets"
-          description="Items your organisation owns or is responsible for at each node. Optional links point at a posted cost journal or an evidence object key — they do not upload files or change finance by themselves."
+          description="Items your organisation owns or is responsible for at each node. Optional links point at a posted cost journal or an evidence object key – they do not upload files or change finance by themselves."
           className="mt-0"
           result={assetsDisplay}
           columns={assetColumns}
@@ -82,7 +82,7 @@ export default async function AssetsWorkspace() {
                           name: "name",
                           label: "Asset name",
                           required: true,
-                          placeholder: "e.g. Commercial mixer — main kitchen",
+                          placeholder: "e.g. Commercial mixer – main kitchen",
                           help: "A clear label people will recognise in lists and audits.",
                         },
                         {
@@ -97,7 +97,7 @@ export default async function AssetsWorkspace() {
                           label: "Supporting evidence (optional)",
                           type: "entity",
                           entityOptions: evidenceOpts,
-                          help: "Reference an evidence object key when a warranty, invoice scan, or photo is stored in Evidence. This is metadata only — not proof the file exists.",
+                          help: "Reference an evidence object key when a warranty, invoice scan, or photo is stored in Evidence. This is metadata only – not proof the file exists.",
                         },
                       ]}
                       submitLabel="Register asset"

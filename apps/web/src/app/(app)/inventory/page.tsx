@@ -104,7 +104,7 @@ export default async function InventoryWorkspace({
     <main>
       <PageHeader
         title="Inventory"
-        description="Know what you hold, where it sits, and how it has moved. Quantities come from posted movements — edit items and locations here; change stock with receipts, issues, and adjustments."
+        description="Know what you hold, where it sits, and how it has moved. Quantities come from posted movements – edit items and locations here; change stock with receipts, issues, and adjustments."
       />
       <ContentSection title="Operational snapshot">
         <OperationalMetricGrid result={summary} />
@@ -215,7 +215,7 @@ export default async function InventoryWorkspace({
       <ContentSection title="Balances & activity">
         <DataPanel
           title="Stock levels"
-          description="On-hand quantity for each active item at each active location — calculated from every movement posted so far. Archived registers are hidden until restored."
+          description="On-hand quantity for each active item at each active location – calculated from every movement posted so far. Archived registers are hidden until restored."
           className="mt-0"
           result={stockLevelsResult}
           columns={["item_name", "location_name", "on_hand_quantity", "scope_type"]}
@@ -261,7 +261,7 @@ export default async function InventoryWorkspace({
                           label: "Provenance",
                           required: true,
                           type: "textarea",
-                          defaultValue: "Opening stock — ",
+                          defaultValue: "Opening stock – ",
                         },
                       ]}
                       submitLabel="Record opening stock"
@@ -344,7 +344,7 @@ export default async function InventoryWorkspace({
         />
         <DataPanel
           title="Count variances"
-          description="Physical counts that did not match system on-hand at count time — use Adjust stock when quantity must change."
+          description="Physical counts that did not match system on-hand at count time – use Adjust stock when quantity must change."
           className="mt-0"
           result={variances}
           columns={[
