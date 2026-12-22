@@ -1,6 +1,20 @@
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { ApiException } from "../../../api/api-exception";
 
+const INVENTORY_REGISTER_GUC = "bomi.inventory_register";
+
+async function withInventoryRegisterMutation<T>(
+  client: SessionQueryClient,
+  run: () => Promise<T>,
+): Promise<T> {
+  await client.query(`SELECT set_config($1, 'open', true)`, [INVENTORY_REGISTER_GUC]);
+  try {
+    return await run();
+  } finally {
+    await client.query(`SELECT set_config($1, '', true)`, [INVENTORY_REGISTER_GUC]);
+  }
+}
+
 async function loadItemScope(client: SessionQueryClient, itemId: string) {
   const row = await client.query<{
     id: string;
@@ -60,10 +74,12 @@ export async function updateInventoryItem(
     throw new ApiException(400, "validation_failed", "No fields to update.");
   }
   try {
-    await client.query(
-      `UPDATE inventory_items SET ${sets.join(", ")}
-        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
-      params,
+    await withInventoryRegisterMutation(client, () =>
+      client.query(
+        `UPDATE inventory_items SET ${sets.join(", ")}
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        params,
+      ),
     );
   } catch (error: unknown) {
     const code = (error as { code?: string }).code;
@@ -78,11 +94,13 @@ export async function updateInventoryItem(
 export async function archiveInventoryItem(client: SessionQueryClient, itemId: string) {
   const current = await loadItemScope(client, itemId);
   if (current.archived_at) return { id: itemId, archived: true, replayed: true };
-  await client.query(
-    `UPDATE inventory_items
-        SET archived_at = now(), archived_by = bomi.current_user_account_id()
-      WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NULL`,
-    [itemId],
+  await withInventoryRegisterMutation(client, () =>
+    client.query(
+      `UPDATE inventory_items
+          SET archived_at = now(), archived_by = bomi.current_user_account_id()
+        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NULL`,
+      [itemId],
+    ),
   );
   return { id: itemId, archived: true };
 }
@@ -91,11 +109,13 @@ export async function unarchiveInventoryItem(client: SessionQueryClient, itemId:
   const current = await loadItemScope(client, itemId);
   if (!current.archived_at) return { id: itemId, archived: false, replayed: true };
   try {
-    await client.query(
-      `UPDATE inventory_items
-          SET archived_at = NULL, archived_by = NULL
-        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NOT NULL`,
-      [itemId],
+    await withInventoryRegisterMutation(client, () =>
+      client.query(
+        `UPDATE inventory_items
+            SET archived_at = NULL, archived_by = NULL
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NOT NULL`,
+        [itemId],
+      ),
     );
   } catch (error: unknown) {
     const code = (error as { code?: string }).code;
@@ -124,10 +144,12 @@ export async function updateInventoryLocation(
     throw new ApiException(400, "validation_failed", "No fields to update.");
   }
   try {
-    await client.query(
-      `UPDATE inventory_locations SET name = $2
-        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
-      [locationId, patch.name],
+    await withInventoryRegisterMutation(client, () =>
+      client.query(
+        `UPDATE inventory_locations SET name = $2
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [locationId, patch.name],
+      ),
     );
   } catch (error: unknown) {
     const code = (error as { code?: string }).code;
@@ -142,11 +164,13 @@ export async function updateInventoryLocation(
 export async function archiveInventoryLocation(client: SessionQueryClient, locationId: string) {
   const current = await loadLocationScope(client, locationId);
   if (current.archived_at) return { id: locationId, archived: true, replayed: true };
-  await client.query(
-    `UPDATE inventory_locations
-        SET archived_at = now(), archived_by = bomi.current_user_account_id()
-      WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NULL`,
-    [locationId],
+  await withInventoryRegisterMutation(client, () =>
+    client.query(
+      `UPDATE inventory_locations
+          SET archived_at = now(), archived_by = bomi.current_user_account_id()
+        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NULL`,
+      [locationId],
+    ),
   );
   return { id: locationId, archived: true };
 }
@@ -155,11 +179,13 @@ export async function unarchiveInventoryLocation(client: SessionQueryClient, loc
   const current = await loadLocationScope(client, locationId);
   if (!current.archived_at) return { id: locationId, archived: false, replayed: true };
   try {
-    await client.query(
-      `UPDATE inventory_locations
-          SET archived_at = NULL, archived_by = NULL
-        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NOT NULL`,
-      [locationId],
+    await withInventoryRegisterMutation(client, () =>
+      client.query(
+        `UPDATE inventory_locations
+            SET archived_at = NULL, archived_by = NULL
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NOT NULL`,
+        [locationId],
+      ),
     );
   } catch (error: unknown) {
     const code = (error as { code?: string }).code;
