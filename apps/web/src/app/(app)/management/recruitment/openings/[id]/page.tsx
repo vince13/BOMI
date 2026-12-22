@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { apiGet } from "../../../../../../lib/api.server";
 import { Callout } from "../../../../../../components/Callout";
 import { PageBreadcrumbs } from "../../../../../../components/PageBreadcrumbs";
@@ -89,9 +90,9 @@ export default async function RecruitmentOpeningDetailPage({
             the careers website
           </a>
           , but candidates cannot apply until you enable intake on{" "}
-          <a href="/management/recruitment/openings" className="font-semibold underline">
+          <Link href="/management/recruitment/openings" className="font-semibold underline">
             Vacancies → Careers website
-          </a>
+          </Link>
           .
         </Callout>
       ) : null}
