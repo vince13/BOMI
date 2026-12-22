@@ -714,13 +714,27 @@ export async function recruitmentOverview(client: SessionQueryClient, businessId
   if (businessId) {
     await requireRecruitment(client, "recruitment.read", "business", businessId);
   }
-  const result = await client.query<{ stage: string }>(
-    `SELECT stage FROM recruitment_applications
-      WHERE tenant_id = bomi.current_tenant_id()
-        AND ($1::uuid IS NULL OR business_id = $1::uuid)`,
-    [businessId ?? null],
-  );
-  return overviewCounts(result.rows.map((row) => row.stage));
+  const [stages, archived] = await Promise.all([
+    client.query<{ stage: string }>(
+      `SELECT stage FROM recruitment_applications
+        WHERE tenant_id = bomi.current_tenant_id()
+          AND archived_at IS NULL
+          AND ($1::uuid IS NULL OR business_id = $1::uuid)`,
+      [businessId ?? null],
+    ),
+    client.query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count
+         FROM recruitment_applications
+        WHERE tenant_id = bomi.current_tenant_id()
+          AND archived_at IS NOT NULL
+          AND ($1::uuid IS NULL OR business_id = $1::uuid)`,
+      [businessId ?? null],
+    ),
+  ]);
+  return {
+    ...overviewCounts(stages.rows.map((row) => row.stage)),
+    archived: Number(archived.rows[0]?.count ?? 0),
+  };
 }
 
 export async function listRecruitmentCollaborators(
@@ -774,10 +788,15 @@ export async function listRecruitmentCollaborators(
   });
 }
 
-export async function listApplications(client: SessionQueryClient, businessId?: string) {
+export async function listApplications(
+  client: SessionQueryClient,
+  businessId?: string,
+  options?: { archived?: boolean },
+) {
   if (businessId) {
     await requireRecruitment(client, "recruitment.read", "business", businessId);
   }
+  const archivedView = options?.archived === true;
   const result = await client.query(
     `SELECT application.*, opening.title AS opening_title, opening.slug AS opening_slug,
             (
@@ -814,10 +833,71 @@ export async function listApplications(client: SessionQueryClient, businessId?: 
         AND opening.id = application.opening_id
       WHERE application.tenant_id = bomi.current_tenant_id()
         AND ($1::uuid IS NULL OR application.business_id = $1::uuid)
-      ORDER BY application.submitted_at DESC, application.id`,
-    [businessId ?? null],
+        AND (
+          ($2::boolean AND application.archived_at IS NOT NULL)
+          OR (NOT $2::boolean AND application.archived_at IS NULL)
+        )
+      ORDER BY
+        CASE WHEN $2::boolean THEN application.archived_at END DESC NULLS LAST,
+        application.submitted_at DESC,
+        application.id`,
+    [businessId ?? null, archivedView],
   );
   return result.rows;
+}
+
+export async function archiveApplication(client: SessionQueryClient, applicationId: string) {
+  const application = await loadApplication(client, applicationId);
+  await requireRecruitment(client, "recruitment.manage", application.scope_type, application.scope_id);
+  const updated = await client.query(
+    `UPDATE recruitment_applications
+        SET archived_at = now(),
+            archived_by = bomi.current_user_account_id(),
+            updated_at = now()
+      WHERE id = $1::uuid
+        AND archived_at IS NULL
+      RETURNING id::text`,
+    [applicationId],
+  );
+  if (!updated.rows[0]) {
+    return { applicationId, archived: true, replayed: true };
+  }
+  await client.query(
+    `INSERT INTO recruitment_application_events (
+       tenant_id, application_id, event_type, payload, actor_user_account_id
+     ) VALUES (
+       bomi.current_tenant_id(), $1::uuid, 'archived', '{}'::jsonb, bomi.current_user_account_id()
+     )`,
+    [applicationId],
+  );
+  return { applicationId, archived: true };
+}
+
+export async function unarchiveApplication(client: SessionQueryClient, applicationId: string) {
+  const application = await loadApplication(client, applicationId);
+  await requireRecruitment(client, "recruitment.manage", application.scope_type, application.scope_id);
+  const updated = await client.query(
+    `UPDATE recruitment_applications
+        SET archived_at = NULL,
+            archived_by = NULL,
+            updated_at = now()
+      WHERE id = $1::uuid
+        AND archived_at IS NOT NULL
+      RETURNING id::text`,
+    [applicationId],
+  );
+  if (!updated.rows[0]) {
+    return { applicationId, archived: false, replayed: true };
+  }
+  await client.query(
+    `INSERT INTO recruitment_application_events (
+       tenant_id, application_id, event_type, payload, actor_user_account_id
+     ) VALUES (
+       bomi.current_tenant_id(), $1::uuid, 'unarchived', '{}'::jsonb, bomi.current_user_account_id()
+     )`,
+    [applicationId],
+  );
+  return { applicationId, archived: false };
 }
 
 async function loadApplication(client: SessionQueryClient, applicationId: string) {

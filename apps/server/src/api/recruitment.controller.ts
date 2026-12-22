@@ -104,9 +104,15 @@ export class RecruitmentController {
   }
 
   @Get("applications")
-  async applications(@Req() request: RequestLike, @Query("businessId") businessId?: string) {
+  async applications(
+    @Req() request: RequestLike,
+    @Query("businessId") businessId?: string,
+    @Query("archived") archived?: string,
+  ) {
     return this.runner.withSession(request, async ({ client }) =>
-      recruitment.listApplications(client, businessId),
+      recruitment.listApplications(client, businessId, {
+        archived: archived === "true" || archived === "1",
+      }),
     );
   }
 
@@ -139,6 +145,22 @@ export class RecruitmentController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       recruitment.changeApplicationStage(client, id, body),
+    );
+  }
+
+  @Post("applications/:id/archive")
+  @HttpCode(200)
+  async archiveApplication(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      recruitment.archiveApplication(client, id),
+    );
+  }
+
+  @Post("applications/:id/unarchive")
+  @HttpCode(200)
+  async unarchiveApplication(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      recruitment.unarchiveApplication(client, id),
     );
   }
 

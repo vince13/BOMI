@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { apiGet } from "../../../../lib/api.server";
+import { formatDateTime } from "../../../../lib/format";
 import { canAny, listNodes, listPermissions } from "../../../../lib/organisation.server";
 import { Callout } from "../../../../components/Callout";
 import { ContentSection } from "../../../../components/ContentSection";
 import { PageBreadcrumbs } from "../../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../../components/PageHeader";
 import { SurfaceCard } from "../../../../components/SurfaceCard";
+import { RecruitmentStageBadge } from "../../../../components/recruitment/RecruitmentStageBadge";
 import type { JsonRecord } from "../../../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,7 @@ type Overview = {
   offers: number;
   hired: number;
   rejectedOrWithdrawn: number;
+  archived: number;
 };
 
 export default async function RecruitmentOverviewPage() {
@@ -42,7 +45,9 @@ export default async function RecruitmentOverviewPage() {
         offers: 0,
         hired: 0,
         rejectedOrWithdrawn: 0,
+        archived: 0,
       };
+  const recentApplications = applications.ok ? applications.data.slice(0, 6) : [];
 
   return (
     <div className="space-y-8">
@@ -87,6 +92,20 @@ export default async function RecruitmentOverviewPage() {
             <p className="mt-2 text-3xl font-semibold">{value}</p>
           </SurfaceCard>
         ))}
+        <SurfaceCard>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--bomi-text-muted)]">
+            Archived
+          </p>
+          <p className="mt-2 text-3xl font-semibold">{counts.archived}</p>
+          <p className="mt-2 text-sm">
+            <Link
+              href="/management/recruitment/applications?view=archive"
+              className="font-semibold text-[var(--bomi-copper)]"
+            >
+              Open archive register
+            </Link>
+          </p>
+        </SurfaceCard>
       </div>
       <ContentSection
         title="Applications"
@@ -97,9 +116,44 @@ export default async function RecruitmentOverviewPage() {
             Open the applications register
           </Link>
         </p>
-        <p className="text-sm text-[var(--bomi-text-muted)]">
-          {applications.ok ? `${applications.data.length} visible applications.` : applications.message}
+        <p className="mb-4 text-sm text-[var(--bomi-text-muted)]">
+          {applications.ok
+            ? `${applications.data.length} active applications in the register.`
+            : applications.message}
         </p>
+        {recentApplications.length > 0 ? (
+          <div className="overflow-x-auto rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)]">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-[var(--bomi-paper)] text-xs uppercase tracking-[0.12em] text-[var(--bomi-text-muted)]">
+                <tr>
+                  <th className="px-4 py-3">Applicant</th>
+                  <th className="px-4 py-3">Position</th>
+                  <th className="px-4 py-3">Submitted</th>
+                  <th className="px-4 py-3">Stage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentApplications.map((row) => (
+                  <tr key={String(row.id)} className="border-t border-[var(--bomi-border)]">
+                    <td className="px-4 py-3">
+                      <Link
+                        href={`/management/recruitment/applications/${String(row.id)}`}
+                        className="font-semibold text-[var(--bomi-copper)]"
+                      >
+                        {String(row.full_name ?? "Applicant")}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3">{String(row.opening_title ?? "")}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(row.submitted_at)}</td>
+                    <td className="px-4 py-3">
+                      <RecruitmentStageBadge stage={String(row.stage ?? "new")} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </ContentSection>
       <ContentSection
         title="Openings"
