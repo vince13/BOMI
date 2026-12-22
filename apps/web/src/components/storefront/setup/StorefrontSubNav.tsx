@@ -14,6 +14,7 @@ export function StorefrontSubNav({
   const base = `/storefront/${storefrontId}`;
   const tabs = [
     { href: base, label: "Overview" },
+    { href: `${base}/careers`, label: "Careers" },
     { href: `${base}/catalogue`, label: "Catalogue" },
     { href: `${base}/delivery`, label: "Delivery" },
     { href: `${base}/payments`, label: "Payments" },

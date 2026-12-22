@@ -4,6 +4,7 @@ import {
   recruitmentApplicationAssignSchema,
   recruitmentApplicationNoteSchema,
   recruitmentApplicationStageSchema,
+  recruitmentBusinessSettingsUpdateSchema,
   recruitmentHireConfirmSchema,
   recruitmentHirePrepareSchema,
   recruitmentOpeningCreateSchema,
@@ -29,6 +30,24 @@ export class RecruitmentController {
   async overview(@Req() request: RequestLike, @Query("businessId") businessId?: string) {
     return this.runner.withSession(request, async ({ client }) =>
       recruitment.recruitmentOverview(client, businessId),
+    );
+  }
+
+  @Get("settings")
+  async settings(@Req() request: RequestLike, @Query("businessId") businessId: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      recruitment.getRecruitmentSettings(client, businessId),
+    );
+  }
+
+  @Patch("settings")
+  async updateSettings(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(recruitmentBusinessSettingsUpdateSchema))
+    body: z.infer<typeof recruitmentBusinessSettingsUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      recruitment.updateRecruitmentSettings(client, body),
     );
   }
 

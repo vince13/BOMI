@@ -3,6 +3,7 @@ import type {
   RecruitmentApplicationAssignInput,
   RecruitmentApplicationNoteInput,
   RecruitmentApplicationStageInput,
+  RecruitmentBusinessSettingsUpdateInput,
   RecruitmentCvUploadInput,
   RecruitmentHireConfirmInput,
   RecruitmentOpeningCreateInput,
@@ -36,29 +37,161 @@ import {
   putPrivateRecruitmentObject,
 } from "./recruitment-storage";
 
-function publicIngressEnabled(): boolean {
+type RecruitmentBusinessSettingsRow = {
+  business_id: string;
+  public_intake_enabled: boolean;
+  test_intake_enabled: boolean;
+  privacy_notice_version: string;
+  updated_at: string | null;
+};
+
+function envPublicIngressForcedOn(): boolean {
   return process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS === "1";
 }
 
-function testIngressEnabled(): boolean {
+function envPublicIngressForcedOff(): boolean {
+  return process.env.BOMI_RECRUITMENT_PUBLIC_INGRESS === "0";
+}
+
+function envTestIngressEnabled(): boolean {
   return process.env.BOMI_RECRUITMENT_TEST_INGRESS === "1";
 }
 
-function expectedPrivacyNoticeVersion(): string {
+function defaultPrivacyNoticeVersion(): string {
   return (
     process.env.BOMI_RECRUITMENT_PRIVACY_NOTICE_VERSION?.trim() ||
     "draft-owner-review-63843-2026-12-21"
   );
 }
 
-function requireApplicationIntake(testIntake: boolean): void {
-  if (publicIngressEnabled()) return;
-  if (testIngressEnabled() && testIntake) return;
+async function loadBusinessSettingsRow(
+  client: SessionQueryClient,
+  businessId: string,
+): Promise<RecruitmentBusinessSettingsRow | null> {
+  const result = await client.query<RecruitmentBusinessSettingsRow>(
+    `SELECT business_id::text, public_intake_enabled, test_intake_enabled,
+            privacy_notice_version, updated_at::text
+       FROM recruitment_business_settings
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND business_id = $1::uuid
+      LIMIT 1`,
+    [businessId],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function publicIntakeEnabled(
+  client: SessionQueryClient,
+  businessId: string,
+): Promise<boolean> {
+  if (envPublicIngressForcedOff()) return false;
+  if (envPublicIngressForcedOn()) return true;
+  const row = await loadBusinessSettingsRow(client, businessId);
+  return row?.public_intake_enabled === true;
+}
+
+async function testIntakeEnabled(
+  client: SessionQueryClient,
+  businessId: string,
+): Promise<boolean> {
+  if (envTestIngressEnabled()) return true;
+  const row = await loadBusinessSettingsRow(client, businessId);
+  return row?.test_intake_enabled === true;
+}
+
+async function expectedPrivacyNoticeVersion(
+  client: SessionQueryClient,
+  businessId: string,
+): Promise<string> {
+  const row = await loadBusinessSettingsRow(client, businessId);
+  const fromSettings = row?.privacy_notice_version?.trim();
+  if (fromSettings) return fromSettings;
+  return defaultPrivacyNoticeVersion();
+}
+
+async function requireApplicationIntake(
+  client: SessionQueryClient,
+  businessId: string,
+  testIntake: boolean,
+): Promise<void> {
+  if (await publicIntakeEnabled(client, businessId)) return;
+  if (testIntake && (await testIntakeEnabled(client, businessId))) return;
   throw new ApiException(
     503,
     "recruitment_ingress_disabled",
     "Recruitment application intake is not enabled.",
   );
+}
+
+export async function getRecruitmentSettings(client: SessionQueryClient, businessId: string) {
+  await requireRecruitment(client, "recruitment.read", "business", businessId);
+  const row = await loadBusinessSettingsRow(client, businessId);
+  const publicIntake = await publicIntakeEnabled(client, businessId);
+  const testIntake = await testIntakeEnabled(client, businessId);
+  return {
+    businessId,
+    publicIntakeEnabled: publicIntake,
+    testIntakeEnabled: testIntake,
+    privacyNoticeVersion: row?.privacy_notice_version ?? defaultPrivacyNoticeVersion(),
+    envPublicIngressForcedOn: envPublicIngressForcedOn(),
+    envPublicIngressForcedOff: envPublicIngressForcedOff(),
+    updatedAt: row?.updated_at ?? null,
+  };
+}
+
+export async function updateRecruitmentSettings(
+  client: SessionQueryClient,
+  input: RecruitmentBusinessSettingsUpdateInput,
+) {
+  await requireRecruitment(client, "recruitment.manage", "business", input.businessId);
+  if (envPublicIngressForcedOff() && input.publicIntakeEnabled === true) {
+    throw new ApiException(
+      403,
+      "recruitment_intake_locked",
+      "Public application intake is disabled by platform configuration.",
+    );
+  }
+  const existing = await loadBusinessSettingsRow(client, input.businessId);
+  const publicIntake = input.publicIntakeEnabled ?? existing?.public_intake_enabled ?? false;
+  const testIntake = input.testIntakeEnabled ?? existing?.test_intake_enabled ?? false;
+  const privacyNoticeVersion =
+    input.privacyNoticeVersion?.trim() ??
+    existing?.privacy_notice_version ??
+    defaultPrivacyNoticeVersion();
+  if (publicIntake && testIntake) {
+    throw new ApiException(
+      400,
+      "validation_failed",
+      "Turn off owner-test intake before enabling public applications.",
+    );
+  }
+  const result = await client.query(
+    `INSERT INTO recruitment_business_settings (
+       tenant_id, business_id, public_intake_enabled, test_intake_enabled,
+       privacy_notice_version, updated_by, updated_at
+     ) VALUES (
+       bomi.current_tenant_id(), $1::uuid, $2, $3, $4, bomi.current_user_account_id(), now()
+     )
+     ON CONFLICT (tenant_id, business_id) DO UPDATE
+       SET public_intake_enabled = EXCLUDED.public_intake_enabled,
+           test_intake_enabled = EXCLUDED.test_intake_enabled,
+           privacy_notice_version = EXCLUDED.privacy_notice_version,
+           updated_by = bomi.current_user_account_id(),
+           updated_at = now()
+     RETURNING business_id::text, public_intake_enabled, test_intake_enabled,
+               privacy_notice_version, updated_at::text`,
+    [input.businessId, publicIntake, testIntake, privacyNoticeVersion],
+  );
+  const row = result.rows[0] as RecruitmentBusinessSettingsRow;
+  return {
+    businessId: input.businessId,
+    publicIntakeEnabled: row.public_intake_enabled,
+    testIntakeEnabled: row.test_intake_enabled,
+    privacyNoticeVersion: row.privacy_notice_version,
+    envPublicIngressForcedOn: envPublicIngressForcedOn(),
+    envPublicIngressForcedOff: envPublicIngressForcedOff(),
+    updatedAt: row.updated_at,
+  };
 }
 
 async function requireRecruitment(
@@ -166,11 +299,14 @@ const PUBLIC_OPENING_FILTER = `status = 'published'
         AND (application_deadline IS NULL OR application_deadline >= CURRENT_DATE)`;
 
 export async function publicRecruitmentStatus(client: SessionQueryClient) {
+  const storefront = await storefrontBusiness(client);
   const openings = await listPublishedOpenings(client);
+  const publicIntake = await publicIntakeEnabled(client, storefront.businessId);
+  const controlledTest = await testIntakeEnabled(client, storefront.businessId);
   return {
-    intakeEnabled: publicIngressEnabled(),
-    testIntakeEnabled: testIngressEnabled() && !publicIngressEnabled(),
-    privacyNoticeVersion: expectedPrivacyNoticeVersion(),
+    intakeEnabled: publicIntake,
+    testIntakeEnabled: controlledTest && !publicIntake,
+    privacyNoticeVersion: await expectedPrivacyNoticeVersion(client, storefront.businessId),
     publishedCount: openings.length,
   };
 }
@@ -216,18 +352,19 @@ export async function submitPublicApplication(
   idempotencyKey: string,
 ) {
   const testIntake = input.testIntake === true;
-  requireApplicationIntake(testIntake);
+  const storefront = await storefrontBusiness(client);
+  await requireApplicationIntake(client, storefront.businessId, testIntake);
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
     throw new ApiException(400, "idempotency_key_required", "A valid idempotency key is required.");
   }
-  if (input.privacyNoticeVersion !== expectedPrivacyNoticeVersion()) {
+  const privacyNoticeVersion = await expectedPrivacyNoticeVersion(client, storefront.businessId);
+  if (input.privacyNoticeVersion !== privacyNoticeVersion) {
     throw new ApiException(
       400,
       "privacy_notice_mismatch",
       "Please review the current applicant privacy notice and try again.",
     );
   }
-  const storefront = await storefrontBusiness(client);
   const fingerprint = requestFingerprint(input);
 
   const existingKey = await client.query<{
@@ -922,7 +1059,7 @@ export async function storePublicCv(
   if (!row) {
     throw new ApiException(404, "application_not_found", "The application could not be found.");
   }
-  requireApplicationIntake(row.is_test === true);
+  await requireApplicationIntake(client, storefront.businessId, row.is_test === true);
   const existing = await client.query<{ id: string }>(
     `SELECT id::text FROM recruitment_application_documents
       WHERE application_id = $1::uuid AND kind = 'cv'

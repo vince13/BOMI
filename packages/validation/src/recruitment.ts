@@ -71,6 +71,15 @@ export const recruitmentOpeningCreateSchema = z
   })
   .strict();
 
+export const recruitmentBusinessSettingsUpdateSchema = z
+  .object({
+    businessId: uuid,
+    publicIntakeEnabled: z.boolean().optional(),
+    testIntakeEnabled: z.boolean().optional(),
+    privacyNoticeVersion: z.string().trim().min(1).max(80).optional(),
+  })
+  .strict();
+
 export const recruitmentOpeningUpdateSchema = z
   .object({
     slug: slug.optional(),
@@ -153,6 +162,9 @@ export const recruitmentHireConfirmSchema = z
 export type RecruitmentPublicApplicationInput = z.infer<typeof recruitmentPublicApplicationSchema>;
 export type RecruitmentOpeningCreateInput = z.infer<typeof recruitmentOpeningCreateSchema>;
 export type RecruitmentOpeningUpdateInput = z.infer<typeof recruitmentOpeningUpdateSchema>;
+export type RecruitmentBusinessSettingsUpdateInput = z.infer<
+  typeof recruitmentBusinessSettingsUpdateSchema
+>;
 export type RecruitmentApplicationStageInput = z.infer<typeof recruitmentApplicationStageSchema>;
 export type RecruitmentApplicationAssignInput = z.infer<typeof recruitmentApplicationAssignSchema>;
 export type RecruitmentApplicationNoteInput = z.infer<typeof recruitmentApplicationNoteSchema>;

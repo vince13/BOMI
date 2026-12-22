@@ -4,6 +4,9 @@ import { PageBreadcrumbs } from "../../../../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../../../../components/PageHeader";
 import { RecruitmentOpeningEditor } from "../../../../../../components/recruitment/RecruitmentOpeningEditor";
 import { RecruitmentOpeningStatusBadge } from "../../../../../../components/recruitment/RecruitmentOpeningStatusBadge";
+import {
+  careersSiteBaseUrl,
+} from "../../../../../../lib/recruitment-business.server";
 import type { JsonRecord } from "../../../../../../lib/records";
 
 function actorLabel(event: JsonRecord): string {
@@ -28,9 +31,13 @@ export default async function RecruitmentOpeningDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [openingResult, eventsResult] = await Promise.all([
-    apiGet<JsonRecord>(`/api/v1/recruitment/openings/${id}`),
+  const openingResult = await apiGet<JsonRecord>(`/api/v1/recruitment/openings/${id}`);
+  const businessId = openingResult.ok ? String(openingResult.data.business_id ?? "") : "";
+  const [eventsResult, settingsResult] = await Promise.all([
     apiGet<JsonRecord[]>(`/api/v1/recruitment/openings/${id}/events`),
+    businessId
+      ? apiGet<JsonRecord>(`/api/v1/recruitment/settings?businessId=${encodeURIComponent(businessId)}`)
+      : Promise.resolve({ ok: false as const, message: "" }),
   ]);
   const opening = openingResult.ok ? openingResult.data : undefined;
   const events = eventsResult.ok ? eventsResult.data : [];
@@ -68,6 +75,24 @@ export default async function RecruitmentOpeningDetailPage({
       {!openingResult.ok ? (
         <Callout tone="warn" title="Vacancy could not be loaded">
           {openingResult.message}
+        </Callout>
+      ) : null}
+      {opening?.status === "published" && settingsResult.ok && !settingsResult.data.publicIntakeEnabled ? (
+        <Callout tone="warn" title="Visible on the careers site — applications still closed">
+          This vacancy is published on{" "}
+          <a
+            href={`${careersSiteBaseUrl()}/careers/${String(opening.slug ?? "")}`}
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold underline"
+          >
+            the careers website
+          </a>
+          , but candidates cannot apply until you enable intake on{" "}
+          <a href="/management/recruitment/openings" className="font-semibold underline">
+            Vacancies → Careers website
+          </a>
+          .
         </Callout>
       ) : null}
       {opening ? (

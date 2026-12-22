@@ -1,16 +1,16 @@
-import { listNodes } from "../../../../../../lib/organisation.server";
 import { Callout } from "../../../../../../components/Callout";
 import { PageBreadcrumbs } from "../../../../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../../../../components/PageHeader";
 import { RecruitmentOpeningEditor } from "../../../../../../components/recruitment/RecruitmentOpeningEditor";
+import {
+  careersSiteBaseUrl,
+  defaultRecruitmentBusinessId,
+} from "../../../../../../lib/recruitment-business.server";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewRecruitmentOpeningPage() {
-  const nodes = await listNodes();
-  const business =
-    nodes.find((node) => node.scopeType === "business" && node.id === "4f7342ef-3379-48dc-94df-ec7c6329c752") ??
-    nodes.find((node) => node.scopeType === "business");
+  const businessId = await defaultRecruitmentBusinessId();
 
   return (
     <div className="space-y-8">
@@ -27,12 +27,12 @@ export default async function NewRecruitmentOpeningPage() {
         title="Create vacancy"
         description="Save the role as a draft, then publish it from the vacancy editor when the listing is ready."
       />
-      {!business ? (
+      {!businessId ? (
         <Callout tone="warn" title="Business scope required">
           A business is required before a vacancy can be created.
         </Callout>
       ) : (
-        <RecruitmentOpeningEditor businessId={business.id} />
+        <RecruitmentOpeningEditor businessId={businessId} publicBaseUrl={careersSiteBaseUrl()} />
       )}
     </div>
   );

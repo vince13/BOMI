@@ -103,11 +103,11 @@ export default async function RecruitmentOverviewPage() {
       </ContentSection>
       <ContentSection
         title="Openings"
-        description="BOMI openings are recruitment vacancies. They are not workforce positions until a hired candidate is onboarded."
+        description="Publish vacancies to the careers website and control when applications are accepted."
       >
         <p className="mb-4 text-sm">
           <Link href="/management/recruitment/openings" className="font-semibold text-[var(--bomi-copper)]">
-            Review draft, published and closed openings
+            Manage vacancies and careers website intake
           </Link>
         </p>
         <p className="text-sm text-[var(--bomi-text-muted)]">

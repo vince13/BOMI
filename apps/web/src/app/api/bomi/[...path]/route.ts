@@ -114,6 +114,7 @@ async function proxy(
       ].includes(path[1] ?? "")
     ) &&
     !(root === "onboarding" && path.length >= 2) &&
+    !(root === "recruitment" && path[1] === "settings" && path.length === 2) &&
     !(root === "recruitment" && path[1] === "openings" && path.length === 3) &&
     !(
       root === "organisation" &&
