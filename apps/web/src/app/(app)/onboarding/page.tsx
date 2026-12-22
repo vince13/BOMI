@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { apiGet } from "../../../lib/api.server";
-import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
+import { loadOnboardingUserLabels } from "../../../lib/onboarding-user-labels.server";
+import { listPermissions } from "../../../lib/organisation.server";
+import { workflowActorLabel } from "../../../lib/workflow-directory-labels";
 import { ContentSection } from "../../../components/ContentSection";
 import { QuickActionLink } from "../../../components/QuickActionLink";
-import { DataTable } from "../../../components/DataTable";
+import { DataTable, type DataColumn } from "../../../components/DataTable";
 import { PageHeader } from "../../../components/PageHeader";
 import type { JsonRecord } from "../../../lib/records";
 
@@ -16,18 +18,25 @@ function sessionLinkLabel(row: JsonRecord): string {
   return [status, rev, updated].filter(Boolean).join(" · ");
 }
 
+const sessionColumns: DataColumn[] = [
+  { key: "session_summary", label: "Session" },
+  { key: "status", label: "Status" },
+  { key: "owner_label", label: "Owner" },
+  { key: "updated_at", label: "Updated", format: "datetime" },
+];
+
 export default async function OnboardingListPage() {
-  const [sessions, members] = await Promise.all([
+  const [sessions, ps] = await Promise.all([
     apiGet<JsonRecord[]>("/api/v1/onboarding"),
-    apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+    listPermissions(),
   ]);
-  const ownerLabels = members.ok ? labelMap(members.data, "id", ["legal_name", "name"]) : new Map();
+  const permissions = ps.ok ? ps.data : [];
+  const userLabels = await loadOnboardingUserLabels(permissions);
   const display = sessions.ok
-    ? enrichRowLabels(sessions.data, [
-        { sourceKey: "owner_user_account_id", targetKey: "owner_label", lookup: ownerLabels },
-      ]).map((row) => ({
+    ? sessions.data.map((row) => ({
         ...row,
         session_summary: sessionLinkLabel(row),
+        owner_label: workflowActorLabel(row.owner_user_account_id, userLabels),
         open_href: `/onboarding/${row.id}`,
       }))
     : [];
@@ -36,27 +45,23 @@ export default async function OnboardingListPage() {
     <main>
       <PageHeader
         title="Business onboarding"
-        description="Resumable drafts with explicit submit and review. Saved is not approved; approved is not activated."
+        description="Prepare a new business setup in a draft: fill in proposed details, submit for review, then activate. Saving keeps work in progress — it is not approval, and approval does not switch on live organisation records."
       />
       <div className="mb-8 grid gap-3 sm:grid-cols-2">
         <QuickActionLink
           href="/onboarding/new"
           label="Start new draft"
-          description="Create a session at tenant or business scope."
+          description="Open a scoped session. You will add business and location details before submit."
         />
       </div>
       <ContentSection title="Your sessions">
         <DataTable
           title="Onboarding sessions"
+          description="Each row is one draft journey. Open a session to edit sections, append sources, and submit when ready. Status shows where it is in the review pipeline."
           className="mt-0"
           result={sessions.ok ? { ok: true as const, data: display } : sessions}
-          columns={[
-            { key: "session_summary", label: "Session" },
-            { key: "status", label: "Status" },
-            { key: "owner_label", label: "Owner" },
-            { key: "updated_at", label: "Updated" },
-          ]}
-          empty="No onboarding sessions visible. Start a new draft when authorised."
+          columns={sessionColumns}
+          empty="No onboarding sessions visible. Start a new draft when you hold workflow.submit at the chosen scope."
           testId="onboarding-sessions"
         />
       </ContentSection>

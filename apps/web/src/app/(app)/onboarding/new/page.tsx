@@ -25,11 +25,16 @@ export default async function OnboardingNewPage() {
       />
       <PageHeader
         title="New onboarding draft"
-        description="Choose scope and optional legal entity reference. This creates a draft only – no live organisation is activated."
+        description="Starts an empty session only. You will enter proposed business and location details on the next screens, then submit for review when ready — nothing goes live from this step alone."
       />
-      <RecordPanel title="Create session" className="mt-0">
+      <RecordPanel
+        title="Create session"
+        description="Pick where this onboarding applies. That scope controls permissions and which organisation node activation will target later."
+        className="mt-0"
+      >
         <ApiForm
           title="Onboarding session"
+          description="You become the session owner. workflow.submit at the chosen scope is required to save and submit later."
           endpoint="/api/bomi/onboarding"
           nodes={nodes}
           scope
@@ -42,8 +47,8 @@ export default async function OnboardingNewPage() {
               entityOptions: legalEntityOpts,
               help:
                 legalEntityOpts.length > 0
-                  ? "Link an existing legal entity when scope is not tenant-wide."
-                  : "No legal entities visible; leave empty for tenant-wide draft.",
+                  ? "Tie the draft to an existing legal entity record when scope is below tenant. Leave empty if you are starting fresh at tenant level."
+                  : "No legal entities are visible at your scopes; leave empty or use tenant-wide scope.",
             },
           ]}
           submitLabel="Create draft"

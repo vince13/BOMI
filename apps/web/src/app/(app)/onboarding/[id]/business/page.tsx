@@ -26,11 +26,11 @@ export default async function OnboardingBusinessPage({
     <main>
       <PageHeader
         title="Business identity (draft)"
-        description="Proposed values stay in the onboarding draft until separately routed through canonical services. Unknown and not-applicable are allowed."
+        description="Describe the business you are onboarding — names and profile for reviewers. These values stay in the session draft until approval and activation create or update live organisation records."
       />
       <OnboardingDraftSectionForm
         title="Business profile"
-        description="No legal entity or business record is created or updated here."
+        description="Edit freely while the session is open. Leave fields blank or note “unknown” where you genuinely do not have information yet."
         sessionId={id}
         expectedRevision={Number(row.revision ?? 1)}
         sectionKey="business"
@@ -43,14 +43,27 @@ export default async function OnboardingBusinessPage({
           sourceNote: business.sourceNote ?? "",
         }}
         fields={[
-          { name: "legalName", label: "Legal name" },
-          { name: "operatingName", label: "Operating name" },
-          { name: "profile", label: "Business profile", type: "textarea" },
+          {
+            name: "legalName",
+            label: "Legal name",
+            help: "Registered or contractual name if known — may differ from the name customers see.",
+          },
+          {
+            name: "operatingName",
+            label: "Operating name",
+            help: "Trading or public-facing name used day to day.",
+          },
+          {
+            name: "profile",
+            label: "Business profile",
+            type: "textarea",
+            help: "Short summary: what the business does, sector, and anything reviewers should know.",
+          },
           {
             name: "sourceNote",
             label: "Source / provenance note",
             type: "textarea",
-            help: "Distinct from verified evidence bytes.",
+            help: "Where this information came from (e.g. owner interview, Companies House). Not a substitute for Evidence uploads.",
           },
         ]}
       />

@@ -11,7 +11,9 @@ import { SurfaceCard } from "../../../../components/SurfaceCard";
 import { apiGet } from "../../../../lib/api.server";
 import { genericNameOptions, legalEntitiesToOptions } from "../../../../lib/entity-options";
 import { hasWorkflowOnScope } from "../../../../lib/onboarding-permissions";
+import { loadOnboardingUserLabels } from "../../../../lib/onboarding-user-labels.server";
 import { listPermissions } from "../../../../lib/organisation.server";
+import { workflowActorLabel } from "../../../../lib/workflow-directory-labels";
 import type { JsonRecord } from "../../../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -72,12 +74,32 @@ export default async function OnboardingSessionPage({
   const perms = permissions.ok ? permissions.data : [];
   const canSubmit = hasWorkflowOnScope(perms, "workflow.submit", scopeType, scopeId);
   const canReview = hasWorkflowOnScope(perms, "workflow.approve", scopeType, scopeId);
+  const userLabels = await loadOnboardingUserLabels(perms);
+
+  const submittedDisplay = submitted.ok
+    ? {
+        ok: true as const,
+        data: submitted.data.map((row) => ({
+          ...row,
+          submitted_by_label: workflowActorLabel(row.submitted_by, userLabels),
+        })),
+      }
+    : submitted;
+  const reviewsDisplay = reviews.ok
+    ? {
+        ok: true as const,
+        data: reviews.data.map((row) => ({
+          ...row,
+          reviewer_label: workflowActorLabel(row.reviewer_user_account_id, userLabels),
+        })),
+      }
+    : reviews;
 
   return (
     <main>
       <PageHeader
         title="Onboarding workspace"
-        description={`Status: ${status} · Revision ${revision}`}
+        description={`Status: ${status} · revision ${revision}. Use Business and Locations tabs for draft content; use this tab for sources, references, and submit.`}
       />
       <SurfaceCard as="section" className="mb-8" aria-live="polite">
         <p className="text-sm">
@@ -106,39 +128,44 @@ export default async function OnboardingSessionPage({
       <ContentSection title="History">
         <DataTable
           title="Sources"
+          description="Notes on where information came from (documents, calls, third parties). Append-only audit of inputs."
           className="mt-0"
           result={sources}
           columns={["source_type", "source_reference", "created_at"]}
         />
         <DataTable
           title="Canonical references"
+          description="Links to existing organisation records this draft points at — references do not change live data by themselves."
           className="mt-0"
           result={references}
           columns={["reference_type", "reference_state", "reference_id", "created_at"]}
         />
         <DataTable
           title="Submitted revisions"
+          description="Each submit locks a revision for review. Compare revision numbers with review history."
           className="mt-0"
-          result={submitted}
-          columns={["revision_number", "submitted_by", "submitted_at"]}
+          result={submittedDisplay}
+          columns={["revision_number", "submitted_by_label", "submitted_at"]}
         />
         <DataTable
           title="Review history"
+          description="Owner or delegate decisions on submitted revisions."
           className="mt-0"
-          result={reviews}
-          columns={["decision", "reviewer_user_account_id", "revision_id", "reviewed_at"]}
+          result={reviewsDisplay}
+          columns={["decision", "reviewer_label", "revision_id", "reviewed_at"]}
         />
       </ContentSection>
 
       <RecordPanel
         title="Capture & submit"
-        description="Append sources and references, then submit when ready."
+        description="Save marks progress without submitting. Submit sends the current revision to reviewers — you need workflow.submit at this scope."
         className="mt-10"
       >
           {editable && canSubmit && (
             <>
               <ApiForm
                 title="Save draft marker"
+                description="Signals that you have paused with the current draft content unchanged. Does not send the session to reviewers."
                 endpoint={`/api/bomi/onboarding/${id}/save`}
                 scope={false}
                 hidden={{ expectedRevision: String(revision) }}
@@ -148,6 +175,7 @@ export default async function OnboardingSessionPage({
               />
               <ApiForm
                 title="Submit for review"
+                description="Locks this revision for owner review. Edit again only if reviewers request clarification or while still in draft."
                 endpoint={`/api/bomi/onboarding/${id}/submit`}
                 scope={false}
                 hidden={{ expectedRevision: String(revision) }}
@@ -165,12 +193,28 @@ export default async function OnboardingSessionPage({
           ) : null}
           <ApiForm
             title="Record information source"
+            description="Add another provenance line whenever you learn something from a new place."
             endpoint={`/api/bomi/onboarding/${id}/sources`}
             scope={false}
             fields={[
-              { name: "sourceType", label: "Source type", required: true },
-              { name: "sourceReference", label: "Source reference", type: "textarea" },
-              { name: "sourceSupplier", label: "Supplier / contact", type: "textarea" },
+              {
+                name: "sourceType",
+                label: "Source type",
+                required: true,
+                help: "e.g. document, website, phone call, advisor.",
+              },
+              {
+                name: "sourceReference",
+                label: "Source reference",
+                type: "textarea",
+                help: "Title, URL, file name, or other pointer — not uploaded file bytes.",
+              },
+              {
+                name: "sourceSupplier",
+                label: "Supplier / contact",
+                type: "textarea",
+                help: "Who provided the information, if relevant.",
+              },
             ]}
             submitLabel="Append source"
             testId="onboarding-source"
