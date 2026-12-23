@@ -487,6 +487,7 @@ export class OrganisationController {
                 ORDER BY wm.created_at
                 LIMIT 1
              ) AS wm ON true
+            WHERE ua.status = 'active'
             ORDER BY ua.id`,
         )
       ).rows;

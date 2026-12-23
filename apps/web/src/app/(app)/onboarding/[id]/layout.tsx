@@ -1,9 +1,18 @@
-import { OnboardingSessionSubNav } from "../../../../components/onboarding/OnboardingSessionSubNav";
+import { OnboardingSessionChrome } from "../../../../components/onboarding/OnboardingSessionChrome";
+import { OnboardingSessionProgressLoader } from "../../../../components/onboarding/OnboardingSessionProgressLoader";
 
-export default function OnboardingSessionLayout({ children }: { children: React.ReactNode }) {
+export default async function OnboardingSessionLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   return (
     <>
-      <OnboardingSessionSubNav />
+      <OnboardingSessionChrome sessionId={id} />
+      <OnboardingSessionProgressLoader sessionId={id} />
       {children}
     </>
   );

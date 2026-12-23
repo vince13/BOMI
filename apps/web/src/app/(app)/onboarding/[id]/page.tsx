@@ -13,10 +13,9 @@ import { apiGet } from "../../../../lib/api.server";
 import {
   genericNameOptions,
   legalEntitiesToOptions,
-  membersToUserAccountOptions,
-  mergeUserAccountOptions,
+  mergeActiveUserAccountOptions,
 } from "../../../../lib/entity-options";
-import { draftOwnerContact } from "../../../../lib/onboarding-session-display";
+import { draftBusiness, draftOwnerContact } from "../../../../lib/onboarding-session-display";
 import { hasManageGrantsAtTenant, hasWorkflowOnScope } from "../../../../lib/onboarding-permissions";
 import { loadOnboardingUserLabels } from "../../../../lib/onboarding-user-labels.server";
 import { listPermissions } from "../../../../lib/organisation.server";
@@ -90,17 +89,15 @@ export default async function OnboardingSessionPage({
   const directoryResult = canTransferOwner
     ? await apiGet<JsonRecord[]>("/api/v1/organisation/directory/user-accounts")
     : null;
-  const userAccountOptions = mergeUserAccountOptions(
-    members.ok ? membersToUserAccountOptions(members.data) : [],
-    directoryResult?.ok
-      ? directoryResult.data.map((account) => ({
-          id: String(account.id),
-          label: String(account.display_label ?? account.id),
-          detail: account.email ? String(account.email) : undefined,
-        }))
-      : [],
+  const userAccountOptions = mergeActiveUserAccountOptions(
+    members.ok ? members.data : [],
+    directoryResult?.ok ? directoryResult.data : [],
   );
   const contact = draftOwnerContact(row);
+  const businessDraft = draftBusiness(row);
+  const hasBusinessDraft =
+    Boolean(String(businessDraft.legalName ?? "").trim()) ||
+    Boolean(String(businessDraft.operatingName ?? "").trim());
   const ownerTransferDisplay = {
     ok: true as const,
     data: (ownerTransfers.ok ? ownerTransfers.data : []).map((transfer) => ({
@@ -137,8 +134,23 @@ export default async function OnboardingSessionPage({
     <main>
       <PageHeader
         title="Onboarding workspace"
-        description={`Status: ${status} · revision ${revision}. Use Business and Locations tabs for draft content; use this tab for sources, references, and submit.`}
+        description={`Status: ${status} · revision ${revision}. This tab holds evidence, references, save/submit, and session-owner transfer – not the business name or address.`}
       />
+      {!hasBusinessDraft && status !== "activated" ? (
+        <Callout tone="info" title="Business details live on another tab">
+          <p className="text-sm">
+            Legal name, operating name, profile, and owner contact are edited under{" "}
+            <Link href={`/onboarding/${id}/business`} className="font-medium text-[var(--bomi-copper)]">
+              Business
+            </Link>{" "}
+            in the bar above (or step 1 in the setup checklist). The site name is under{" "}
+            <Link href={`/onboarding/${id}/locations`} className="font-medium text-[var(--bomi-copper)]">
+              Locations
+            </Link>
+            .
+          </p>
+        </Callout>
+      ) : null}
       <SurfaceCard as="section" className="mb-8" aria-live="polite">
         <p className="text-sm">
           <span className="font-medium text-[var(--bomi-text-muted)]">Scope</span>{" "}
@@ -165,8 +177,8 @@ export default async function OnboardingSessionPage({
 
       {canTransferOwner && status !== "activated" && status !== "archived" ? (
         <RecordPanel
-          title="Session owner (admin)"
-          description="Transfer the BOMI login that owns this session when the business changes hands. Each transfer is logged with your account and a required reason."
+          title="Session owner (BOMI login for this draft)"
+          description="Who may edit and submit this onboarding session in BOMI. This is not the business owner or CEO – set business contact on Business and the client’s BOMI administrator on People. Transfers are audited."
           className="mb-8"
         >
           <OnboardingOwnerTransferForm

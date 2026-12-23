@@ -168,8 +168,14 @@ export async function activateOnboardingSession(
   const activator = actorRes.rows[0]?.actor;
   if (!activator) throw new ApiException(403, "permission_denied", "Permission is not granted.");
 
-  const bootstrapActor =
-    activation.bootstrapAdminUserAccountId?.trim() || session.owner_user_account_id;
+  const bootstrapActor = activation.bootstrapAdminUserAccountId?.trim();
+  if (!bootstrapActor) {
+    throw new ApiException(
+      400,
+      "onboarding_validation",
+      "draft.activation.bootstrapAdminUserAccountId is required (set the client administrator on the People step).",
+    );
+  }
   if (bootstrapActor === activator) {
     throw new ApiException(
       400,
@@ -178,12 +184,15 @@ export async function activateOnboardingSession(
     );
   }
 
+  /** Canonical org row owner is the client's designated admin, not the BOMI staff member activating. */
+  const recordOwner = bootstrapActor;
+
   try {
     const le = await client.query<{ id: string }>(
       `INSERT INTO legal_entities (tenant_id, name, status, owner_user_account_id)
        VALUES (bomi.current_tenant_id(), $1, 'active', $2::uuid)
        RETURNING id`,
-      [legalName, activator],
+      [legalName, recordOwner],
     );
     const legalEntityId = le.rows[0]!.id;
 
@@ -191,7 +200,7 @@ export async function activateOnboardingSession(
       `INSERT INTO businesses (tenant_id, legal_entity_id, name, status, owner_user_account_id)
        VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3::uuid)
        RETURNING id`,
-      [legalEntityId, operatingName, activator],
+      [legalEntityId, operatingName, recordOwner],
     );
     const businessId = biz.rows[0]!.id;
 
@@ -199,7 +208,7 @@ export async function activateOnboardingSession(
       `INSERT INTO brands (tenant_id, business_id, name, status, owner_user_account_id)
        VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3::uuid)
        RETURNING id`,
-      [businessId, `${operatingName} (brand)`, activator],
+      [businessId, `${operatingName} (brand)`, recordOwner],
     );
     const brandId = brand.rows[0]!.id;
 
@@ -207,7 +216,7 @@ export async function activateOnboardingSession(
       `INSERT INTO branches (tenant_id, business_id, brand_id, name, status, owner_user_account_id)
        VALUES (bomi.current_tenant_id(), $1::uuid, $2::uuid, 'Main', 'active', $3::uuid)
        RETURNING id`,
-      [businessId, brandId, activator],
+      [businessId, brandId, recordOwner],
     );
     const branchId = branch.rows[0]!.id;
 
@@ -215,11 +224,11 @@ export async function activateOnboardingSession(
       `INSERT INTO locations (tenant_id, branch_id, name, status, owner_user_account_id)
        VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3::uuid)
        RETURNING id`,
-      [branchId, locationName, activator],
+      [branchId, locationName, recordOwner],
     );
     const locationId = loc.rows[0]!.id;
 
-    await insertModuleActivation(client, "food_and_beverage", businessId, activator);
+    await insertModuleActivation(client, "food_and_beverage", businessId, recordOwner);
     await client.query("SELECT set_config('bomi.onboarding_activation', '1', true)");
     await client.query("SELECT set_config('bomi.onboarding_activation_subject', $1, true)", [
       bootstrapActor,

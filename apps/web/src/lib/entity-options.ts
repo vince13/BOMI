@@ -1,3 +1,4 @@
+import { isActiveStaffMember } from "./workforce-active";
 import type { JsonRecord } from "./records";
 
 export interface EntityOption {
@@ -37,6 +38,66 @@ export function membersToUserAccountOptions(rows: JsonRecord[]): EntityOption[] 
     });
   }
   return options.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function isActiveAccountStatus(status: unknown): boolean {
+  const value = String(status ?? "active").toLowerCase();
+  return value === "active";
+}
+
+/** Workforce rows with linked logins – excludes archived staff. */
+export function activeMembersToUserAccountOptions(rows: JsonRecord[]): EntityOption[] {
+  return membersToUserAccountOptions(rows.filter((row) => isActiveAccountStatus(row.status)));
+}
+
+export function directoryRowsToUserAccountOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows
+    .filter((row) => isActiveAccountStatus(row.status))
+    .map((account) => ({
+      id: String(account.id),
+      label: String(account.display_label ?? account.id),
+      detail: account.email ? String(account.email) : undefined,
+    }));
+}
+
+function workforceLinkedAccountIds(memberRows: readonly JsonRecord[]): Map<string, boolean> {
+  const hasActive = new Map<string, boolean>();
+  for (const row of memberRows) {
+    const accountId = row.user_account_id;
+    if (accountId == null || String(accountId).trim() === "") continue;
+    const id = String(accountId);
+    if (isActiveStaffMember(row)) {
+      hasActive.set(id, true);
+    } else if (!hasActive.has(id)) {
+      hasActive.set(id, false);
+    }
+  }
+  return hasActive;
+}
+
+/** Drop logins that only have archived workforce rows (still active at tenant otherwise). */
+export function filterEligibleOnboardingLoginOptions(
+  options: readonly EntityOption[],
+  memberRows: readonly JsonRecord[],
+): EntityOption[] {
+  const linked = workforceLinkedAccountIds(memberRows);
+  return options.filter((option) => {
+    const workforceActive = linked.get(option.id);
+    if (workforceActive === false) return false;
+    return true;
+  });
+}
+
+/** Login pickers (onboarding owner transfer, client admin) – active tenant members only. */
+export function mergeActiveUserAccountOptions(
+  memberRows: readonly JsonRecord[],
+  directoryRows: readonly JsonRecord[],
+): EntityOption[] {
+  const merged = mergeUserAccountOptions(
+    activeMembersToUserAccountOptions([...memberRows]),
+    directoryRowsToUserAccountOptions([...directoryRows]),
+  );
+  return filterEligibleOnboardingLoginOptions(merged, memberRows);
 }
 
 export function mergeUserAccountOptions(

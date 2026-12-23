@@ -80,7 +80,7 @@ export function OnboardingOwnerTransferForm({
           defaultValue=""
         >
           <option value="" disabled>
-            Select a member…
+            Select an active member…
           </option>
           {userOptions.map((opt) => (
             <option key={opt.id} value={opt.id}>
@@ -89,6 +89,10 @@ export function OnboardingOwnerTransferForm({
             </option>
           ))}
         </select>
+        <span className="mt-1 block text-xs text-[var(--bomi-text-muted)]">
+          Only active tenant logins are listed. Archived staff or suspended accounts appear again after
+          they are restored in Management → People.
+        </span>
       </label>
       <label className="block text-sm">
         <span className="font-medium">Reason for change</span>

@@ -1,12 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useParams } from "next/navigation";
 import { WorkspaceSubNav } from "../WorkspaceSubNav";
 
-export function OnboardingSessionSubNav() {
-  const pathname = usePathname();
-  const parts = pathname.split("/").filter(Boolean);
-  const id = parts[1] === "onboarding" ? parts[2] : undefined;
+export function OnboardingSessionSubNav({ sessionId }: { sessionId?: string }) {
+  const params = useParams();
+  const id =
+    sessionId ??
+    (typeof params?.id === "string" ? params.id : undefined);
   if (!id) return null;
 
   const base = `/onboarding/${id}`;
@@ -14,6 +15,7 @@ export function OnboardingSessionSubNav() {
     { href: base, label: "Workspace", exact: true },
     { href: `${base}/business`, label: "Business" },
     { href: `${base}/locations`, label: "Locations" },
+    { href: `${base}/people`, label: "Client admin" },
     { href: `${base}/review`, label: "Review" },
   ];
 
@@ -22,6 +24,7 @@ export function OnboardingSessionSubNav() {
       links={links}
       ariaLabel="Onboarding session"
       testId="onboarding-session-subnav"
+      sticky
     />
   );
 }

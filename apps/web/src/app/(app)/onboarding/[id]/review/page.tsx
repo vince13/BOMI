@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApiForm } from "../../../../../components/ApiForm";
 import { Callout } from "../../../../../components/Callout";
@@ -41,6 +42,10 @@ export default async function OnboardingReviewPage({
   const status = String(row.status ?? "");
   const own = auth.ok ? auth.data.userAccountId : "";
   const owner = String(row.owner_user_account_id ?? "");
+  const draft = (row.draft_content as Record<string, unknown>) ?? {};
+  const bootstrapId = String(
+    (draft.activation as Record<string, unknown> | undefined)?.bootstrapAdminUserAccountId ?? "",
+  ).trim();
   const revisionOpts = submitted.ok ? revisionsToOptions(submitted.data) : [];
 
   return (
@@ -77,10 +82,19 @@ export default async function OnboardingReviewPage({
         description="Review actions are separate from canonical activation."
         className="mt-10"
       >
-        {status === "approved" && canActivate ? (
+        {status === "approved" && canActivate && !bootstrapId ? (
+          <Callout tone="warn" title="Client administrator required">
+            Set{" "}
+            <Link href={`/onboarding/${id}/people`} className="font-medium text-[var(--bomi-copper)]">
+              People → designated client administrator
+            </Link>{" "}
+            before activation. Activation must not run under your BOMI staff login as the business owner.
+          </Callout>
+        ) : null}
+        {status === "approved" && canActivate && bootstrapId ? (
           <ApiForm
             title="Activate business (canonical records)"
-            description="Creates legal entity, business, location chain, F&B module, and bootstrap administrator grants from the approved draft."
+            description="Creates legal entity, business, location chain, and F&B module. Grants and canonical org ownership go to the client administrator from the People step (not the activator)."
             endpoint={`/api/bomi/onboarding/${id}/activate`}
             scope={false}
             fields={[]}
