@@ -23,6 +23,7 @@ import {
   onboardingSessionCreateSchema,
   onboardingSourceCreateSchema,
   onboardingSubmitSchema,
+  onboardingOwnerTransferSchema,
   onboardingTransitionSchema,
   type OnboardingTransitionInput,
   type OnboardingDraftUpdateInput,
@@ -289,6 +290,28 @@ export class OnboardingController {
   async audit(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) =>
       onboarding.listOnboardingAudit(client, id),
+    );
+  }
+
+  @Get(":id/owner-transfers")
+  @ApiOkResponse({ description: "Append-only history of session login owner transfers." })
+  async ownerTransfers(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      onboarding.listOnboardingOwnerTransfers(client, id),
+    );
+  }
+
+  @Post(":id/transfer-owner")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Transfer session login owner with audited reason (access admin)." })
+  async transferOwner(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(onboardingOwnerTransferSchema))
+    body: z.infer<typeof onboardingOwnerTransferSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      onboarding.transferOnboardingSessionOwner(client, id, body),
     );
   }
 

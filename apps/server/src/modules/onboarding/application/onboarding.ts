@@ -11,6 +11,7 @@ import type {
   OnboardingSessionCreateInput,
   OnboardingSourceCreateInput,
   OnboardingSubmitInput,
+  OnboardingOwnerTransferInput,
 } from "@bomi/validation";
 
 // BOMI-IMPL-017 WP02 onboarding orchestration service.
@@ -490,6 +491,101 @@ export async function listOnboardingReviews(
     revisionId ? [sessionId, revisionId] : [sessionId],
   );
   return r.rows;
+}
+
+const OWNER_TRANSFER_BLOCKED = new Set(["activated", "archived"]);
+
+export async function listOnboardingOwnerTransfers(client: SessionQueryClient, sessionId: string) {
+  await getOnboardingSession(client, sessionId);
+  const r = await client.query(
+    `SELECT *
+       FROM onboarding_session_owner_transfers
+      WHERE session_id = $1::uuid
+      ORDER BY created_at DESC, id DESC`,
+    [sessionId],
+  );
+  return r.rows;
+}
+
+export async function transferOnboardingSessionOwner(
+  client: SessionQueryClient,
+  sessionId: string,
+  input: OnboardingOwnerTransferInput,
+): Promise<OnboardingSessionRow> {
+  const actor = await currentActor(client);
+  await requirePermission(client, {
+    table: "access_permission_grants",
+    permissionCode: "access.manage_grants",
+    scopeType: "tenant",
+    scopeId: null,
+  });
+  const session = await getOnboardingSession(client, sessionId);
+  if (OWNER_TRANSFER_BLOCKED.has(String(session.status))) {
+    throw new ApiException(
+      400,
+      "onboarding_validation",
+      "Owner cannot be transferred on activated or archived sessions.",
+    );
+  }
+  if (session.owner_user_account_id === input.newOwnerUserAccountId) {
+    throw new ApiException(
+      400,
+      "onboarding_validation",
+      "That member is already the session owner.",
+    );
+  }
+
+  const draftBase =
+    session.draft_content && typeof session.draft_content === "object" && !Array.isArray(session.draft_content)
+      ? { ...(session.draft_content as Record<string, unknown>) }
+      : {};
+  if (input.ownerContact) {
+    draftBase.ownerContact = input.ownerContact;
+  }
+
+  await client.query(`SELECT set_config('bomi.onboarding_owner_transfer', 'open', true)`);
+  try {
+    await client.query(
+      `INSERT INTO onboarding_session_owner_transfers (
+         tenant_id, session_id, previous_owner_user_account_id, new_owner_user_account_id,
+         reason, changed_by_user_account_id, owner_contact_snapshot
+       ) VALUES (
+         bomi.current_tenant_id(), $1::uuid, $2::uuid, $3::uuid, $4, $5::uuid, $6::jsonb
+       )`,
+      [
+        sessionId,
+        session.owner_user_account_id,
+        input.newOwnerUserAccountId,
+        input.reason,
+        actor,
+        JSON.stringify(input.ownerContact ?? {}),
+      ],
+    );
+    const r = await client.query<OnboardingSessionRow>(
+      `UPDATE onboarding_sessions
+          SET owner_user_account_id = $1::uuid,
+              draft_content = $2::jsonb,
+              revision = revision + 1,
+              updated_at = now()
+        WHERE id = $3::uuid
+          AND revision = $4
+        RETURNING *`,
+      [input.newOwnerUserAccountId, JSON.stringify(draftBase), sessionId, input.expectedRevision],
+    );
+    if (!r.rows[0]) {
+      throw new ApiException(
+        409,
+        "onboarding_conflict",
+        "Onboarding revision conflict; reload and retry.",
+      );
+    }
+    return r.rows[0];
+  } catch (error) {
+    if (error instanceof ApiException) throw error;
+    rethrowOnboarding(error);
+  } finally {
+    await client.query(`SELECT set_config('bomi.onboarding_owner_transfer', '', true)`);
+  }
 }
 
 export async function listOnboardingAudit(client: SessionQueryClient, sessionId: string) {

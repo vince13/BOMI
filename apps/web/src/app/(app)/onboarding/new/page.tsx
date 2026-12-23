@@ -25,7 +25,7 @@ export default async function OnboardingNewPage() {
       />
       <PageHeader
         title="New onboarding draft"
-        description="Starts an empty session only. You will enter proposed business and location details on the next screens, then submit for review when ready — nothing goes live from this step alone."
+        description="Starts an empty session only. You will enter proposed business and location details on the next screens, then submit for review when ready – nothing goes live from this step alone."
       />
       <RecordPanel
         title="Create session"

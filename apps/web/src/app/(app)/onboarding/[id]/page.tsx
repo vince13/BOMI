@@ -4,13 +4,20 @@ import { ApiForm } from "../../../../components/ApiForm";
 import { Callout } from "../../../../components/Callout";
 import { ContentSection } from "../../../../components/ContentSection";
 import { DataTable } from "../../../../components/DataTable";
+import { OnboardingOwnerTransferForm } from "../../../../components/onboarding/OnboardingOwnerTransferForm";
 import { OnboardingReferenceForm } from "../../../../components/OnboardingReferenceForm";
 import { PageHeader } from "../../../../components/PageHeader";
 import { RecordPanel } from "../../../../components/RecordPanel";
 import { SurfaceCard } from "../../../../components/SurfaceCard";
 import { apiGet } from "../../../../lib/api.server";
-import { genericNameOptions, legalEntitiesToOptions } from "../../../../lib/entity-options";
-import { hasWorkflowOnScope } from "../../../../lib/onboarding-permissions";
+import {
+  genericNameOptions,
+  legalEntitiesToOptions,
+  membersToUserAccountOptions,
+  mergeUserAccountOptions,
+} from "../../../../lib/entity-options";
+import { draftOwnerContact } from "../../../../lib/onboarding-session-display";
+import { hasManageGrantsAtTenant, hasWorkflowOnScope } from "../../../../lib/onboarding-permissions";
 import { loadOnboardingUserLabels } from "../../../../lib/onboarding-user-labels.server";
 import { listPermissions } from "../../../../lib/organisation.server";
 import { workflowActorLabel } from "../../../../lib/workflow-directory-labels";
@@ -39,6 +46,8 @@ export default async function OnboardingSessionPage({
     branches,
     locations,
     authSession,
+    members,
+    ownerTransfers,
   ] = await Promise.all([
     apiGet<JsonRecord>(`/api/v1/onboarding/${id}`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/sources`),
@@ -52,6 +61,8 @@ export default async function OnboardingSessionPage({
     apiGet<JsonRecord[]>("/api/v1/organisation/branches"),
     apiGet<JsonRecord[]>("/api/v1/organisation/locations"),
     apiGet<{ tenantId: string }>("/api/v1/auth/session"),
+    apiGet<JsonRecord[]>("/api/v1/workforce/members"),
+    apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/owner-transfers`),
   ]);
   const legalOpts = legalEntities.ok ? legalEntitiesToOptions(legalEntities.data) : [];
   const referenceOptions = {
@@ -74,7 +85,34 @@ export default async function OnboardingSessionPage({
   const perms = permissions.ok ? permissions.data : [];
   const canSubmit = hasWorkflowOnScope(perms, "workflow.submit", scopeType, scopeId);
   const canReview = hasWorkflowOnScope(perms, "workflow.approve", scopeType, scopeId);
+  const canTransferOwner = hasManageGrantsAtTenant(perms);
   const userLabels = await loadOnboardingUserLabels(perms);
+  const directoryResult = canTransferOwner
+    ? await apiGet<JsonRecord[]>("/api/v1/organisation/directory/user-accounts")
+    : null;
+  const userAccountOptions = mergeUserAccountOptions(
+    members.ok ? membersToUserAccountOptions(members.data) : [],
+    directoryResult?.ok
+      ? directoryResult.data.map((account) => ({
+          id: String(account.id),
+          label: String(account.display_label ?? account.id),
+          detail: account.email ? String(account.email) : undefined,
+        }))
+      : [],
+  );
+  const contact = draftOwnerContact(row);
+  const ownerTransferDisplay = {
+    ok: true as const,
+    data: (ownerTransfers.ok ? ownerTransfers.data : []).map((transfer) => ({
+            ...transfer,
+            previous_owner_label: workflowActorLabel(
+              transfer.previous_owner_user_account_id,
+              userLabels,
+            ),
+            new_owner_label: workflowActorLabel(transfer.new_owner_user_account_id, userLabels),
+            changed_by_label: workflowActorLabel(transfer.changed_by_user_account_id, userLabels),
+          })),
+  };
 
   const submittedDisplay = submitted.ok
     ? {
@@ -125,6 +163,40 @@ export default async function OnboardingSessionPage({
         </p>
       </SurfaceCard>
 
+      {canTransferOwner && status !== "activated" && status !== "archived" ? (
+        <RecordPanel
+          title="Session owner (admin)"
+          description="Transfer the BOMI login that owns this session when the business changes hands. Each transfer is logged with your account and a required reason."
+          className="mb-8"
+        >
+          <OnboardingOwnerTransferForm
+            sessionId={id}
+            expectedRevision={revision}
+            userOptions={userAccountOptions}
+            initialContact={{
+              name: contact.name ?? "",
+              email: contact.email ?? "",
+              phone: contact.phone ?? "",
+              note: contact.note ?? "",
+            }}
+          />
+          <DataTable
+            title="Owner transfer history"
+            className="mt-0"
+            result={ownerTransferDisplay}
+            columns={[
+              "created_at",
+              "previous_owner_label",
+              "new_owner_label",
+              "changed_by_label",
+              "reason",
+            ]}
+            empty="No owner transfers recorded for this session."
+            searchable={false}
+          />
+        </RecordPanel>
+      ) : null}
+
       <ContentSection title="History">
         <DataTable
           title="Sources"
@@ -135,7 +207,7 @@ export default async function OnboardingSessionPage({
         />
         <DataTable
           title="Canonical references"
-          description="Links to existing organisation records this draft points at — references do not change live data by themselves."
+          description="Links to existing organisation records this draft points at – references do not change live data by themselves."
           className="mt-0"
           result={references}
           columns={["reference_type", "reference_state", "reference_id", "created_at"]}
@@ -158,7 +230,7 @@ export default async function OnboardingSessionPage({
 
       <RecordPanel
         title="Capture & submit"
-        description="Save marks progress without submitting. Submit sends the current revision to reviewers — you need workflow.submit at this scope."
+        description="Save marks progress without submitting. Submit sends the current revision to reviewers – you need workflow.submit at this scope."
         className="mt-10"
       >
           {editable && canSubmit && (
@@ -207,7 +279,7 @@ export default async function OnboardingSessionPage({
                 name: "sourceReference",
                 label: "Source reference",
                 type: "textarea",
-                help: "Title, URL, file name, or other pointer — not uploaded file bytes.",
+                help: "Title, URL, file name, or other pointer – not uploaded file bytes.",
               },
               {
                 name: "sourceSupplier",

@@ -149,6 +149,27 @@ export const onboardingActivateSchema = z
 
 export type OnboardingActivateInput = z.infer<typeof onboardingActivateSchema>;
 
+const optionalContactField = z.string().trim().max(500).optional();
+
+export const onboardingOwnerTransferSchema = z
+  .object({
+    newOwnerUserAccountId: uuidSchema,
+    reason: z.string().trim().min(1).max(2000),
+    expectedRevision: z.number().int().min(1),
+    ownerContact: z
+      .object({
+        name: optionalContactField,
+        email: optionalContactField,
+        phone: optionalContactField,
+        note: z.string().trim().max(4000).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export type OnboardingOwnerTransferInput = z.infer<typeof onboardingOwnerTransferSchema>;
+
 export type OnboardingSessionCreateInput = z.infer<typeof onboardingSessionCreateSchema>;
 export type OnboardingDraftUpdateInput = z.infer<typeof onboardingDraftUpdateSchema>;
 export type OnboardingSubmitInput = z.infer<typeof onboardingSubmitSchema>;

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { OnboardingDraftSectionForm } from "../../../../../components/OnboardingDraftSectionForm";
 import { PageHeader } from "../../../../../components/PageHeader";
+import { draftOwnerContact } from "../../../../../lib/onboarding-session-display";
 import { apiGet } from "../../../../../lib/api.server";
 import type { JsonRecord } from "../../../../../lib/records";
 
@@ -19,6 +20,7 @@ export default async function OnboardingBusinessPage({
   const row = session.data;
   const draft = (row.draft_content as Record<string, unknown>) ?? {};
   const business = (draft.business as Record<string, string>) ?? {};
+  const ownerContact = draftOwnerContact(row);
   const status = String(row.status ?? "");
   const editable = EDITABLE.has(status);
 
@@ -26,7 +28,7 @@ export default async function OnboardingBusinessPage({
     <main>
       <PageHeader
         title="Business identity (draft)"
-        description="Describe the business you are onboarding — names and profile for reviewers. These values stay in the session draft until approval and activation create or update live organisation records."
+        description="Describe the business you are onboarding – names and profile for reviewers. These values stay in the session draft until approval and activation create or update live organisation records."
       />
       <OnboardingDraftSectionForm
         title="Business profile"
@@ -46,7 +48,7 @@ export default async function OnboardingBusinessPage({
           {
             name: "legalName",
             label: "Legal name",
-            help: "Registered or contractual name if known — may differ from the name customers see.",
+            help: "Registered or contractual name if known – may differ from the name customers see.",
           },
           {
             name: "operatingName",
@@ -64,6 +66,44 @@ export default async function OnboardingBusinessPage({
             label: "Source / provenance note",
             type: "textarea",
             help: "Where this information came from (e.g. owner interview, Companies House). Not a substitute for Evidence uploads.",
+          },
+        ]}
+      />
+      <OnboardingDraftSectionForm
+        title="Primary owner contact (draft)"
+        description="People and contact details for the operating owner – separate from the BOMI login that owns the session. Access administrators can also update this when transferring session ownership."
+        sessionId={id}
+        expectedRevision={Number(row.revision ?? 1)}
+        sectionKey="ownerContact"
+        editable={editable}
+        baseDraft={draft}
+        initialValues={{
+          name: ownerContact.name ?? "",
+          email: ownerContact.email ?? "",
+          phone: ownerContact.phone ?? "",
+          note: ownerContact.note ?? "",
+        }}
+        fields={[
+          {
+            name: "name",
+            label: "Contact name",
+            help: "Named owner or primary contact for this business.",
+          },
+          {
+            name: "email",
+            label: "Email",
+            help: "May change over time; keep aligned with who reviewers should reach.",
+          },
+          {
+            name: "phone",
+            label: "Phone",
+            help: "Optional direct line or mobile.",
+          },
+          {
+            name: "note",
+            label: "Note",
+            type: "textarea",
+            help: "e.g. best time to call, role title, or pending handover.",
           },
         ]}
       />
