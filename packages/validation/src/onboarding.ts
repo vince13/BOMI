@@ -38,13 +38,13 @@ export const onboardingDraftUpdateSchema = z
 export const onboardingSaveDraftSchema = z
   .object({
     draftContent: jsonObjectSchema.optional(),
-    expectedRevision: z.number().int().min(1),
+    expectedRevision: z.coerce.number().int().min(1),
   })
   .strict();
 
 export const onboardingSubmitSchema = z
   .object({
-    expectedRevision: z.number().int().min(1),
+    expectedRevision: z.coerce.number().int().min(1),
   })
   .strict();
 

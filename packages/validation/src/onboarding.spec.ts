@@ -44,6 +44,7 @@ describe("BOMI-IMPL-017 WP02 strict onboarding validation (.strict, no injection
 
   it("submit requires expectedRevision integer>=1; strict", () => {
     expect(onboardingSubmitSchema.safeParse({ expectedRevision: 1 }).success).toBe(true);
+    expect(onboardingSubmitSchema.safeParse({ expectedRevision: "3" }).success).toBe(true);
     expect(onboardingSubmitSchema.safeParse({ expectedRevision: 0 }).success).toBe(false);
     expect(
       onboardingSubmitSchema.safeParse({ expectedRevision: 1, status: "approved" }).success,
