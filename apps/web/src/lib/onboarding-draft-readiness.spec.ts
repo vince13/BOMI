@@ -1,4 +1,4 @@
-import { assessOnboardingDraft } from "./onboarding-draft-readiness";
+import { assessOnboardingDraft, onboardingSubmitChecks } from "./onboarding-draft-readiness";
 
 describe("assessOnboardingDraft", () => {
   it("blocks submit until legal and location names exist", () => {
@@ -7,6 +7,14 @@ describe("assessOnboardingDraft", () => {
     });
     expect(result.canSubmitForReview).toBe(false);
     expect(result.missingForSubmit).toContain("Locations → proposed location name");
+  });
+
+  it("explains when only operating name is saved", () => {
+    const checks = onboardingSubmitChecks("sess-1", {
+      business: { operatingName: "Kitchen Co" },
+    });
+    expect(checks[0]?.met).toBe(false);
+    expect(checks[0]?.detail).toMatch(/Legal name/);
   });
 
   it("blocks activate until bootstrap admin is set", () => {

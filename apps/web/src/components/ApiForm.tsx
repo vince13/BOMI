@@ -443,7 +443,10 @@ export function ApiForm({
           </p>
         )}
         {!submitGateEnabled && submitGateReason ? (
-          <p className="text-sm text-[var(--bomi-text-muted)]" role="status">
+          <p
+            className="rounded border border-amber-200 bg-amber-50/90 p-3 text-sm text-[var(--bomi-ink)]"
+            role="status"
+          >
             {submitGateReason}
           </p>
         ) : null}

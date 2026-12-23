@@ -17,6 +17,7 @@ import {
 } from "../../../../lib/entity-options";
 import {
   assessOnboardingDraft,
+  onboardingSubmitChecks,
   readinessBlockedReason,
 } from "../../../../lib/onboarding-draft-readiness";
 import { draftBusiness, draftOwnerContact } from "../../../../lib/onboarding-session-display";
@@ -100,6 +101,7 @@ export default async function OnboardingSessionPage({
   const draft = (row.draft_content as Record<string, unknown>) ?? {};
   const readiness = assessOnboardingDraft(draft);
   const submitBlockedReason = readinessBlockedReason(readiness.missingForSubmit, "submit");
+  const submitChecks = onboardingSubmitChecks(id, draft);
   const contact = draftOwnerContact(row);
   const businessDraft = draftBusiness(row);
   const hasBusinessDraft =
@@ -252,6 +254,28 @@ export default async function OnboardingSessionPage({
         description="Save marks progress without submitting. Submit sends the current revision to reviewers – you need workflow.submit at this scope."
         className="mt-10"
       >
+          {editable && canSubmit && !readiness.canSubmitForReview ? (
+            <Callout tone="warn" title="Submit revision is waiting on saved draft fields">
+              <p className="mb-3 text-sm">
+                The button stays disabled until both items below are stored in the session draft (each
+                tab needs <strong>Save draft section</strong>, not just typing in the box).
+              </p>
+              <ul className="grid gap-2 text-sm">
+                {submitChecks.map((check) => (
+                  <li key={check.label} className="flex gap-2">
+                    <span aria-hidden>{check.met ? "✓" : "○"}</span>
+                    <span>
+                      <Link href={check.href} className="font-medium text-[var(--bomi-copper)]">
+                        {check.label}
+                      </Link>
+                      {" — "}
+                      {check.detail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Callout>
+          ) : null}
           {editable && canSubmit && (
             <>
               <Callout tone="info" title="Send to reviewers when ready">

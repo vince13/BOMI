@@ -37,3 +37,43 @@ export function readinessBlockedReason(
   const verb = action === "submit" ? "Submit for review" : "Activate";
   return `${verb} needs: ${missing.join("; ")}.`;
 }
+
+export type OnboardingSubmitCheckItem = {
+  label: string;
+  detail: string;
+  met: boolean;
+  href: string;
+};
+
+/** What must be in saved draft_content before Submit revision enables (not activate). */
+export function onboardingSubmitChecks(
+  sessionId: string,
+  draft: Record<string, unknown>,
+): OnboardingSubmitCheckItem[] {
+  const business = draft.business as Record<string, unknown> | undefined;
+  const location = draft.proposedLocation as Record<string, unknown> | undefined;
+  const legalName = String(business?.legalName ?? "").trim();
+  const operatingName = String(business?.operatingName ?? "").trim();
+  const locationName = String(location?.name ?? "").trim();
+
+  return [
+    {
+      label: "Legal name saved on Business tab",
+      detail: legalName
+        ? `“${legalName}” is in the draft.`
+        : operatingName
+          ? `Operating name “${operatingName}” is saved, but submit requires the separate Legal name field — fill it on Business and click Save draft section.`
+          : "Business → legal name — then Save draft section (operating / trading name alone is not enough).",
+      met: Boolean(legalName),
+      href: `/onboarding/${sessionId}/business`,
+    },
+    {
+      label: "Proposed location name saved on Locations tab",
+      detail: locationName
+        ? `“${locationName}” is in the draft.`
+        : "Locations → proposed location name — site label customers recognise, not the company legal name — then Save draft section.",
+      met: Boolean(locationName),
+      href: `/onboarding/${sessionId}/locations`,
+    },
+  ];
+}
