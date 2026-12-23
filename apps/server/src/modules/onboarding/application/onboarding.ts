@@ -1,6 +1,7 @@
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { ApiException } from "../../../api/api-exception";
 import {
+  permissionGranted,
   requirePermission,
   type PermissionScopeType,
 } from "../../organisation/application/require-permission";
@@ -603,13 +604,28 @@ export async function transferOnboardingSessionOwner(
 }
 
 export async function listOnboardingAudit(client: SessionQueryClient, sessionId: string) {
-  // @append-only @audit; reuse audit_events; no edit; no raw; appropriate audit.read permission
-  await requirePermission(client, {
+  const scope = await getSessionScope(client, sessionId);
+  const mayReadTenantAudit = await permissionGranted(client, {
     table: "access_permission_grants",
     permissionCode: "audit.read",
     scopeType: "tenant",
     scopeId: null,
   });
+  const mayReviewSession = await permissionGranted(client, {
+    table: "workflow_permission_grants",
+    permissionCode: "workflow.approve",
+    scopeType: scope.scopeType,
+    scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
+  });
+  const maySubmitSession = await permissionGranted(client, {
+    table: "workflow_permission_grants",
+    permissionCode: "workflow.submit",
+    scopeType: scope.scopeType,
+    scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
+  });
+  if (!mayReadTenantAudit && !mayReviewSession && !maySubmitSession) {
+    throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  }
   const r = await client.query(
     `SELECT id, actor_user_account_id, action, object_type, object_id, occurred_at, payload
        FROM audit_events

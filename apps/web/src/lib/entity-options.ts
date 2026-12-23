@@ -251,6 +251,35 @@ export function revisionsToOptions(rows: JsonRecord[]): EntityOption[] {
   }));
 }
 
+function draftBusinessFromRevisionContent(content: unknown): { legalName?: string; operatingName?: string } {
+  if (!content || typeof content !== "object" || Array.isArray(content)) return {};
+  const business = (content as Record<string, unknown>).business;
+  if (!business || typeof business !== "object" || Array.isArray(business)) return {};
+  return business as { legalName?: string; operatingName?: string };
+}
+
+/** Plain dropdown labels for approve / reject / clarify (revision id → readable line). */
+export function submittedRevisionsToSelectOptions(
+  rows: JsonRecord[],
+  submitterLabel: (userAccountId: unknown) => string,
+): { value: string; label: string }[] {
+  return rows.map((row) => {
+    const business = draftBusinessFromRevisionContent(row.content);
+    const businessName =
+      String(business.operatingName ?? "").trim() ||
+      String(business.legalName ?? "").trim();
+    const rev = row.revision_number ?? "?";
+    const by = submitterLabel(row.submitted_by);
+    const parts = [`Revision ${rev}`];
+    if (businessName) parts.push(businessName);
+    if (by) parts.push(`by ${by}`);
+    return {
+      value: String(row.id),
+      label: parts.join(" · "),
+    };
+  });
+}
+
 export function evidenceToOptions(rows: JsonRecord[]): EntityOption[] {
   return rows.map((row) => {
     const key = String(row.object_key ?? "");

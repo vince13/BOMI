@@ -73,6 +73,29 @@ export async function requirePermission(
   }
 }
 
+export async function permissionGranted(
+  client: SessionQueryClient,
+  requirement: PermissionRequirement,
+): Promise<boolean> {
+  const table = requirement.table ?? "access_permission_grants";
+  if (!allowedTables.has(table)) return false;
+  const result = await client.query<{ allowed: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM ${table} AS access_grant
+       JOIN permissions AS permission ON permission.id = access_grant.permission_id
+       WHERE access_grant.tenant_id = bomi.current_tenant_id()
+         AND access_grant.actor_user_account_id = bomi.current_user_account_id()
+         AND permission.code = $1
+         AND access_grant.scope_type = $2
+         AND access_grant.scope_id IS NOT DISTINCT FROM $3::uuid
+         AND access_grant.status = 'active'
+     ) AS allowed`,
+    [requirement.permissionCode, requirement.scopeType, requirement.scopeId],
+  );
+  return result.rows[0]?.allowed === true;
+}
+
 export async function requireAllPermissions(
   client: SessionQueryClient,
   requirements: readonly PermissionRequirement[],

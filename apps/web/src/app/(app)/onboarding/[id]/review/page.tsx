@@ -7,19 +7,29 @@ import { DataPanel } from "../../../../../components/DataPanel";
 import { PageHeader } from "../../../../../components/PageHeader";
 import { RecordPanel } from "../../../../../components/RecordPanel";
 import { apiGet } from "../../../../../lib/api.server";
-import {
-  hasManageGrantsAtTenant,
-  hasWorkflowOnScope,
-} from "../../../../../lib/onboarding-permissions";
-import { listPermissions } from "../../../../../lib/organisation.server";
-import { revisionsToOptions } from "../../../../../lib/entity-options";
+import { submittedRevisionsToSelectOptions } from "../../../../../lib/entity-options";
 import {
   assessOnboardingDraft,
   readinessBlockedReason,
 } from "../../../../../lib/onboarding-draft-readiness";
+import { onboardingBusinessLabel } from "../../../../../lib/onboarding-session-display";
+import {
+  hasManageGrantsAtTenant,
+  hasWorkflowOnScope,
+} from "../../../../../lib/onboarding-permissions";
+import { loadOnboardingUserLabels } from "../../../../../lib/onboarding-user-labels.server";
+import { listNodes, listPermissions } from "../../../../../lib/organisation.server";
+import { workflowActorLabel } from "../../../../../lib/workflow-directory-labels";
 import type { JsonRecord } from "../../../../../lib/records";
 
 export const dynamic = "force-dynamic";
+
+function latestSubmittedRow(rows: JsonRecord[]): JsonRecord | undefined {
+  if (rows.length === 0) return undefined;
+  return [...rows].sort(
+    (a, b) => Number(b.revision_number ?? 0) - Number(a.revision_number ?? 0),
+  )[0];
+}
 
 export default async function OnboardingReviewPage({
   params,
@@ -27,13 +37,14 @@ export default async function OnboardingReviewPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [session, submitted, reviews, audit, permissions, auth] = await Promise.all([
+  const [session, submitted, reviews, audit, permissions, auth, nodes] = await Promise.all([
     apiGet<JsonRecord>(`/api/v1/onboarding/${id}`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/submitted-revisions`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/reviews`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/audit`),
     listPermissions(),
     apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
+    listNodes(),
   ]);
   if (!session.ok) notFound();
 
@@ -49,32 +60,94 @@ export default async function OnboardingReviewPage({
   const draft = (row.draft_content as Record<string, unknown>) ?? {};
   const readiness = assessOnboardingDraft(draft);
   const activateBlockedReason = readinessBlockedReason(readiness.missingForActivate, "activate");
-  const revisionOpts = submitted.ok ? revisionsToOptions(submitted.data) : [];
-  const hasSubmittedRevision = revisionOpts.length > 0;
+  const userLabels = await loadOnboardingUserLabels(perms);
+  const label = (id: unknown) => workflowActorLabel(id, userLabels);
+  const businessLabel = onboardingBusinessLabel(row, nodes);
+  const submittedRows = submitted.ok ? submitted.data : [];
+  const revisionSelectOptions = submittedRevisionsToSelectOptions(submittedRows, label);
+  const hasSubmittedRevision = revisionSelectOptions.length > 0;
+  const defaultRevisionId = revisionSelectOptions[0]?.value ?? "";
+  const latest = latestSubmittedRow(submittedRows);
+  const latestSubmitter = latest ? String(latest.submitted_by ?? "") : "";
+  const isSessionOwner = Boolean(own && owner && own === owner);
+  const isLatestSubmitter = Boolean(own && latestSubmitter && own === latestSubmitter);
+  const blockedSelfReview = isSessionOwner || isLatestSubmitter;
+
+  const submittedDisplay = submitted.ok
+    ? {
+        ok: true as const,
+        data: submittedRows.map((rev) => ({
+          ...rev,
+          submitted_by_label: label(rev.submitted_by),
+        })),
+      }
+    : submitted;
+  const reviewsDisplay = reviews.ok
+    ? {
+        ok: true as const,
+        data: reviews.data.map((rev) => ({
+          ...rev,
+          reviewer_label: label(rev.reviewer_user_account_id),
+        })),
+      }
+    : reviews;
+
+  const canRecordDecision =
+    canReview && hasSubmittedRevision && !blockedSelfReview;
+  const decisionBlockedReason = !canReview
+    ? ""
+    : !hasSubmittedRevision
+      ? "Nothing has been submitted for review yet. Ask the drafter to use Submit revision on Workspace."
+      : isSessionOwner
+        ? "Session owners cannot approve their own onboarding session. A different user with workflow.approve must record the decision."
+        : isLatestSubmitter
+          ? "You cannot approve a revision you submitted. Ask another approver."
+          : "";
 
   return (
     <main>
       <PageHeader
         title="Owner review"
-        description={`Lifecycle: ${status}. Approve ≠ activate. Activation requires access.manage_grants at tenant root.`}
+        description={`${businessLabel} · status ${status.replaceAll("_", " ")}. Approve records a decision on a submitted snapshot; Activate (below) creates live organisation records only after approval.`}
       />
 
+      {status === "draft" || status === "in_progress" || status === "saved" ? (
+        <Callout tone="info" title="Not submitted yet">
+          <p className="text-sm">
+            Reviewers act on a <strong>submitted revision</strong>, not the live draft. When the drafter
+            finishes Business, Locations, and Client admin, they submit from{" "}
+            <Link href={`/onboarding/${id}`} className="font-medium text-[var(--bomi-copper)]">
+              Workspace
+            </Link>
+            .
+          </p>
+        </Callout>
+      ) : null}
+
       <ContentSection title="Submission history">
+        {!submitted.ok ? (
+          <Callout tone="warn" title="Submitted revisions could not be loaded">
+            {submitted.message}
+          </Callout>
+        ) : null}
         <DataPanel
           title="Submitted revisions awaiting review"
+          description="Each row is an immutable snapshot of the draft at submit time. Approvals always target one of these rows – not the company name in the session header alone."
           className="mt-0"
-          result={submitted}
-          columns={["revision_number", "submitted_by", "submitted_at"]}
-          empty="No submitted revision is visible yet."
+          result={submittedDisplay}
+          columns={["revision_number", "submitted_by_label", "submitted_at"]}
+          empty="No submitted revision yet. Submit from Workspace when the draft is ready."
         />
         <DataPanel
           title="Review decisions"
           className="mt-0"
-          result={reviews}
-          columns={["decision", "reviewer_user_account_id", "reason", "reviewed_at"]}
+          result={reviewsDisplay}
+          columns={["decision", "reviewer_label", "reason", "reviewed_at"]}
+          empty="No approve, reject, or clarification decisions recorded."
         />
         <DataPanel
           title="Audit trail (session)"
+          description="Onboarding-related audit events. Visible when you hold workflow.submit, workflow.approve at this scope, or tenant audit.read."
           className="mt-0"
           result={audit}
           columns={["action", "object_type", "occurred_at"]}
@@ -129,11 +202,35 @@ export default async function OnboardingReviewPage({
           </Callout>
         ) : (
           <>
-            <p className="text-sm text-[var(--bomi-text-muted)]">
-              Session owner: {owner}. Your actor: {own}. You must not review your own submission.
-            </p>
+            <Callout tone="info" title="Who can record a decision">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                <li>
+                  <strong>Session owner (draft login):</strong> {label(owner)}
+                  {isSessionOwner ? " (you)" : ""}
+                </li>
+                <li>
+                  <strong>Your login:</strong> {label(own)}
+                </li>
+                {latestSubmitter ? (
+                  <li>
+                    <strong>Latest submitter:</strong> {label(latestSubmitter)}
+                    {isLatestSubmitter ? " (you)" : ""}
+                  </li>
+                ) : null}
+              </ul>
+              <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
+                BOMI does not allow the session owner or the person who submitted a revision to approve
+                it. Another user with <code className="text-xs">workflow.approve</code> must decide.
+              </p>
+            </Callout>
+            {blockedSelfReview ? (
+              <Callout tone="warn" title="You cannot record approval on this session">
+                {decisionBlockedReason}
+              </Callout>
+            ) : null}
             <ApiForm
               title="Approve submitted revision"
+              description="Records approval for the chosen snapshot and moves the session toward activation."
               endpoint={`/api/bomi/onboarding/${id}/approve`}
               scope={false}
               fields={[
@@ -141,17 +238,17 @@ export default async function OnboardingReviewPage({
                   name: "revisionId",
                   label: "Submitted revision",
                   required: true,
-                  type: "entity",
-                  entityOptions: revisionOpts,
+                  type: "select",
+                  selectOptions: revisionSelectOptions,
+                  defaultValue: defaultRevisionId,
+                  help: "Lists revision number, business name from that snapshot, and who submitted it.",
                 },
                 { name: "reason", label: "Reason (optional for approve)", type: "textarea" },
               ]}
               submitLabel="Record approval"
               testId="onboarding-approve"
-              submitGateEnabled={hasSubmittedRevision}
-              submitGateReason={
-                hasSubmittedRevision ? "" : "No submitted revision is available to approve yet."
-              }
+              submitGateEnabled={canRecordDecision}
+              submitGateReason={decisionBlockedReason}
             />
             <ApiForm
               title="Reject submitted revision"
@@ -162,17 +259,17 @@ export default async function OnboardingReviewPage({
                   name: "revisionId",
                   label: "Submitted revision",
                   required: true,
-                  type: "entity",
-                  entityOptions: revisionOpts,
+                  type: "select",
+                  selectOptions: revisionSelectOptions,
+                  defaultValue: defaultRevisionId,
+                  help: "Same list as approve – pick the snapshot you are rejecting.",
                 },
                 { name: "reason", label: "Rejection reason", required: true, type: "textarea" },
               ]}
               submitLabel="Record rejection"
               testId="onboarding-reject"
-              submitGateEnabled={hasSubmittedRevision}
-              submitGateReason={
-                hasSubmittedRevision ? "" : "No submitted revision is available to reject yet."
-              }
+              submitGateEnabled={canRecordDecision}
+              submitGateReason={decisionBlockedReason}
             />
             <ApiForm
               title="Request clarification"
@@ -183,19 +280,16 @@ export default async function OnboardingReviewPage({
                   name: "revisionId",
                   label: "Submitted revision",
                   required: true,
-                  type: "entity",
-                  entityOptions: revisionOpts,
+                  type: "select",
+                  selectOptions: revisionSelectOptions,
+                  defaultValue: defaultRevisionId,
                 },
                 { name: "reason", label: "Clarification request", required: true, type: "textarea" },
               ]}
               submitLabel="Request clarification"
               testId="onboarding-clarify"
-              submitGateEnabled={hasSubmittedRevision}
-              submitGateReason={
-                hasSubmittedRevision
-                  ? ""
-                  : "No submitted revision is available to request clarification on yet."
-              }
+              submitGateEnabled={canRecordDecision}
+              submitGateReason={decisionBlockedReason}
             />
           </>
         )}

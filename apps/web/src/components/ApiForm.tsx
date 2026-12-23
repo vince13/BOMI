@@ -50,6 +50,8 @@ export interface Field {
   required?: boolean;
   placeholder?: string;
   options?: readonly string[];
+  /** Value/label pairs for selects (preferred over `options` when labels differ from values). */
+  selectOptions?: readonly { value: string; label: string }[];
   entityOptions?: readonly EntityOption[];
   remoteListKind?: RemoteEntityListKind;
   help?: string;
@@ -358,13 +360,22 @@ export function ApiForm({
                 id={`${title}-${field.name}`}
                 name={field.name}
                 required={field.required}
-                value={fieldValues[field.name] ?? field.defaultValue ?? field.options?.[0] ?? ""}
+                value={
+                  fieldValues[field.name] ??
+                  field.defaultValue ??
+                  field.selectOptions?.[0]?.value ??
+                  field.options?.[0] ??
+                  ""
+                }
                 onChange={(event) => setFieldValue(field.name, event.target.value)}
                 className="bomi-input bomi-focus-ring"
               >
-                {field.options?.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
+                {(field.selectOptions?.length
+                  ? field.selectOptions
+                  : (field.options ?? []).map((option) => ({ value: option, label: option }))
+                ).map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>
