@@ -37,15 +37,26 @@ export default async function OnboardingReviewPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [session, submitted, reviews, audit, permissions, auth, nodes] = await Promise.all([
-    apiGet<JsonRecord>(`/api/v1/onboarding/${id}`),
-    apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/submitted-revisions`),
-    apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/reviews`),
-    apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/audit`),
-    listPermissions(),
-    apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
-    listNodes(),
-  ]);
+  const [session, submitted, reviews, audit, eligibleReviewers, permissions, auth, nodes] =
+    await Promise.all([
+      apiGet<JsonRecord>(`/api/v1/onboarding/${id}`),
+      apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/submitted-revisions`),
+      apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/reviews`),
+      apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/audit`),
+      apiGet<
+        Array<{
+          userAccountId: string;
+          displayLabel: string;
+          email: string | null;
+          grantScope: string;
+          canRecordDecision: boolean;
+          exclusionReason: string | null;
+        }>
+      >(`/api/v1/onboarding/${id}/eligible-reviewers`),
+      listPermissions(),
+      apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
+      listNodes(),
+    ]);
   if (!session.ok) notFound();
 
   const row = session.data;
@@ -97,6 +108,19 @@ export default async function OnboardingReviewPage({
       }
     : reviews;
 
+  const approverRows =
+    eligibleReviewers.ok && Array.isArray(eligibleReviewers.data)
+      ? eligibleReviewers.data.map((person) => ({
+          name: person.displayLabel,
+          email: person.email ?? "–",
+          can_approve: person.canRecordDecision ? "Yes" : "No",
+          grant:
+            person.grantScope === "tenant" ? "Tenant-wide Decide workflow" : "At session scope",
+          note: person.exclusionReason ?? (person.canRecordDecision ? "May record approval" : "–"),
+        }))
+      : [];
+  const qualifiedApproverCount = approverRows.filter((row) => row.can_approve === "Yes").length;
+
   const canRecordDecision =
     canReview && hasSubmittedRevision && !blockedSelfReview;
   const decisionBlockedReason = !canReview
@@ -128,6 +152,53 @@ export default async function OnboardingReviewPage({
           </p>
         </Callout>
       ) : null}
+
+      <ContentSection title="Who submitted and who may approve">
+        <Callout tone="info" title="Routing this review">
+          <p className="text-sm">
+            {latestSubmitter ? (
+              <>
+                Latest submitter: <strong>{label(latestSubmitter)}</strong>
+                {latest?.submitted_at
+                  ? ` · ${String(latest.submitted_at).slice(0, 16).replace("T", " ")}`
+                  : ""}
+                . They cannot approve their own submission. Session owner{" "}
+                <strong>{label(owner)}</strong> also cannot approve (implementation admin is
+                separate from independent review).
+              </>
+            ) : (
+              <>
+                No submitted snapshot yet. After submit, this panel lists who holds{" "}
+                <code className="text-xs">workflow.approve</code> and may authorize the business.
+              </>
+            )}
+          </p>
+        </Callout>
+        {!eligibleReviewers.ok ? (
+          <Callout tone="warn" title="Approver directory unavailable">
+            {eligibleReviewers.message}
+          </Callout>
+        ) : (
+          <DataPanel
+            title="Qualified approvers (read-only directory)"
+            description={`People with Decide workflow (workflow.approve) at this session’s scope or tenant root. ${qualifiedApproverCount} can record a decision. Grant more approvers under Management → Access if this list is empty.`}
+            className="mt-4"
+            result={{ ok: true as const, data: approverRows }}
+            columns={[
+              { key: "name", label: "Name" },
+              { key: "email", label: "Email" },
+              { key: "can_approve", label: "Can approve?" },
+              { key: "grant", label: "Grant" },
+              { key: "note", label: "Note" },
+            ]}
+            empty="No workflow.approve grants match this onboarding scope. Ask an access administrator to assign Decide workflow at tenant level or at this organisation node."
+          />
+        )}
+        <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
+          After approval, a user with <code className="text-xs">access.manage_grants</code> runs{" "}
+          <strong>Activate</strong> below to create live company records.
+        </p>
+      </ContentSection>
 
       <ContentSection title="Submission history">
         {!submitted.ok ? (

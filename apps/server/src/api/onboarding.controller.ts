@@ -41,7 +41,9 @@ import {
 } from "../infrastructure/database/authorised-request-runner";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import * as onboarding from "../modules/onboarding/application/onboarding";
+import { buildEligibleOnboardingReviewers } from "../modules/onboarding/application/onboarding-eligible-reviewers";
 import { activateOnboardingSession } from "../modules/onboarding/application/onboarding-activation";
+import { supabaseDirectoryUsers } from "../infrastructure/auth/supabase-admin-directory";
 
 // BOMI-IMPL-017 WP02 onboarding APIs. AuthGuard; @openAuthorisedSession @RLS @bomi_app; strict @Zod; @nestjs/swagger; @ApiExceptionFilter safe.
 // Server-derived tenant+actor; NO client injection; NO canonical create/overwrite; NO activation; append-only submitted+review+source+reference+audit;
@@ -160,6 +162,34 @@ export class OnboardingController {
     return this.runner.withSession(request, async ({ client }) =>
       onboarding.listSubmittedRevisions(client, id),
     );
+  }
+
+  @Get(":id/eligible-reviewers")
+  @ApiOkResponse({
+    description:
+      "Users with workflow.approve at this session scope (read-only directory labels for submitters).",
+  })
+  async eligibleReviewers(@Req() request: RequestLike, @Param("id") id: string) {
+    const authUsers = await supabaseDirectoryUsers();
+    return this.runner.withSession(request, async ({ client }) => {
+      const accountRows = await client.query<{ id: string; supabase_user_id: string | null }>(
+        `SELECT ua.id::text, ua.supabase_user_id::text
+           FROM user_accounts AS ua
+           JOIN tenant_memberships AS tm
+             ON tm.user_account_id = ua.id
+            AND tm.tenant_id = bomi.current_tenant_id()
+            AND tm.status = 'active'`,
+      );
+      const byUserAccountId = new Map<string, { email: string | null; name: string | null }>();
+      for (const row of accountRows.rows) {
+        const auth = row.supabase_user_id ? authUsers.get(row.supabase_user_id) : undefined;
+        byUserAccountId.set(row.id, {
+          email: auth?.email ?? null,
+          name: auth?.name ?? null,
+        });
+      }
+      return buildEligibleOnboardingReviewers(client, id, byUserAccountId);
+    });
   }
 
   @Get(":id/sources")
