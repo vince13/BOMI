@@ -18,7 +18,7 @@ export function DataPanel({
   title: string;
   description?: string;
   result: ApiResult<JsonRecord[]>;
-  columns: readonly string[];
+  columns: readonly string[] | readonly DataColumn[];
   empty?: string;
   testId?: string;
   className?: string;
