@@ -254,19 +254,19 @@ export default async function OnboardingSessionPage({
       >
           {editable && canSubmit && (
             <>
-              <ApiForm
-                title="Save draft marker"
-                description="Signals that you have paused with the current draft content unchanged. Does not send the session to reviewers."
-                endpoint={`/api/bomi/onboarding/${id}/save`}
-                scope={false}
-                hidden={{ expectedRevision: String(revision) }}
-                fields={[]}
-                submitLabel="Mark saved (same content)"
-                testId="onboarding-save"
-              />
+              <Callout tone="info" title="Send to reviewers when ready">
+                <p className="text-sm">
+                  Use <strong>Submit revision</strong> so approvers (see the{" "}
+                  <Link href={`/onboarding/${id}/review`} className="font-medium text-[var(--bomi-copper)]">
+                    Review
+                  </Link>{" "}
+                  tab) receive a snapshot in <strong>Submitted revisions awaiting review</strong>.{" "}
+                  <strong>Mark saved</strong> does not notify them.
+                </p>
+              </Callout>
               <ApiForm
                 title="Submit for review"
-                description="Locks this revision for owner review. Requires legal name and proposed location name in the draft."
+                description="Creates the immutable snapshot reviewers approve. Requires legal name and proposed location name in the draft."
                 endpoint={`/api/bomi/onboarding/${id}/submit`}
                 scope={false}
                 hidden={{ expectedRevision: String(revision) }}
@@ -275,6 +275,16 @@ export default async function OnboardingSessionPage({
                 testId="onboarding-submit"
                 submitGateEnabled={readiness.canSubmitForReview}
                 submitGateReason={submitBlockedReason}
+              />
+              <ApiForm
+                title="Save draft marker (optional)"
+                description="Pauses with the current draft unchanged. Reviewers are not notified — use Submit revision when the business is ready for approval."
+                endpoint={`/api/bomi/onboarding/${id}/save`}
+                scope={false}
+                hidden={{ expectedRevision: String(revision) }}
+                fields={[]}
+                submitLabel="Mark saved (same content)"
+                testId="onboarding-save"
               />
             </>
           )}

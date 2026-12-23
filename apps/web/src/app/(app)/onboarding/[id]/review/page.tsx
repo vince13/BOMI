@@ -140,15 +140,18 @@ export default async function OnboardingReviewPage({
         description={`${businessLabel} · status ${status.replaceAll("_", " ")}. Approve records a decision on a submitted snapshot; Activate (below) creates live organisation records only after approval.`}
       />
 
-      {status === "draft" || status === "in_progress" || status === "saved" ? (
-        <Callout tone="info" title="Not submitted yet">
+      {["draft", "in_progress", "saved", "clarification_required"].includes(status) ? (
+        <Callout tone="warn" title={`Session status: ${status.replaceAll("_", " ")} — not submitted for review`}>
           <p className="text-sm">
-            Reviewers act on a <strong>submitted revision</strong>, not the live draft. When the drafter
-            finishes Business, Locations, and Client admin, they submit from{" "}
+            Qualified approvers (e.g. Vincent) cannot decide until the drafter creates a{" "}
+            <strong>submitted revision</strong>. Session owner{" "}
+            <strong>{label(owner)}</strong> must open{" "}
             <Link href={`/onboarding/${id}`} className="font-medium text-[var(--bomi-copper)]">
               Workspace
-            </Link>
-            .
+            </Link>{" "}
+            and click <strong>Submit revision</strong> after Business, Locations, and Client admin are
+            complete. <strong>Mark saved</strong> only records progress — it does not appear in the table
+            below and does not notify reviewers.
           </p>
         </Callout>
       ) : null}

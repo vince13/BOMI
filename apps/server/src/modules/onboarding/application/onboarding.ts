@@ -267,45 +267,16 @@ export async function listOnboardingRevisions(
 
 export async function listSubmittedRevisions(client: SessionQueryClient, sessionId: string) {
   await getOnboardingSession(client, sessionId);
-  const scope = await getSessionScope(client, sessionId);
-  const mayList =
-    (await permissionGranted(client, {
-      table: "workflow_permission_grants",
-      permissionCode: "workflow.approve",
-      scopeType: scope.scopeType,
-      scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
-    })) ||
-    (scope.scopeType !== "tenant" &&
-      (await permissionGranted(client, {
-        table: "workflow_permission_grants",
-        permissionCode: "workflow.approve",
-        scopeType: "tenant",
-        scopeId: null,
-      }))) ||
-    (await permissionGranted(client, {
-      table: "workflow_permission_grants",
-      permissionCode: "workflow.submit",
-      scopeType: scope.scopeType,
-      scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
-    })) ||
-    (scope.scopeType !== "tenant" &&
-      (await permissionGranted(client, {
-        table: "workflow_permission_grants",
-        permissionCode: "workflow.submit",
-        scopeType: "tenant",
-        scopeId: null,
-      })));
-  const actor = await currentActor(client);
-  if (!mayList && scope.owner !== actor) {
-    throw new ApiException(403, "permission_denied", "Permission is not granted.");
-  }
   const r = await client.query(
-    `SELECT id, session_id, revision_number, kind, content, submitted_by, submitted_at, created_at
-       FROM onboarding_revisions
-      WHERE session_id = $1::uuid
-        AND kind = 'submitted'
-        AND tenant_id = bomi.current_tenant_id()
-      ORDER BY revision_number DESC, id`,
+    `SELECT id,
+            session_id,
+            revision_number,
+            kind,
+            content,
+            submitted_by,
+            submitted_at,
+            created_at
+       FROM bomi.onboarding_list_submitted_revisions($1::uuid)`,
     [sessionId],
   );
   return r.rows;
