@@ -88,13 +88,6 @@ export class OnboardingController {
     );
   }
 
-  @Get(":id")
-  async get(@Req() request: RequestLike, @Param("id") id: string) {
-    return this.runner.withSession(request, async ({ client }) =>
-      onboarding.getOnboardingSession(client, id),
-    );
-  }
-
   @Patch(":id")
   async updateDraft(
     @Req() request: RequestLike,
@@ -326,6 +319,14 @@ export class OnboardingController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       activateOnboardingSession(client, id, body),
+    );
+  }
+
+  /** Registered after nested `:id/...` routes so paths like `submitted-revisions` are not captured as `:id`. */
+  @Get(":id")
+  async get(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      onboarding.getOnboardingSession(client, id),
     );
   }
 }

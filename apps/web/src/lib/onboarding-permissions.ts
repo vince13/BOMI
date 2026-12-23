@@ -26,16 +26,29 @@ export function mayProvisionTenantLogins(permissions: readonly EffectivePermissi
   return hasManageGrantsAtTenant(permissions) || hasWorkforceManageEmploymentAtTenant(permissions);
 }
 
+function workflowGrantMatchesScope(
+  permission: EffectivePermission,
+  code: "workflow.submit" | "workflow.approve",
+  scopeType: string,
+  scopeId: string | null,
+): boolean {
+  if (permission.code !== code) return false;
+  if (permission.scope_type === scopeType) {
+    return scopeType === "tenant" ? permission.scope_id == null : permission.scope_id === scopeId;
+  }
+  if (scopeType !== "tenant" && permission.scope_type === "tenant" && permission.scope_id == null) {
+    return true;
+  }
+  return false;
+}
+
 export function hasWorkflowOnScope(
   permissions: readonly EffectivePermission[],
   code: "workflow.submit" | "workflow.approve",
   scopeType: string,
   scopeId: string | null,
 ): boolean {
-  return permissions.some(
-    (permission) =>
-      permission.code === code &&
-      permission.scope_type === scopeType &&
-      (scopeType === "tenant" ? permission.scope_id == null : permission.scope_id === scopeId),
+  return permissions.some((permission) =>
+    workflowGrantMatchesScope(permission, code, scopeType, scopeId),
   );
 }

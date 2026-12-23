@@ -105,6 +105,32 @@ export async function requireAllPermissions(
   }
 }
 
+/** workflow.approve / workflow.submit at node, or matching grant at tenant root for child scopes. */
+export async function requireWorkflowPermission(
+  client: SessionQueryClient,
+  permissionCode: "workflow.approve" | "workflow.submit" | "workflow.read",
+  scopeType: PermissionScopeType,
+  scopeId: string | null,
+): Promise<void> {
+  const exact = await permissionGranted(client, {
+    table: "workflow_permission_grants",
+    permissionCode,
+    scopeType,
+    scopeId: scopeType === "tenant" ? null : scopeId,
+  });
+  if (exact) return;
+  if (scopeType !== "tenant") {
+    const tenant = await permissionGranted(client, {
+      table: "workflow_permission_grants",
+      permissionCode,
+      scopeType: "tenant",
+      scopeId: null,
+    });
+    if (tenant) return;
+  }
+  throw new ApiException(403, "permission_denied", "Permission is not granted.");
+}
+
 /** `access_permission_grants` administration allows exact-node or tenant-root appointment. */
 export async function requireAccessManageGrants(
   client: SessionQueryClient,

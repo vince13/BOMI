@@ -3,6 +3,7 @@ import { ApiException } from "../../../api/api-exception";
 import {
   permissionGranted,
   requirePermission,
+  requireWorkflowPermission,
   type PermissionScopeType,
 } from "../../organisation/application/require-permission";
 import type {
@@ -223,12 +224,12 @@ export async function submitOnboardingRevision(
   await currentActor(client);
   const scope = await getSessionScope(client, sessionId);
   // WP02 A-WP02-04: @workflow.submit; membership + scope alone insufficient; service + DB; no canonical; no activation
-  await requirePermission(client, {
-    table: "workflow_permission_grants",
-    permissionCode: "workflow.submit",
-    scopeType: scope.scopeType,
-    scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
-  });
+  await requireWorkflowPermission(
+    client,
+    "workflow.submit",
+    scope.scopeType,
+    scope.scopeType === "tenant" ? null : scope.scopeId,
+  );
   try {
     // atomic one-transaction + SELECT FOR UPDATE + revision check + append-only snapshot + status; WP01 + WP02 DB; NO approval; NO activation
     const r = await client.query<{ id: string }>(
@@ -265,7 +266,49 @@ export async function listOnboardingRevisions(
 }
 
 export async function listSubmittedRevisions(client: SessionQueryClient, sessionId: string) {
-  return listOnboardingRevisions(client, sessionId, "submitted");
+  await getOnboardingSession(client, sessionId);
+  const scope = await getSessionScope(client, sessionId);
+  const mayList =
+    (await permissionGranted(client, {
+      table: "workflow_permission_grants",
+      permissionCode: "workflow.approve",
+      scopeType: scope.scopeType,
+      scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
+    })) ||
+    (scope.scopeType !== "tenant" &&
+      (await permissionGranted(client, {
+        table: "workflow_permission_grants",
+        permissionCode: "workflow.approve",
+        scopeType: "tenant",
+        scopeId: null,
+      }))) ||
+    (await permissionGranted(client, {
+      table: "workflow_permission_grants",
+      permissionCode: "workflow.submit",
+      scopeType: scope.scopeType,
+      scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
+    })) ||
+    (scope.scopeType !== "tenant" &&
+      (await permissionGranted(client, {
+        table: "workflow_permission_grants",
+        permissionCode: "workflow.submit",
+        scopeType: "tenant",
+        scopeId: null,
+      })));
+  const actor = await currentActor(client);
+  if (!mayList && scope.owner !== actor) {
+    throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  }
+  const r = await client.query(
+    `SELECT id, session_id, revision_number, kind, content, submitted_by, submitted_at, created_at
+       FROM onboarding_revisions
+      WHERE session_id = $1::uuid
+        AND kind = 'submitted'
+        AND tenant_id = bomi.current_tenant_id()
+      ORDER BY revision_number DESC, id`,
+    [sessionId],
+  );
+  return r.rows;
 }
 
 // ---- Draft revision management (kind=draft editable; kind=submitted append-only NOT created here) ----
@@ -446,12 +489,12 @@ export async function submitOnboardingReview(
     );
 
   // WP02 A-WP02-03: explicit exact-scope @workflow.approve incl @tenant,null; ordinary membership insufficient; no @access.manage_grants; service + DB
-  await requirePermission(client, {
-    table: "workflow_permission_grants",
-    permissionCode: "workflow.approve",
-    scopeType: scope.scopeType,
-    scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
-  });
+  await requireWorkflowPermission(
+    client,
+    "workflow.approve",
+    scope.scopeType,
+    scope.scopeType === "tenant" ? null : scope.scopeId,
+  );
 
   try {
     // append-only review; reviewer = current actor server-side; no-self; WP01 DB trigger + RLS; reason; no activation; no canonical

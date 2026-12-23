@@ -372,9 +372,11 @@ export function ApiForm({
               >
                 {(field.selectOptions?.length
                   ? field.selectOptions
-                  : (field.options ?? []).map((option) => ({ value: option, label: option }))
+                  : (field.options ?? []).length > 0
+                    ? (field.options ?? []).map((option) => ({ value: option, label: option }))
+                    : [{ value: "", label: "No options available" }]
                 ).map((option) => (
-                  <option key={option.value} value={option.value}>
+                  <option key={option.value || option.label} value={option.value} disabled={!option.value}>
                     {option.label}
                   </option>
                 ))}

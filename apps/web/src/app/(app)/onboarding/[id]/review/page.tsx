@@ -63,7 +63,12 @@ export default async function OnboardingReviewPage({
   const userLabels = await loadOnboardingUserLabels(perms);
   const label = (id: unknown) => workflowActorLabel(id, userLabels);
   const businessLabel = onboardingBusinessLabel(row, nodes);
-  const submittedRows = submitted.ok ? submitted.data : [];
+  const submittedRows =
+    submitted.ok && Array.isArray(submitted.data) ? submitted.data : [];
+  const submittedShapeError =
+    submitted.ok && !Array.isArray(submitted.data)
+      ? "Submitted revisions response was malformed. Reload or contact support."
+      : "";
   const revisionSelectOptions = submittedRevisionsToSelectOptions(submittedRows, label);
   const hasSubmittedRevision = revisionSelectOptions.length > 0;
   const defaultRevisionId = revisionSelectOptions[0]?.value ?? "";
@@ -127,7 +132,25 @@ export default async function OnboardingReviewPage({
       <ContentSection title="Submission history">
         {!submitted.ok ? (
           <Callout tone="warn" title="Submitted revisions could not be loaded">
-            {submitted.message}
+            {submitted.message} Ensure you hold <code className="text-xs">workflow.approve</code> or{" "}
+            <code className="text-xs">workflow.submit</code> at this session&apos;s scope (tenant-root
+            grants count for child scopes).
+          </Callout>
+        ) : null}
+        {submittedShapeError ? (
+          <Callout tone="warn" title="Submitted revisions response error">
+            {submittedShapeError}
+          </Callout>
+        ) : null}
+        {submitted.ok &&
+        submittedRows.length === 0 &&
+        ["submitted", "under_validation", "verified", "reviewed", "approved", "rejected"].includes(
+          status,
+        ) ? (
+          <Callout tone="warn" title="No submitted snapshot found">
+            Session status is <strong>{status.replaceAll("_", " ")}</strong> but no submitted revision
+            row is visible. The drafter may need to submit again from Workspace, or a deploy/database
+            patch may be required.
           </Callout>
         ) : null}
         <DataPanel
