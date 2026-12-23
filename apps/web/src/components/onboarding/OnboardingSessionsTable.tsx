@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type { OnboardingSessionDisplayRow } from "../../lib/onboarding-session-display-types";
 
 const PAGE_SIZE = 10;
@@ -145,48 +145,48 @@ export function OnboardingSessionsTable({
                         <tr className="border-b border-[var(--bomi-border)]">
                           <td colSpan={5} className="bg-[var(--bomi-surface)] px-4 py-3">
                             <dl className="grid gap-2 sm:grid-cols-2">
-                              <motionless>
+                              <div>
                                 <dt className="text-xs font-semibold uppercase text-[var(--bomi-text-muted)]">
                                   Scope
                                 </dt>
                                 <dd>{row.details.scopeLabel}</dd>
-                              </motionless>
-                              <motionless>
+                              </div>
+                              <div>
                                 <dt className="text-xs font-semibold uppercase text-[var(--bomi-text-muted)]">
                                   Revision
                                 </dt>
                                 <dd>{row.details.revision}</dd>
-                              </motionless>
-                              <motionless>
+                              </div>
+                              <div>
                                 <dt className="text-xs font-semibold uppercase text-[var(--bomi-text-muted)]">
                                   Legal name (draft)
                                 </dt>
                                 <dd>{row.details.legalName || "–"}</dd>
-                              </motionless>
-                              <motionless>
+                              </div>
+                              <div>
                                 <dt className="text-xs font-semibold uppercase text-[var(--bomi-text-muted)]">
                                   Operating name (draft)
                                 </dt>
                                 <dd>{row.details.operatingName || "–"}</dd>
-                              </motionless>
-                              <motionless className="sm:col-span-2">
+                              </div>
+                              <div className="sm:col-span-2">
                                 <dt className="text-xs font-semibold uppercase text-[var(--bomi-text-muted)]">
                                   Profile (draft)
                                 </dt>
                                 <dd className="text-[var(--bomi-text-muted)]">{row.details.profileSnippet}</dd>
-                              </motionless>
-                              <motionless>
+                              </div>
+                              <div>
                                 <dt className="text-xs font-semibold uppercase text-[var(--bomi-text-muted)]">
                                   Owner contact (draft)
                                 </dt>
                                 <dd>{row.details.ownerContactSummary}</dd>
-                              </motionless>
-                              <motionless>
+                              </div>
+                              <div>
                                 <dt className="text-xs font-semibold uppercase text-[var(--bomi-text-muted)]">
                                   Session login owner
                                 </dt>
                                 <dd>{row.ownerLabel}</dd>
-                              </motionless>
+                              </div>
                             </dl>
                             <Link
                               href={row.href}
@@ -230,14 +230,4 @@ export function OnboardingSessionsTable({
       )}
     </section>
   );
-}
-
-function motionless({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
-  return <div className={className}>{children}</div>;
 }
