@@ -48,7 +48,8 @@ export default async function OnboardingBusinessPage({
           {
             name: "legalName",
             label: "Legal name",
-            help: "Registered or contractual name if known – may differ from the name customers see.",
+            required: true,
+            help: "Required before submit for review and activation. Registered or contractual name – may differ from the trading name customers see.",
           },
           {
             name: "operatingName",

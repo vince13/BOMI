@@ -15,6 +15,10 @@ import {
   legalEntitiesToOptions,
   mergeActiveUserAccountOptions,
 } from "../../../../lib/entity-options";
+import {
+  assessOnboardingDraft,
+  readinessBlockedReason,
+} from "../../../../lib/onboarding-draft-readiness";
 import { draftBusiness, draftOwnerContact } from "../../../../lib/onboarding-session-display";
 import { hasManageGrantsAtTenant, hasWorkflowOnScope } from "../../../../lib/onboarding-permissions";
 import { loadOnboardingUserLabels } from "../../../../lib/onboarding-user-labels.server";
@@ -93,6 +97,9 @@ export default async function OnboardingSessionPage({
     members.ok ? members.data : [],
     directoryResult?.ok ? directoryResult.data : [],
   );
+  const draft = (row.draft_content as Record<string, unknown>) ?? {};
+  const readiness = assessOnboardingDraft(draft);
+  const submitBlockedReason = readinessBlockedReason(readiness.missingForSubmit, "submit");
   const contact = draftOwnerContact(row);
   const businessDraft = draftBusiness(row);
   const hasBusinessDraft =
@@ -259,13 +266,15 @@ export default async function OnboardingSessionPage({
               />
               <ApiForm
                 title="Submit for review"
-                description="Locks this revision for owner review. Edit again only if reviewers request clarification or while still in draft."
+                description="Locks this revision for owner review. Requires legal name and proposed location name in the draft."
                 endpoint={`/api/bomi/onboarding/${id}/submit`}
                 scope={false}
                 hidden={{ expectedRevision: String(revision) }}
                 fields={[]}
                 submitLabel="Submit revision"
                 testId="onboarding-submit"
+                submitGateEnabled={readiness.canSubmitForReview}
+                submitGateReason={submitBlockedReason}
               />
             </>
           )}

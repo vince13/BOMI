@@ -388,7 +388,21 @@ export async function listCanonicalOrganisations(client: SessionQueryClient) {
 }
 
 export async function listCanonicalLocations(client: SessionQueryClient) {
-  const r = await client.query(`SELECT id, name, tenant_id FROM locations ORDER BY name, id`);
+  const r = await client.query(
+    `SELECT l.id,
+            l.name,
+            l.status,
+            b.name AS business_name
+       FROM locations AS l
+       JOIN branches AS br
+         ON br.tenant_id = l.tenant_id
+        AND br.id = l.branch_id
+       JOIN businesses AS b
+         ON b.tenant_id = l.tenant_id
+        AND b.id = br.business_id
+      WHERE l.tenant_id = bomi.current_tenant_id()
+      ORDER BY b.name, l.name, l.id`,
+  );
   return r.rows;
 }
 

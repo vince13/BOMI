@@ -38,6 +38,11 @@ export function OnboardingDraftSectionForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [values, setValues] = useState(initialValues);
+
+  const missingRequired = fields.some(
+    (field) => field.required && !String(values[field.name] ?? "").trim(),
+  );
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,14 +101,20 @@ export function OnboardingDraftSectionForm({
               <textarea
                 name={field.name}
                 className="bomi-input bomi-focus-ring min-h-24"
-                defaultValue={initialValues[field.name] ?? ""}
+                value={values[field.name] ?? ""}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, [field.name]: event.target.value }))
+                }
                 disabled={!editable}
               />
             ) : (
               <input
                 name={field.name}
                 className="bomi-input bomi-focus-ring"
-                defaultValue={initialValues[field.name] ?? ""}
+                value={values[field.name] ?? ""}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, [field.name]: event.target.value }))
+                }
                 disabled={!editable}
               />
             )}
@@ -112,10 +123,15 @@ export function OnboardingDraftSectionForm({
             ) : null}
           </label>
         ))}
+        {missingRequired && editable ? (
+          <p className="text-xs text-[var(--bomi-text-muted)]" role="status">
+            Fill required fields before saving this section.
+          </p>
+        ) : null}
         <button
           type="submit"
-          className="bomi-btn-primary w-fit"
-          disabled={!editable || loading}
+          className="bomi-btn-primary w-fit disabled:cursor-not-allowed disabled:opacity-45"
+          disabled={!editable || loading || missingRequired}
         >
           {loading ? "Saving…" : "Save draft section"}
         </button>

@@ -77,6 +77,9 @@ interface Props {
   /** Browser confirm dialog before submitting (stock-changing actions). */
   confirmBeforeSubmit?: string;
   uniqueNames?: readonly UniqueNameRule[];
+  /** When false, primary button stays disabled even if fields validate. */
+  submitGateEnabled?: boolean;
+  submitGateReason?: string;
 }
 export function ApiForm({
   title,
@@ -94,6 +97,8 @@ export function ApiForm({
   endpointToken = "{taskId}",
   confirmBeforeSubmit,
   uniqueNames,
+  submitGateEnabled = true,
+  submitGateReason,
 }: Props) {
   const router = useRouter();
   const toast = useToast();
@@ -128,17 +133,19 @@ export function ApiForm({
     return null;
   }, [uniqueNames, fields, fieldValues, scopeType, scopeId]);
 
-  const canSubmit = computeApiFormCanSubmit({
-    loading,
-    scope,
-    scopeType,
-    scopeId,
-    nodeCount: nodes.length,
-    allowTenantScope,
-    fields,
-    fieldValues,
-    uniqueNames,
-  });
+  const canSubmit =
+    submitGateEnabled &&
+    computeApiFormCanSubmit({
+      loading,
+      scope,
+      scopeType,
+      scopeId,
+      nodeCount: nodes.length,
+      allowTenantScope,
+      fields,
+      fieldValues,
+      uniqueNames,
+    });
   const selectedNode =
     scopeType === "tenant"
       ? undefined
@@ -422,10 +429,15 @@ export function ApiForm({
             {message}
           </p>
         )}
+        {!submitGateEnabled && submitGateReason ? (
+          <p className="text-sm text-[var(--bomi-text-muted)]" role="status">
+            {submitGateReason}
+          </p>
+        ) : null}
         <button
           type="submit"
           disabled={!canSubmit}
-          className="bomi-btn-primary bomi-focus-ring disabled:cursor-not-allowed"
+          className="bomi-btn-primary bomi-focus-ring disabled:cursor-not-allowed disabled:opacity-45"
         >
           {loading ? "Saving…" : submitLabel}
         </button>

@@ -13,6 +13,10 @@ import {
 } from "../../../../../lib/onboarding-permissions";
 import { listPermissions } from "../../../../../lib/organisation.server";
 import { revisionsToOptions } from "../../../../../lib/entity-options";
+import {
+  assessOnboardingDraft,
+  readinessBlockedReason,
+} from "../../../../../lib/onboarding-draft-readiness";
 import type { JsonRecord } from "../../../../../lib/records";
 
 export const dynamic = "force-dynamic";
@@ -43,10 +47,10 @@ export default async function OnboardingReviewPage({
   const own = auth.ok ? auth.data.userAccountId : "";
   const owner = String(row.owner_user_account_id ?? "");
   const draft = (row.draft_content as Record<string, unknown>) ?? {};
-  const bootstrapId = String(
-    (draft.activation as Record<string, unknown> | undefined)?.bootstrapAdminUserAccountId ?? "",
-  ).trim();
+  const readiness = assessOnboardingDraft(draft);
+  const activateBlockedReason = readinessBlockedReason(readiness.missingForActivate, "activate");
   const revisionOpts = submitted.ok ? revisionsToOptions(submitted.data) : [];
+  const hasSubmittedRevision = revisionOpts.length > 0;
 
   return (
     <main>
@@ -82,16 +86,24 @@ export default async function OnboardingReviewPage({
         description="Review actions are separate from canonical activation."
         className="mt-10"
       >
-        {status === "approved" && canActivate && !bootstrapId ? (
-          <Callout tone="warn" title="Client administrator required">
-            Set{" "}
+        {status === "approved" && canActivate && !readiness.canActivate ? (
+          <Callout tone="warn" title="Draft incomplete for activation">
+            {activateBlockedReason}{" "}
             <Link href={`/onboarding/${id}/people`} className="font-medium text-[var(--bomi-copper)]">
-              People → designated client administrator
+              Client admin
+            </Link>
+            ,{" "}
+            <Link href={`/onboarding/${id}/business`} className="font-medium text-[var(--bomi-copper)]">
+              Business
+            </Link>
+            , and{" "}
+            <Link href={`/onboarding/${id}/locations`} className="font-medium text-[var(--bomi-copper)]">
+              Locations
             </Link>{" "}
-            before activation. Activation must not run under your BOMI staff login as the business owner.
+            tabs.
           </Callout>
         ) : null}
-        {status === "approved" && canActivate && bootstrapId ? (
+        {status === "approved" && canActivate && readiness.canActivate ? (
           <ApiForm
             title="Activate business (canonical records)"
             description="Creates legal entity, business, location chain, and F&B module. Grants and canonical org ownership go to the client administrator from the People step (not the activator)."
@@ -101,6 +113,8 @@ export default async function OnboardingReviewPage({
             hidden={{ expectedRevision: String(row.revision ?? 1) }}
             submitLabel="Activate"
             testId="onboarding-activate"
+            submitGateEnabled={readiness.canActivate}
+            submitGateReason={activateBlockedReason}
           />
         ) : status === "approved" ? (
           <Callout tone="warn" title="Cannot activate">
@@ -134,6 +148,10 @@ export default async function OnboardingReviewPage({
               ]}
               submitLabel="Record approval"
               testId="onboarding-approve"
+              submitGateEnabled={hasSubmittedRevision}
+              submitGateReason={
+                hasSubmittedRevision ? "" : "No submitted revision is available to approve yet."
+              }
             />
             <ApiForm
               title="Reject submitted revision"
@@ -151,6 +169,10 @@ export default async function OnboardingReviewPage({
               ]}
               submitLabel="Record rejection"
               testId="onboarding-reject"
+              submitGateEnabled={hasSubmittedRevision}
+              submitGateReason={
+                hasSubmittedRevision ? "" : "No submitted revision is available to reject yet."
+              }
             />
             <ApiForm
               title="Request clarification"
@@ -168,6 +190,12 @@ export default async function OnboardingReviewPage({
               ]}
               submitLabel="Request clarification"
               testId="onboarding-clarify"
+              submitGateEnabled={hasSubmittedRevision}
+              submitGateReason={
+                hasSubmittedRevision
+                  ? ""
+                  : "No submitted revision is available to request clarification on yet."
+              }
             />
           </>
         )}

@@ -26,6 +26,8 @@ export function OnboardingActivationDraftForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [bootstrapId, setBootstrapId] = useState(initialBootstrapAdminUserAccountId);
+  const canSave = Boolean(bootstrapId.trim());
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,7 +81,8 @@ export function OnboardingActivationDraftForm({
           <select
             name="bootstrapAdminUserAccountId"
             className="bomi-input bomi-focus-ring mt-1 w-full"
-            defaultValue={initialBootstrapAdminUserAccountId}
+            value={bootstrapId}
+            onChange={(event) => setBootstrapId(event.target.value)}
             disabled={!editable}
             required
           >
@@ -110,9 +113,20 @@ export function OnboardingActivationDraftForm({
           />
         </label>
         {editable ? (
-          <button type="submit" disabled={loading} className="bomi-btn-primary bomi-focus-ring">
-            {loading ? "Saving…" : "Save people draft"}
-          </button>
+          <>
+            {!canSave ? (
+              <p className="text-xs text-[var(--bomi-text-muted)]" role="status">
+                Choose a client administrator before saving.
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              disabled={loading || !canSave}
+              className="bomi-btn-primary bomi-focus-ring disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {loading ? "Saving…" : "Save people draft"}
+            </button>
+          </>
         ) : (
           <p className="text-sm text-[var(--bomi-text-muted)]">This session is no longer editable.</p>
         )}
