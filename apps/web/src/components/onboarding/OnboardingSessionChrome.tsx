@@ -21,8 +21,8 @@ export function OnboardingSessionChrome({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-      <OnboardingSessionStepStrip sessionId={id} currentSegment={segment} />
       <OnboardingSessionSubNav sessionId={id} />
+      <OnboardingSessionStepStrip sessionId={id} currentSegment={segment} />
     </>
   );
 }

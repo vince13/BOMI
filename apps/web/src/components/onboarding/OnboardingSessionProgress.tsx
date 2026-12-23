@@ -27,7 +27,7 @@ export function OnboardingSessionProgress({
     {
       href: base,
       title: "Workspace",
-      detail: "Sources, references, save, and submit for review.",
+      detail: "Sources, references, session owner transfer, save marker, and submit for review.",
     },
     {
       href: `${base}/review`,

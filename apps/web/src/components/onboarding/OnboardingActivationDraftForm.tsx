@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { EntityOption } from "../../lib/entity-options";
+import { onboardingDraftSectionPersisted } from "../../lib/onboarding-draft-section";
 import { FormCard } from "../FormCard";
 
 export function OnboardingActivationDraftForm({
@@ -27,17 +28,34 @@ export function OnboardingActivationDraftForm({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [bootstrapId, setBootstrapId] = useState(initialBootstrapAdminUserAccountId);
+  const [roleNotes, setRoleNotes] = useState(initialRoleNotes);
+  const [editing, setEditing] = useState(
+    () =>
+      !(
+        onboardingDraftSectionPersisted(baseDraft, "activation") &&
+        Boolean(initialBootstrapAdminUserAccountId.trim())
+      ),
+  );
+
+  const formLocked = editable && !editing;
+  const fieldsDisabled = !editable || formLocked;
   const canSave = Boolean(bootstrapId.trim());
+
+  useEffect(() => {
+    if (!editing) {
+      setBootstrapId(initialBootstrapAdminUserAccountId);
+      setRoleNotes(initialRoleNotes);
+    }
+  }, [initialBootstrapAdminUserAccountId, initialRoleNotes, editing]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editable) return;
+    if (!editable || formLocked) return;
     setLoading(true);
     setError("");
     setMessage("");
-    const data = new FormData(event.currentTarget);
-    const bootstrapAdminUserAccountId = String(data.get("bootstrapAdminUserAccountId") ?? "").trim();
-    const roleNotes = String(data.get("roleNotes") ?? "").trim();
+    const bootstrapAdminUserAccountId = bootstrapId.trim();
+    const trimmedNotes = roleNotes.trim();
     if (!bootstrapAdminUserAccountId) {
       setError("Choose the client’s primary BOMI login (business administrator designate).");
       setLoading(false);
@@ -46,7 +64,7 @@ export function OnboardingActivationDraftForm({
     const activation = {
       ...((baseDraft.activation as Record<string, unknown> | undefined) ?? {}),
       bootstrapAdminUserAccountId,
-      ...(roleNotes ? { roleNotes } : {}),
+      ...(trimmedNotes ? { roleNotes: trimmedNotes } : {}),
     };
     const draftContent = { ...baseDraft, activation };
     try {
@@ -62,6 +80,7 @@ export function OnboardingActivationDraftForm({
         return;
       }
       setMessage("Saved. This user receives bootstrap grants when the session is activated.");
+      setEditing(false);
       router.refresh();
     } catch {
       setError("Save could not be completed.");
@@ -75,15 +94,24 @@ export function OnboardingActivationDraftForm({
       title="Client BOMI administrator (post-activation)"
       description="The person who will run the business in BOMI day to day. They receive role templates at activation – not the TechMaloo staff member who clicks Activate. Must already have a tenant login."
     >
+      {!editable ? (
+        <p className="mb-3 text-sm text-[var(--bomi-text-muted)]">This session is no longer editable.</p>
+      ) : null}
+      {formLocked ? (
+        <p className="mb-3 text-sm text-[var(--bomi-text-muted)]" role="status">
+          Client admin choice is saved in the draft. Click <strong>Edit draft section</strong> to change
+          it.
+        </p>
+      ) : null}
       <form onSubmit={submit} className="space-y-4">
         <label className="block text-sm">
           <span className="font-medium">Designated client administrator</span>
           <select
             name="bootstrapAdminUserAccountId"
-            className="bomi-input bomi-focus-ring mt-1 w-full"
+            className="bomi-input bomi-focus-ring mt-1 w-full disabled:cursor-not-allowed disabled:opacity-70"
             value={bootstrapId}
             onChange={(event) => setBootstrapId(event.target.value)}
-            disabled={!editable}
+            disabled={fieldsDisabled}
             required
           >
             <option value="" disabled>
@@ -105,14 +133,15 @@ export function OnboardingActivationDraftForm({
           <span className="font-medium">Intended roles (draft note)</span>
           <textarea
             name="roleNotes"
-            className="bomi-input bomi-focus-ring mt-1 w-full"
+            className="bomi-input bomi-focus-ring mt-1 w-full disabled:cursor-not-allowed disabled:opacity-70"
             rows={3}
-            disabled={!editable}
-            defaultValue={initialRoleNotes}
+            disabled={fieldsDisabled}
+            value={roleNotes}
+            onChange={(event) => setRoleNotes(event.target.value)}
             placeholder="e.g. Jane = CEO + business admin; Kwame = chairman (read-only review)."
           />
         </label>
-        {editable ? (
+        {editable && editing ? (
           <>
             {!canSave ? (
               <p className="text-xs text-[var(--bomi-text-muted)]" role="status">
@@ -124,18 +153,33 @@ export function OnboardingActivationDraftForm({
               disabled={loading || !canSave}
               className="bomi-btn-primary bomi-focus-ring disabled:cursor-not-allowed disabled:opacity-45"
             >
-              {loading ? "Saving…" : "Save people draft"}
+              {loading ? "Saving…" : "Save draft section"}
             </button>
           </>
-        ) : (
-          <p className="text-sm text-[var(--bomi-text-muted)]">This session is no longer editable.</p>
-        )}
+        ) : null}
+        {editable && formLocked ? (
+          <button
+            type="button"
+            className="bomi-btn-secondary bomi-focus-ring"
+            onClick={() => {
+              setMessage("");
+              setError("");
+              setEditing(true);
+            }}
+          >
+            Edit draft section
+          </button>
+        ) : null}
         {error ? (
           <p className="text-sm text-[var(--bomi-danger,#9b2c2c)]" role="alert">
             {error}
           </p>
         ) : null}
-        {message ? <p className="text-sm text-[var(--bomi-success,#2d6a4f)]">{message}</p> : null}
+        {message ? (
+          <p className="text-sm text-[var(--bomi-success,#2d6a4f)]" data-testid="draft-section-success">
+            {message}
+          </p>
+        ) : null}
       </form>
     </FormCard>
   );

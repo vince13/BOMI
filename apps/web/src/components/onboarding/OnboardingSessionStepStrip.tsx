@@ -27,9 +27,8 @@ export function OnboardingSessionStepStrip({
         Set up this business — choose a step
       </p>
       <p className="mt-0.5 text-xs text-[var(--bomi-text-muted)]">
-        Business details are not entered on Workspace alone. Start with{" "}
-        <strong className="font-semibold text-[var(--bomi-ink)]">Business</strong>, then Locations and
-        Client admin.
+        Work left to right through the tabs. On Workspace, use <strong className="font-semibold text-[var(--bomi-ink)]">Submit revision</strong>{" "}
+        when Business, Locations, and Client admin are saved, then open Review.
       </p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {STEPS.map((step) => {

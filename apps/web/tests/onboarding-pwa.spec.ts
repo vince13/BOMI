@@ -488,7 +488,8 @@ test.describe("WP03 onboarding PWA browser verification", () => {
     await signIn(page);
     await page.goto(`/onboarding/${id}/business`);
     await expect(page.getByText(/not editable/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save draft section" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Edit draft section" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Save draft section" })).toBeHidden();
   });
 
   test("review without workflow.approve – actions unavailable", async ({ page }) => {

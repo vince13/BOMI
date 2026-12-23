@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { onboardingDraftSectionPersisted } from "../lib/onboarding-draft-section";
 import { FormCard } from "./FormCard";
 
 interface Field {
@@ -39,6 +40,16 @@ export function OnboardingDraftSectionForm({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [values, setValues] = useState(initialValues);
+  const [editing, setEditing] = useState(
+    () => !onboardingDraftSectionPersisted(baseDraft, sectionKey),
+  );
+
+  const formLocked = editable && !editing;
+  const fieldsDisabled = !editable || formLocked;
+
+  useEffect(() => {
+    if (!editing) setValues(initialValues);
+  }, [initialValues, editing]);
 
   const missingRequired = fields.some(
     (field) => field.required && !String(values[field.name] ?? "").trim(),
@@ -46,7 +57,7 @@ export function OnboardingDraftSectionForm({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editable) return;
+    if (!editable || formLocked) return;
     setLoading(true);
     setError("");
     setMessage("");
@@ -78,6 +89,7 @@ export function OnboardingDraftSectionForm({
         return;
       }
       setMessage("Draft saved. Submission is still separate from approval.");
+      setEditing(false);
       router.refresh();
     } catch {
       setError("Save could not be completed. No success is claimed.");
@@ -93,29 +105,36 @@ export function OnboardingDraftSectionForm({
           This session is not editable in its current status. Clarification may restore editing.
         </p>
       ) : null}
-      <form className="grid gap-4" onSubmit={submit} aria-disabled={!editable}>
+      {formLocked ? (
+        <p className="mb-3 text-sm text-[var(--bomi-text-muted)]" role="status">
+          This section is saved in the draft. Click <strong>Edit draft section</strong> to change it.
+        </p>
+      ) : null}
+      <form className="grid gap-4" onSubmit={submit} aria-disabled={fieldsDisabled}>
         {fields.map((field) => (
           <label key={field.name} className="grid gap-1 text-sm">
             <span className="font-medium text-[var(--bomi-ink)]">{field.label}</span>
             {field.type === "textarea" ? (
               <textarea
                 name={field.name}
-                className="bomi-input bomi-focus-ring min-h-24"
+                className="bomi-input bomi-focus-ring min-h-24 disabled:cursor-not-allowed disabled:opacity-70"
                 value={values[field.name] ?? ""}
                 onChange={(event) =>
                   setValues((current) => ({ ...current, [field.name]: event.target.value }))
                 }
-                disabled={!editable}
+                disabled={fieldsDisabled}
+                readOnly={formLocked}
               />
             ) : (
               <input
                 name={field.name}
-                className="bomi-input bomi-focus-ring"
+                className="bomi-input bomi-focus-ring disabled:cursor-not-allowed disabled:opacity-70"
                 value={values[field.name] ?? ""}
                 onChange={(event) =>
                   setValues((current) => ({ ...current, [field.name]: event.target.value }))
                 }
-                disabled={!editable}
+                disabled={fieldsDisabled}
+                readOnly={formLocked}
               />
             )}
             {field.help ? (
@@ -123,18 +142,33 @@ export function OnboardingDraftSectionForm({
             ) : null}
           </label>
         ))}
-        {missingRequired && editable ? (
+        {missingRequired && editable && editing ? (
           <p className="text-xs text-[var(--bomi-text-muted)]" role="status">
             Fill required fields before saving this section.
           </p>
         ) : null}
-        <button
-          type="submit"
-          className="bomi-btn-primary w-fit disabled:cursor-not-allowed disabled:opacity-45"
-          disabled={!editable || loading || missingRequired}
-        >
-          {loading ? "Saving…" : "Save draft section"}
-        </button>
+        {editable && editing ? (
+          <button
+            type="submit"
+            className="bomi-btn-primary w-fit disabled:cursor-not-allowed disabled:opacity-45"
+            disabled={loading || missingRequired}
+          >
+            {loading ? "Saving…" : "Save draft section"}
+          </button>
+        ) : null}
+        {editable && formLocked ? (
+          <button
+            type="button"
+            className="bomi-btn-secondary bomi-focus-ring w-fit"
+            onClick={() => {
+              setMessage("");
+              setError("");
+              setEditing(true);
+            }}
+          >
+            Edit draft section
+          </button>
+        ) : null}
       </form>
       {error ? (
         <p className="mt-3 text-sm text-red-700" role="alert">

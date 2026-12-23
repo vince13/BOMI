@@ -40,15 +40,11 @@ export function buildOnboardingSessionDisplayRows(
   return sessions.map((row) => {
     const id = String(row.id ?? "");
     const business = draftBusiness(row);
-    const hasName =
-      Boolean(String(business.legalName ?? "").trim()) ||
-      Boolean(String(business.operatingName ?? "").trim());
     const status = String(row.status ?? "draft");
-    const startOnBusiness =
-      !hasName && status !== "activated" && status !== "archived";
+    const openOnBusiness = status !== "activated" && status !== "archived";
     return {
       id,
-      href: startOnBusiness ? `/onboarding/${id}/business` : `/onboarding/${id}`,
+      href: openOnBusiness ? `/onboarding/${id}/business` : `/onboarding/${id}/review`,
       businessLabel: onboardingBusinessLabel(row, nodes),
       businessSubtitle: onboardingBusinessSubtitle(row, nodes),
       status: String(row.status ?? "draft"),

@@ -12,10 +12,10 @@ export function OnboardingSessionSubNav({ sessionId }: { sessionId?: string }) {
 
   const base = `/onboarding/${id}`;
   const links = [
-    { href: base, label: "Workspace", exact: true },
     { href: `${base}/business`, label: "Business" },
     { href: `${base}/locations`, label: "Locations" },
     { href: `${base}/people`, label: "Client admin" },
+    { href: base, label: "Workspace", exact: true },
     { href: `${base}/review`, label: "Review" },
   ];
 
