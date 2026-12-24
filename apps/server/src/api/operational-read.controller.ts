@@ -444,6 +444,14 @@ const routes: readonly ReadRoute[] = [
     searchColumns: ["analysis_kind"],
   },
   {
+    path: "ai/analysis-sources",
+    table: "ai_analysis_sources",
+    permission: "ai.read",
+    grantTable: "ai_permission_grants",
+    order: "created_at, id",
+    searchColumns: ["source_module", "source_kind"],
+  },
+  {
     path: "ai/configuration-proposals",
     table: "ai_configuration_proposals",
     permission: "ai.read",

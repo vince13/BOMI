@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   aiAnalysisFormSchema,
@@ -13,6 +13,16 @@ import {
 } from "../infrastructure/database/authorised-request-runner";
 import { requirePermission } from "../modules/organisation/application/require-permission";
 import { recordAiAnalysis } from "../modules/ai/application/record-ai-analysis";
+import {
+  listAiSourceRecords,
+  listAvailableAiSourceTypes,
+} from "../modules/ai/application/analysis-sources";
+import {
+  aiSourceRecordsQuerySchema,
+  aiSourceTypesQuerySchema,
+  type AiSourceRecordsQuery,
+  type AiSourceTypesQuery,
+} from "./ai-source-query";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import { ApiException } from "./api-exception";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
@@ -23,6 +33,53 @@ import type { SessionQueryClient } from "../infrastructure/database/authorised-s
 @UseGuards(AuthGuard)
 export class AiController {
   constructor(private readonly runner: AuthorisedRequestRunner) {}
+
+  @Get("source-types")
+  async sourceTypes(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiSourceTypesQuerySchema)) query: AiSourceTypesQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "ai_permission_grants",
+        permissionCode: "ai.record_analysis",
+        scopeType: query.scopeType,
+        scopeId: query.scopeId,
+      });
+      return listAvailableAiSourceTypes(client, query);
+    });
+  }
+
+  @Get("source-records")
+  async sourceRecords(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiSourceRecordsQuerySchema)) query: AiSourceRecordsQuery,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "ai_permission_grants",
+        permissionCode: "ai.record_analysis",
+        scopeType: query.scopeType,
+        scopeId: query.scopeId,
+      });
+      const result = await listAiSourceRecords(client, query);
+      if (!result.ok) {
+        if (result.reason === "unknown_source_type") {
+          throw new ApiException(
+            400,
+            "validation_failed",
+            "Choose a recognised record type for the analysis source.",
+          );
+        }
+        throw new ApiException(
+          403,
+          "permission_denied",
+          "You do not have read permission for this record type at this level.",
+        );
+      }
+      return result.records;
+    });
+  }
 
   @Post("model-versions")
   @HttpCode(201)
@@ -63,19 +120,26 @@ export class AiController {
         scopeId: body.scopeId,
       });
       await assertModelScope(client, body.modelVersionId, body.scopeType, body.scopeId);
-      const recorded = await client.query<{ prompt_id: string }>(
-        `INSERT INTO ai_prompt_versions (
-           tenant_id, model_version_id, prompt_text, scope_type, scope_id, owner_user_account_id
-         ) VALUES (
-           bomi.current_tenant_id(), $1::uuid, $2, $3, $4::uuid, bomi.current_user_account_id()
-         ) RETURNING id AS prompt_id`,
-        [body.modelVersionId, body.promptText, body.scopeType, body.scopeId],
-      );
-      const id = recorded.rows[0]?.prompt_id;
-      if (typeof id !== "string") {
-        throw new ApiException(400, "ai_prompt_not_recorded", "Prompt was not recorded.");
+      try {
+        const recorded = await client.query<{ prompt_id: string }>(
+          `SELECT bomi.register_ai_prompt($1::uuid, $2) AS prompt_id`,
+          [body.modelVersionId, body.promptText],
+        );
+        const id = recorded.rows[0]?.prompt_id;
+        if (typeof id !== "string") {
+          throw new ApiException(400, "ai_prompt_not_recorded", "Prompt was not recorded.");
+        }
+        return { ok: true, id };
+      } catch (error) {
+        if (error instanceof ApiException) throw error;
+        if (error instanceof Error && "code" in error) {
+          const code = (error as { code?: string }).code;
+          if (code === "42501" || code === "23514" || code === "23505") {
+            throw new ApiException(403, "ai_access_not_granted", "AI operation refused.");
+          }
+        }
+        throw error;
       }
-      return { ok: true, id };
     });
   }
 

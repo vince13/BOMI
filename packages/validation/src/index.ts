@@ -15,6 +15,7 @@ export * from "./forms";
 export * from "./business-control-food";
 export * from "./business-control-hospitality";
 export * from "./business-control-construction";
+export * from "./ai-analysis-sources";
 export * from "./business-control-ai";
 export * from "./business-control-reporting";
 export * from "./storefront-commerce";
