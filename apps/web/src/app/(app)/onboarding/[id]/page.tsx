@@ -229,10 +229,10 @@ export default async function OnboardingSessionPage({
             result={ownerTransferDisplay}
             columns={[
               { key: "created_at", label: "When", format: "datetime" },
-              "previous_owner_label",
-              "new_owner_label",
-              "changed_by_label",
-              "reason",
+              { key: "previous_owner_label" },
+              { key: "new_owner_label" },
+              { key: "changed_by_label" },
+              { key: "reason" },
             ]}
             empty="No owner transfers recorded for this session."
             searchable={false}
@@ -272,8 +272,8 @@ export default async function OnboardingSessionPage({
           className="mt-0"
           result={submittedDisplay}
           columns={[
-            "revision_number",
-            "submitted_by_label",
+            { key: "revision_number" },
+            { key: "submitted_by_label" },
             { key: "submitted_at", label: "Submitted", format: "datetime" },
           ]}
         />
@@ -283,9 +283,9 @@ export default async function OnboardingSessionPage({
           className="mt-0"
           result={reviewsDisplay}
           columns={[
-            "decision",
-            "reviewer_label",
-            "revision_id",
+            { key: "decision" },
+            { key: "reviewer_label" },
+            { key: "revision_id" },
             { key: "reviewed_at", label: "Reviewed", format: "datetime" },
           ]}
         />
