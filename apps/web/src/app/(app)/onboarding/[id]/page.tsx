@@ -20,10 +20,16 @@ import {
   onboardingSubmitChecks,
   readinessBlockedReason,
 } from "../../../../lib/onboarding-draft-readiness";
+import { formatDateTimeWithDisplay } from "../../../../lib/format";
 import { draftBusiness, draftOwnerContact } from "../../../../lib/onboarding-session-display";
 import { hasManageGrantsAtTenant, hasWorkflowOnScope } from "../../../../lib/onboarding-permissions";
+import {
+  buildCanonicalNameLookup,
+  enrichOnboardingReferences,
+  formatOnboardingScopeLabel,
+} from "../../../../lib/onboarding-workspace-display";
+import { listNodes, listPermissions } from "../../../../lib/organisation.server";
 import { loadOnboardingUserLabels } from "../../../../lib/onboarding-user-labels.server";
-import { listPermissions } from "../../../../lib/organisation.server";
 import { workflowActorLabel } from "../../../../lib/workflow-directory-labels";
 import type { JsonRecord } from "../../../../lib/records";
 
@@ -52,6 +58,7 @@ export default async function OnboardingSessionPage({
     authSession,
     members,
     ownerTransfers,
+    nodes,
   ] = await Promise.all([
     apiGet<JsonRecord>(`/api/v1/onboarding/${id}`),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/sources`),
@@ -67,6 +74,14 @@ export default async function OnboardingSessionPage({
     apiGet<{ tenantId: string }>("/api/v1/auth/session"),
     apiGet<JsonRecord[]>("/api/v1/workforce/members"),
     apiGet<JsonRecord[]>(`/api/v1/onboarding/${id}/owner-transfers`),
+    listNodes(),
+  ]);
+  const canonicalNames = buildCanonicalNameLookup([
+    { type: "legal_entity", result: legalEntities },
+    { type: "business", result: businesses },
+    { type: "brand", result: brands },
+    { type: "branch", result: branches },
+    { type: "location", result: locations },
   ]);
   const legalOpts = legalEntities.ok ? legalEntitiesToOptions(legalEntities.data) : [];
   const referenceOptions = {
@@ -138,6 +153,15 @@ export default async function OnboardingSessionPage({
         })),
       }
     : reviews;
+  const scopeLabel = formatOnboardingScopeLabel(scopeType, scopeId, nodes, canonicalNames);
+  const updatedLabel = formatDateTimeWithDisplay(row.updated_at);
+  const referencesDisplay = references.ok
+    ? { ok: true as const, data: enrichOnboardingReferences(references.data, canonicalNames) }
+    : references;
+  const referencesDescription =
+    status === "activated"
+      ? "Live organisation records created at activation (legal entity through location). Manual links from before activation are listed too."
+      : "Links to organisation records this session points at. After activation, BOMI adds rows for each created canonical record.";
 
   return (
     <main>
@@ -162,9 +186,7 @@ export default async function OnboardingSessionPage({
       ) : null}
       <SurfaceCard as="section" className="mb-8" aria-live="polite">
         <p className="text-sm">
-          <span className="font-medium text-[var(--bomi-text-muted)]">Scope</span>{" "}
-          {scopeType}
-          {scopeId ? ` · ${scopeId}` : " (tenant root)"}
+          <span className="font-medium text-[var(--bomi-text-muted)]">Scope</span> {scopeLabel}
         </p>
         {status === "activated" ? (
           <Callout tone="success" title="Activated">
@@ -180,7 +202,7 @@ export default async function OnboardingSessionPage({
           </Callout>
         ) : null}
         <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
-          Last updated {String(row.updated_at)}. Drafts may stay incomplete until you submit.
+          Last updated {updatedLabel}. Drafts may stay incomplete until you submit.
         </p>
       </SurfaceCard>
 
@@ -206,7 +228,7 @@ export default async function OnboardingSessionPage({
             className="mt-0"
             result={ownerTransferDisplay}
             columns={[
-              "created_at",
+              { key: "created_at", label: "When", format: "datetime" },
               "previous_owner_label",
               "new_owner_label",
               "changed_by_label",
@@ -224,28 +246,48 @@ export default async function OnboardingSessionPage({
           description="Notes on where information came from (documents, calls, third parties). Append-only audit of inputs."
           className="mt-0"
           result={sources}
-          columns={["source_type", "source_reference", "created_at"]}
+          columns={[
+            { key: "source_type", label: "Source type" },
+            { key: "source_reference", label: "Reference" },
+            { key: "created_at", label: "Recorded", format: "datetime" },
+          ]}
         />
         <DataTable
           title="Canonical references"
-          description="Links to existing organisation records this draft points at – references do not change live data by themselves."
+          description={referencesDescription}
           className="mt-0"
-          result={references}
-          columns={["reference_type", "reference_state", "reference_id", "created_at"]}
+          result={referencesDisplay}
+          columns={[
+            { key: "record_kind", label: "Record type" },
+            { key: "canonical_name", label: "Canonical name" },
+            { key: "link_status", label: "Link status" },
+            { key: "notes", label: "Notes" },
+            { key: "created_at", label: "Linked", format: "datetime" },
+          ]}
+          empty="No canonical links yet. After activation you should see legal entity, business, brand, branch, and location rows here."
         />
         <DataTable
           title="Submitted revisions"
           description="Each submit locks a revision for review. Compare revision numbers with review history."
           className="mt-0"
           result={submittedDisplay}
-          columns={["revision_number", "submitted_by_label", "submitted_at"]}
+          columns={[
+            "revision_number",
+            "submitted_by_label",
+            { key: "submitted_at", label: "Submitted", format: "datetime" },
+          ]}
         />
         <DataTable
           title="Review history"
           description="Owner or delegate decisions on submitted revisions."
           className="mt-0"
           result={reviewsDisplay}
-          columns={["decision", "reviewer_label", "revision_id", "reviewed_at"]}
+          columns={[
+            "decision",
+            "reviewer_label",
+            "revision_id",
+            { key: "reviewed_at", label: "Reviewed", format: "datetime" },
+          ]}
         />
       </ContentSection>
 

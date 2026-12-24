@@ -17,6 +17,9 @@ import {
   hasManageGrantsAtTenant,
   hasWorkflowOnScope,
 } from "../../../../../lib/onboarding-permissions";
+import {
+  onboardingReviewDecisionsOpen,
+} from "../../../../../lib/onboarding-review-status";
 import { loadOnboardingUserLabels } from "../../../../../lib/onboarding-user-labels.server";
 import { listNodes, listPermissions } from "../../../../../lib/organisation.server";
 import { workflowActorLabel } from "../../../../../lib/workflow-directory-labels";
@@ -121,17 +124,26 @@ export default async function OnboardingReviewPage({
       : [];
   const qualifiedApproverCount = approverRows.filter((row) => row.can_approve === "Yes").length;
 
+  const reviewDecisionsOpen = onboardingReviewDecisionsOpen(status);
   const canRecordDecision =
-    canReview && hasSubmittedRevision && !blockedSelfReview;
+    canReview && reviewDecisionsOpen && hasSubmittedRevision && !blockedSelfReview;
   const decisionBlockedReason = !canReview
     ? ""
-    : !hasSubmittedRevision
-      ? "Nothing has been submitted for review yet. Ask the drafter to use Submit revision on Workspace."
-      : isSessionOwner
-        ? "Session owners cannot approve their own onboarding session. A different user with workflow.approve must record the decision."
-        : isLatestSubmitter
-          ? "You cannot approve a revision you submitted. Ask another approver."
-          : "";
+    : !reviewDecisionsOpen
+      ? status === "activated"
+        ? "This session is activated — the company is live. Review is closed; see submission history and audit below."
+        : status === "approved"
+          ? "Session is approved and waiting for activation. New approve/reject/clarification decisions are not accepted."
+          : status === "rejected"
+            ? "Session was rejected. The drafter must restart editing and submit a new revision before review reopens."
+            : `Session status is ${status.replaceAll("_", " ")} — review decisions are not accepted in this state.`
+      : !hasSubmittedRevision
+        ? "Nothing has been submitted for review yet. Ask the drafter to use Submit revision on Workspace."
+        : isSessionOwner
+          ? "Session owners cannot approve their own onboarding session. A different user with workflow.approve must record the decision."
+          : isLatestSubmitter
+            ? "You cannot approve a revision you submitted. Ask another approver."
+            : "";
 
   return (
     <main>
@@ -152,6 +164,32 @@ export default async function OnboardingReviewPage({
             and click <strong>Submit revision</strong> after Business, Locations, and Client admin are
             complete. <strong>Mark saved</strong> only records progress — it does not appear in the table
             below and does not notify reviewers.
+          </p>
+        </Callout>
+      ) : null}
+
+      {status === "activated" ? (
+        <Callout tone="success" title="Activated — review closed">
+          <p className="text-sm">
+            Canonical organisation records were created at activation. This tab keeps the submission and
+            decision history for audit only — you cannot record new approvals, rejections, or clarification
+            requests. Manage the live business under{" "}
+            <Link href="/management" className="font-medium text-[var(--bomi-copper)]">
+              Management
+            </Link>{" "}
+            and{" "}
+            <Link href={`/onboarding/${id}`} className="font-medium text-[var(--bomi-copper)]">
+              Workspace
+            </Link>{" "}
+            (canonical references).
+          </p>
+        </Callout>
+      ) : status === "approved" ? (
+        <Callout tone="info" title="Approved — awaiting activation">
+          <p className="text-sm">
+            Review is complete. Only a user with <code className="text-xs">access.manage_grants</code>{" "}
+            should run <strong>Activate</strong> below (if not already done). Approve/reject/clarification
+            forms are disabled after approval.
           </p>
         </Callout>
       ) : null}
@@ -297,7 +335,7 @@ export default async function OnboardingReviewPage({
             You do not hold <code className="text-xs">workflow.approve</code> at this onboarding scope.{" "}
             <code className="text-xs">access.manage_grants</code> is not required for review.
           </Callout>
-        ) : (
+        ) : reviewDecisionsOpen ? (
           <>
             <Callout tone="info" title="Who can record a decision">
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
@@ -389,6 +427,10 @@ export default async function OnboardingReviewPage({
               submitGateReason={decisionBlockedReason}
             />
           </>
+        ) : (
+          <Callout tone="info" title="Review decisions closed">
+            <p className="text-sm">{decisionBlockedReason}</p>
+          </Callout>
         )}
       </RecordPanel>
     </main>
