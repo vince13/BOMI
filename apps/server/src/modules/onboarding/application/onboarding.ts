@@ -619,25 +619,30 @@ export async function transferOnboardingSessionOwner(
 
 export async function listOnboardingAudit(client: SessionQueryClient, sessionId: string) {
   const scope = await getSessionScope(client, sessionId);
+  const scopeId = scope.scopeType === "tenant" ? null : scope.scopeId;
   const mayReadTenantAudit = await permissionGranted(client, {
-    table: "access_permission_grants",
+    table: "evidence_permission_grants",
     permissionCode: "audit.read",
     scopeType: "tenant",
     scopeId: null,
   });
-  const mayReviewSession = await permissionGranted(client, {
-    table: "workflow_permission_grants",
-    permissionCode: "workflow.approve",
-    scopeType: scope.scopeType,
-    scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
-  });
-  const maySubmitSession = await permissionGranted(client, {
-    table: "workflow_permission_grants",
-    permissionCode: "workflow.submit",
-    scopeType: scope.scopeType,
-    scopeId: scope.scopeType === "tenant" ? null : scope.scopeId,
-  });
-  if (!mayReadTenantAudit && !mayReviewSession && !maySubmitSession) {
+  const mayUseWorkflow = async (permissionCode: "workflow.approve" | "workflow.submit") =>
+    (await permissionGranted(client, {
+      table: "workflow_permission_grants",
+      permissionCode,
+      scopeType: scope.scopeType,
+      scopeId,
+    })) ||
+    (scope.scopeType !== "tenant" &&
+      (await permissionGranted(client, {
+        table: "workflow_permission_grants",
+        permissionCode,
+        scopeType: "tenant",
+        scopeId: null,
+      })));
+  const mayReviewOrSubmit =
+    (await mayUseWorkflow("workflow.approve")) || (await mayUseWorkflow("workflow.submit"));
+  if (!mayReadTenantAudit && !mayReviewOrSubmit) {
     throw new ApiException(403, "permission_denied", "Permission is not granted.");
   }
   const r = await client.query(

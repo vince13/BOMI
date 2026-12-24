@@ -2,10 +2,13 @@ jest.mock("../../organisation/application/require-permission", () => ({
   requirePermission: jest.fn(async () => undefined),
   requireAllPermissions: jest.fn(async () => undefined),
   requireAccessManageGrants: jest.fn(async () => undefined),
+  requireWorkflowPermission: jest.fn(async () => undefined),
+  permissionGranted: jest.fn(async () => false),
 }));
 
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { ApiException } from "../../../api/api-exception";
+import { permissionGranted } from "../../organisation/application/require-permission";
 import * as onboarding from "./onboarding";
 
 // BOMI-IMPL-017 WP02 service tests. NO shared/live; no canonical write; no client injection; no-self; append-only; transaction; no activation.
@@ -290,5 +293,76 @@ describe("WP02 owner review + no-self-approval + authority", () => {
         decision: "request-clarification",
       }),
     ).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("onboarding session audit access", () => {
+  const mockedPermissionGranted = permissionGranted as jest.MockedFunction<
+    typeof permissionGranted
+  >;
+
+  function auditSessionClient(scopeType: "tenant" | "business"): MockClient {
+    return mockClient((sql) => {
+      if (sql.includes("FROM onboarding_sessions WHERE id")) {
+        return {
+          rows: [
+            {
+              scope_type: scopeType,
+              scope_id: scopeType === "tenant" ? null : REVISION,
+              status: "submitted",
+              revision: "1",
+              owner_user_account_id: OWNER,
+            },
+          ],
+        };
+      }
+      if (sql.includes("FROM audit_events")) {
+        return { rows: [{ id: "audit-1", action: "onboarding.submitted" }] };
+      }
+      return { rows: [] };
+    });
+  }
+
+  afterEach(() => {
+    mockedPermissionGranted.mockReset();
+  });
+
+  it("checks tenant audit.read in evidence_permission_grants", async () => {
+    const requirements: unknown[] = [];
+    mockedPermissionGranted.mockImplementation(async (_client, requirement) => {
+      requirements.push(requirement);
+      return (
+        requirement.table === "evidence_permission_grants" &&
+        requirement.permissionCode === "audit.read" &&
+        requirement.scopeType === "tenant" &&
+        requirement.scopeId === null
+      );
+    });
+    const rows = await onboarding.listOnboardingAudit(auditSessionClient("business"), SESSION);
+    expect(rows).toEqual([{ id: "audit-1", action: "onboarding.submitted" }]);
+    expect(requirements[0]).toMatchObject({
+      table: "evidence_permission_grants",
+      permissionCode: "audit.read",
+      scopeType: "tenant",
+      scopeId: null,
+    });
+  });
+
+  it("allows tenant workflow.approve on a child-scoped session", async () => {
+    mockedPermissionGranted.mockImplementation(
+      async (_client, requirement) =>
+        requirement.permissionCode === "workflow.approve" &&
+        requirement.scopeType === "tenant" &&
+        requirement.scopeId === null,
+    );
+    const rows = await onboarding.listOnboardingAudit(auditSessionClient("business"), SESSION);
+    expect(rows).toEqual([{ id: "audit-1", action: "onboarding.submitted" }]);
+  });
+
+  it("denies when no tenant audit.read or workflow grant exists", async () => {
+    mockedPermissionGranted.mockResolvedValue(false);
+    await expect(
+      onboarding.listOnboardingAudit(auditSessionClient("business"), SESSION),
+    ).rejects.toMatchObject({ status: 403 });
   });
 });
