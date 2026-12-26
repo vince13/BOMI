@@ -42,6 +42,15 @@ describe("Next 15.5.29 React hydration replay patch", () => {
       "next@15.5.29": "patches/next@15.5.29.patch",
     });
     expect(fs.existsSync(path.join(repoRoot, "patches/next@15.5.29.patch"))).toBe(true);
+
+    // A frozen pnpm install reads patchedDependencies before the full source copy.
+    // The Docker build must copy the patch files first or hosted API deploys fail.
+    const dockerfile = fs.readFileSync(path.join(repoRoot, "apps/server/Dockerfile"), "utf8");
+    const patchesCopy = dockerfile.indexOf("COPY patches patches");
+    const install = dockerfile.indexOf("pnpm install --frozen-lockfile");
+    expect(patchesCopy).toBeGreaterThan(-1);
+    expect(install).toBeGreaterThan(-1);
+    expect(patchesCopy).toBeLessThan(install);
   });
 
   it("installs the upstream hydration replay fix in every bundled React DOM build", () => {

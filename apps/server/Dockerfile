@@ -8,6 +8,7 @@ COPY packages/validation/package.json packages/validation/package.json
 COPY packages/configuration/package.json packages/configuration/package.json
 COPY packages/design-system/package.json packages/design-system/package.json
 COPY database/package.json database/package.json
+COPY patches patches
 RUN corepack enable && corepack prepare pnpm@10.15.0 --activate && pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @bomi/server... build
