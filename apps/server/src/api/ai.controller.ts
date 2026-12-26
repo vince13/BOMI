@@ -1,9 +1,27 @@
-import { Body, Controller, Get, HttpCode, Post, Query, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   aiAnalysisFormSchema,
+  aiExecutableModelCreateSchema,
   aiModelVersionSchema,
   aiPromptVersionSchema,
+  aiProviderConnectionCreateSchema,
+  aiProviderCredentialRotateSchema,
+  aiProviderListQuerySchema,
+  aiTaskRunCreateSchema,
+  aiTaskRunListQuerySchema,
+  aiTaskRunReviewSchema,
 } from "@bomi/validation";
 import type { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
@@ -11,7 +29,28 @@ import {
   AuthorisedRequestRunner,
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
-import { requirePermission } from "../modules/organisation/application/require-permission";
+import {
+  permissionGranted,
+  requirePermission,
+  type PermissionRequirement,
+} from "../modules/organisation/application/require-permission";
+import { AI_ANALYSIS_TASKS } from "../modules/ai/application/task-catalogue";
+import {
+  createExecutableModel,
+  createProviderConnection,
+  listExecutableModels,
+  listProviderConnections,
+  revokeProviderConnection,
+  rotateProviderCredential,
+} from "../modules/ai/application/provider-connections";
+import {
+  cancelTaskRun,
+  createTaskRun,
+  getTaskRunDetail,
+  getUsageSummary,
+  listTaskRuns,
+  reviewTaskRun,
+} from "../modules/ai/application/task-runs";
 import { recordAiAnalysis } from "../modules/ai/application/record-ai-analysis";
 import {
   listAiSourceRecords,
@@ -179,6 +218,282 @@ export class AiController {
       return result;
     });
   }
+
+  @Get("task-catalogue")
+  async taskCatalogue(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requireAnyPermissionAnywhere(client, TASK_CATALOGUE_PERMISSION_CODES);
+      return AI_ANALYSIS_TASKS.map((task) => ({
+        key: task.key,
+        version: task.version,
+        title: task.title,
+        category: task.category,
+        description: task.description,
+        supportedScopeTypes: task.supportedScopeTypes,
+        requiredCapabilities: task.requiredCapabilities,
+        requiredPermissions: task.requiredPermissions.map((entry) => entry.permissionCode),
+      }));
+    });
+  }
+
+  @Get("provider-connections")
+  async providerConnections(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiProviderListQuerySchema))
+    query: z.infer<typeof aiProviderListQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      if (query.scopeType && query.scopeId) {
+        await requireAnyPermission(
+          client,
+          scopedPermissions(TASK_CATALOGUE_PERMISSION_CODES, query.scopeType, query.scopeId),
+        );
+      } else {
+        await requireAnyPermissionAnywhere(client, TASK_CATALOGUE_PERMISSION_CODES);
+      }
+      return listProviderConnections(client, query);
+    });
+  }
+
+  @Post("provider-connections")
+  @HttpCode(201)
+  async createProviderConnectionRoute(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(aiProviderConnectionCreateSchema))
+    body: z.infer<typeof aiProviderConnectionCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client, authority }) => {
+      await requirePermission(client, {
+        table: "ai_permission_grants",
+        permissionCode: "ai.manage_providers",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return createProviderConnection(client, body, authority.tenantId);
+    });
+  }
+
+  @Post("provider-connections/:id/rotate-credential")
+  async rotateProviderCredentialRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) connectionId: string,
+    @Body(new ZodValidationPipe(aiProviderCredentialRotateSchema))
+    body: z.infer<typeof aiProviderCredentialRotateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client, authority }) => {
+      await requireConnectionManagePermission(client, connectionId);
+      return rotateProviderCredential(
+        client,
+        { connectionId, apiKey: body.apiKey },
+        authority.tenantId,
+      );
+    });
+  }
+
+  @Post("provider-connections/:id/revoke")
+  async revokeProviderConnectionRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) connectionId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requireConnectionManagePermission(client, connectionId);
+      return revokeProviderConnection(client, connectionId);
+    });
+  }
+
+  @Get("executable-models")
+  async executableModels(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiProviderListQuerySchema))
+    query: z.infer<typeof aiProviderListQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      if (query.scopeType && query.scopeId) {
+        await requireAnyPermission(
+          client,
+          scopedPermissions(TASK_CATALOGUE_PERMISSION_CODES, query.scopeType, query.scopeId),
+        );
+      } else {
+        await requireAnyPermissionAnywhere(client, TASK_CATALOGUE_PERMISSION_CODES);
+      }
+      return listExecutableModels(client, query);
+    });
+  }
+
+  @Post("executable-models")
+  @HttpCode(201)
+  async createExecutableModelRoute(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(aiExecutableModelCreateSchema))
+    body: z.infer<typeof aiExecutableModelCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requireConnectionManagePermission(client, body.connectionId);
+      return createExecutableModel(client, body);
+    });
+  }
+
+  @Get("task-runs")
+  async taskRuns(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiTaskRunListQuerySchema))
+    query: z.infer<typeof aiTaskRunListQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      if (query.scopeType && query.scopeId) {
+        await requireAnyPermission(
+          client,
+          scopedPermissions(TASK_RUN_PERMISSION_CODES, query.scopeType, query.scopeId),
+        );
+      } else {
+        await requireAnyPermissionAnywhere(client, TASK_RUN_PERMISSION_CODES);
+      }
+      return listTaskRuns(client, query);
+    });
+  }
+
+  @Post("task-runs")
+  @HttpCode(201)
+  async createTaskRunRoute(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(aiTaskRunCreateSchema))
+    body: z.infer<typeof aiTaskRunCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "ai_permission_grants",
+        permissionCode: "ai.run_task",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return createTaskRun(client, body);
+    });
+  }
+
+  @Get("task-runs/:id")
+  async taskRunDetail(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) runId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return getTaskRunDetail(client, runId);
+    });
+  }
+
+  @Post("task-runs/:id/cancel")
+  async cancelTaskRunRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) runId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return cancelTaskRun(client, runId);
+    });
+  }
+
+  @Post("task-runs/:id/review")
+  async reviewTaskRunRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) runId: string,
+    @Body(new ZodValidationPipe(aiTaskRunReviewSchema))
+    body: z.infer<typeof aiTaskRunReviewSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return reviewTaskRun(client, runId, body);
+    });
+  }
+
+  @Get("usage")
+  async usage(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiProviderListQuerySchema))
+    query: z.infer<typeof aiProviderListQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      if (query.scopeType && query.scopeId) {
+        await requireAnyPermission(
+          client,
+          scopedPermissions(TASK_RUN_PERMISSION_CODES, query.scopeType, query.scopeId),
+        );
+      } else {
+        await requireAnyPermissionAnywhere(client, TASK_RUN_PERMISSION_CODES);
+      }
+      return getUsageSummary(client, query);
+    });
+  }
+}
+
+const TASK_CATALOGUE_PERMISSION_CODES = [
+  "ai.manage_providers",
+  "ai.run_task",
+  "ai.review_output",
+  "ai.read",
+] as const;
+
+const TASK_RUN_PERMISSION_CODES = ["ai.run_task", "ai.review_output", "ai.read"] as const;
+
+function scopedPermissions(
+  permissionCodes: readonly string[],
+  scopeType: string,
+  scopeId: string,
+): readonly PermissionRequirement[] {
+  return permissionCodes.map((permissionCode) => ({
+    table: "ai_permission_grants" as const,
+    permissionCode,
+    scopeType: scopeType as PermissionRequirement["scopeType"],
+    scopeId,
+  }));
+}
+
+async function requireAnyPermission(
+  client: SessionQueryClient,
+  requirements: readonly PermissionRequirement[],
+): Promise<void> {
+  for (const requirement of requirements) {
+    if (await permissionGranted(client, requirement)) return;
+  }
+  throw new ApiException(403, "permission_denied", "Permission is not granted.");
+}
+
+async function requireAnyPermissionAnywhere(
+  client: SessionQueryClient,
+  permissionCodes: readonly string[],
+): Promise<void> {
+  const result = await client.query<{ allowed: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM ai_permission_grants AS access_grant
+       JOIN permissions AS permission ON permission.id = access_grant.permission_id
+       WHERE access_grant.tenant_id = bomi.current_tenant_id()
+         AND access_grant.actor_user_account_id = bomi.current_user_account_id()
+         AND access_grant.status = 'active'
+         AND permission.code = ANY($1::text[])
+     ) AS allowed`,
+    [permissionCodes],
+  );
+  if (result.rows[0]?.allowed !== true) {
+    throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  }
+}
+
+async function requireConnectionManagePermission(
+  client: SessionQueryClient,
+  connectionId: string,
+): Promise<void> {
+  const result = await client.query<{ scope_type: string; scope_id: string }>(
+    `SELECT scope_type, scope_id FROM ai_provider_connections
+     WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+    [connectionId],
+  );
+  const connection = result.rows[0];
+  if (!connection) {
+    throw new ApiException(403, "permission_denied", "AI provider management is not granted.");
+  }
+  await requirePermission(client, {
+    table: "ai_permission_grants",
+    permissionCode: "ai.manage_providers",
+    scopeType: connection.scope_type as PermissionRequirement["scopeType"],
+    scopeId: connection.scope_id,
+  });
 }
 
 async function assertModelScope(
@@ -194,6 +509,10 @@ async function assertModelScope(
   );
   const hit = row.rows[0];
   if (!hit || hit.scope_type !== scopeType || hit.scope_id !== scopeId) {
-    throw new ApiException(400, "ai_model_scope_mismatch", "Model scope does not match the request.");
+    throw new ApiException(
+      400,
+      "ai_model_scope_mismatch",
+      "Model scope does not match the request.",
+    );
   }
 }

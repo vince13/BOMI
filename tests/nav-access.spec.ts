@@ -94,6 +94,22 @@ describe("permission-aware navigation", () => {
     expect(canAccessPath("/", [])).toBe(true);
   });
 
+  it("shows intelligence for any AI workspace permission, not just ai.read", () => {
+    for (const code of [
+      "ai.read",
+      "ai.manage_providers",
+      "ai.run_task",
+      "ai.review_output",
+      "ai.register_model",
+      "ai.record_analysis",
+    ]) {
+      expect(
+        canAccessPath("/intelligence", [{ code, scope_type: "business", scope_id: "b1" }]),
+      ).toBe(true);
+    }
+    expect(canAccessPath("/intelligence", [{ code: "finance.read" }])).toBe(false);
+  });
+
   it("requires tenant-scope access administration for the access page", () => {
     expect(
       canAccessPath("/management/access", [

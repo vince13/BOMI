@@ -33,7 +33,17 @@ export const MODULE_ACCESS: ReadonlyArray<{
   { prefix: "/forms", anyOf: ["workflow.read", "workflow.submit", "workflow.approve"] },
   { prefix: "/evidence", anyOf: ["evidence.read", "audit.read"] },
   { prefix: "/reporting", anyOf: ["reporting.read"] },
-  { prefix: "/intelligence", anyOf: ["ai.read"] },
+  {
+    prefix: "/intelligence",
+    anyOf: [
+      "ai.read",
+      "ai.manage_providers",
+      "ai.run_task",
+      "ai.review_output",
+      "ai.register_model",
+      "ai.record_analysis",
+    ],
+  },
   { prefix: "/finance", anyOf: ["finance.read"] },
   { prefix: "/procurement", anyOf: ["procurement.read"] },
   { prefix: "/inventory", anyOf: ["inventory.read"] },

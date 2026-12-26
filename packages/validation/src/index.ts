@@ -17,6 +17,7 @@ export * from "./business-control-hospitality";
 export * from "./business-control-construction";
 export * from "./ai-analysis-sources";
 export * from "./business-control-ai";
+export * from "./ai-provider-infrastructure";
 export * from "./business-control-reporting";
 export * from "./storefront-commerce";
 export * from "./recruitment";

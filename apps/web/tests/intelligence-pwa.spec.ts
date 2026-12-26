@@ -229,6 +229,19 @@ test.beforeAll(async () => {
       res.end(JSON.stringify(store.proposals));
       return;
     }
+    if (
+      [
+        "/api/v1/ai/provider-connections",
+        "/api/v1/ai/executable-models",
+        "/api/v1/ai/task-catalogue",
+        "/api/v1/ai/task-runs",
+        "/api/v1/ai/usage",
+      ].includes(url.pathname) &&
+      req.method === "GET"
+    ) {
+      res.end(JSON.stringify([]));
+      return;
+    }
     if (url.pathname === "/api/v1/ai/source-types" && req.method === "GET") {
       res.end(
         JSON.stringify([

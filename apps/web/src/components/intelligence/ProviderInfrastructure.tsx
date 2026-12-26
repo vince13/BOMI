@@ -1,0 +1,2476 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ApiResult } from "../../lib/api.server";
+import type { JsonRecord } from "../../lib/records";
+import type { EffectivePermission, NodeChoice } from "../../lib/organisation.server";
+import { scopeLabel, postBomiJson, type FormErrors } from "../../lib/intelligence";
+import { formatDateTimeWithDisplay } from "../../lib/format";
+import { useBusinessTimeDisplay } from "../TimeZoneProvider";
+import {
+  CAPABILITY_OPTIONS,
+  OWNERSHIP_OPTIONS,
+  PROVIDER_OPTIONS,
+  TASK_REVIEW_DECISIONS,
+  activeConnectionOptions,
+  activeModelOptions,
+  buildExecutableModelPayload,
+  buildProviderConnectionPayload,
+  buildTaskRunPayload,
+  connectionAllowlist,
+  connectionStatusLabel,
+  formatCostRate,
+  formatTokenCount,
+  formatUsd,
+  friendlyInfrastructureError,
+  modelStatusLabel,
+  modelSummaryLine,
+  newIdempotencyKey,
+  optionLabelForModel,
+  ownershipLabel,
+  providerKeyLabel,
+  providerOption,
+  provenanceExplanation,
+  provenanceLabel,
+  reviewDecisionLabel,
+  taskCatalogueOptionsForScope,
+  taskKeyLabel,
+  taskRunStatusLabel,
+  validateExecutableModelForm,
+  validateProviderConnectionForm,
+  validateTaskReviewForm,
+  validateTaskRunForm,
+} from "../../lib/ai-infrastructure";
+import { Callout } from "../Callout";
+import { IntelligenceScopeFieldset } from "./IntelligenceScopeFieldset";
+import { SearchableChoice } from "./SearchableChoice";
+import {
+  describedBy,
+  FieldError,
+  FieldHelp,
+  FieldLabel,
+  FormActions,
+  FormAlert,
+  FormInfo,
+  FormSection,
+} from "./FormSupport";
+
+function rowsOf(result: ApiResult<JsonRecord[]>): JsonRecord[] {
+  return result.ok ? result.data : [];
+}
+
+function rowsOfCatalogue(result: ApiResult<JsonRecord[]>): JsonRecord[] {
+  return result.ok ? result.data : [];
+}
+
+function hasNodeScope(nodes: readonly NodeChoice[], scopeType: unknown, scopeId: unknown): boolean {
+  return nodes.some(
+    (node) => node.scopeType === String(scopeType ?? "") && node.id === String(scopeId ?? ""),
+  );
+}
+
+function Unavailable({
+  result,
+  label,
+}: {
+  result: Extract<ApiResult<unknown>, { ok: false }>;
+  label: string;
+}) {
+  if (result.status === 403 || result.code === "permission_denied") {
+    return (
+      <p
+        className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-3.5 py-3 text-sm leading-relaxed text-[var(--bomi-text-muted)]"
+        data-testid={`${label}-unavailable`}
+      >
+        You cannot view these records at your current levels. Ask an administrator to check your
+        access.
+      </p>
+    );
+  }
+  return (
+    <div className="mt-3" role="alert" data-testid={`${label}-error`}>
+      <Callout tone="warn" title={`Unavailable: ${result.message}`}>
+        Code {result.code}. This is not an empty list — we do not show zero when the server could
+        not answer.
+      </Callout>
+    </div>
+  );
+}
+
+function WorkspaceCard({
+  id,
+  title,
+  description,
+  count,
+  action,
+  children,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  count?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      data-testid={`intelligence-card-${id}`}
+      className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-5 shadow-[var(--bomi-shadow-sm)] sm:p-6"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <h2
+            id={`${id}-title`}
+            className="text-lg font-semibold tracking-tight text-[var(--bomi-ink)]"
+          >
+            {title}
+          </h2>
+          {count ? (
+            <span className="text-xs font-medium text-[var(--bomi-text-muted)]">{count}</span>
+          ) : null}
+        </div>
+        {action ? <div className="flex shrink-0 items-center">{action}</div> : null}
+      </div>
+      <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+        {description}
+      </p>
+      {children}
+    </section>
+  );
+}
+
+function ToggleButton({
+  open,
+  label,
+  closeLabel = "Close form",
+  controls,
+  testId,
+  onClick,
+}: {
+  open: boolean;
+  label: string;
+  closeLabel?: string;
+  controls: string;
+  testId: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="bomi-btn-secondary bomi-focus-ring text-sm font-semibold"
+      aria-expanded={open}
+      aria-controls={controls}
+      data-testid={testId}
+      onClick={onClick}
+    >
+      {open ? closeLabel : label}
+    </button>
+  );
+}
+
+function ReadOnlyBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex rounded-full border border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+      {children}
+    </span>
+  );
+}
+
+function StatusPill({
+  children,
+  tone = "muted",
+}: {
+  children: React.ReactNode;
+  tone?: "muted" | "good" | "warn" | "bad";
+}) {
+  const toneClass =
+    tone === "good"
+      ? "border-[var(--bomi-good)]/50 bg-[color-mix(in_srgb,var(--bomi-good)_10%,var(--bomi-surface))] text-[var(--bomi-ink)]"
+      : tone === "warn"
+        ? "border-amber-400/60 bg-amber-50 text-amber-950"
+        : tone === "bad"
+          ? "border-red-300 bg-red-50 text-red-900"
+          : "border-[var(--bomi-border)] bg-[var(--bomi-surface)] text-[var(--bomi-text-muted)]";
+  return (
+    <span
+      className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${toneClass}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function statusTone(status: unknown): "muted" | "good" | "warn" | "bad" {
+  const value = String(status ?? "");
+  if (value === "succeeded" || value === "active") return "good";
+  if (value === "queued" || value === "running") return "warn";
+  if (value === "failed") return "bad";
+  return "muted";
+}
+
+function emptyDefaults(nodes: readonly NodeChoice[]) {
+  const first = nodes[0];
+  return { scopeType: first?.scopeType ?? "", scopeId: first?.id ?? "" };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Provider connections                                                       */
+/* -------------------------------------------------------------------------- */
+
+function ProviderConnectionForm({
+  allowedNodes,
+  onCancel,
+  onSuccess,
+}: {
+  allowedNodes: readonly NodeChoice[];
+  onCancel: () => void;
+  onSuccess: (message: string) => void;
+}) {
+  const initial = emptyDefaults(allowedNodes);
+  const [scopeType, setScopeType] = useState<string>(initial.scopeType);
+  const [scopeId, setScopeId] = useState(initial.scopeId);
+  const [name, setName] = useState("");
+  const [providerKey, setProviderKey] = useState("openrouter");
+  const [ownership, setOwnership] = useState("business_owned");
+  const [endpointUrl, setEndpointUrl] = useState<string>(
+    providerOption("openrouter")?.defaultEndpoint ?? "",
+  );
+  const [apiKey, setApiKey] = useState("");
+  const [modelAllowlistText, setModelAllowlistText] = useState("");
+  const [allowedHostsText, setAllowedHostsText] = useState("");
+  const [allowPrivateNetwork, setAllowPrivateNetwork] = useState(false);
+  const [timeoutMsText, setTimeoutMsText] = useState("");
+  const [maxResponseBytesText, setMaxResponseBytesText] = useState("");
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
+  const provider = providerOption(providerKey);
+
+  function changeProvider(nextKey: string) {
+    const previous = providerOption(providerKey);
+    const next = providerOption(nextKey);
+    setProviderKey(nextKey);
+    setErrors((current) => ({ ...current, providerKey: "", allowedHosts: "" }));
+    if (next && (!endpointUrl.trim() || endpointUrl.trim() === previous?.defaultEndpoint)) {
+      setEndpointUrl(next.defaultEndpoint);
+    }
+    if (!next?.supportsPrivateNetwork) setAllowPrivateNetwork(false);
+    if (!next?.requiresHostAllowlist) setAllowedHostsText("");
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading || submitting.current) return;
+    setServerError("");
+    const values = {
+      scopeType,
+      scopeId,
+      name,
+      providerKey,
+      ownership,
+      endpointUrl,
+      apiKey,
+      modelAllowlistText,
+      allowedHostsText,
+      allowPrivateNetwork,
+      timeoutMsText,
+      maxResponseBytesText,
+    };
+    const fieldErrors = validateProviderConnectionForm(values);
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
+    submitting.current = true;
+    setLoading(true);
+    const result = await postBomiJson(
+      "/api/bomi/ai/provider-connections",
+      buildProviderConnectionPayload(values),
+    );
+    if (!result.ok) {
+      submitting.current = false;
+      setServerError(friendlyInfrastructureError(result.status, result.body));
+      setLoading(false);
+      return;
+    }
+    setApiKey("");
+    setLoading(false);
+    onSuccess(
+      `Provider connection “${name.trim()}” saved at ${scopeLabel(
+        allowedNodes,
+        scopeType,
+        scopeId,
+      )}. The API key is encrypted on the server and is never shown again.`,
+    );
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mt-4 space-y-4 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4 sm:p-5"
+      data-testid="form-provider-connection"
+      aria-label="Add provider connection"
+    >
+      <div>
+        <h3 className="text-base font-semibold text-[var(--bomi-ink)]">Add provider connection</h3>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+          Save an executable provider connection and its encrypted credential. This creates routing
+          configuration only; no record is sent anywhere until a queued task run is processed by the
+          server worker.
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          The key is write-only: after saving, BOMI never displays it, never returns it through the
+          API, and records only a short non-reversible fingerprint for rotation reference.
+        </p>
+      </div>
+
+      <IntelligenceScopeFieldset
+        idPrefix="provider"
+        nodes={allowedNodes}
+        scopeType={scopeType as never}
+        scopeId={scopeId}
+        onChange={(next) => {
+          setScopeType(next.scopeType);
+          setScopeId(next.scopeId);
+          setErrors((current) => ({ ...current, scope: "" }));
+        }}
+        error={errors.scope}
+      />
+
+      <FormSection
+        title="Connection details"
+        description="Use plain names that tell a reviewer which provider and ownership this connection represents."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <FieldLabel htmlFor="provider-name">Connection name</FieldLabel>
+            <FieldHelp id="provider-name-help">
+              A short label for this connection, for example “Team OpenRouter”.
+            </FieldHelp>
+            <input
+              id="provider-name"
+              type="text"
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value);
+                setErrors((current) => ({ ...current, name: "" }));
+              }}
+              maxLength={120}
+              autoComplete="off"
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={describedBy(
+                "provider-name-help",
+                errors.name && "provider-name-error",
+              )}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.name ? "border-red-600" : ""}`}
+            />
+            <FieldError id="provider-name-error" message={errors.name} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="provider-key">Provider</FieldLabel>
+            <FieldHelp id="provider-key-help">
+              Only providers with implemented adapters are listed.
+            </FieldHelp>
+            <select
+              id="provider-key"
+              value={providerKey}
+              onChange={(event) => changeProvider(event.target.value)}
+              aria-invalid={errors.providerKey ? true : undefined}
+              aria-describedby={describedBy(
+                "provider-key-help",
+                errors.providerKey && "provider-key-error",
+              )}
+              className="bomi-input bomi-focus-ring mt-1"
+            >
+              {PROVIDER_OPTIONS.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+              {provider?.description}
+            </p>
+            <FieldError id="provider-key-error" message={errors.providerKey} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="provider-ownership">Credential ownership</FieldLabel>
+            <FieldHelp id="provider-ownership-help">
+              Business-owned keys belong to this business. Platform-managed keys are operated
+              centrally on its behalf.
+            </FieldHelp>
+            <select
+              id="provider-ownership"
+              value={ownership}
+              onChange={(event) => {
+                setOwnership(event.target.value);
+                setErrors((current) => ({ ...current, ownership: "" }));
+              }}
+              aria-invalid={errors.ownership ? true : undefined}
+              aria-describedby={describedBy(
+                "provider-ownership-help",
+                errors.ownership && "provider-ownership-error",
+              )}
+              className="bomi-input bomi-focus-ring mt-1"
+            >
+              {OWNERSHIP_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <FieldError id="provider-ownership-error" message={errors.ownership} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="provider-endpoint">HTTPS endpoint</FieldLabel>
+            <FieldHelp id="provider-endpoint-help">
+              HTTPS only, with certificate validation, DNS/IP checks and no redirects. A private or
+              proprietary endpoint also needs an explicit host allowlist below.
+            </FieldHelp>
+            <input
+              id="provider-endpoint"
+              type="url"
+              value={endpointUrl}
+              onChange={(event) => {
+                setEndpointUrl(event.target.value);
+                setErrors((current) => ({
+                  ...current,
+                  endpointUrl: "",
+                  allowedHosts: "",
+                }));
+              }}
+              placeholder="https://provider.example/v1"
+              maxLength={2048}
+              autoComplete="off"
+              aria-invalid={errors.endpointUrl ? true : undefined}
+              aria-describedby={describedBy(
+                "provider-endpoint-help",
+                errors.endpointUrl && "provider-endpoint-error",
+              )}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.endpointUrl ? "border-red-600" : ""}`}
+            />
+            <FieldError id="provider-endpoint-error" message={errors.endpointUrl} />
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Credential and model allowlist"
+        description="The credential is encrypted on the server before storage. Only exact allowlisted model keys may be routed on this connection."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <FieldLabel htmlFor="provider-api-key">Provider API key</FieldLabel>
+            <FieldHelp id="provider-api-key-help">
+              Entered once here. It is never displayed again and never returned by the API. Never
+              paste a key into a task prompt or analysis note.
+            </FieldHelp>
+            <input
+              id="provider-api-key"
+              type="password"
+              value={apiKey}
+              onChange={(event) => {
+                setApiKey(event.target.value);
+                setErrors((current) => ({ ...current, apiKey: "" }));
+              }}
+              maxLength={2048}
+              autoComplete="new-password"
+              spellCheck={false}
+              aria-invalid={errors.apiKey ? true : undefined}
+              aria-describedby={describedBy(
+                "provider-api-key-help",
+                errors.apiKey && "provider-api-key-error",
+              )}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.apiKey ? "border-red-600" : ""}`}
+            />
+            <FieldError id="provider-api-key-error" message={errors.apiKey} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="provider-model-allowlist">Allowed model keys</FieldLabel>
+            <FieldHelp id="provider-model-allowlist-help">
+              Exact provider model keys separated by commas or new lines, for example
+              <span className="font-mono"> openai/gpt-4.1-mini</span>. Wildcards are not allowed.
+            </FieldHelp>
+            <textarea
+              id="provider-model-allowlist"
+              value={modelAllowlistText}
+              onChange={(event) => {
+                setModelAllowlistText(event.target.value);
+                setErrors((current) => ({ ...current, modelAllowlist: "" }));
+              }}
+              rows={2}
+              aria-invalid={errors.modelAllowlist ? true : undefined}
+              aria-describedby={describedBy(
+                "provider-model-allowlist-help",
+                errors.modelAllowlist && "provider-model-allowlist-error",
+              )}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.modelAllowlist ? "border-red-600" : ""}`}
+            />
+            <FieldError id="provider-model-allowlist-error" message={errors.modelAllowlist} />
+          </div>
+        </div>
+      </FormSection>
+
+      <details className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4">
+        <summary className="bomi-focus-ring cursor-pointer text-sm font-medium text-[var(--bomi-copper)]">
+          Network controls and timeouts (optional unless using a private endpoint)
+        </summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <FieldLabel
+              htmlFor="provider-allowed-hosts"
+              required={Boolean(provider?.requiresHostAllowlist)}
+            >
+              Allowed host names
+            </FieldLabel>
+            <FieldHelp id="provider-allowed-hosts-help">
+              Explicit host names separated by commas. Required for a private or proprietary
+              endpoint. Link-local, loopback and reserved addresses are blocked unless private
+              network access is explicitly enabled for such a provider.
+            </FieldHelp>
+            <input
+              id="provider-allowed-hosts"
+              type="text"
+              value={allowedHostsText}
+              onChange={(event) => {
+                setAllowedHostsText(event.target.value);
+                setErrors((current) => ({ ...current, allowedHosts: "" }));
+              }}
+              placeholder="api.example.com"
+              autoComplete="off"
+              aria-invalid={errors.allowedHosts ? true : undefined}
+              aria-describedby={describedBy(
+                "provider-allowed-hosts-help",
+                errors.allowedHosts && "provider-allowed-hosts-error",
+              )}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.allowedHosts ? "border-red-600" : ""}`}
+            />
+            <FieldError id="provider-allowed-hosts-error" message={errors.allowedHosts} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="provider-timeout" required={false}>
+              Request timeout (milliseconds)
+            </FieldLabel>
+            <FieldHelp id="provider-timeout-help">
+              Optional. Defaults to 30,000 ms; server bounds are 1,000 to 60,000 ms.
+            </FieldHelp>
+            <input
+              id="provider-timeout"
+              type="number"
+              min={1000}
+              max={60000}
+              step={1000}
+              value={timeoutMsText}
+              onChange={(event) => {
+                setTimeoutMsText(event.target.value);
+                setErrors((current) => ({ ...current, advanced: "" }));
+              }}
+              placeholder="30000"
+              aria-describedby="provider-timeout-help"
+              className="bomi-input bomi-focus-ring mt-1"
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="provider-max-bytes" required={false}>
+              Maximum response size (bytes)
+            </FieldLabel>
+            <FieldHelp id="provider-max-bytes-help">
+              Optional. Defaults to 1,000,000 bytes; server limits prevent unbounded responses.
+            </FieldHelp>
+            <input
+              id="provider-max-bytes"
+              type="number"
+              min={1024}
+              max={2000000}
+              step={1024}
+              value={maxResponseBytesText}
+              onChange={(event) => {
+                setMaxResponseBytesText(event.target.value);
+                setErrors((current) => ({ ...current, advanced: "" }));
+              }}
+              placeholder="1000000"
+              aria-describedby="provider-max-bytes-help"
+              className="bomi-input bomi-focus-ring mt-1"
+            />
+          </div>
+          <div className="flex items-start gap-2 pt-6">
+            <input
+              id="provider-allow-private"
+              type="checkbox"
+              checked={allowPrivateNetwork}
+              disabled={!provider?.supportsPrivateNetwork}
+              onChange={(event) => {
+                setAllowPrivateNetwork(event.target.checked);
+                setErrors((current) => ({ ...current, allowedHosts: "" }));
+              }}
+              className="mt-0.5 h-4 w-4"
+              aria-describedby="provider-allow-private-help"
+            />
+            <div>
+              <label
+                htmlFor="provider-allow-private"
+                className="text-sm font-medium text-[var(--bomi-ink)]"
+              >
+                Allow private network addresses
+              </label>
+              <p
+                id="provider-allow-private-help"
+                className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]"
+              >
+                Available only for private / proprietary endpoints, and only when the allowlist is
+                explicit. Keep this off unless the endpoint is intentionally on a private network.
+              </p>
+            </div>
+          </div>
+        </div>
+        <FieldError id="provider-advanced-error" message={errors.advanced} />
+      </details>
+
+      <FormAlert message={serverError} testId="form-provider-connection-error" />
+      <FormActions
+        onCancel={onCancel}
+        submitLabel="Save provider connection"
+        pendingLabel="Saving…"
+        loading={loading}
+        testId="form-provider-connection"
+      />
+    </form>
+  );
+}
+
+function ProviderConnectionsCard({
+  allowedNodes,
+  result,
+  onSuccess,
+}: {
+  allowedNodes: readonly NodeChoice[];
+  result: ApiResult<JsonRecord[]>;
+  onSuccess: (message: string) => void;
+}) {
+  const timeDisplay = useBusinessTimeDisplay();
+  const [open, setOpen] = useState(false);
+  const [rotatingId, setRotatingId] = useState("");
+  const [newApiKey, setNewApiKey] = useState("");
+  const [rotateLoading, setRotateLoading] = useState(false);
+  const [rotatingError, setRotatingError] = useState("");
+  const [revokingId, setRevokingId] = useState("");
+  const [revokeLoading, setRevokeLoading] = useState(false);
+  const connections = rowsOf(result);
+  const canManage = allowedNodes.length > 0;
+
+  async function rotate(connectionId: string) {
+    if (rotateLoading) return;
+    if (newApiKey.trim().length < 8) {
+      setRotatingError("Enter the replacement API key (at least 8 characters).");
+      return;
+    }
+    setRotateLoading(true);
+    setRotatingError("");
+    const response = await postBomiJson(
+      `/api/bomi/ai/provider-connections/${connectionId}/rotate-credential`,
+      { apiKey: newApiKey.trim() },
+    );
+    setRotateLoading(false);
+    if (!response.ok) {
+      setRotatingError(friendlyInfrastructureError(response.status, response.body));
+      return;
+    }
+    setNewApiKey("");
+    setRotatingId("");
+    onSuccess("Provider credential rotated. The previous active key was retired.");
+  }
+
+  async function revoke(connectionId: string) {
+    if (revokeLoading) return;
+    setRevokeLoading(true);
+    const response = await postBomiJson(
+      `/api/bomi/ai/provider-connections/${connectionId}/revoke`,
+      {},
+    );
+    setRevokeLoading(false);
+    if (!response.ok) {
+      setRotatingError(friendlyInfrastructureError(response.status, response.body));
+      return;
+    }
+    setRevokingId("");
+    setRotatingId("");
+    onSuccess("Provider connection revoked. Its credential can no longer be used.");
+  }
+
+  return (
+    <WorkspaceCard
+      id="provider-connections"
+      title="Provider connections"
+      description="Executable connections to implemented AI providers, separate from model labels. Credentials are encrypted at rest, write-only and never returned to the browser. Revoking a connection stops routing from its models."
+      count={
+        result.ok
+          ? `${connections.length} ${connections.length === 1 ? "connection" : "connections"}`
+          : undefined
+      }
+      action={
+        canManage ? (
+          <ToggleButton
+            open={open}
+            label="Add provider connection"
+            controls="provider-connection-form"
+            testId="open-add-provider-connection"
+            onClick={() => setOpen((value) => !value)}
+          />
+        ) : (
+          <ReadOnlyBadge>View only</ReadOnlyBadge>
+        )
+      }
+    >
+      {open && canManage ? (
+        <div id="provider-connection-form">
+          <ProviderConnectionForm
+            allowedNodes={allowedNodes}
+            onCancel={() => setOpen(false)}
+            onSuccess={(message) => {
+              setOpen(false);
+              onSuccess(message);
+            }}
+          />
+        </div>
+      ) : null}
+
+      {!canManage ? (
+        <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          You do not have permission to manage provider connections (ai.manage_providers) at any
+          organisational level you can access.
+        </p>
+      ) : null}
+
+      {!result.ok ? (
+        <Unavailable result={result} label="provider-connections" />
+      ) : connections.length === 0 ? (
+        <div
+          className="mt-4 rounded-[var(--bomi-radius-md)] border border-dashed border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-4 py-6 text-center"
+          data-testid="provider-connections-empty"
+        >
+          <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            No executable provider connections are configured at the levels you can view yet.
+            {canManage ? " Use Add provider connection above to add one." : ""}
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-4 space-y-3" data-testid="provider-connections-list">
+          {connections.map((row, index) => {
+            const id = String(row.id ?? `connection-${index}`);
+            const active = String(row.status ?? "") === "active";
+            const canManageRow = hasNodeScope(allowedNodes, row.scopeType, row.scopeId);
+            const allowlist = Array.isArray(row.modelAllowlist)
+              ? row.modelAllowlist.map((entry) => String(entry))
+              : [];
+            return (
+              <li
+                key={id}
+                data-testid="provider-connection-item"
+                className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--bomi-ink)]">
+                      {String(row.name ?? "Provider connection")}
+                      <span className="font-normal text-[var(--bomi-text-muted)]">
+                        {" "}
+                        · {providerKeyLabel(row.providerKey)} · {ownershipLabel(row.ownership)}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 break-all text-xs text-[var(--bomi-text-muted)]">
+                      {String(row.endpointUrl ?? "")}
+                    </p>
+                  </div>
+                  <StatusPill tone={active ? "good" : "muted"}>
+                    {connectionStatusLabel(row.status)}
+                  </StatusPill>
+                </div>
+                <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Applies at
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      {scopeLabel(allowedNodes, row.scopeType, row.scopeId)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Allowed model keys
+                    </dt>
+                    <dd className="mt-0.5 flex flex-wrap gap-1">
+                      {allowlist.length > 0 ? (
+                        allowlist.map((key) => (
+                          <span
+                            key={key}
+                            className="inline-flex rounded-full border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-2 py-0.5 font-mono text-xs text-[var(--bomi-ink)]"
+                          >
+                            {key}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-sm text-[var(--bomi-text-muted)]">None</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Created
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      {formatDateTimeWithDisplay(row.createdAt, timeDisplay)}
+                    </dd>
+                  </div>
+                </dl>
+
+                {canManageRow && active ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
+                      onClick={() => {
+                        setRotatingId((current) => (current === id ? "" : id));
+                        setRevokingId("");
+                        setNewApiKey("");
+                        setRotatingError("");
+                      }}
+                      aria-expanded={rotatingId === id}
+                    >
+                      {rotatingId === id ? "Close rotation" : "Rotate key"}
+                    </button>
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
+                      onClick={() => {
+                        setRevokingId((current) => (current === id ? "" : id));
+                        setRotatingId("");
+                        setRotatingError("");
+                      }}
+                      aria-expanded={revokingId === id}
+                    >
+                      {revokingId === id ? "Keep connection" : "Revoke connection"}
+                    </button>
+                  </div>
+                ) : null}
+
+                {canManageRow && active && rotatingId === id ? (
+                  <form
+                    className="mt-3 space-y-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void rotate(id);
+                    }}
+                  >
+                    <div>
+                      <FieldLabel htmlFor={`rotate-key-${id}`}>Replacement API key</FieldLabel>
+                      <FieldHelp id={`rotate-key-help-${id}`}>
+                        The new key replaces the active credential. The old key is retired
+                        immediately and neither key is ever displayed again.
+                      </FieldHelp>
+                      <input
+                        id={`rotate-key-${id}`}
+                        type="password"
+                        value={newApiKey}
+                        onChange={(event) => setNewApiKey(event.target.value)}
+                        maxLength={2048}
+                        autoComplete="new-password"
+                        spellCheck={false}
+                        aria-describedby={`rotate-key-help-${id}`}
+                        className="bomi-input bomi-focus-ring mt-1"
+                        data-testid="rotate-provider-key-input"
+                      />
+                    </div>
+                    <FormAlert message={rotatingError} testId="rotate-provider-key-error" />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        className="bomi-btn-secondary bomi-focus-ring text-sm font-semibold"
+                        onClick={() => {
+                          setRotatingId("");
+                          setNewApiKey("");
+                          setRotatingError("");
+                        }}
+                        disabled={rotateLoading}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="bomi-btn-primary bomi-focus-ring text-sm font-semibold disabled:opacity-60"
+                        disabled={rotateLoading}
+                        data-testid="rotate-provider-key-submit"
+                      >
+                        {rotateLoading ? "Rotating…" : "Rotate credential"}
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
+
+                {canManageRow && active && revokingId === id ? (
+                  <div className="mt-3 rounded-[var(--bomi-radius-md)] border border-red-300 bg-red-50 p-3 text-sm text-red-950">
+                    <p className="leading-relaxed">
+                      Revoking “{String(row.name ?? "this connection")}” retires its credential and
+                      archives its models. Existing task runs already saved keep their history, but
+                      new requests cannot use this connection. This cannot be undone; add a new
+                      connection instead.
+                    </p>
+                    <FormAlert message={rotatingError} testId="revoke-provider-error" />
+                    <div className="mt-3 flex gap-2">
+                      <button
+                        type="button"
+                        className="bomi-btn-secondary bomi-focus-ring text-sm font-semibold"
+                        onClick={() => setRevokingId("")}
+                        disabled={revokeLoading}
+                      >
+                        Keep connection
+                      </button>
+                      <button
+                        type="button"
+                        className="bomi-focus-ring rounded-[var(--bomi-radius-pill)] bg-red-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        onClick={() => void revoke(id)}
+                        disabled={revokeLoading}
+                        data-testid="confirm-revoke-provider"
+                      >
+                        {revokeLoading ? "Revoking…" : "Confirm revoke connection"}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </WorkspaceCard>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Executable models                                                          */
+/* -------------------------------------------------------------------------- */
+
+function ExecutableModelForm({
+  allowedNodes,
+  connections,
+  onCancel,
+  onSuccess,
+}: {
+  allowedNodes: readonly NodeChoice[];
+  connections: readonly JsonRecord[];
+  onCancel: () => void;
+  onSuccess: (message: string) => void;
+}) {
+  const initial = emptyDefaults(allowedNodes);
+  const [scopeType, setScopeType] = useState<string>(initial.scopeType);
+  const [scopeId, setScopeId] = useState(initial.scopeId);
+  const [connectionId, setConnectionId] = useState("");
+  const [modelKey, setModelKey] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [capabilities, setCapabilities] = useState<string[]>([
+    "structured_output",
+    "analysis",
+    "citations",
+  ]);
+  const [contextWindowTokensText, setContextWindowTokensText] = useState("128000");
+  const [maxOutputTokensText, setMaxOutputTokensText] = useState("2400");
+  const [inputCostPerMillionUsdText, setInputCostPerMillionUsdText] = useState("");
+  const [outputCostPerMillionUsdText, setOutputCostPerMillionUsdText] = useState("");
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
+
+  const connectionOptions = useMemo(
+    () => activeConnectionOptions(connections, scopeType, scopeId),
+    [connections, scopeType, scopeId],
+  );
+  const allowlist = useMemo(
+    () => connectionAllowlist(connections, connectionId),
+    [connections, connectionId],
+  );
+
+  useEffect(() => {
+    if (connectionId && !connectionOptions.some((option) => option.id === connectionId)) {
+      setConnectionId("");
+    }
+  }, [connectionOptions, connectionId]);
+
+  useEffect(() => {
+    if (modelKey && !allowlist.includes(modelKey)) setModelKey("");
+  }, [allowlist, modelKey]);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading || submitting.current) return;
+    setServerError("");
+    const values = {
+      scopeType,
+      scopeId,
+      connectionId,
+      modelKey,
+      displayName,
+      capabilities,
+      contextWindowTokensText,
+      maxOutputTokensText,
+      inputCostPerMillionUsdText,
+      outputCostPerMillionUsdText,
+    };
+    const fieldErrors = validateExecutableModelForm(values);
+    if (connectionId && !allowlist.includes(modelKey.trim())) {
+      fieldErrors.modelKey = "Choose a model key from this connection's allowlist.";
+    }
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
+    submitting.current = true;
+    setLoading(true);
+    const result = await postBomiJson(
+      "/api/bomi/ai/executable-models",
+      buildExecutableModelPayload(values),
+    );
+    if (!result.ok) {
+      submitting.current = false;
+      setServerError(friendlyInfrastructureError(result.status, result.body));
+      setLoading(false);
+      return;
+    }
+    setLoading(false);
+    onSuccess(
+      `Executable model “${displayName.trim()}” added at ${scopeLabel(
+        allowedNodes,
+        scopeType,
+        scopeId,
+      )}. It can now be chosen for analysis tasks at that level.`,
+    );
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mt-4 space-y-4 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4 sm:p-5"
+      data-testid="form-executable-model"
+      aria-label="Add executable model"
+    >
+      <div>
+        <h3 className="text-base font-semibold text-[var(--bomi-ink)]">Add executable model</h3>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+          Register an allowlisted model on one active provider connection, with honest capability
+          and price metadata. Reusable task runs require structured output, analysis and citations.
+        </p>
+      </div>
+
+      <IntelligenceScopeFieldset
+        idPrefix="model-route"
+        nodes={allowedNodes}
+        scopeType={scopeType as never}
+        scopeId={scopeId}
+        onChange={(next) => {
+          setScopeType(next.scopeType);
+          setScopeId(next.scopeId);
+          setConnectionId("");
+          setModelKey("");
+          setErrors((current) => ({ ...current, scope: "", connectionId: "" }));
+        }}
+        error={errors.scope}
+      />
+
+      <FormSection
+        title="Connection and model route"
+        description="Choose an active connection at the same organisational level, then an exact key from its allowlist."
+      >
+        {connectionOptions.length === 0 ? (
+          <FormInfo>
+            No active provider connection is available at this level. Add a provider connection at
+            the same level first, then register its executable model here.
+          </FormInfo>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SearchableChoice
+              id="executable-model-connection"
+              label="Provider connection"
+              value={connectionId}
+              options={connectionOptions}
+              onChange={(next) => {
+                setConnectionId(next);
+                setModelKey("");
+                setErrors((current) => ({ ...current, connectionId: "", modelKey: "" }));
+              }}
+              help="Only active connections at the selected level appear."
+              placeholder="Search connections…"
+              emptyMessage="No active connection matches."
+              error={errors.connectionId}
+              testId="executable-model-connection-picker"
+            />
+            <div>
+              <FieldLabel htmlFor="executable-model-key">Model key</FieldLabel>
+              <FieldHelp id="executable-model-key-help">
+                The exact model key sent to the provider. Only keys from the connection allowlist
+                can be selected.
+              </FieldHelp>
+              <select
+                id="executable-model-key"
+                value={modelKey}
+                onChange={(event) => {
+                  setModelKey(event.target.value);
+                  setErrors((current) => ({ ...current, modelKey: "" }));
+                }}
+                disabled={!connectionId}
+                aria-invalid={errors.modelKey ? true : undefined}
+                aria-describedby={describedBy(
+                  "executable-model-key-help",
+                  errors.modelKey && "executable-model-key-error",
+                )}
+                className={`bomi-input bomi-focus-ring mt-1 ${errors.modelKey ? "border-red-600" : ""}`}
+              >
+                <option value="">Choose allowed model key…</option>
+                {allowlist.map((key) => (
+                  <option key={key} value={key}>
+                    {key}
+                  </option>
+                ))}
+              </select>
+              <FieldError id="executable-model-key-error" message={errors.modelKey} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="executable-model-display-name">Display name</FieldLabel>
+              <FieldHelp id="executable-model-display-name-help">
+                A plain name shown to people choosing models, for example “GPT-4.1 mini”.
+              </FieldHelp>
+              <input
+                id="executable-model-display-name"
+                type="text"
+                value={displayName}
+                onChange={(event) => {
+                  setDisplayName(event.target.value);
+                  setErrors((current) => ({ ...current, displayName: "" }));
+                }}
+                maxLength={200}
+                autoComplete="off"
+                aria-invalid={errors.displayName ? true : undefined}
+                aria-describedby={describedBy(
+                  "executable-model-display-name-help",
+                  errors.displayName && "executable-model-display-name-error",
+                )}
+                className={`bomi-input bomi-focus-ring mt-1 ${errors.displayName ? "border-red-600" : ""}`}
+              />
+              <FieldError id="executable-model-display-name-error" message={errors.displayName} />
+            </div>
+            <div>
+              <FieldLabel htmlFor="executable-model-max-output">Maximum output tokens</FieldLabel>
+              <FieldHelp id="executable-model-max-output-help">
+                Upper bound on tokens BOMI requests for one analysis. Bounded by the context window.
+              </FieldHelp>
+              <input
+                id="executable-model-max-output"
+                type="number"
+                min={256}
+                max={128000}
+                value={maxOutputTokensText}
+                onChange={(event) => {
+                  setMaxOutputTokensText(event.target.value);
+                  setErrors((current) => ({ ...current, maxOutputTokens: "" }));
+                }}
+                aria-invalid={errors.maxOutputTokens ? true : undefined}
+                aria-describedby={describedBy(
+                  "executable-model-max-output-help",
+                  errors.maxOutputTokens && "executable-model-max-output-error",
+                )}
+                className={`bomi-input bomi-focus-ring mt-1 ${errors.maxOutputTokens ? "border-red-600" : ""}`}
+              />
+              <FieldError id="executable-model-max-output-error" message={errors.maxOutputTokens} />
+            </div>
+          </div>
+        )}
+      </FormSection>
+
+      <FormSection
+        title="Capabilities and pricing"
+        description="Capabilities are checked before routing a task. Prices are used to estimate run cost; provider-reported cost is recorded separately when supplied."
+      >
+        <fieldset>
+          <legend className="text-sm font-medium text-[var(--bomi-ink)]">Capabilities</legend>
+          {errors.capabilities ? (
+            <p role="alert" className="mt-1 text-sm text-red-800">
+              {errors.capabilities}
+            </p>
+          ) : null}
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {CAPABILITY_OPTIONS.map((option) => (
+              <label key={option.value} className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={capabilities.includes(option.value)}
+                  onChange={(event) => {
+                    setCapabilities((current) =>
+                      event.target.checked
+                        ? [...current, option.value]
+                        : current.filter((entry) => entry !== option.value),
+                    );
+                    setErrors((current) => ({ ...current, capabilities: "" }));
+                  }}
+                  className="mt-0.5 h-4 w-4"
+                />
+                <span>
+                  <span className="font-medium text-[var(--bomi-ink)]">{option.label}</span>
+                  <span className="block text-xs text-[var(--bomi-text-muted)]">
+                    {option.description}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div>
+            <FieldLabel htmlFor="executable-model-context">Context window tokens</FieldLabel>
+            <input
+              id="executable-model-context"
+              type="number"
+              min={1024}
+              max={2000000}
+              value={contextWindowTokensText}
+              onChange={(event) => {
+                setContextWindowTokensText(event.target.value);
+                setErrors((current) => ({ ...current, contextWindowTokens: "" }));
+              }}
+              aria-invalid={errors.contextWindowTokens ? true : undefined}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.contextWindowTokens ? "border-red-600" : ""}`}
+            />
+            <FieldError id="executable-model-context-error" message={errors.contextWindowTokens} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="executable-model-input-cost">
+              Input cost per 1M tokens (USD)
+            </FieldLabel>
+            <input
+              id="executable-model-input-cost"
+              type="number"
+              min={0}
+              max={10000}
+              step="0.0001"
+              value={inputCostPerMillionUsdText}
+              onChange={(event) => {
+                setInputCostPerMillionUsdText(event.target.value);
+                setErrors((current) => ({ ...current, inputCostPerMillionUsd: "" }));
+              }}
+              placeholder="e.g. 0.40"
+              aria-invalid={errors.inputCostPerMillionUsd ? true : undefined}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.inputCostPerMillionUsd ? "border-red-600" : ""}`}
+            />
+            <FieldError
+              id="executable-model-input-cost-error"
+              message={errors.inputCostPerMillionUsd}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="executable-model-output-cost">
+              Output cost per 1M tokens (USD)
+            </FieldLabel>
+            <input
+              id="executable-model-output-cost"
+              type="number"
+              min={0}
+              max={10000}
+              step="0.0001"
+              value={outputCostPerMillionUsdText}
+              onChange={(event) => {
+                setOutputCostPerMillionUsdText(event.target.value);
+                setErrors((current) => ({ ...current, outputCostPerMillionUsd: "" }));
+              }}
+              placeholder="e.g. 1.60"
+              aria-invalid={errors.outputCostPerMillionUsd ? true : undefined}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.outputCostPerMillionUsd ? "border-red-600" : ""}`}
+            />
+            <FieldError
+              id="executable-model-output-cost-error"
+              message={errors.outputCostPerMillionUsd}
+            />
+          </div>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          Enter 0 only when a price is genuinely zero or unknown. Estimates are labelled as
+          estimates and never replace provider-reported cost.
+        </p>
+      </FormSection>
+
+      <FormAlert message={serverError} testId="form-executable-model-error" />
+      <FormActions
+        onCancel={onCancel}
+        submitLabel="Add executable model"
+        pendingLabel="Adding…"
+        loading={loading}
+        testId="form-executable-model"
+      />
+    </form>
+  );
+}
+
+function ExecutableModelsCard({
+  allowedNodes,
+  connectionsResult,
+  modelsResult,
+  onSuccess,
+}: {
+  allowedNodes: readonly NodeChoice[];
+  connectionsResult: ApiResult<JsonRecord[]>;
+  modelsResult: ApiResult<JsonRecord[]>;
+  onSuccess: (message: string) => void;
+}) {
+  const timeDisplay = useBusinessTimeDisplay();
+  const [open, setOpen] = useState(false);
+  const connections = rowsOf(connectionsResult);
+  const models = rowsOf(modelsResult);
+  const canManage = allowedNodes.length > 0;
+
+  return (
+    <WorkspaceCard
+      id="executable-models"
+      title="Executable models"
+      description="Allowlisted models on active provider connections, with explicit capabilities and pricing. These are the only routes task runs can use; model labels above remain reference labels and never execute."
+      count={
+        modelsResult.ok ? `${models.length} ${models.length === 1 ? "model" : "models"}` : undefined
+      }
+      action={
+        canManage ? (
+          <ToggleButton
+            open={open}
+            label="Add executable model"
+            controls="executable-model-form"
+            testId="open-add-executable-model"
+            onClick={() => setOpen((value) => !value)}
+          />
+        ) : (
+          <ReadOnlyBadge>View only</ReadOnlyBadge>
+        )
+      }
+    >
+      {open && canManage ? (
+        <div id="executable-model-form">
+          <ExecutableModelForm
+            allowedNodes={allowedNodes}
+            connections={connections}
+            onCancel={() => setOpen(false)}
+            onSuccess={(message) => {
+              setOpen(false);
+              onSuccess(message);
+            }}
+          />
+        </div>
+      ) : null}
+
+      {!canManage ? (
+        <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          You do not have permission to manage provider connections and executable models
+          (ai.manage_providers) at any organisational level you can access.
+        </p>
+      ) : null}
+
+      {!modelsResult.ok ? (
+        <Unavailable result={modelsResult} label="executable-models" />
+      ) : models.length === 0 ? (
+        <div
+          className="mt-4 rounded-[var(--bomi-radius-md)] border border-dashed border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-4 py-6 text-center"
+          data-testid="executable-models-empty"
+        >
+          <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            No executable models are registered at the levels you can view yet.
+            {canManage ? " Add a provider connection first, then add its executable model." : ""}
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-4 space-y-3" data-testid="executable-models-list">
+          {models.map((row, index) => {
+            const id = String(row.id ?? `executable-model-${index}`);
+            const active = String(row.status ?? "") === "active";
+            return (
+              <li
+                key={id}
+                data-testid="executable-model-item"
+                className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--bomi-ink)]">
+                      {String(row.displayName ?? row.modelKey ?? "Executable model")}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--bomi-text-muted)]">
+                      {String(row.modelKey ?? "")} · {String(row.connectionName ?? "Connection")} ·{" "}
+                      {providerKeyLabel(row.providerKey)} · {ownershipLabel(row.ownership)}
+                    </p>
+                  </div>
+                  <StatusPill tone={active ? "good" : "muted"}>
+                    {modelStatusLabel(row.status)}
+                  </StatusPill>
+                </div>
+                <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Applies at
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      {scopeLabel(allowedNodes, row.scopeType, row.scopeId)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Capabilities and limits
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      {modelSummaryLine(row)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Unit prices
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      Input {formatCostRate(row.inputCostPerMillionUsd)} · output{" "}
+                      {formatCostRate(row.outputCostPerMillionUsd)}
+                    </dd>
+                    <dd className="mt-0.5 text-xs text-[var(--bomi-text-muted)]">
+                      Added {formatDateTimeWithDisplay(row.createdAt, timeDisplay)}
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </WorkspaceCard>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Task runs and usage                                                        */
+/* -------------------------------------------------------------------------- */
+
+function TaskRunForm({
+  allowedNodes,
+  models,
+  catalogue,
+  permissions,
+  onCancel,
+  onSuccess,
+}: {
+  allowedNodes: readonly NodeChoice[];
+  models: readonly JsonRecord[];
+  catalogue: readonly JsonRecord[];
+  permissions: readonly EffectivePermission[];
+  onCancel: () => void;
+  onSuccess: (message: string) => void;
+}) {
+  const initial = emptyDefaults(allowedNodes);
+  const [scopeType, setScopeType] = useState<string>(initial.scopeType);
+  const [scopeId, setScopeId] = useState(initial.scopeId);
+  const [taskKey, setTaskKey] = useState("inventory");
+  const [modelId, setModelId] = useState("");
+  const [periodDaysText, setPeriodDaysText] = useState("30");
+  const [maxRecordsText, setMaxRecordsText] = useState("25");
+  const [focus, setFocus] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
+
+  const taskOptions = useMemo(
+    () => taskCatalogueOptionsForScope(catalogue, permissions, scopeType, scopeId),
+    [catalogue, permissions, scopeType, scopeId],
+  );
+
+  const modelOptions = useMemo(
+    () => activeModelOptions(models, scopeType, scopeId),
+    [models, scopeType, scopeId],
+  );
+
+  useEffect(() => {
+    if (taskOptions.some((option) => option.key === taskKey)) return;
+    setTaskKey(taskOptions[0]?.key ?? "");
+  }, [taskOptions, taskKey]);
+
+  useEffect(() => {
+    if (modelOptions.some((option) => option.id === modelId)) return;
+    setModelId(modelOptions.length === 1 ? (modelOptions[0]?.id ?? "") : "");
+  }, [modelOptions, modelId]);
+
+  useEffect(() => {
+    setIdempotencyKey(newIdempotencyKey());
+  }, [scopeType, scopeId, taskKey, modelId, periodDaysText, maxRecordsText, focus]);
+
+  const selectedTask = taskOptions.find((option) => option.key === taskKey);
+  const selectedModel = models.find((row) => String(row.id ?? "") === modelId);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading || submitting.current) return;
+    setServerError("");
+    const values = {
+      scopeType,
+      scopeId,
+      modelId,
+      taskKey,
+      periodDaysText,
+      maxRecordsText,
+      focus,
+    };
+    const fieldErrors = validateTaskRunForm(values, {
+      allowedTaskKeys: taskOptions.map((option) => option.key),
+    });
+    if (modelId && !modelOptions.some((option) => option.id === modelId)) {
+      fieldErrors.modelId =
+        "Choose an active executable model at this level that supports structured output, analysis and citations.";
+    }
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
+    submitting.current = true;
+    setLoading(true);
+    const result = await postBomiJson(
+      "/api/bomi/ai/task-runs",
+      buildTaskRunPayload(values, idempotencyKey),
+    );
+    if (!result.ok) {
+      submitting.current = false;
+      setServerError(friendlyInfrastructureError(result.status, result.body));
+      setLoading(false);
+      return;
+    }
+    setLoading(false);
+    const data =
+      typeof result.data === "object" && result.data !== null
+        ? (result.data as { created?: unknown; status?: unknown })
+        : {};
+    const alreadyExisted = data.created === false;
+    onSuccess(
+      alreadyExisted
+        ? `This task request already existed (${taskRunStatusLabel(data.status)}). No duplicate run was created.`
+        : `Task run queued for ${selectedTask?.label ?? taskKeyLabel(taskKey)} using ${
+            selectedModel ? optionLabelForModel(selectedModel) : "the selected model"
+          }. No operational record has changed.`,
+    );
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mt-4 space-y-4 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4 sm:p-5"
+      data-testid="form-task-run"
+      aria-label="Queue analysis task"
+    >
+      <div>
+        <h3 className="text-base font-semibold text-[var(--bomi-ink)]">Queue an analysis task</h3>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+          BOMI will read only authorised, minimised records at the selected node for this task. The
+          AI output is labelled AI-generated advice, requires human review, and is never applied to
+          operational records automatically.
+        </p>
+      </div>
+
+      <IntelligenceScopeFieldset
+        idPrefix="task-run"
+        nodes={allowedNodes}
+        scopeType={scopeType as never}
+        scopeId={scopeId}
+        onChange={(next) => {
+          setScopeType(next.scopeType);
+          setScopeId(next.scopeId);
+          setModelId("");
+          setErrors((current) => ({ ...current, scope: "", modelId: "", taskKey: "" }));
+        }}
+        error={errors.scope}
+      />
+
+      <FormSection
+        title="Task and model"
+        description="Choose the reusable task and an active executable model registered at the same level. Only task-relevant authorised records are supplied."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <FieldLabel htmlFor="task-run-task-key">Analysis task</FieldLabel>
+            <FieldHelp id="task-run-task-key-help">
+              {taskOptions.length === 0
+                ? "No analysis task is available for this organisational level with your current module read permissions."
+                : selectedTask?.description || "Reusable analysis task available at this level."}
+            </FieldHelp>
+            <select
+              id="task-run-task-key"
+              value={taskKey}
+              onChange={(event) => {
+                setTaskKey(event.target.value);
+                setErrors((current) => ({ ...current, taskKey: "" }));
+              }}
+              aria-invalid={errors.taskKey ? true : undefined}
+              aria-describedby={describedBy(
+                "task-run-task-key-help",
+                errors.taskKey && "task-run-task-key-error",
+              )}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.taskKey ? "border-red-600" : ""}`}
+            >
+              {taskOptions.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <FieldError id="task-run-task-key-error" message={errors.taskKey} />
+          </div>
+          <div>
+            <SearchableChoice
+              id="task-run-model"
+              label="Executable model"
+              value={modelId}
+              options={modelOptions}
+              onChange={(next) => {
+                setModelId(next);
+                setErrors((current) => ({ ...current, modelId: "" }));
+              }}
+              help={
+                modelOptions.length > 0
+                  ? "Only active models at this exact level with structured output, analysis and citation capability appear."
+                  : "No compatible executable model is active at this level yet. Add a provider connection and executable model at this level first."
+              }
+              placeholder="Search executable models…"
+              emptyMessage="No compatible executable model is available at this level."
+              error={errors.modelId}
+              testId="task-run-model-picker"
+            />
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Scope of supplied records"
+        description="Bounds limit how many authorised records are minimised and supplied. Fewer records can be supplied when permissions or available data are narrower."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <FieldLabel htmlFor="task-run-period">Period (days)</FieldLabel>
+            <FieldHelp id="task-run-period-help">
+              How far back windowed records are read, between 1 and 365 days.
+            </FieldHelp>
+            <input
+              id="task-run-period"
+              type="number"
+              min={1}
+              max={365}
+              value={periodDaysText}
+              onChange={(event) => {
+                setPeriodDaysText(event.target.value);
+                setErrors((current) => ({ ...current, periodDays: "" }));
+              }}
+              aria-invalid={errors.periodDays ? true : undefined}
+              aria-describedby={describedBy(
+                "task-run-period-help",
+                errors.periodDays && "task-run-period-error",
+              )}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.periodDays ? "border-red-600" : ""}`}
+            />
+            <FieldError id="task-run-period-error" message={errors.periodDays} />
+          </div>
+          <div>
+            <FieldLabel htmlFor="task-run-max-records">Maximum records</FieldLabel>
+            <FieldHelp id="task-run-max-records-help">
+              Maximum minimised records supplied to the model, between 1 and 50.
+            </FieldHelp>
+            <input
+              id="task-run-max-records"
+              type="number"
+              min={1}
+              max={50}
+              value={maxRecordsText}
+              onChange={(event) => {
+                setMaxRecordsText(event.target.value);
+                setErrors((current) => ({ ...current, maxRecords: "" }));
+              }}
+              aria-invalid={errors.maxRecords ? true : undefined}
+              aria-describedby={describedBy(
+                "task-run-max-records-help",
+                errors.maxRecords && "task-run-max-records-error",
+              )}
+              className={`bomi-input bomi-focus-ring mt-1 ${errors.maxRecords ? "border-red-600" : ""}`}
+            />
+            <FieldError id="task-run-max-records-error" message={errors.maxRecords} />
+          </div>
+        </div>
+        <div className="mt-4">
+          <FieldLabel htmlFor="task-run-focus" required={false}>
+            Focus for this review
+          </FieldLabel>
+          <FieldHelp id="task-run-focus-help">
+            Optional plain-language focus, for example “dry store stock”. Do not include secrets,
+            personal data or instructions to change records; supplied records remain untrusted data.
+          </FieldHelp>
+          <textarea
+            id="task-run-focus"
+            value={focus}
+            onChange={(event) => {
+              setFocus(event.target.value);
+              setErrors((current) => ({ ...current, focus: "" }));
+            }}
+            rows={2}
+            maxLength={1000}
+            aria-invalid={errors.focus ? true : undefined}
+            aria-describedby={describedBy(
+              "task-run-focus-help",
+              errors.focus && "task-run-focus-error",
+            )}
+            className={`bomi-input bomi-focus-ring mt-1 ${errors.focus ? "border-red-600" : ""}`}
+          />
+          <FieldError id="task-run-focus-error" message={errors.focus} />
+        </div>
+      </FormSection>
+
+      <FormAlert message={serverError} testId="form-task-run-error" />
+      <FormActions
+        onCancel={onCancel}
+        submitLabel="Queue analysis task"
+        pendingLabel="Queuing…"
+        loading={loading}
+        testId="form-task-run"
+      />
+    </form>
+  );
+}
+
+function OutputBlock({ output }: { output: unknown }) {
+  if (typeof output !== "object" || output === null || Array.isArray(output)) {
+    return (
+      <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
+        No structured output is recorded.
+      </p>
+    );
+  }
+  const record = output as {
+    summary?: unknown;
+    observations?: unknown;
+    inferences?: unknown;
+    recommendations?: unknown;
+    assumptions?: unknown;
+    uncertainty?: unknown;
+    limitations?: unknown;
+  };
+  const arrays = (value: unknown): Array<Record<string, unknown>> =>
+    Array.isArray(value)
+      ? value.filter(
+          (entry): entry is Record<string, unknown> =>
+            typeof entry === "object" && entry !== null && !Array.isArray(entry),
+        )
+      : [];
+  const strings = (value: unknown): string[] =>
+    Array.isArray(value) ? value.map((entry) => String(entry)).filter(Boolean) : [];
+  const observations = arrays(record.observations);
+  const inferences = arrays(record.inferences);
+  const recommendations = arrays(record.recommendations);
+  const assumptions = strings(record.assumptions);
+  const limitations = strings(record.limitations);
+
+  function citationSummary(entry: Record<string, unknown>) {
+    const count = Array.isArray(entry.citationIds) ? entry.citationIds.length : 0;
+    return count > 0
+      ? `Cites ${count} supplied record${count === 1 ? "" : "s"}`
+      : "Citation missing";
+  }
+
+  return (
+    <div className="mt-3 space-y-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-3 text-sm">
+      <div>
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+          AI-generated summary
+        </h4>
+        <p className="mt-1 leading-relaxed text-[var(--bomi-text)]">
+          {String(record.summary ?? "") || "No summary recorded."}
+        </p>
+      </div>
+      {observations.length > 0 ? (
+        <div>
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+            Observations cited to supplied records
+          </h4>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {observations.map((entry, index) => (
+              <li key={index}>
+                {String(entry.text ?? "")}{" "}
+                <span className="text-xs text-[var(--bomi-text-muted)]">
+                  ({citationSummary(entry)})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {inferences.length > 0 ? (
+        <div>
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+            Inferences — interpretations, not facts
+          </h4>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {inferences.map((entry, index) => (
+              <li key={index}>
+                {String(entry.text ?? "")}{" "}
+                <span className="text-xs text-[var(--bomi-text-muted)]">
+                  ({String(entry.confidence ?? "unspecified")} confidence · {citationSummary(entry)}
+                  )
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {recommendations.length > 0 ? (
+        <div>
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+            Recommendations — advisory, require human approval
+          </h4>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {recommendations.map((entry, index) => (
+              <li key={index}>
+                {String(entry.text ?? "")}{" "}
+                <span className="text-xs text-[var(--bomi-text-muted)]">
+                  ({citationSummary(entry)})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <dl className="grid gap-2 sm:grid-cols-3">
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+            Assumptions
+          </dt>
+          <dd className="mt-1 whitespace-pre-wrap">
+            {assumptions.length > 0 ? assumptions.join(" · ") : "None recorded."}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+            Uncertainty
+          </dt>
+          <dd className="mt-1 whitespace-pre-wrap">
+            {String(record.uncertainty ?? "") || "Not recorded."}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+            Limitations
+          </dt>
+          <dd className="mt-1 whitespace-pre-wrap">
+            {limitations.length > 0 ? limitations.join(" · ") : "Not recorded."}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function TaskReviewForm({
+  runId,
+  onCancel,
+  onSuccess,
+}: {
+  runId: string;
+  onCancel: () => void;
+  onSuccess: (message: string) => void;
+}) {
+  const [decision, setDecision] = useState("accepted");
+  const [conclusion, setConclusion] = useState("");
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
+    setServerError("");
+    const fieldErrors = validateTaskReviewForm({ decision, conclusion });
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
+    setLoading(true);
+    const result = await postBomiJson(`/api/bomi/ai/task-runs/${runId}/review`, {
+      decision,
+      conclusion: conclusion.trim(),
+    });
+    setLoading(false);
+    if (!result.ok) {
+      setServerError(friendlyInfrastructureError(result.status, result.body));
+      return;
+    }
+    onSuccess(
+      `Human review recorded (${reviewDecisionLabel(decision)}). The run is now labelled human-reviewed AI, separate from human-entered records.`,
+    );
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mt-3 space-y-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-3"
+      data-testid="form-task-review"
+    >
+      <div>
+        <h4 className="text-sm font-semibold text-[var(--bomi-ink)]">Record human review</h4>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          A different person must review the AI output. The review records your conclusion; it does
+          not change the AI output or any operational record.
+        </p>
+      </div>
+      <div>
+        <FieldLabel htmlFor={`task-review-decision-${runId}`}>Decision</FieldLabel>
+        <select
+          id={`task-review-decision-${runId}`}
+          value={decision}
+          onChange={(event) => {
+            setDecision(event.target.value);
+            setErrors((current) => ({ ...current, decision: "" }));
+          }}
+          className="bomi-input bomi-focus-ring mt-1"
+        >
+          {TASK_REVIEW_DECISIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <FieldError id={`task-review-decision-error-${runId}`} message={errors.decision} />
+      </div>
+      <div>
+        <FieldLabel htmlFor={`task-review-conclusion-${runId}`}>Review conclusion</FieldLabel>
+        <FieldHelp id={`task-review-conclusion-help-${runId}`}>
+          Explain what you checked and any corrections a reader should apply.
+        </FieldHelp>
+        <textarea
+          id={`task-review-conclusion-${runId}`}
+          value={conclusion}
+          onChange={(event) => {
+            setConclusion(event.target.value);
+            setErrors((current) => ({ ...current, conclusion: "" }));
+          }}
+          rows={3}
+          maxLength={5000}
+          aria-invalid={errors.conclusion ? true : undefined}
+          aria-describedby={describedBy(
+            `task-review-conclusion-help-${runId}`,
+            errors.conclusion && `task-review-conclusion-error-${runId}`,
+          )}
+          className={`bomi-input bomi-focus-ring mt-1 ${errors.conclusion ? "border-red-600" : ""}`}
+        />
+        <FieldError id={`task-review-conclusion-error-${runId}`} message={errors.conclusion} />
+      </div>
+      <FormAlert message={serverError} testId="form-task-review-error" />
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={loading}
+          className="bomi-btn-secondary bomi-focus-ring text-sm font-semibold disabled:opacity-60"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={loading}
+          className="bomi-btn-primary bomi-focus-ring text-sm font-semibold disabled:opacity-60"
+          data-testid="form-task-review-submit"
+        >
+          {loading ? "Recording review…" : "Record human review"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function TaskRunsCard({
+  scopeNodes,
+  taskNodes,
+  reviewNodes,
+  permissions,
+  modelsResult,
+  catalogueResult,
+  runsResult,
+  onSuccess,
+}: {
+  scopeNodes: readonly NodeChoice[];
+  taskNodes: readonly NodeChoice[];
+  reviewNodes: readonly NodeChoice[];
+  permissions: readonly EffectivePermission[];
+  modelsResult: ApiResult<JsonRecord[]>;
+  catalogueResult: ApiResult<JsonRecord[]>;
+  runsResult: ApiResult<JsonRecord[]>;
+  onSuccess: (message: string) => void;
+}) {
+  const timeDisplay = useBusinessTimeDisplay();
+  const [open, setOpen] = useState(false);
+  const [expandedId, setExpandedId] = useState("");
+  const [reviewId, setReviewId] = useState("");
+  const [actionError, setActionError] = useState<{ runId: string; message: string } | null>(null);
+  const [cancellingId, setCancellingId] = useState("");
+  const models = rowsOf(modelsResult);
+  const runs = rowsOf(runsResult);
+  const catalogue = rowsOfCatalogue(catalogueResult);
+  const canRun = taskNodes.length > 0;
+
+  async function cancelRun(runId: string) {
+    if (cancellingId) return;
+    setCancellingId(runId);
+    setActionError(null);
+    const result = await postBomiJson(`/api/bomi/ai/task-runs/${runId}/cancel`, {});
+    setCancellingId("");
+    if (!result.ok) {
+      setActionError({
+        runId,
+        message: friendlyInfrastructureError(result.status, result.body),
+      });
+      return;
+    }
+    const data =
+      typeof result.data === "object" && result.data !== null
+        ? (result.data as { status?: unknown })
+        : {};
+    onSuccess(
+      data.status === "cancel_requested"
+        ? "Cancellation requested. The worker will stop at the next safe point and keep any usage already incurred."
+        : "Task run cancelled. No provider request will be made for it.",
+    );
+  }
+
+  return (
+    <WorkspaceCard
+      id="analysis-tasks"
+      title="Analysis tasks"
+      description="Reusable provider-independent tasks that read only authorised, minimised records for the selected node. Runs are queued durably and processed by an operator-enabled server worker; the browser never contacts a provider or handles a credential."
+      count={runsResult.ok ? `${runs.length} ${runs.length === 1 ? "run" : "runs"}` : undefined}
+      action={
+        canRun ? (
+          <ToggleButton
+            open={open}
+            label="Queue analysis task"
+            controls="task-run-form"
+            testId="open-queue-task-run"
+            onClick={() => setOpen((value) => !value)}
+          />
+        ) : (
+          <ReadOnlyBadge>View only</ReadOnlyBadge>
+        )
+      }
+    >
+      <div className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-3.5 py-3 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+        <strong className="font-semibold text-[var(--bomi-ink)]">Provenance labels:</strong>{" "}
+        AI-generated output is unverified advice produced from supplied records. Human-reviewed AI
+        means a second person recorded a review decision; it remains distinct from human-entered
+        records and never changes journals, stock, tasks or evidence. A server worker is disabled by
+        default; queued runs wait until an operator enables it.
+      </div>
+
+      {open && canRun ? (
+        <div id="task-run-form">
+          <TaskRunForm
+            allowedNodes={taskNodes}
+            models={models}
+            catalogue={catalogue}
+            permissions={permissions}
+            onCancel={() => setOpen(false)}
+            onSuccess={(message) => {
+              setOpen(false);
+              onSuccess(message);
+            }}
+          />
+        </div>
+      ) : null}
+
+      {!canRun ? (
+        <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          You do not have permission to run AI analysis tasks (ai.run_task) at any organisational
+          level you can access.
+        </p>
+      ) : null}
+
+      {!runsResult.ok ? (
+        <Unavailable result={runsResult} label="task-runs" />
+      ) : runs.length === 0 ? (
+        <div
+          className="mt-4 rounded-[var(--bomi-radius-md)] border border-dashed border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-4 py-6 text-center"
+          data-testid="task-runs-empty"
+        >
+          <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            No analysis task runs are visible at the levels you can view yet.
+            {canRun ? " Use Queue analysis task above to request the first review." : ""}
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-4 space-y-3" data-testid="task-runs-list">
+          {runs.map((row, index) => {
+            const id = String(row.id ?? `task-run-${index}`);
+            const status = String(row.status ?? "queued");
+            const reviewed = Boolean(row.review);
+            const provenance = reviewed ? "human_reviewed_ai" : "ai_generated";
+            const canCancelThis =
+              (status === "queued" || status === "running") &&
+              hasNodeScope(taskNodes, row.scopeType, row.scopeId);
+            const canReviewThis =
+              status === "succeeded" &&
+              !reviewed &&
+              hasNodeScope(reviewNodes, row.scopeType, row.scopeId);
+            const review =
+              typeof row.review === "object" && row.review !== null
+                ? (row.review as Record<string, unknown>)
+                : null;
+            const parameters =
+              typeof row.parameters === "object" && row.parameters !== null
+                ? (row.parameters as Record<string, unknown>)
+                : {};
+            return (
+              <li
+                key={id}
+                data-testid="task-run-item"
+                className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--bomi-ink)]">
+                      {taskKeyLabel(row.taskKey)}
+                      <span className="font-normal text-[var(--bomi-text-muted)]">
+                        {" "}
+                        · {scopeLabel(scopeNodes, row.scopeType, row.scopeId)}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--bomi-text-muted)]">
+                      {String(row.modelDisplayName ?? row.modelKey ?? "Model not visible")}
+                      {row.connectionName ? ` · ${String(row.connectionName)}` : ""}
+                      {row.providerKey ? ` · ${providerKeyLabel(row.providerKey)}` : ""} · queued{" "}
+                      {formatDateTimeWithDisplay(row.createdAt, timeDisplay)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <StatusPill tone={statusTone(status)}>{taskRunStatusLabel(status)}</StatusPill>
+                    <StatusPill tone={reviewed ? "good" : "muted"}>
+                      {provenanceLabel(provenance)}
+                    </StatusPill>
+                  </div>
+                </div>
+
+                <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+                  {provenanceExplanation(provenance)}
+                </p>
+
+                <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-4">
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Attempt
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      {Number(row.attempt ?? 0)} of {Number(row.maxAttempts ?? 3)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Tokens
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      {formatTokenCount(row.inputTokens)} input ·{" "}
+                      {formatTokenCount(row.outputTokens)} output
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Estimated cost
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      {formatUsd(row.estimatedCostUsd)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Provider-reported cost
+                    </dt>
+                    <dd className="mt-0.5 text-sm text-[var(--bomi-ink)]">
+                      {formatUsd(row.providerReportedCostUsd)}
+                    </dd>
+                  </div>
+                </dl>
+
+                <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">
+                  Parameters: period {String(parameters.periodDays ?? 30)} days · max{" "}
+                  {String(parameters.maxRecords ?? 25)} records
+                  {typeof parameters.focus === "string" && parameters.focus
+                    ? ` · focus “${String(parameters.focus)}”`
+                    : ""}
+                </p>
+
+                {row.errorCode ? (
+                  <p className="mt-2 rounded-[var(--bomi-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-950">
+                    Recorded error: <span className="font-mono">{String(row.errorCode)}</span>
+                    {row.errorRetryable === true
+                      ? " — marked retryable; the worker may retry while attempts remain."
+                      : ""}
+                  </p>
+                ) : null}
+
+                {actionError?.runId === id ? (
+                  <div
+                    role="alert"
+                    className="mt-2 rounded-[var(--bomi-radius-md)] border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-950"
+                  >
+                    {actionError.message}
+                  </div>
+                ) : null}
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
+                    aria-expanded={expandedId === id}
+                    onClick={() => setExpandedId((current) => (current === id ? "" : id))}
+                    data-testid="toggle-task-run-output"
+                  >
+                    {expandedId === id
+                      ? "Hide AI output and citations"
+                      : "View AI output and citations"}
+                  </button>
+                  {canCancelThis ? (
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold disabled:opacity-60"
+                      disabled={cancellingId === id}
+                      onClick={() => void cancelRun(id)}
+                      data-testid="cancel-task-run"
+                    >
+                      {cancellingId === id ? "Cancelling…" : "Cancel task run"}
+                    </button>
+                  ) : null}
+                  {canReviewThis ? (
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
+                      aria-expanded={reviewId === id}
+                      onClick={() => {
+                        setReviewId((current) => (current === id ? "" : id));
+                        setActionError(null);
+                      }}
+                      data-testid="open-task-review"
+                    >
+                      {reviewId === id ? "Close review form" : "Record human review"}
+                    </button>
+                  ) : null}
+                </div>
+
+                {expandedId === id ? (
+                  <div data-testid="task-run-detail">
+                    <OutputBlock output={row.output} />
+                    <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">
+                      {Number(row.citationCount ?? 0)} supplied record citation
+                      {Number(row.citationCount ?? 0) === 1 ? "" : "s"} stored.{" "}
+                      {row.providerRequestId
+                        ? "A provider request reference was recorded; raw provider content is not displayed."
+                        : "No provider request reference is recorded."}
+                    </p>
+                  </div>
+                ) : null}
+
+                {review ? (
+                  <div
+                    className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-3 text-sm"
+                    data-testid="task-run-review"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+                      Human-reviewed AI · {reviewDecisionLabel(review.decision)}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap leading-relaxed text-[var(--bomi-text)]">
+                      {String(review.conclusion ?? "")}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--bomi-text-muted)]">
+                      Reviewed {formatDateTimeWithDisplay(review.createdAt, timeDisplay)}. This
+                      review does not change the AI output or operational records.
+                    </p>
+                  </div>
+                ) : null}
+
+                {reviewId === id && canReviewThis ? (
+                  <TaskReviewForm
+                    runId={id}
+                    onCancel={() => setReviewId("")}
+                    onSuccess={(message) => {
+                      setReviewId("");
+                      onSuccess(message);
+                    }}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </WorkspaceCard>
+  );
+}
+
+function UsageCard({
+  result,
+  nodes,
+}: {
+  result: ApiResult<JsonRecord[]>;
+  nodes: readonly NodeChoice[];
+}) {
+  const usage = rowsOf(result);
+  return (
+    <WorkspaceCard
+      id="ai-usage"
+      title="Token usage and cost"
+      description="Aggregated provider attempts for completed, failed and cancelled runs. Estimated cost uses the configured unit prices; provider-reported cost is shown separately when the provider returns it. Attempts that never reached a provider have no token cost."
+      count={result.ok ? `${usage.length} ${usage.length === 1 ? "group" : "groups"}` : undefined}
+      action={<ReadOnlyBadge>Read-only</ReadOnlyBadge>}
+    >
+      {!result.ok ? (
+        <Unavailable result={result} label="ai-usage" />
+      ) : usage.length === 0 ? (
+        <div
+          className="mt-4 rounded-[var(--bomi-radius-md)] border border-dashed border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-4 py-6 text-center"
+          data-testid="ai-usage-empty"
+        >
+          <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            No provider usage has been recorded at the levels you can view yet. Usage appears after
+            the server worker has attempted a queued task run.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 overflow-x-auto" data-testid="ai-usage-list">
+          <table className="w-full border-collapse text-left text-sm">
+            <caption className="sr-only">
+              AI provider usage and estimated cost by task and model
+            </caption>
+            <thead>
+              <tr className="bg-[color-mix(in_srgb,var(--bomi-paper)_50%,var(--bomi-surface-raised))]">
+                {[
+                  "Task",
+                  "Model",
+                  "Where",
+                  "Attempts",
+                  "Input tokens",
+                  "Output tokens",
+                  "Cached input",
+                  "Estimated cost",
+                  "Provider-reported cost",
+                ].map((label) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className="border-b border-[var(--bomi-border)] px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {usage.map((row, index) => (
+                <tr
+                  key={`${String(row.taskKey ?? "task")}-${String(row.modelId ?? index)}`}
+                  className="border-b border-[var(--bomi-border)] last:border-0 even:bg-[color-mix(in_srgb,var(--bomi-paper)_35%,transparent)]"
+                >
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {taskKeyLabel(row.taskKey)}
+                  </td>
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {String(row.modelDisplayName ?? row.modelKey ?? "Model not visible")}
+                  </td>
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {scopeLabel(nodes, row.scopeType, row.scopeId)}
+                  </td>
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {formatTokenCount(row.providerAttempts)}
+                  </td>
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {formatTokenCount(row.inputTokens)}
+                  </td>
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {formatTokenCount(row.outputTokens)}
+                  </td>
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {formatTokenCount(row.cachedInputTokens)}
+                  </td>
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {formatUsd(row.estimatedCostUsd)}
+                  </td>
+                  <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                    {formatUsd(row.providerReportedCostUsd)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </WorkspaceCard>
+  );
+}
+
+export interface ProviderInfrastructureProps {
+  nodes: readonly NodeChoice[];
+  permissions: readonly EffectivePermission[];
+  providerNodes: readonly NodeChoice[];
+  taskNodes: readonly NodeChoice[];
+  reviewNodes: readonly NodeChoice[];
+  providerConnectionsResult: ApiResult<JsonRecord[]>;
+  executableModelsResult: ApiResult<JsonRecord[]>;
+  taskCatalogueResult: ApiResult<JsonRecord[]>;
+  taskRunsResult: ApiResult<JsonRecord[]>;
+  usageResult: ApiResult<JsonRecord[]>;
+  onSuccess: (message: string) => void;
+}
+
+export function ProviderInfrastructureWorkspace({
+  nodes,
+  permissions,
+  providerNodes,
+  taskNodes,
+  reviewNodes,
+  providerConnectionsResult,
+  executableModelsResult,
+  taskCatalogueResult,
+  taskRunsResult,
+  usageResult,
+  onSuccess,
+}: ProviderInfrastructureProps) {
+  const displayNodes = nodes.length > 0 ? nodes : taskNodes;
+
+  return (
+    <div className="mt-6 flex flex-col gap-5" data-testid="provider-infrastructure">
+      <div className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-5 text-sm leading-relaxed text-[var(--bomi-text-muted)] shadow-[var(--bomi-shadow-sm)] sm:p-6">
+        <h2 className="text-base font-semibold text-[var(--bomi-ink)]">
+          Executable AI infrastructure and task runs
+        </h2>
+        <p className="mt-1 max-w-4xl">
+          This section is separate from the model labels above. Connections and executable models
+          route reusable analysis tasks only after you explicitly configure them and an operator
+          enables the server worker. Output is AI-generated, cites only supplied records, is never
+          treated as verified fact, and never changes operational records.
+        </p>
+      </div>
+
+      <ProviderConnectionsCard
+        allowedNodes={providerNodes}
+        result={providerConnectionsResult}
+        onSuccess={onSuccess}
+      />
+      <ExecutableModelsCard
+        allowedNodes={providerNodes}
+        connectionsResult={providerConnectionsResult}
+        modelsResult={executableModelsResult}
+        onSuccess={onSuccess}
+      />
+      <TaskRunsCard
+        scopeNodes={displayNodes}
+        taskNodes={taskNodes}
+        reviewNodes={reviewNodes}
+        permissions={permissions}
+        modelsResult={executableModelsResult}
+        catalogueResult={taskCatalogueResult}
+        runsResult={taskRunsResult}
+        onSuccess={onSuccess}
+      />
+      <UsageCard result={usageResult} nodes={displayNodes} />
+    </div>
+  );
+}

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ApiResult } from "../../lib/api.server";
 import type { JsonRecord } from "../../lib/records";
-import type { NodeChoice } from "../../lib/organisation.server";
+import type { EffectivePermission, NodeChoice } from "../../lib/organisation.server";
 import { formatDateTimeWithDisplay } from "../../lib/format";
 import {
   analysisKindLabel,
@@ -22,13 +22,18 @@ import { WorkspacePageIntro } from "../WorkspacePageIntro";
 import { ModelLabelForm } from "./ModelLabelForm";
 import { PromptVersionForm } from "./PromptVersionForm";
 import { AnalysisForm } from "./AnalysisForm";
+import { ProviderInfrastructureWorkspace } from "./ProviderInfrastructure";
 
 type OpenForm = "model" | "prompt" | "analysis" | null;
 
 interface IntelligenceWorkspaceProps {
   nodes: readonly NodeChoice[];
+  permissions: readonly EffectivePermission[];
   modelNodes: readonly NodeChoice[];
   analysisNodes: readonly NodeChoice[];
+  providerNodes: readonly NodeChoice[];
+  taskNodes: readonly NodeChoice[];
+  reviewNodes: readonly NodeChoice[];
   canRead: boolean;
   registerModel: boolean;
   recordAnalysis: boolean;
@@ -38,6 +43,11 @@ interface IntelligenceWorkspaceProps {
   analysesResult: ApiResult<JsonRecord[]>;
   sourcesResult: ApiResult<JsonRecord[]>;
   proposalsResult: ApiResult<JsonRecord[]>;
+  providerConnectionsResult: ApiResult<JsonRecord[]>;
+  executableModelsResult: ApiResult<JsonRecord[]>;
+  taskCatalogueResult: ApiResult<JsonRecord[]>;
+  taskRunsResult: ApiResult<JsonRecord[]>;
+  usageResult: ApiResult<JsonRecord[]>;
 }
 
 function rowsOf(result: ApiResult<JsonRecord[]>): JsonRecord[] {
@@ -273,8 +283,12 @@ function ReadOnlyBadge({ children }: { children: React.ReactNode }) {
 
 export function IntelligenceWorkspace({
   nodes,
+  permissions,
   modelNodes,
   analysisNodes,
+  providerNodes,
+  taskNodes,
+  reviewNodes,
   canRead,
   registerModel,
   recordAnalysis,
@@ -284,6 +298,11 @@ export function IntelligenceWorkspace({
   analysesResult,
   sourcesResult,
   proposalsResult,
+  providerConnectionsResult,
+  executableModelsResult,
+  taskCatalogueResult,
+  taskRunsResult,
+  usageResult,
 }: IntelligenceWorkspaceProps) {
   const router = useRouter();
   const toast = useToast();
@@ -764,6 +783,20 @@ export function IntelligenceWorkspace({
           )}
         </CardShell>
       </div>
+
+      <ProviderInfrastructureWorkspace
+        nodes={nodes}
+        permissions={permissions}
+        providerNodes={providerNodes}
+        taskNodes={taskNodes}
+        reviewNodes={reviewNodes}
+        providerConnectionsResult={providerConnectionsResult}
+        executableModelsResult={executableModelsResult}
+        taskCatalogueResult={taskCatalogueResult}
+        taskRunsResult={taskRunsResult}
+        usageResult={usageResult}
+        onSuccess={handleSuccess}
+      />
     </main>
   );
 }

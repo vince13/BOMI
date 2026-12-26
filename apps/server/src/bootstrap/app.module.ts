@@ -26,12 +26,14 @@ import { WorkflowController } from "../api/workflow.controller";
 import { WorkforceController } from "../api/workforce.controller";
 import { AuthorisedRequestRunner } from "../infrastructure/database/authorised-request-runner";
 import { DatabasePool } from "../infrastructure/database/database-pool";
+import { AiTaskWorkerDatabasePool } from "../infrastructure/database/ai-task-worker-database-pool";
 import { MediaMaintenanceDatabasePool } from "../infrastructure/database/media-maintenance-database-pool";
 import { PaymentWebhookDatabasePool } from "../infrastructure/database/payment-webhook-database-pool";
 import { PaymentWebhookRequestRunner } from "../infrastructure/database/payment-webhook-request-runner";
 import { PublicRequestRunner } from "../infrastructure/database/public-request-runner";
 import { StorefrontRequestRunner } from "../infrastructure/storefront/storefront-request-runner";
 import { StorefrontSecurityMaintenanceService } from "../infrastructure/storefront/storefront-security-maintenance.service";
+import { AiTaskWorkerService } from "../infrastructure/workers/ai-task-worker.service";
 import { EvidenceR2Service } from "../modules/evidence/application/evidence-r2.service";
 import { HttpLoggingInterceptor } from "../infrastructure/observability/http-logging.interceptor";
 @Module({
@@ -62,6 +64,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
   ],
   providers: [
     DatabasePool,
+    AiTaskWorkerDatabasePool,
     MediaMaintenanceDatabasePool,
     AuthorisedRequestRunner,
     PublicRequestRunner,
@@ -69,6 +72,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     PaymentWebhookRequestRunner,
     StorefrontRequestRunner,
     StorefrontSecurityMaintenanceService,
+    AiTaskWorkerService,
     EvidenceR2Service,
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: HttpLoggingInterceptor },

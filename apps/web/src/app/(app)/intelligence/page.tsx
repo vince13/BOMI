@@ -9,8 +9,12 @@ export default async function IntelligencePage() {
   return (
     <IntelligenceWorkspace
       nodes={ws.nodes}
+      permissions={ws.permissions}
       modelNodes={ws.modelNodes}
       analysisNodes={ws.analysisNodes}
+      providerNodes={ws.providerNodes}
+      taskNodes={ws.taskNodes}
+      reviewNodes={ws.reviewNodes}
       canRead={ws.canRead}
       registerModel={ws.registerModel}
       recordAnalysis={ws.recordAnalysis}
@@ -20,6 +24,11 @@ export default async function IntelligencePage() {
       analysesResult={ws.analyses}
       sourcesResult={ws.sources}
       proposalsResult={ws.proposals}
+      providerConnectionsResult={ws.providerConnections}
+      executableModelsResult={ws.executableModels}
+      taskCatalogueResult={ws.taskCatalogue}
+      taskRunsResult={ws.taskRuns}
+      usageResult={ws.usage}
     />
   );
 }
