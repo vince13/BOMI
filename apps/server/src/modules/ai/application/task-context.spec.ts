@@ -59,6 +59,12 @@ describe("reusable AI analysis task catalogue and context", () => {
     }
   });
 
+  it("keeps every task output budget large enough for detailed cited analyses", () => {
+    for (const task of AI_ANALYSIS_TASKS) {
+      expect(task.maxOutputTokens).toBeGreaterThanOrEqual(6_000);
+    }
+  });
+
   it("restricts product performance to the business node and requires both commerce reads", () => {
     const task = findAiTaskDefinition("product_performance");
     expect(task?.supportedScopeTypes).toEqual(["business"]);

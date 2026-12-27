@@ -120,7 +120,7 @@ export const AI_ANALYSIS_TASKS: readonly AiTaskDefinition[] = [
           LIMIT $3`,
       },
     ],
-    maxOutputTokens: 2_400,
+    maxOutputTokens: 6_000,
     temperature: 0,
     systemPrompt: DATA_HANDLING_INSTRUCTIONS,
     taskInstructions:
@@ -228,7 +228,7 @@ export const AI_ANALYSIS_TASKS: readonly AiTaskDefinition[] = [
           LIMIT $3`,
       },
     ],
-    maxOutputTokens: 2_400,
+    maxOutputTokens: 6_000,
     temperature: 0,
     systemPrompt: DATA_HANDLING_INSTRUCTIONS,
     taskInstructions:
@@ -321,7 +321,7 @@ export const AI_ANALYSIS_TASKS: readonly AiTaskDefinition[] = [
           LIMIT $3`,
       },
     ],
-    maxOutputTokens: 2_400,
+    maxOutputTokens: 6_000,
     temperature: 0,
     systemPrompt: DATA_HANDLING_INSTRUCTIONS,
     taskInstructions:
@@ -357,7 +357,7 @@ export const AI_ANALYSIS_TASKS: readonly AiTaskDefinition[] = [
           LIMIT $3`,
       },
     ],
-    maxOutputTokens: 2_200,
+    maxOutputTokens: 6_000,
     temperature: 0,
     systemPrompt: DATA_HANDLING_INSTRUCTIONS,
     taskInstructions:
@@ -449,7 +449,7 @@ export const AI_ANALYSIS_TASKS: readonly AiTaskDefinition[] = [
           LIMIT $3`,
       },
     ],
-    maxOutputTokens: 2_400,
+    maxOutputTokens: 6_000,
     temperature: 0,
     systemPrompt: DATA_HANDLING_INSTRUCTIONS,
     taskInstructions:
