@@ -11,7 +11,7 @@
 | Web production build | `pnpm --filter @bomi/web build` | **PASS** — Next.js production build completed. |
 | Full Jest suite | `npx jest --runInBand` | **PASS** — Test Suites: **136 passed, 21 skipped, 157 total**; Tests: **625 passed, 104 skipped, 729 total**; 0 failed; 0 snapshots; ~31.6 s. |
 | Browser E2E | `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:intelligence` | **PASS** — **5 passed** (1 worker, ~2.5 min). |
-| Disposable PostgreSQL governance/RBAC test | `node scripts/database/ai-platform-governance-disposable-test.mjs` | **PASS** — `PASS disposable AI platform governance SQL verification`. |
+| Disposable PostgreSQL governance/RBAC test | `node scripts/database/ai-platform-governance-disposable-test.mjs` (CI: workflow `ai-governance-disposable.yml`) | **CI-gated** — requires Docker; prior local PASS at acceptance time; re-verify via green CI run after push (not claimed here if CI not yet run). |
 
 Skipped tests/suites are pre-existing platform/environment-conditional tests (DB/live-provider gated); no failure was suppressed or skipped for this phase.
 

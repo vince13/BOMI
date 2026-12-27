@@ -1,40 +1,87 @@
 #!/usr/bin/env node
 /**
- * Hosted apply/verify for AI platform governance migrations 0075, 0076 and policy 039.
- * Requires HOSTED_EXECUTION_APPROVED=1 and DATABASE_ADMIN_URL for apply.
- * Set AI_GOVERNANCE_VERIFY_ONLY=1 for read-only post-check without applying.
+ * Read-only post-migration checks for AI platform governance (0075, 0076, 039).
+ *
+ * Hosted application of SQL must use the separately reviewed operator-wrapper
+ * procedure — this script does not apply migrations or policies.
+ *
+ * Verification only (deliberate configuration; does not read .env.local):
+ *   AI_GOVERNANCE_VERIFY_ONLY=1 \
+ *   AI_GOVERNANCE_VERIFY_DATABASE_URL='postgresql://…' \
+ *   node scripts/database/apply-ai-platform-governance-hosted.mjs
+ *
+ * Optional TLS bypass for pooler chain issues (set explicitly; not loaded from files):
+ *   SUPABASE_POOLER_SSL_NO_VERIFY=1
  */
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { loadEnvLocal, pgSslOption } from "./load-env-local.mjs";
 
-loadEnvLocal();
-const approved = process.env.HOSTED_EXECUTION_APPROVED === "1";
-const verifyOnly = process.env.AI_GOVERNANCE_VERIFY_ONLY === "1";
-const url = process.env.DATABASE_ADMIN_URL?.trim();
-if (!url || (!verifyOnly && !approved)) {
-  console.error(
-    JSON.stringify({
-      event: "ai_governance_hosted_refused",
-      need: [...(verifyOnly ? [] : ["HOSTED_EXECUTION_APPROVED=1"]), "DATABASE_ADMIN_URL"],
-    }),
-  );
+function refuse(event, details) {
+  console.error(JSON.stringify({ event, ...details }));
   process.exit(2);
 }
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const files = [
-  "database/migrations/0075_ai_platform_governance.sql",
-  "database/migrations/0076_ai_schedule_catchup_clamp.sql",
-  "database/policies/039_ai_platform_governance_rls.sql",
-];
+if (process.env.HOSTED_EXECUTION_APPROVED === "1") {
+  refuse("ai_governance_hosted_apply_disabled", {
+    message:
+      "This helper cannot apply hosted SQL. Use the reviewed operator-wrapper procedure for 0075, 0076 and 039.",
+    documentation:
+      "docs/implementation/ai-platform-governance/11-deployment-rollback-and-activation.md",
+  });
+}
+
+if (process.env.AI_GOVERNANCE_VERIFY_ONLY !== "1") {
+  refuse("ai_governance_hosted_refused", {
+    need: ["AI_GOVERNANCE_VERIFY_ONLY=1"],
+    note: "Apply mode is disabled. Hosted migration uses the operator wrapper only.",
+  });
+}
+
+const url = process.env.AI_GOVERNANCE_VERIFY_DATABASE_URL?.trim();
+if (!url) {
+  refuse("ai_governance_hosted_refused", {
+    need: ["AI_GOVERNANCE_VERIFY_DATABASE_URL"],
+    note: "Set the verification target explicitly in the shell. .env.local is not read.",
+  });
+}
+
+function pgSslOption() {
+  return process.env.SUPABASE_POOLER_SSL_NO_VERIFY === "1"
+    ? { rejectUnauthorized: false }
+    : undefined;
+}
+
+function describeConnectionTarget(connectionString) {
+  const normalized = connectionString.trim().replace(/^postgresql:/, "postgres:");
+  let parsed;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    return { parse_ok: false };
+  }
+  const database = parsed.pathname.replace(/^\//, "") || "postgres";
+  return {
+    parse_ok: true,
+    host: parsed.hostname,
+    port: parsed.port || "5432",
+    database,
+    user: parsed.username ? parsed.username : "(none)",
+  };
+}
+
+const targetDescriptor = describeConnectionTarget(url);
+if (!targetDescriptor.parse_ok) {
+  refuse("ai_governance_hosted_refused", { message: "AI_GOVERNANCE_VERIFY_DATABASE_URL is not a valid URL" });
+}
 
 const client = new pg.Client({ connectionString: url, ssl: pgSslOption() });
 await client.connect();
 
 async function verify() {
+  const identity = await client.query(
+    `SELECT current_database() AS database, current_user AS role,
+            pg_catalog.inet_server_addr()::text AS server_addr,
+            pg_catalog.inet_server_port() AS server_port`,
+  );
   const tables = await client.query(
     `SELECT tablename FROM pg_tables
      WHERE schemaname = 'public'
@@ -49,7 +96,9 @@ async function verify() {
     ]],
   );
   const catchup = await client.query(
-    `SELECT pg_catalog.pg_get_functiondef('bomi.run_ai_analysis_schedule(uuid,timestamptz)'::pg_catalog.regprocedure) AS def`,
+    `SELECT pg_catalog.pg_get_functiondef(
+       'bomi.run_ai_analysis_schedule(uuid,timestamptz)'::pg_catalog.regprocedure
+     ) AS def`,
   );
   const def = catchup.rows[0]?.def ?? "";
   const policies = await client.query(
@@ -66,35 +115,21 @@ async function verify() {
     ]],
   );
   return {
+    configured_target: targetDescriptor,
+    connected_as: identity.rows[0] ?? null,
     tables_ok: tables.rows.length === 6,
     policy_count: policies.rows[0]?.n ?? 0,
-    catchup_clamp_in_run_schedule: def.includes("catchup_max_age") && def.includes("catchup_clamped"),
+    catchup_clamp_in_run_schedule:
+      def.includes("catchup_max_age") && def.includes("catchup_clamped"),
   };
 }
 
 try {
-  const before = await verify();
-  if (verifyOnly) {
-    console.log(JSON.stringify({ event: "ai_governance_hosted_verify", ...before }));
-    process.exitCode =
-      before.tables_ok && before.policy_count === 6 && before.catchup_clamp_in_run_schedule ? 0 : 1;
-  } else if (
-    before.tables_ok &&
-    before.policy_count === 6 &&
-    before.catchup_clamp_in_run_schedule
-  ) {
-    console.log(JSON.stringify({ event: "ai_governance_hosted_skip", reason: "already_applied", ...before }));
-  } else {
-    for (const rel of files) {
-      const sql = readFileSync(path.join(root, rel), "utf8");
-      await client.query(sql);
-      console.log(JSON.stringify({ event: "ai_governance_hosted_applied", file: rel }));
-    }
-    const after = await verify();
-    console.log(JSON.stringify({ event: "ai_governance_hosted_done", ...after }));
-    process.exitCode =
-      after.tables_ok && after.policy_count === 6 && after.catchup_clamp_in_run_schedule ? 0 : 1;
-  }
+  const result = await verify();
+  const ok =
+    result.tables_ok && result.policy_count === 6 && result.catchup_clamp_in_run_schedule;
+  console.log(JSON.stringify({ event: "ai_governance_hosted_verify", ok, ...result }));
+  process.exitCode = ok ? 0 : 1;
 } finally {
   await client.end();
 }

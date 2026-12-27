@@ -185,7 +185,7 @@ The browser suite asserts owner mutation controls and restricted-employee absenc
 
 Safe hosted sequence (all gated):
 
-1. **G1:** snapshot/backup; keep both flags off; apply `0075`, then `0076`, then `039` through reviewed operator wrapper (optional verify-only: `AI_GOVERNANCE_VERIFY_ONLY=1` + `scripts/database/apply-ai-platform-governance-hosted.mjs`); verify schema/ownership/forced RLS/ACL/grants/function role split and unchanged baseline objects.
+1. **G1:** snapshot/backup; keep both flags off; apply `0075`, then `0076`, then `039` through **reviewed operator wrapper only** (no repository direct-SQL apply). Optional read-only post-check: `AI_GOVERNANCE_VERIFY_ONLY=1 AI_GOVERNANCE_VERIFY_DATABASE_URL='postgresql://…' node scripts/database/apply-ai-platform-governance-hosted.mjs` (does not read `.env.local`). Verify schema/ownership/forced RLS/ACL/grants/function role split and unchanged baseline objects.
 2. **G2:** deploy server then web with worker/scheduler disabled; verify health 200 and negative/read-only smoke; no grants or provider calls.
 3. Optional **G3/G4:** synthetic hosted governance smoke and one synthetic provider check if separately approved.
 4. **G7/G5/G6:** data-use and least-privilege grants, then worker enablement, then schedule-runner enablement and low-frequency schedules as separately approved.
@@ -248,7 +248,7 @@ All under `docs/implementation/ai-platform-governance/`:
 | **High (mitigated)** | Long scheduler outage could queue many historical cadence slots sequentially (R4). | **Fixed:** migration `0076` clamps slots older than 7 days to current time; audit `catchup_clamped`; disposable catch-up scenario added. |
 | **Medium (accepted)** | Budget `block_new_runs` is queue-admission on estimated month-to-date spend with `FOR SHARE` on the budget row; does not reserve funds or count rows already queued but not yet attempted (R1). | **No ledger added.** UI/docs already label estimated cost; risk documented in `12`. |
 | **Medium (accepted)** | No load/concurrency proof for concurrent budget admits (R17). | **Not in scope** for this gate; single-transaction guard behaviour unchanged from `c0f8234`. |
-| **Low** | Hosted migration wrapper is operator-dependent; `apply-ai-platform-governance-hosted.mjs` added for G1 apply/verify only (requires `HOSTED_EXECUTION_APPROVED` + `DATABASE_ADMIN_URL`). | **Documented** in `11-deployment-rollback-and-activation.md`; not executed against hosted. |
+| **Low** | Hosted migration uses operator wrapper only. | **Resolved:** `apply-ai-platform-governance-hosted.mjs` is **verify-only** (explicit `AI_GOVERNANCE_VERIFY_DATABASE_URL`; no `.env.local`; apply mode disabled). |
 | **None** | Migration `0075`/`039` workflow bridge, credential deny-all, provider synthetic probe boundary, RLS forced policies, advisory-only findings | **Re-read; no material defect found** requiring code change beyond schedule catch-up. |
 | **None** | `/intelligence` governance UX (estimated vs provider-reported cost, scope labels, permission-filtered actions) | **Re-read; no material UX defect requiring redesign.** Prior E2E + screenshots stand. |
 
@@ -261,8 +261,8 @@ All under `docs/implementation/ai-platform-governance/`:
 | `npx jest --runInBand --testPathPatterns='platform-governance\|ai-schedule-runner\|task-runs\.spec\|ai-governance-http' --forceExit` | **PASS** — 4 suites, **18** tests |
 | `npx jest --runInBand` (full monorepo) | **627 passed**, **39 failed**, **63 skipped**, 157 suites — failures are **environment-gated HTTP/database suites** without disposable Postgres on this host (includes `ai-intelligence-http-database.spec.ts`); same pattern as pre-review baseline when DB URL absent |
 | `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:intelligence` | **PASS** — **5** tests (~3.3 min) |
-| `node scripts/database/ai-platform-governance-disposable-test.mjs` | **NOT RUN** on this host — `docker` unavailable (`ENOENT`); script updated for `0076` + catch-up assertion; **re-run required on a Docker-capable workstation before G1** |
+| `node scripts/database/ai-platform-governance-disposable-test.mjs` | **CI:** `.github/workflows/ai-governance-disposable.yml` on `ubuntu-latest` (Docker). **Local:** not run on reviewer Mac (`docker` absent). **Do not treat as passed until a green CI run exists after push.** |
 
 **No live provider connection test** was performed in this review (per mandate).
 
-**Final local disposition:** Work packages A–H remain complete; release follow-up adds `0076`, disposable catch-up coverage, hosted apply/verify helper and runbook updates. **Recommend ready for owner push approval** after owner confirms disposable SQL re-run on Docker (or equivalent CI) and accepts documented R1/R17 budget limitations. Push, G1–G8 hosted actions, worker/scheduler enablement and provider calls remain **not authorised** in this review.
+**Final local disposition (updated after release-safety correction):** Verify helper is read-only; disposable SQL is wired to GitHub Actions `ai-governance-disposable`. **Recommend ready for owner push approval** of `c0f8234` + `4168423` + safety follow-up commit once CI disposable job is green post-push (or run locally with Docker). Push, G1–G8, worker/scheduler, and provider calls remain **not authorised** here.

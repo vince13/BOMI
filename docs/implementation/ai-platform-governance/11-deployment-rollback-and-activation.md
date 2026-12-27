@@ -56,7 +56,7 @@ No gate is implied by another: applying G1 does not authorise G2; deploying G2 d
    - `ai_provider_credentials` still has zero policies and no `bomi_app` grant;
    - the two new `0074` table policies (`ai_provider_connections_test_select`, `ai_executable_models_test_select`) exist;
    - existing `0074` tables/functions and key non-AI tables/ACLs are unchanged except the replaced functions listed in `09`.
-6. Record only safe verification metadata (pass/fail, object counts, hashes/checks) in local evidence; do not write production business data or secret values. Optional read-only check: `AI_GOVERNANCE_VERIFY_ONLY=1 DATABASE_ADMIN_URL=… node scripts/database/apply-ai-platform-governance-hosted.mjs` (no secrets printed).
+6. Record only safe verification metadata (pass/fail, object counts, hashes/checks) in local evidence; do not write production business data or secret values. Optional read-only helper after operator-wrapper apply (does **not** read `.env.local` or apply SQL): `AI_GOVERNANCE_VERIFY_ONLY=1 AI_GOVERNANCE_VERIFY_DATABASE_URL='postgresql://…' node scripts/database/apply-ai-platform-governance-hosted.mjs`. Hosted migration must use the **reviewed operator wrapper only** — the helper has no apply mode.
 7. If verification fails, stop and keep the worker/scheduler disabled; consider code rollback is not yet needed because code is not deployed. Use section 6 database rollback options only with G8.
 
 ### Step 2 — Deploy server and web (requires G2)
