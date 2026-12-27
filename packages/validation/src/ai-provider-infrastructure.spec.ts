@@ -292,6 +292,27 @@ describe("AI provider infrastructure validation", () => {
       }).success,
     ).toBe(false);
     expect(aiTaskOutputSchema.safeParse({ ...output, uncertainty: "" }).success).toBe(false);
+    const fiftyCitationIds = Array.from(
+      { length: 50 },
+      (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+    );
+    expect(
+      aiTaskOutputSchema.safeParse({
+        ...output,
+        observations: [{ text: "All supplied records are cited.", citationIds: fiftyCitationIds }],
+      }).success,
+    ).toBe(true);
+    expect(
+      aiTaskOutputSchema.safeParse({
+        ...output,
+        observations: [
+          {
+            text: "Too many citations for one statement.",
+            citationIds: [...fiftyCitationIds, UUID],
+          },
+        ],
+      }).success,
+    ).toBe(false);
     expect(
       aiTaskOutputSchema.safeParse({
         ...output,

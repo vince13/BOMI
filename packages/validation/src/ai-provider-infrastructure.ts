@@ -331,7 +331,7 @@ export const aiTaskRunReviewSchema = z
   })
   .strict();
 
-const citationIds = z.array(uuid).min(1).max(10);
+const citationIds = z.array(uuid).min(1).max(50);
 
 const citedStatement = z
   .object({
