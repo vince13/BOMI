@@ -17,6 +17,65 @@ export const AI_PROVIDER_KEYS = ["openrouter", "groq", "openai_compatible"] as c
 export type AiProviderKey = (typeof AI_PROVIDER_KEYS)[number];
 export const aiProviderKeySchema = z.enum(AI_PROVIDER_KEYS);
 
+/** Public provider catalog pages operators can browse when choosing exact model keys. */
+export const AI_PROVIDER_MODEL_CATALOG_URLS: Record<AiProviderKey, string | null> = {
+  openrouter: "https://openrouter.ai/models",
+  groq: "https://console.groq.com/docs/models",
+  openai_compatible: null,
+};
+
+/** Curated starters for BOMI structured analysis tasks (exact provider ids). */
+export const AI_RECOMMENDED_MODEL_SUGGESTIONS: Record<
+  AiProviderKey,
+  readonly { id: string; label: string; detail?: string }[]
+> = {
+  openrouter: [
+    {
+      id: "openai/gpt-4.1-mini",
+      label: "GPT-4.1 mini",
+      detail: "Strong default for structured JSON reviews at moderate cost.",
+    },
+    {
+      id: "openai/gpt-4.1",
+      label: "GPT-4.1",
+      detail: "Higher quality when findings need more nuance.",
+    },
+    {
+      id: "google/gemini-2.5-flash-preview-05-20",
+      label: "Gemini 2.5 Flash",
+      detail: "Fast option with a large context window.",
+    },
+    {
+      id: "anthropic/claude-sonnet-4",
+      label: "Claude Sonnet 4",
+      detail: "Reliable structured reasoning for operational reviews.",
+    },
+    {
+      id: "qwen/qwen3-235b-a22b",
+      label: "Qwen3 235B",
+      detail: "Open-weight style routing when cost sensitivity matters.",
+    },
+  ],
+  groq: [
+    {
+      id: "llama-3.3-70b-versatile",
+      label: "Llama 3.3 70B",
+      detail: "General-purpose Groq model for structured output tasks.",
+    },
+    {
+      id: "llama-3.1-8b-instant",
+      label: "Llama 3.1 8B Instant",
+      detail: "Low-latency option for lighter reviews.",
+    },
+    {
+      id: "meta-llama/llama-guard-3-8b",
+      label: "Llama Guard 3 8B",
+      detail: "Use only when your workflow explicitly needs this guard model.",
+    },
+  ],
+  openai_compatible: [],
+};
+
 /**
  * Only business-owned credentials can be created through the application. The
  * database still refuses platform-managed connections until a separate
@@ -324,6 +383,14 @@ export const aiProviderListQuerySchema = z
     "scope_must_be_complete",
   );
 
+export const aiProviderModelSuggestionsQuerySchema = z
+  .object({
+    providerKey: aiProviderKeySchema,
+    q: z.string().trim().max(120).optional().default(""),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict();
+
 export const aiTaskRunReviewSchema = z
   .object({
     decision: aiTaskReviewDecisionSchema,
@@ -380,6 +447,9 @@ export type AiTaskRunParameters = z.infer<typeof aiTaskRunParametersSchema>;
 export type AiTaskOutput = z.infer<typeof aiTaskOutputSchema>;
 export type AiTaskRunListQuery = z.infer<typeof aiTaskRunListQuerySchema>;
 export type AiProviderListQuery = z.infer<typeof aiProviderListQuerySchema>;
+export type AiProviderModelSuggestionsQuery = z.infer<
+  typeof aiProviderModelSuggestionsQuerySchema
+>;
 export type AiTaskRunReviewInput = z.infer<typeof aiTaskRunReviewSchema>;
 export type AiProviderNetworkSettings = z.infer<typeof aiProviderNetworkSettingsSchema>;
 

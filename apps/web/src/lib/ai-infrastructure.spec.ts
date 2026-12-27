@@ -11,6 +11,7 @@ import {
   friendlyInfrastructureError,
   modelSummaryLine,
   optionLabelForModel,
+  appendToCommaList,
   parseCommaList,
   provenanceExplanation,
   provenanceLabel,
@@ -84,6 +85,15 @@ describe("AI infrastructure workspace helpers", () => {
 
   it("deduplicates comma or newline model and host lists", () => {
     expect(parseCommaList("a, b\nA ,, c")).toEqual(["a", "b", "c"]);
+  });
+
+  it("appends allowlist keys without duplicates", () => {
+    expect(appendToCommaList("openai/gpt-4.1-mini", "openai/gpt-4.1")).toBe(
+      "openai/gpt-4.1-mini, openai/gpt-4.1",
+    );
+    expect(appendToCommaList("openai/gpt-4.1-mini", "OPENAI/gpt-4.1-mini")).toBe(
+      "openai/gpt-4.1-mini",
+    );
   });
 
   it("offers only active exact-scope compatible connections and models", () => {

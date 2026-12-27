@@ -443,6 +443,26 @@ export function defaultScope(nodes: readonly NodeChoice[]): {
 export type BomiPostResult =
   { ok: true; data: unknown } | { ok: false; status: number; body: unknown };
 
+export type BomiGetResult = BomiPostResult;
+
+export async function getBomiJson(path: string): Promise<BomiGetResult> {
+  try {
+    const response = await fetch(path, {
+      method: "GET",
+      credentials: "same-origin",
+      headers: {
+        accept: "application/json",
+        "x-bomi-request": "1",
+      },
+    });
+    const parsed = await response.json().catch(() => null);
+    if (!response.ok) return { ok: false, status: response.status, body: parsed };
+    return { ok: true, data: parsed };
+  } catch {
+    return { ok: false, status: 0, body: null };
+  }
+}
+
 export async function postBomiJson(path: string, body: unknown): Promise<BomiPostResult> {
   try {
     const response = await fetch(path, {

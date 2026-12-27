@@ -60,6 +60,7 @@ import {
   FormInfo,
   FormSection,
 } from "./FormSupport";
+import { ProviderModelAllowlistField } from "./ProviderModelAllowlistField";
 
 function rowsOf(result: ApiResult<JsonRecord[]>): JsonRecord[] {
   return result.ok ? result.data : [];
@@ -466,8 +467,8 @@ function ProviderConnectionForm({
         title="Credential and model allowlist"
         description="The credential is encrypted on the server before storage. Only exact allowlisted model keys may be routed on this connection."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
+        <div className="grid gap-4">
+          <div className="sm:max-w-md">
             <FieldLabel htmlFor="provider-api-key">Provider API key</FieldLabel>
             <FieldHelp id="provider-api-key-help">
               Entered once here. It is never displayed again and never returned by the API. Never
@@ -493,29 +494,18 @@ function ProviderConnectionForm({
             />
             <FieldError id="provider-api-key-error" message={errors.apiKey} />
           </div>
-          <div>
-            <FieldLabel htmlFor="provider-model-allowlist">Allowed model keys</FieldLabel>
-            <FieldHelp id="provider-model-allowlist-help">
-              Exact provider model keys separated by commas or new lines, for example
-              <span className="font-mono"> openai/gpt-4.1-mini</span>. Wildcards are not allowed.
-            </FieldHelp>
-            <textarea
-              id="provider-model-allowlist"
-              value={modelAllowlistText}
-              onChange={(event) => {
-                setModelAllowlistText(event.target.value);
-                setErrors((current) => ({ ...current, modelAllowlist: "" }));
-              }}
-              rows={2}
-              aria-invalid={errors.modelAllowlist ? true : undefined}
-              aria-describedby={describedBy(
-                "provider-model-allowlist-help",
-                errors.modelAllowlist && "provider-model-allowlist-error",
-              )}
-              className={`bomi-input bomi-focus-ring mt-1 ${errors.modelAllowlist ? "border-red-600" : ""}`}
-            />
-            <FieldError id="provider-model-allowlist-error" message={errors.modelAllowlist} />
-          </div>
+          <ProviderModelAllowlistField
+            id="provider-model-allowlist"
+            value={modelAllowlistText}
+            onChange={(next) => {
+              setModelAllowlistText(next);
+              setErrors((current) => ({ ...current, modelAllowlist: "" }));
+            }}
+            providerKey={providerKey}
+            error={errors.modelAllowlist}
+            helpId="provider-model-allowlist-help"
+            errorId="provider-model-allowlist-error"
+          />
         </div>
       </FormSection>
 

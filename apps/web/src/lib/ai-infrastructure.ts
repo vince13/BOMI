@@ -14,6 +14,7 @@ export const PROVIDER_OPTIONS = [
     label: "OpenRouter",
     description: "OpenAI-compatible chat completions routed through OpenRouter.",
     defaultEndpoint: "https://openrouter.ai/api/v1",
+    modelCatalogUrl: "https://openrouter.ai/models",
     requiresHostAllowlist: false,
     supportsPrivateNetwork: false,
   },
@@ -22,6 +23,7 @@ export const PROVIDER_OPTIONS = [
     label: "Groq",
     description: "Groq chat completions with JSON object output.",
     defaultEndpoint: "https://api.groq.com/openai/v1",
+    modelCatalogUrl: "https://console.groq.com/docs/models",
     requiresHostAllowlist: false,
     supportsPrivateNetwork: false,
   },
@@ -31,6 +33,7 @@ export const PROVIDER_OPTIONS = [
     description:
       "Business-owned OpenAI-compatible HTTPS endpoint. Requires an explicit host allowlist.",
     defaultEndpoint: "",
+    modelCatalogUrl: null,
     requiresHostAllowlist: true,
     supportsPrivateNetwork: true,
   },
@@ -210,6 +213,15 @@ export function parseCommaList(value: string): string[] {
     output.push(cleaned);
   }
   return output;
+}
+
+export function appendToCommaList(current: string, entry: string): string {
+  const trimmed = entry.trim();
+  if (!trimmed) return current;
+  const list = parseCommaList(current);
+  const needle = trimmed.toLowerCase();
+  if (!list.some((key) => key.toLowerCase() === needle)) list.push(trimmed);
+  return list.join(", ");
 }
 
 export function optionLabelForModel(row: JsonRecord): string {

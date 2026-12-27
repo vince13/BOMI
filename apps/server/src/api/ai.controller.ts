@@ -25,6 +25,7 @@ import {
   aiProviderConnectionTestSchema,
   aiProviderCredentialRotateSchema,
   aiProviderListQuerySchema,
+  aiProviderModelSuggestionsQuerySchema,
   aiTaskRunCreateSchema,
   aiTaskRunListQuerySchema,
   aiTaskRunReviewSchema,
@@ -51,6 +52,7 @@ import {
   revokeProviderConnection,
   rotateProviderCredential,
 } from "../modules/ai/application/provider-connections";
+import { listProviderModelSuggestions } from "../modules/ai/application/provider-model-suggestions";
 import {
   cancelTaskRun,
   createTaskRun,
@@ -282,6 +284,18 @@ export class AiController {
         await requireAnyPermissionAnywhere(client, PROVIDER_CATALOGUE_PERMISSION_CODES);
       }
       return listProviderConnections(client, query);
+    });
+  }
+
+  @Get("provider-model-suggestions")
+  async providerModelSuggestions(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiProviderModelSuggestionsQuerySchema))
+    query: z.infer<typeof aiProviderModelSuggestionsQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requireAnyPermissionAnywhere(client, PROVIDER_CATALOGUE_PERMISSION_CODES);
+      return listProviderModelSuggestions(query);
     });
   }
 
