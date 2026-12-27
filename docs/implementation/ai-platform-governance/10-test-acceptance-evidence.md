@@ -35,7 +35,7 @@ Skipped tests/suites are pre-existing platform/environment-conditional tests (DB
 
 ### Database
 
-`scripts/database/ai-platform-governance-disposable-test.mjs` spins up a disposable PostgreSQL container, applies the reviewed baseline plus `0030`/`004`/`027`/`0068` prerequisites as required by the test, hardens roles, applies `0074`/`038` and then `0075`/`039`, creates the worker login role for the test, and runs the schema/privilege assertions and integrated scenarios listed in section 4. It uses synthetic fixtures only and tears down the container.
+`scripts/database/ai-platform-governance-disposable-test.mjs` spins up a disposable PostgreSQL container, applies the reviewed baseline plus `0030`/`004`/`027`/`0068` prerequisites as required by the test, hardens roles, applies `0074`/`038`, then `0075`, `0076` and `039`, creates the worker login role for the test, and runs the schema/privilege assertions and integrated scenarios listed in section 4 (including 7-day schedule catch-up clamp). It uses synthetic fixtures only and tears down the container. **Requires Docker.**
 
 ## 3. Browser E2E scenarios (`intelligence-pwa.spec.ts`)
 

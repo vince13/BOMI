@@ -1,7 +1,7 @@
 # BOMI — Shared AI Platform Governance Acceptance Report
 
 **Date:** 27 December 2026
-**Status:** **Implemented and verified locally; ready for owner acceptance.** Hosted migration, deployment and activation are **not performed** and remain explicit approval gates.
+**Status:** **Release review complete; ready for owner push approval (not pushed).** Base implementation `c0f8234` plus review follow-up commit adds bounded schedule catch-up (`0076`), hosted apply/verify helper and updated runbooks. Hosted migration, deployment and activation remain **not performed** and explicit approval gates.
 **Phase scope:** One shared, tenant-isolated, governed intelligence platform across Inventory, Commerce, Procurement, Operations and Finance: business provider management, granular permissions and review governance, usage/cost/budget controls, scheduled analyses, human-approved workflow handoff, first-class `/intelligence` improvements and full lifecycle evidence (work packages A–H).
 **Baseline:** Accepted provider-independent AI infrastructure and controlled hosted activation, runtime commit `9b96ede` (documentation tip `e05d2a4`), report `BOMI-AI-PROVIDER-INFRASTRUCTURE-ACCEPTANCE-REPORT-001.md`.
 **Detailed documentation:** `docs/implementation/ai-platform-governance/` (index `README.md`; specifications `01`–`12`).
@@ -52,6 +52,7 @@ Details: `01-architecture-and-boundaries.md`, `02-provider-and-model-guide.md`, 
 Prepared, locally verified and **not applied to hosted Supabase**:
 
 - `database/migrations/0075_ai_platform_governance.sql`
+- `database/migrations/0076_ai_schedule_catchup_clamp.sql` (release review: 7-day catch-up clamp on `bomi.run_ai_analysis_schedule`)
 - `database/policies/039_ai_platform_governance_rls.sql`
 
 Summary:
@@ -184,7 +185,7 @@ The browser suite asserts owner mutation controls and restricted-employee absenc
 
 Safe hosted sequence (all gated):
 
-1. **G1:** snapshot/backup; keep both flags off; apply `0075` then `039` through reviewed operator wrapper; verify schema/ownership/forced RLS/ACL/grants/function role split and unchanged baseline objects.
+1. **G1:** snapshot/backup; keep both flags off; apply `0075`, then `0076`, then `039` through reviewed operator wrapper (optional verify-only: `AI_GOVERNANCE_VERIFY_ONLY=1` + `scripts/database/apply-ai-platform-governance-hosted.mjs`); verify schema/ownership/forced RLS/ACL/grants/function role split and unchanged baseline objects.
 2. **G2:** deploy server then web with worker/scheduler disabled; verify health 200 and negative/read-only smoke; no grants or provider calls.
 3. Optional **G3/G4:** synthetic hosted governance smoke and one synthetic provider check if separately approved.
 4. **G7/G5/G6:** data-use and least-privilege grants, then worker enablement, then schedule-runner enablement and low-frequency schedules as separately approved.
@@ -205,7 +206,7 @@ Rollback:
 
 | Gate | Decision needed |
 | --- | --- |
-| G1 | Apply `0075`/`039` to hosted Supabase with snapshot and post-apply ACL/RLS verification. |
+| G1 | Apply `0075`/`0076`/`039` to hosted Supabase with snapshot and post-apply ACL/RLS verification. |
 | G2 | Deploy inactive server/web build (worker + scheduler off). |
 | G3 | Synthetic hosted governance smoke/grants for synthetic tenant A only. |
 | G4 | Live provider connectivity check (small unmetered provider cost). |
@@ -214,7 +215,7 @@ Rollback:
 | G7 | Real-user permission grants and use of non-synthetic business data with external providers. |
 | G8 | Any destructive/database rollback after live use. |
 
-**Key owner decisions/risk acknowledgements before activation:** budget guard is queue-time best-effort with estimated rates (not a hard invoice cap); synthetic provider checks are unmetered and require `ai.test_providers`; schedule catch-up can queue missed slots after outage; no notifications exist; schedule editing is limited (pause/resume + new schedule); provider checks/default model use exact-node permissions and allowlisted providers only; hosted `postgres` bypasses RLS so elevated SQL must follow reviewed operator procedures.
+**Key owner decisions/risk acknowledgements before activation:** budget guard is queue-time best-effort with estimated rates (not a hard invoice cap; concurrent admits do not count in-flight queued runs — see R1/R17); synthetic provider checks are outside usage/budget aggregates and may incur small provider cost (R3); schedule catch-up queues at most one slot per schedule per runner tick, with slots older than 7 days collapsed to now (`0076`); no notifications exist; schedule editing is limited (pause/resume + new schedule); provider checks/default model use exact-node permissions and allowlisted providers only; hosted `postgres` bypasses RLS so elevated SQL must follow reviewed operator procedures.
 
 Full risk register in `12-risks-and-owner-decisions.md`.
 
@@ -238,4 +239,30 @@ All under `docs/implementation/ai-platform-governance/`:
 - `11-deployment-rollback-and-activation.md` — gates, deployment steps, activation, rollback
 - `12-risks-and-owner-decisions.md` — residual risks, blockers, owner decisions
 
-**Final local disposition:** Work packages A–H are implemented and locally verified with the exact evidence above. The phase is safe to commit as new-phase source/tests/migrations/policy/scripts/docs/screenshots, leaving hosted migration/deployment/activation and all provider/data/worker/schedule gates unperformed pending explicit owner approval.
+---
+
+## 11. Release adversarial review (27 December 2026)
+
+| Severity | Finding | Disposition |
+| --- | --- | --- |
+| **High (mitigated)** | Long scheduler outage could queue many historical cadence slots sequentially (R4). | **Fixed:** migration `0076` clamps slots older than 7 days to current time; audit `catchup_clamped`; disposable catch-up scenario added. |
+| **Medium (accepted)** | Budget `block_new_runs` is queue-admission on estimated month-to-date spend with `FOR SHARE` on the budget row; does not reserve funds or count rows already queued but not yet attempted (R1). | **No ledger added.** UI/docs already label estimated cost; risk documented in `12`. |
+| **Medium (accepted)** | No load/concurrency proof for concurrent budget admits (R17). | **Not in scope** for this gate; single-transaction guard behaviour unchanged from `c0f8234`. |
+| **Low** | Hosted migration wrapper is operator-dependent; `apply-ai-platform-governance-hosted.mjs` added for G1 apply/verify only (requires `HOSTED_EXECUTION_APPROVED` + `DATABASE_ADMIN_URL`). | **Documented** in `11-deployment-rollback-and-activation.md`; not executed against hosted. |
+| **None** | Migration `0075`/`039` workflow bridge, credential deny-all, provider synthetic probe boundary, RLS forced policies, advisory-only findings | **Re-read; no material defect found** requiring code change beyond schedule catch-up. |
+| **None** | `/intelligence` governance UX (estimated vs provider-reported cost, scope labels, permission-filtered actions) | **Re-read; no material UX defect requiring redesign.** Prior E2E + screenshots stand. |
+
+**Release re-verification (this review, exact commands):**
+
+| Check | Result |
+| --- | --- |
+| `pnpm typecheck` | **PASS** |
+| `pnpm --filter web build` | **PASS** |
+| `npx jest --runInBand --testPathPatterns='platform-governance\|ai-schedule-runner\|task-runs\.spec\|ai-governance-http' --forceExit` | **PASS** — 4 suites, **18** tests |
+| `npx jest --runInBand` (full monorepo) | **627 passed**, **39 failed**, **63 skipped**, 157 suites — failures are **environment-gated HTTP/database suites** without disposable Postgres on this host (includes `ai-intelligence-http-database.spec.ts`); same pattern as pre-review baseline when DB URL absent |
+| `PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:intelligence` | **PASS** — **5** tests (~3.3 min) |
+| `node scripts/database/ai-platform-governance-disposable-test.mjs` | **NOT RUN** on this host — `docker` unavailable (`ENOENT`); script updated for `0076` + catch-up assertion; **re-run required on a Docker-capable workstation before G1** |
+
+**No live provider connection test** was performed in this review (per mandate).
+
+**Final local disposition:** Work packages A–H remain complete; release follow-up adds `0076`, disposable catch-up coverage, hosted apply/verify helper and runbook updates. **Recommend ready for owner push approval** after owner confirms disposable SQL re-run on Docker (or equivalent CI) and accepts documented R1/R17 budget limitations. Push, G1–G8 hosted actions, worker/scheduler enablement and provider calls remain **not authorised** in this review.

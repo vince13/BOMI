@@ -20,7 +20,7 @@ The phase requires **no new Render environment variable** unless the schedule ru
 
 | Gate | What it authorises | Why it is separate | Required approver |
 | --- | --- | --- | --- |
-| **G1 — Hosted migration/RLS** | Apply `0075_ai_platform_governance.sql` then `039_ai_platform_governance_rls.sql` to hosted Supabase with pre-apply snapshot/backup and post-apply schema/ACL verification. | Alters hosted schema, permissions catalogue, RLS policies and function ownership. | Business owner + database/platform operator. |
+| **G1 — Hosted migration/RLS** | Apply `0075_ai_platform_governance.sql`, then `0076_ai_schedule_catchup_clamp.sql`, then `039_ai_platform_governance_rls.sql` to hosted Supabase with pre-apply snapshot/backup and post-apply schema/ACL verification. | Alters hosted schema, permissions catalogue, RLS policies and function ownership. | Business owner + database/platform operator. |
 | **G2 — Hosted deployment (inactive)** | Deploy new server/web code with `AI_TASK_WORKER_ENABLED=false` and `AI_SCHEDULE_RUNNER_ENABLED=false`; smoke `/health` and read-only/auth-denied routes. | Serves new API/UI on production hosts even though no processing or provider I/O occurs. | Business owner + engineering owner. |
 | **G3 — Synthetic hosted governance smoke** | Create synthetic tenant A grants for new permissions and exercise provider check, default model, budget and schedule write/read through hosted API/UI. | Writes synthetic production-database rows, audit events and may call a provider. | Business owner + security/data owner. |
 | **G4 — Live provider connectivity check** | Run one synthetic probe through the existing business-owned OpenRouter connection/model. | Sends a small upstream request and may incur a minor provider charge; not metered by budgets. | Business owner; confirm provider terms. |
@@ -46,8 +46,9 @@ No gate is implied by another: applying G1 does not authorise G2; deploying G2 d
 
 1. Keep both `AI_TASK_WORKER_ENABLED=false` and `AI_SCHEDULE_RUNNER_ENABLED=false` for the entire window.
 2. Apply `database/migrations/0075_ai_platform_governance.sql` using the reviewed operator wrapper in a controlled window, after `0074`/`038`.
-3. Apply `database/policies/039_ai_platform_governance_rls.sql` using the same wrapper.
-4. Run post-migration verification covering:
+3. Apply `database/migrations/0076_ai_schedule_catchup_clamp.sql` (replaces `bomi.run_ai_analysis_schedule` only; no new tables).
+4. Apply `database/policies/039_ai_platform_governance_rls.sql` using the same wrapper.
+5. Run post-migration verification covering:
    - five new permissions exist and no grants were auto-created;
    - six tables exist, owned by `bomi_ai_task_worker_owner`, RLS enabled and forced, one SELECT policy each;
    - `bomi_app` has column-level SELECT only and no table-level privileges; worker/login roles have no direct privilege on the six tables;
@@ -55,8 +56,8 @@ No gate is implied by another: applying G1 does not authorise G2; deploying G2 d
    - `ai_provider_credentials` still has zero policies and no `bomi_app` grant;
    - the two new `0074` table policies (`ai_provider_connections_test_select`, `ai_executable_models_test_select`) exist;
    - existing `0074` tables/functions and key non-AI tables/ACLs are unchanged except the replaced functions listed in `09`.
-5. Record only safe verification metadata (pass/fail, object counts, hashes/checks) in local evidence; do not write production business data or secret values.
-6. If verification fails, stop and keep the worker/scheduler disabled; consider code rollback is not yet needed because code is not deployed. Use section 6 database rollback options only with G8.
+6. Record only safe verification metadata (pass/fail, object counts, hashes/checks) in local evidence; do not write production business data or secret values. Optional read-only check: `AI_GOVERNANCE_VERIFY_ONLY=1 DATABASE_ADMIN_URL=… node scripts/database/apply-ai-platform-governance-hosted.mjs` (no secrets printed).
+7. If verification fails, stop and keep the worker/scheduler disabled; consider code rollback is not yet needed because code is not deployed. Use section 6 database rollback options only with G8.
 
 ### Step 2 — Deploy server and web (requires G2)
 
@@ -95,7 +96,7 @@ BOMI recommends staged activation; no stage is automatic.
 
 - Watch monthly usage versus budgets (UI or `GET /api/v1/ai/usage` / `usage-budgets`).
 - Watch failed/denied/budget-blocked run counts; validation failures are non-retryable and fail closed.
-- Watch schedule outcomes after outages: catch-up can queue one run per missed cadence slot per tick until current.
+- Watch schedule outcomes after outages: catch-up queues at most one slot per schedule per tick; slots older than 7 days are clamped to the current time (`0076`).
 - No notifications are sent by this phase; operators must review `/intelligence` or logs/evidence operationally.
 
 ## 6. Rollback plan

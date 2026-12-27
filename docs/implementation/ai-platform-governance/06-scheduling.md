@@ -136,7 +136,7 @@ No prompt, business record, provider credential or output is logged. The runner 
 
 ### Due-slot and catch-up behaviour
 
-Because the runner passes `schedule.next_run_at` as the slot, each successful tick advances that schedule by one cadence period. After an extended period with the runner disabled, a due schedule can catch up one slot per runner tick (subject to the batch limit and current permissions/model/budget) until it reaches the present. Each slot is distinct (unique `scheduled_for`), so catch-up slots queue distinct runs rather than duplicating a slot. If the owner's `ai.manage_schedules`, `ai.run_task` or task module permission is removed, or the model/connection becomes inactive, the schedule yields `denied` or `invalid_state` on each due tick until corrected or paused. Paused schedules are not selected.
+Because the runner passes `schedule.next_run_at` as the slot, each successful tick advances that schedule by one cadence period. After an extended period with the runner disabled, a due schedule can catch up **at most one slot per schedule per runner tick** (subject to the batch limit of 10–50 schedules and current permissions/model/budget) until it reaches the present. **Catch-up clamp (`0076`):** if a due slot is more than **7 days** old, it is collapsed to the current time before queueing so months of downtime do not replay every missed cadence. Skipped historical slots are not queued individually. Each executed slot is distinct (unique `scheduled_for`), so catch-up does not duplicate a slot. If the owner's `ai.manage_schedules`, `ai.run_task` or task module permission is removed, or the model/connection becomes inactive, the schedule yields `denied` or `invalid_state` on each due tick until corrected or paused. Paused schedules are not selected.
 
 ## 6. API and error mapping summary
 
@@ -164,7 +164,7 @@ The E2E governance scenario creates a daily schedule, pauses it, resumes it, que
 ## 8. Limitations and operating notes
 
 1. **Disabled by default.** Hosted and local default state is off. Enable only through the explicit activation gate in `11-deployment-rollback-and-activation.md`.
-2. **Catch-up after downtime.** A long outage can produce one queued catch-up run per cadence per schedule on successive ticks. Owners should decide whether a future clamp-to-now policy is desirable before enabling production schedules for long-running use.
+2. **Catch-up after downtime.** Bounded by one slot per schedule per tick, a 7-day maximum slot age (older slots collapse to now), and the enqueue batch limit. Within the 7-day window, successive ticks can still queue one catch-up run per cadence until current.
 3. **No notifications.** Schedules do not email or notify; users must open `/intelligence` and review queued/succeeded runs. No automatic action is taken from any result.
 4. **Permission/actor changes.** The runner executes with the schedule owner identity. If the owner loses permissions, the node loses module access, or the model/connection is revoked/archived, due schedules fail with a safe outcome and wait for correction or pausing.
 5. **No partial-hour schedule builder.** `firstRunAt` accepts an ISO timestamp; subsequent cadence is a fixed 1 day, 7 days or 1 calendar month from the stored slot. There is no cron expression, timezone editor, end date or per-schedule budget.

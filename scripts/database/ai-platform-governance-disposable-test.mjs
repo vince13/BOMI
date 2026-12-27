@@ -490,6 +490,7 @@ async function main() {
         "database/migrations/0074_ai_provider_infrastructure.sql",
         "database/policies/038_ai_provider_infrastructure_rls.sql",
         "database/migrations/0075_ai_platform_governance.sql",
+        "database/migrations/0076_ai_schedule_catchup_clamp.sql",
         "database/policies/039_ai_platform_governance_rls.sql",
       ]) {
         await client.query(readFileSync(path.join(root, relativePath), "utf8"));
@@ -686,6 +687,42 @@ async function runScenarios(client, workerClient, fx) {
       "paused schedule cannot queue",
     );
   });
+
+  // Catch-up clamp: slots older than 7 days collapse to now (0076); only one slot per call.
+  const catchupScheduleId = randomUUID();
+  await asApp(client, admin, async () => {
+    await client.query(
+      `SELECT bomi.create_ai_analysis_schedule(
+         $1::uuid, 'Catch-up clamp test', 'inventory', $2::uuid,
+         'business', $3::uuid, '{"periodDays":7,"maxRecords":5}'::jsonb,
+         'daily', now()
+       )`,
+      [catchupScheduleId, nodeA2.modelId, fx.businessA2],
+    );
+    const runId = (
+      await client.query(
+        `SELECT bomi.run_ai_analysis_schedule($1::uuid, '2020-06-01T00:00:00Z'::timestamptz) AS run_id`,
+        [catchupScheduleId],
+      )
+    ).rows[0].run_id;
+    assert(typeof runId === "string", "stale slot schedule did not queue");
+    const slotRow = await client.query(
+      `SELECT scheduled_for FROM ai_analysis_schedule_runs WHERE task_run_id = $1::uuid`,
+      [runId],
+    );
+    const scheduledFor = new Date(slotRow.rows[0].scheduled_for).getTime();
+    const ageMs = Date.now() - scheduledFor;
+    assert(ageMs >= 0 && ageMs < 120_000, "catch-up clamp did not use current slot time");
+    const audit = await client.query(
+      `SELECT payload->>'catchup_clamped' AS clamped FROM audit_events
+       WHERE action = 'ai_analysis_schedule.run_queued'
+         AND object_id = $1::uuid
+       ORDER BY occurred_at DESC LIMIT 1`,
+      [catchupScheduleId],
+    );
+    assert(audit.rows[0]?.clamped === "true", "catchup_clamped audit flag missing");
+  });
+
   await asApp(client, restricted, async () => {
     await expectSqlState(
       client,
