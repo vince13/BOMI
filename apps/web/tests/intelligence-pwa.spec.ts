@@ -959,6 +959,14 @@ test.beforeEach(async () => {
   await fetch("http://127.0.0.1:4512/__reset", { method: "POST" });
 });
 
+async function openIntelligenceTab(
+  page: import("@playwright/test").Page,
+  tab: "start" | "recorded" | "ai-tasks" | "reference" | "admin",
+) {
+  await page.getByTestId(`intelligence-tab-${tab}`).click();
+  await expect(page.getByTestId(`intelligence-panel-${tab}`)).toBeVisible();
+}
+
 async function operatorLogin(page: import("@playwright/test").Page, tenant: string) {
   await page.goto("/login?mode=operator");
   await expect(page.getByRole("heading", { name: "Sign in to BOMI" })).toBeVisible();
@@ -980,28 +988,36 @@ test("cards open direct human-readable forms and a recorded analysis persists in
 }) => {
   fs.mkdirSync(evidenceDir, { recursive: true });
   await operatorLogin(page, fullTenant);
+  await expect(page.getByTestId("intelligence-panel-start")).toBeVisible();
 
-  for (const card of ["analyses", "model-labels", "prompt-versions", "configuration-proposals"]) {
-    await expect(page.getByTestId(`intelligence-card-${card}`)).toBeVisible();
-  }
+  await openIntelligenceTab(page, "recorded");
+  await expect(page.getByTestId("intelligence-card-analyses")).toBeVisible();
   await expect(
     page.getByText("Plain-language explanations, anomalies, risks, forecasts and recommendations"),
   ).toBeVisible();
+  await expect(page.getByTestId("open-record-analysis")).toBeVisible();
+
+  await openIntelligenceTab(page, "reference");
+  for (const card of ["model-labels", "prompt-versions", "configuration-proposals"]) {
+    await expect(page.getByTestId(`intelligence-card-${card}`)).toBeVisible();
+  }
   await expect(
     page.getByText("Provider and version labels that identify which model framed an analysis"),
   ).toBeVisible();
   await expect(
     page.getByText("Suggestions for organisation structure, workflow or controls"),
   ).toBeVisible();
-  await expect(page.getByTestId("open-record-analysis")).toBeVisible();
   await expect(page.getByTestId("open-register-model")).toBeVisible();
   await expect(page.getByTestId("open-register-prompt")).toBeVisible();
   await expect(page.getByTestId("intelligence-card-configuration-proposals")).toContainText(
     "Read-only",
   );
+  await openIntelligenceTab(page, "recorded");
   await expect(page.getByTestId("analyses-empty")).toContainText(
     "No analyses have been recorded at the levels you can view yet.",
   );
+
+  await openIntelligenceTab(page, "reference");
   await expect(page.getByTestId("proposals-list-empty")).toContainText(
     "No configuration proposals are visible to you yet.",
   );
@@ -1038,6 +1054,7 @@ test("cards open direct human-readable forms and a recorded analysis persists in
   );
 
   // Record analysis: every selector is human-readable; no UUID entry anywhere.
+  await openIntelligenceTab(page, "recorded");
   await page.getByTestId("open-record-analysis").click();
   const analysisForm = page.getByTestId("form-record-analysis");
   await expect(analysisForm).toBeVisible();
@@ -1144,20 +1161,23 @@ test("cards open direct human-readable forms and a recorded analysis persists in
 test("read-only actor sees descriptions and records but no form actions", async ({ page }) => {
   await operatorLogin(page, readTenant);
 
-  for (const card of ["analyses", "model-labels", "prompt-versions", "configuration-proposals"]) {
-    await expect(page.getByTestId(`intelligence-card-${card}`)).toBeVisible();
-  }
+  await openIntelligenceTab(page, "recorded");
+  await expect(page.getByTestId("intelligence-card-analyses")).toBeVisible();
   await expect(page.getByTestId("open-record-analysis")).toHaveCount(0);
+  await expect(page.getByTestId("intelligence-card-analyses")).toContainText("View only");
+  await expect(page.getByTestId("analyses-list")).toContainText("Cites Finance · Invoice");
+  await openIntelligenceTab(page, "reference");
+  await expect(page.getByTestId("intelligence-card-model-labels")).toBeVisible();
   await expect(page.getByTestId("open-register-model")).toHaveCount(0);
   await expect(page.getByTestId("open-register-prompt")).toHaveCount(0);
-  await expect(page.getByTestId("intelligence-card-analyses")).toContainText("View only");
   await expect(page.getByTestId("intelligence-card-model-labels")).toContainText("View only");
   await expect(page.getByTestId("intelligence-card-prompt-versions")).toContainText("View only");
   await expect(page.getByTestId("intelligence-card-configuration-proposals")).toContainText(
     "Read-only",
   );
-  await expect(page.getByTestId("analyses-list")).toContainText("Cites Finance · Invoice");
+  await openIntelligenceTab(page, "recorded");
   await expect(page.getByTestId("analyses-list")).toContainText("OpenAI — gpt-4.1-mini");
+  await openIntelligenceTab(page, "reference");
   await expect(page.getByTestId("models-list")).toContainText("OpenAI — gpt-4.1-mini");
   await expect(page.getByTestId("form-record-analysis")).toHaveCount(0);
   await expect(page.getByTestId("form-register-model")).toHaveCount(0);
@@ -1183,6 +1203,7 @@ test("governance panels support provider check, default model, budgets, schedule
   fs.mkdirSync(platformEvidenceDir, { recursive: true });
   await resetScenario("governance");
   await operatorLogin(page, fullTenant);
+  await openIntelligenceTab(page, "admin");
 
   await expect(page.getByTestId("provider-checks-list")).toContainText("Qwen 3.6");
   await expect(page.getByTestId("provider-checks-list")).toContainText("Succeeded");
@@ -1270,6 +1291,7 @@ test("governance panels support provider check, default model, budgets, schedule
   );
 
   // Reviewed finding -> ordinary workflow task
+  await openIntelligenceTab(page, "ai-tasks");
   const runItem = page.getByTestId("task-run-item").first();
   await runItem.getByTestId("toggle-task-run-output").click();
   await expect(runItem.getByTestId("workflow-handoff")).toBeVisible();
@@ -1302,6 +1324,7 @@ test("restricted employee sees read-only governance data with no mutation or han
   fs.mkdirSync(platformEvidenceDir, { recursive: true });
   await resetScenario("governance");
   await operatorLogin(page, readTenant);
+  await openIntelligenceTab(page, "admin");
 
   await expect(page.getByTestId("provider-checks-list")).toBeVisible();
   await expect(page.getByTestId("default-models-list")).toBeVisible();
@@ -1325,6 +1348,7 @@ test("restricted employee sees read-only governance data with no mutation or han
   await expect(page.getByTestId("intelligence-card-usage-budgets")).toContainText("View only");
   await expect(page.getByTestId("intelligence-card-analysis-schedules")).toContainText("View only");
 
+  await openIntelligenceTab(page, "ai-tasks");
   const runItem = page.getByTestId("task-run-item").first();
   await runItem.getByTestId("toggle-task-run-output").click();
   await expect(runItem.getByTestId("workflow-handoff")).toBeVisible();
@@ -1371,6 +1395,7 @@ test("module pages link into the shared intelligence platform only with matching
       .getByTestId(`module-intelligence-link-${moduleKey}`)
       .getAttribute("href");
     expect(href).toContain(`/intelligence?task=${taskKey}`);
+    expect(href).toContain("tab=ai-tasks");
     expect(href).toContain("scopeType=business");
     expect(href).not.toContain("undefined");
   }

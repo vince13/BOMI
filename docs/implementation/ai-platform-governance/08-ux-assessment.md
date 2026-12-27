@@ -15,19 +15,17 @@ The design therefore keeps the existing shell and design tokens, adds one shared
 
 ## 2. Information architecture
 
-`/intelligence` remains one page for all intelligence work, in this order:
+`/intelligence` remains **one route** with **five tabs** (URL `?tab=`; module links add `tab=ai-tasks`):
 
-1. **Page intro** — "Management intelligence" / **Intelligence**, with the existing explanation that nothing on the page changes journals, stock, tasks or evidence.
-2. **Legacy recorded intelligence cards** (unchanged baseline): Recorded analyses, Model labels, Prompt versions, Configuration proposals.
-3. **Executable AI infrastructure and task runs** divider card explaining the separation from model labels and the advisory/worker boundary.
-4. **Provider connections** (baseline creation/revolve/revoke).
-5. **Provider connection checks** (new): safe synthetic connectivity history and contextual check form.
-6. **Executable models** (baseline creation/list).
-7. **Default model per node** (new): optional node-level preselection history/form.
-8. **Analysis tasks** (existing task-run card enhanced): queue form (now supports deep-linked task/scope and preselected default model), run history, on-demand output/detail, cancel, review, and expanded human-approved workflow handoff.
-9. **Token usage and cost** (existing usage table, now also fed by permission-enabled usage path): read-only aggregate table.
-10. **Usage budgets** (new): create/edit/archive monthly limits with progress bars and mode labels.
-11. **Analysis schedules** (new): create/list/pause/resume/queue-now.
+| Tab | Audience | Contents |
+| --- | --- | --- |
+| **Start here** | Everyone | Plain-language guide and links into other tabs. |
+| **Recorded notes** | Everyday users | Human-recorded analyses only. |
+| **AI analysis** | Everyday users + reviewers | Queue/review AI task runs, workflow handoff (`#analysis-tasks`). |
+| **Labels & prompts** | Labellers | Model labels, prompt versions, configuration proposals (read-only). |
+| **Connections & limits** | Administrators | Provider connections/checks, executable models, defaults, usage table, budgets, schedules. |
+
+Default landing is **Start here** unless `?task=` or `#analysis-tasks` opens **AI analysis**.
 
 On module pages, the entry panel sits near the top (after the page header/top summary and before long data tables/sections) so users can discover the shared task without scrolling through operational data. It is one compact card with a single secondary button.
 

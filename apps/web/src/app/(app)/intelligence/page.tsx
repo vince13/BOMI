@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { loadAiWorkspace } from "../../../lib/ai-workspace.server";
+import { resolveIntelligenceTab } from "../../../lib/intelligence-tabs";
 import { IntelligenceWorkspace } from "../../../components/intelligence/IntelligenceWorkspace";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +25,21 @@ export default async function IntelligencePage({
     "finance",
   ]);
 
+  const initialTab = resolveIntelligenceTab({
+    tabParam: firstString(query.tab),
+    initialTaskKey: requestedTask && allowedTasks.has(requestedTask) ? requestedTask : undefined,
+  });
+
   return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-6xl px-4 py-10 text-sm text-[var(--bomi-text-muted)]">
+          Loading intelligence…
+        </main>
+      }
+    >
     <IntelligenceWorkspace
+      initialTab={initialTab}
       nodes={ws.nodes}
       permissions={ws.permissions}
       modelNodes={ws.modelNodes}
@@ -58,5 +73,6 @@ export default async function IntelligencePage({
       initialScopeType={requestedScopeType}
       initialScopeId={requestedScopeId}
     />
+    </Suspense>
   );
 }

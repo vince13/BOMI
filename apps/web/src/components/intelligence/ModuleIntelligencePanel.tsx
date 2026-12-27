@@ -56,6 +56,7 @@ export function ModuleIntelligencePanel({
     task: task.taskKey,
     scopeType: preferred.scopeType,
     scopeId: preferred.id,
+    tab: "ai-tasks",
   });
   const href = `/intelligence?${query.toString()}#analysis-tasks`;
   const actionLabel = canRun ? "Open analysis task" : "View intelligence";

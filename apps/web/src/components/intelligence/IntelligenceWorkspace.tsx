@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { IntelligenceTabId } from "../../lib/intelligence-tabs";
 import type { ApiResult } from "../../lib/api.server";
 import type { JsonRecord } from "../../lib/records";
 import type { EffectivePermission, NodeChoice } from "../../lib/organisation.server";
@@ -23,6 +24,8 @@ import { ModelLabelForm } from "./ModelLabelForm";
 import { PromptVersionForm } from "./PromptVersionForm";
 import { AnalysisForm } from "./AnalysisForm";
 import { ProviderInfrastructureWorkspace } from "./ProviderInfrastructure";
+import { IntelligenceTabNav } from "./IntelligenceTabNav";
+import { IntelligenceStartPanel } from "./IntelligenceStartPanel";
 
 type OpenForm = "model" | "prompt" | "analysis" | null;
 
@@ -59,6 +62,7 @@ interface IntelligenceWorkspaceProps {
   initialTaskKey?: string;
   initialScopeType?: string;
   initialScopeId?: string;
+  initialTab?: IntelligenceTabId;
 }
 
 function rowsOf(result: ApiResult<JsonRecord[]>): JsonRecord[] {
@@ -325,12 +329,38 @@ export function IntelligenceWorkspace({
   initialTaskKey,
   initialScopeType,
   initialScopeId,
+  initialTab = "start",
 }: IntelligenceWorkspaceProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const toast = useToast();
   const timeDisplay = useBusinessTimeDisplay();
   const [openForm, setOpenForm] = useState<OpenForm>(null);
   const [confirmation, setConfirmation] = useState("");
+  const [activeTab, setActiveTab] = useState<IntelligenceTabId>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash === "#analysis-tasks") {
+      setActiveTab("ai-tasks");
+    }
+  }, []);
+
+  function selectTab(tab: IntelligenceTabId) {
+    setActiveTab(tab);
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "start") params.delete("tab");
+    else params.set("tab", tab);
+    const qs = params.toString();
+    router.replace(qs ? `/intelligence?${qs}` : "/intelligence", { scroll: false });
+  }
+
+  const canRunAiTasks = taskNodes.length > 0;
+  const canManageAdmin = providerNodes.length > 0 || budgetNodes.length > 0 || scheduleNodes.length > 0;
 
   const models = rowsOf(modelsResult);
   const prompts = rowsOf(promptsResult);
@@ -418,8 +448,10 @@ export function IntelligenceWorkspace({
       <WorkspacePageIntro
         eyebrow="Management intelligence"
         title="Intelligence"
-        description="Record and review human-entered analyses linked to real business records, with the model labels and prompt versions that give each interpretation context. Nothing on this page changes journals, stock, tasks or evidence."
+        description="Human notes and governed AI analysis in one place. Use the tabs below to switch between everyday work and administrator setup—nothing here changes journals, stock, tasks or evidence without separate approval in Workflow or operations."
       />
+
+      <IntelligenceTabNav active={activeTab} onSelect={selectTab} />
 
       {!permissionsAvailable ? (
         <div className="mb-5">
@@ -458,7 +490,23 @@ export function IntelligenceWorkspace({
         </div>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-5">
+      {activeTab === "start" ? (
+        <IntelligenceStartPanel
+          canRecordAnalysis={recordAnalysis}
+          canRunAiTasks={canRunAiTasks}
+          canManageProviders={canManageAdmin}
+          onGoTo={selectTab}
+        />
+      ) : null}
+
+      {activeTab === "recorded" ? (
+        <div
+          id="intelligence-panel-recorded"
+          role="tabpanel"
+          aria-labelledby="intelligence-tab-recorded"
+          data-testid="intelligence-panel-recorded"
+          className="mt-5 flex flex-col gap-5"
+        >
         <CardShell
           id="analyses"
           title="Recorded analyses"
@@ -635,7 +683,17 @@ export function IntelligenceWorkspace({
             </ul>
           )}
         </CardShell>
+        </div>
+      ) : null}
 
+      {activeTab === "reference" ? (
+        <div
+          id="intelligence-panel-reference"
+          role="tabpanel"
+          aria-labelledby="intelligence-tab-reference"
+          data-testid="intelligence-panel-reference"
+          className="mt-5 flex flex-col gap-5"
+        >
         <CardShell
           id="model-labels"
           title="Model labels"
@@ -804,9 +862,19 @@ export function IntelligenceWorkspace({
             />
           )}
         </CardShell>
-      </div>
+        </div>
+      ) : null}
 
+      {activeTab === "ai-tasks" ? (
+        <div
+          id="intelligence-panel-ai-tasks"
+          role="tabpanel"
+          aria-labelledby="intelligence-tab-ai-tasks"
+          data-testid="intelligence-panel-ai-tasks"
+          className="mt-5"
+        >
       <ProviderInfrastructureWorkspace
+        section="tasks"
         nodes={nodes}
         permissions={permissions}
         providerNodes={providerNodes}
@@ -830,6 +898,41 @@ export function IntelligenceWorkspace({
         initialScopeId={initialScopeId}
         onSuccess={handleSuccess}
       />
+        </div>
+      ) : null}
+
+      {activeTab === "admin" ? (
+        <div
+          id="intelligence-panel-admin"
+          role="tabpanel"
+          aria-labelledby="intelligence-tab-admin"
+          data-testid="intelligence-panel-admin"
+          className="mt-5"
+        >
+      <ProviderInfrastructureWorkspace
+        section="admin"
+        nodes={nodes}
+        permissions={permissions}
+        providerNodes={providerNodes}
+        taskNodes={taskNodes}
+        reviewNodes={reviewNodes}
+        testProviderNodes={testProviderNodes}
+        budgetNodes={budgetNodes}
+        scheduleNodes={scheduleNodes}
+        submitWorkflowNodes={submitWorkflowNodes}
+        providerConnectionsResult={providerConnectionsResult}
+        executableModelsResult={executableModelsResult}
+        taskCatalogueResult={taskCatalogueResult}
+        taskRunsResult={taskRunsResult}
+        usageResult={usageResult}
+        providerTestsResult={providerTestsResult}
+        defaultModelsResult={defaultModelsResult}
+        usageBudgetsResult={usageBudgetsResult}
+        schedulesResult={schedulesResult}
+        onSuccess={handleSuccess}
+      />
+        </div>
+      ) : null}
     </main>
   );
 }
