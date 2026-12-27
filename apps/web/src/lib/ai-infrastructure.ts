@@ -41,6 +41,90 @@ export const PROVIDER_OPTIONS = [
 
 export type ProviderKey = (typeof PROVIDER_OPTIONS)[number]["key"];
 
+export interface ProviderModelSuggestion {
+  id: string;
+  label: string;
+  detail?: string;
+}
+
+const PROVIDER_RECOMMENDED_MODELS: Record<ProviderKey, readonly ProviderModelSuggestion[]> = {
+  openrouter: [
+    {
+      id: "openai/gpt-4.1-mini",
+      label: "GPT-4.1 mini",
+      detail: "Strong default for structured JSON reviews at moderate cost.",
+    },
+    {
+      id: "openai/gpt-4.1",
+      label: "GPT-4.1",
+      detail: "Higher quality when findings need more nuance.",
+    },
+    {
+      id: "google/gemini-2.5-flash-preview-05-20",
+      label: "Gemini 2.5 Flash",
+      detail: "Fast option with a large context window.",
+    },
+    {
+      id: "anthropic/claude-sonnet-4",
+      label: "Claude Sonnet 4",
+      detail: "Reliable structured reasoning for operational reviews.",
+    },
+    {
+      id: "qwen/qwen3-235b-a22b",
+      label: "Qwen3 235B",
+      detail: "Open-weight style routing when cost sensitivity matters.",
+    },
+  ],
+  groq: [
+    {
+      id: "llama-3.3-70b-versatile",
+      label: "Llama 3.3 70B",
+      detail: "General-purpose Groq model for structured output tasks.",
+    },
+    {
+      id: "llama-3.1-8b-instant",
+      label: "Llama 3.1 8B Instant",
+      detail: "Low-latency option for lighter reviews.",
+    },
+  ],
+  openai_compatible: [],
+};
+
+export function providerRecommendedModels(providerKey: string): ProviderModelSuggestion[] {
+  const key = providerKey as ProviderKey;
+  return [...(PROVIDER_RECOMMENDED_MODELS[key] ?? [])];
+}
+
+export function filterProviderModelSuggestions(
+  providerKey: string,
+  query: string,
+  limit = 20,
+): ProviderModelSuggestion[] {
+  const needle = query.trim().toLowerCase();
+  const pool = providerRecommendedModels(providerKey);
+  const ranked = needle
+    ? pool
+        .map((entry) => {
+          const id = entry.id.toLowerCase();
+          const label = entry.label.toLowerCase();
+          let score = 0;
+          if (id === needle) score += 100;
+          else if (id.startsWith(needle)) score += 80;
+          else if (label.startsWith(needle)) score += 60;
+          else if (id.includes(needle)) score += 40;
+          else if (label.includes(needle)) score += 20;
+          return { entry, score };
+        })
+        .filter((row) => row.score > 0)
+        .sort(
+          (left, right) =>
+            right.score - left.score || left.entry.id.localeCompare(right.entry.id),
+        )
+        .map((row) => row.entry)
+    : pool;
+  return ranked.slice(0, limit);
+}
+
 export const OWNERSHIP_OPTIONS = [
   { value: "business_owned", label: "Business-owned credential" },
 ] as const;
@@ -460,6 +544,149 @@ export function validateProviderConnectionForm(values: ProviderConnectionFormVal
   return errors;
 }
 
+export function validateProviderConnectionUpdateForm(
+  values: Omit<ProviderConnectionFormValues, "apiKey" | "scopeType" | "scopeId" | "providerKey" | "ownership"> & {
+    providerKey: string;
+  },
+): FormErrors {
+  const errors: FormErrors = {};
+  const name = values.name.trim();
+  if (!name) errors.name = "Enter a short name for this provider connection.";
+  else if (name.length > 120) errors.name = "Name must be 120 characters or fewer.";
+
+  const provider = providerOption(values.providerKey);
+  const endpoint = values.endpointUrl.trim();
+  const endpointHost = isHttpsUrl(endpoint) ? urlHost(endpoint) : "";
+  if (!endpoint) {
+    errors.endpointUrl = "Enter the HTTPS endpoint for this provider.";
+  } else if (!isHttpsUrl(endpoint)) {
+    errors.endpointUrl =
+      "Use an HTTPS endpoint with a host name. Credentials, query fragments and plain HTTP are not accepted.";
+  } else if (endpoint.length > 2048) {
+    errors.endpointUrl = "Endpoint URL is too long.";
+  } else if (isBlockedEndpointHost(endpointHost)) {
+    errors.endpointUrl =
+      "Localhost, local-only names, metadata hosts and private IP addresses are not permitted.";
+  } else if (
+    provider &&
+    provider.defaultEndpoint &&
+    endpointHost !== urlHost(provider.defaultEndpoint)
+  ) {
+    errors.endpointUrl = `The endpoint host must match ${provider.label} (${urlHost(provider.defaultEndpoint)}).`;
+  }
+
+  const allowlist = parseCommaList(values.modelAllowlistText);
+  if (allowlist.length === 0) {
+    errors.modelAllowlist = "List at least one exact model key this connection may call.";
+  } else if (allowlist.length > 50) {
+    errors.modelAllowlist = "List no more than 50 model keys.";
+  } else if (allowlist.some((key) => key.length > 160 || !MODEL_KEY_PATTERN.test(key))) {
+    errors.modelAllowlist =
+      "Model keys may contain letters, digits, dots, slashes, colons, hyphens and underscores.";
+  }
+
+  const allowedHosts = parseCommaList(values.allowedHostsText).map((host) => host.toLowerCase());
+  if (allowedHosts.some((host) => !HOST_PATTERN.test(host))) {
+    errors.allowedHosts = "Enter plain host names only, for example api.example.com.";
+  } else if (allowedHosts.length > 20) {
+    errors.allowedHosts = "List no more than 20 allowed hosts.";
+  } else if (provider?.requiresHostAllowlist && allowedHosts.length === 0) {
+    errors.allowedHosts = "A private or proprietary endpoint requires an explicit host allowlist.";
+  } else if (
+    allowedHosts.length > 0 &&
+    endpointHost &&
+    provider?.requiresHostAllowlist &&
+    !allowedHosts.includes(endpointHost)
+  ) {
+    errors.allowedHosts = "Include the endpoint host name in the allowed hosts list.";
+  } else if (
+    allowedHosts.length > 0 &&
+    provider &&
+    !provider.requiresHostAllowlist &&
+    provider.defaultEndpoint &&
+    allowedHosts.some((host) => host !== urlHost(provider.defaultEndpoint))
+  ) {
+    errors.allowedHosts = "Allowed hosts must match the selected provider host.";
+  }
+
+  if (values.allowPrivateNetwork && !provider?.supportsPrivateNetwork) {
+    errors.allowedHosts =
+      "Private network access is available only for a private / proprietary endpoint.";
+  }
+
+  if (values.timeoutMsText.trim()) {
+    const timeout = Number(values.timeoutMsText);
+    if (!Number.isInteger(timeout) || timeout < 1_000 || timeout > 60_000) {
+      errors.advanced = "Timeout must be a whole number between 1,000 and 60,000 milliseconds.";
+    }
+  }
+  if (values.maxResponseBytesText.trim()) {
+    const bytes = Number(values.maxResponseBytesText);
+    if (!Number.isInteger(bytes) || bytes < 1_024 || bytes > 2_000_000) {
+      errors.advanced = "Maximum response size must be between 1,024 and 2,000,000 bytes.";
+    }
+  }
+  return errors;
+}
+
+export function providerConnectionFormIsComplete(
+  values: ProviderConnectionFormValues,
+  mode: "create" | "edit",
+): boolean {
+  if (mode === "create") {
+    return Object.keys(validateProviderConnectionForm(values)).length === 0;
+  }
+  return (
+    Object.keys(
+      validateProviderConnectionUpdateForm({
+        name: values.name,
+        endpointUrl: values.endpointUrl,
+        modelAllowlistText: values.modelAllowlistText,
+        allowedHostsText: values.allowedHostsText,
+        allowPrivateNetwork: values.allowPrivateNetwork,
+        timeoutMsText: values.timeoutMsText,
+        maxResponseBytesText: values.maxResponseBytesText,
+        providerKey: values.providerKey,
+      }),
+    ).length === 0
+  );
+}
+
+export function executableModelFormIsComplete(
+  values: ExecutableModelFormValues,
+  options: { hasActiveConnection: boolean },
+): boolean {
+  if (!options.hasActiveConnection) return false;
+  return Object.keys(validateExecutableModelForm(values)).length === 0;
+}
+
+export function networkSettingsFormFromConnection(row: JsonRecord): {
+  allowedHostsText: string;
+  allowPrivateNetwork: boolean;
+  timeoutMsText: string;
+  maxResponseBytesText: string;
+} {
+  const network =
+    typeof row.networkSettings === "object" && row.networkSettings !== null
+      ? (row.networkSettings as Record<string, unknown>)
+      : {};
+  const hosts = Array.isArray(network.allowedHosts)
+    ? network.allowedHosts.map((entry) => String(entry)).join(", ")
+    : "";
+  return {
+    allowedHostsText: hosts,
+    allowPrivateNetwork: network.allowPrivateNetwork === true,
+    timeoutMsText:
+      network.timeoutMs !== undefined && network.timeoutMs !== null
+        ? String(network.timeoutMs)
+        : "",
+    maxResponseBytesText:
+      network.maxResponseBytes !== undefined && network.maxResponseBytes !== null
+        ? String(network.maxResponseBytes)
+        : "",
+  };
+}
+
 export function buildProviderConnectionPayload(values: ProviderConnectionFormValues) {
   const network: Record<string, unknown> = {};
   const allowedHosts = parseCommaList(values.allowedHostsText).map((host) => host.toLowerCase());
@@ -479,6 +706,25 @@ export function buildProviderConnectionPayload(values: ProviderConnectionFormVal
     ...(Object.keys(network).length > 0 ? { network } : {}),
     scopeType: values.scopeType,
     scopeId: values.scopeId,
+  };
+}
+
+export function buildProviderConnectionUpdatePayload(
+  values: ProviderConnectionFormValues,
+) {
+  const network: Record<string, unknown> = {};
+  const allowedHosts = parseCommaList(values.allowedHostsText).map((host) => host.toLowerCase());
+  if (allowedHosts.length > 0) network.allowedHosts = allowedHosts;
+  if (values.allowPrivateNetwork) network.allowPrivateNetwork = true;
+  if (values.timeoutMsText.trim()) network.timeoutMs = Number(values.timeoutMsText);
+  if (values.maxResponseBytesText.trim()) {
+    network.maxResponseBytes = Number(values.maxResponseBytesText);
+  }
+  return {
+    name: values.name.trim(),
+    endpointUrl: values.endpointUrl.trim(),
+    modelAllowlist: parseCommaList(values.modelAllowlistText),
+    ...(Object.keys(network).length > 0 ? { network } : {}),
   };
 }
 

@@ -29,6 +29,7 @@ import {
   scheduleParametersText,
   scheduleStatusLabel,
   holdsPermission,
+  governanceInfrastructureUnavailableMessage,
 } from "../../lib/ai-governance";
 import { Callout } from "../Callout";
 import { IntelligenceScopeFieldset } from "./IntelligenceScopeFieldset";
@@ -95,11 +96,13 @@ function Unavailable({
       </p>
     );
   }
+  const detail = governanceInfrastructureUnavailableMessage(result.code);
   return (
     <div className="mt-3" role="alert" data-testid={`${label}-error`}>
       <Callout tone="warn" title={`Unavailable: ${result.message}`}>
         Code {result.code}. This is not an empty list — we do not show zero when the server could
         not answer.
+        {detail ? ` ${detail}` : ""}
       </Callout>
     </div>
   );

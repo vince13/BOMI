@@ -85,6 +85,7 @@ export function FormActions({
   submitLabel,
   pendingLabel,
   loading,
+  submitDisabled = false,
   testId,
   cancelLabel = "Cancel",
 }: {
@@ -92,9 +93,11 @@ export function FormActions({
   submitLabel: string;
   pendingLabel: string;
   loading: boolean;
+  submitDisabled?: boolean;
   testId?: string;
   cancelLabel?: string;
 }) {
+  const disabled = loading || submitDisabled;
   return (
     <div className="flex flex-col-reverse gap-2 border-t border-[var(--bomi-border)] pt-4 sm:flex-row sm:justify-end">
       <button
@@ -107,7 +110,8 @@ export function FormActions({
       </button>
       <button
         type="submit"
-        disabled={loading}
+        disabled={disabled}
+        aria-disabled={disabled}
         className="bomi-btn-primary bomi-focus-ring disabled:cursor-not-allowed disabled:opacity-60"
         data-testid={testId ? `${testId}-submit` : undefined}
       >

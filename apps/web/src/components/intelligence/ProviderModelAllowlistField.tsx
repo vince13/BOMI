@@ -1,27 +1,35 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { appendToCommaList, parseCommaList, providerOption, type ProviderKey } from "../../lib/ai-infrastructure";
+import {
+  appendToCommaList,
+  filterProviderModelSuggestions,
+  parseCommaList,
+  providerOption,
+  providerRecommendedModels,
+  type ProviderKey,
+  type ProviderModelSuggestion,
+} from "../../lib/ai-infrastructure";
 import { getBomiJson } from "../../lib/intelligence";
 import { describedBy, FieldError, FieldHelp, FieldLabel } from "./FormSupport";
 
-interface ModelSuggestion {
-  id: string;
-  label: string;
-  detail?: string;
-}
-
 interface SuggestionsPayload {
-  recommended?: ModelSuggestion[];
-  models?: ModelSuggestion[];
+  recommended?: ProviderModelSuggestion[];
+  models?: ProviderModelSuggestion[];
   catalogUrl?: string | null;
   source?: string;
 }
 
 function suggestionSearchParams(providerKey: string, query: string): string {
-  const params = new URLSearchParams({ providerKey, limit: "20" });
+  const params = new URLSearchParams({ providerKey, limit: "30" });
   if (query.trim()) params.set("q", query.trim());
   return params.toString();
+}
+
+function matchesNeedle(entry: ProviderModelSuggestion, needle: string): boolean {
+  if (!needle) return true;
+  const haystack = `${entry.id} ${entry.label} ${entry.detail ?? ""}`.toLowerCase();
+  return haystack.includes(needle);
 }
 
 export function ProviderModelAllowlistField({
@@ -44,15 +52,16 @@ export function ProviderModelAllowlistField({
   const provider = providerOption(providerKey);
   const catalogUrl = provider?.modelCatalogUrl ?? null;
   const allowlist = useMemo(() => parseCommaList(value), [value]);
+  const providerLabel = provider?.label ?? "this provider";
 
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
-  const [recommended, setRecommended] = useState<ModelSuggestion[]>([]);
-  const [matches, setMatches] = useState<ModelSuggestion[]>([]);
+  const [remoteCatalog, setRemoteCatalog] = useState<ProviderModelSuggestion[]>([]);
   const [catalogNote, setCatalogNote] = useState<string | null>(null);
 
   useEffect(() => {
     setSearch("");
+    setRemoteCatalog([]);
   }, [providerKey]);
 
   useEffect(() => {
@@ -65,41 +74,68 @@ export function ProviderModelAllowlistField({
       if (cancelled) return;
       setLoading(false);
       if (!result.ok) {
-        setCatalogNote("Live model search is temporarily unavailable. Use the suggestions below or the provider catalog link.");
-        setMatches([]);
+        setCatalogNote(
+          `Showing ${providerLabel} starters on this device. Connect to the live catalog when the API is available.`,
+        );
+        setRemoteCatalog([]);
         return;
       }
       const payload = result.data as SuggestionsPayload;
-      setRecommended(Array.isArray(payload.recommended) ? payload.recommended : []);
-      setMatches(Array.isArray(payload.models) ? payload.models : []);
+      const models = Array.isArray(payload.models) ? payload.models : [];
+      setRemoteCatalog(models);
       if (payload.source === "catalog") {
-        setCatalogNote("Suggestions refresh from the provider catalog as you type.");
+        setCatalogNote(
+          search.trim()
+            ? `Filtering live ${providerLabel} catalog results as you type.`
+            : `Live ${providerLabel} catalog is available — type to search all models.`,
+        );
       } else if (providerKey === "openai_compatible") {
         setCatalogNote("Enter exact model ids from your endpoint’s documentation.");
       } else {
-        setCatalogNote("Showing curated starters; open the provider catalog for the full list.");
+        setCatalogNote(
+          `Showing curated ${providerLabel} models. Open the provider catalog for the full list.`,
+        );
       }
-    }, search ? 280 : 0);
+    }, search ? 260 : 0);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [providerKey, search]);
+  }, [providerKey, search, providerLabel]);
+
+  const needle = search.trim().toLowerCase();
+
+  const suggestedForProvider = useMemo(() => {
+    const picks =
+      remoteCatalog.length > 0 && !needle
+        ? remoteCatalog.slice(0, 8)
+        : providerRecommendedModels(providerKey);
+    return picks.filter(
+      (entry) => !allowlist.some((key) => key.toLowerCase() === entry.id.toLowerCase()),
+    );
+  }, [allowlist, needle, providerKey, remoteCatalog]);
+
+  const matchingModels = useMemo(() => {
+    const merged = new Map<string, ProviderModelSuggestion>();
+    for (const entry of [
+      ...filterProviderModelSuggestions(providerKey, search, 30),
+      ...remoteCatalog,
+    ]) {
+      if (!merged.has(entry.id)) merged.set(entry.id, entry);
+    }
+    return [...merged.values()]
+      .filter(
+        (entry) =>
+          matchesNeedle(entry, needle) &&
+          !allowlist.some((key) => key.toLowerCase() === entry.id.toLowerCase()),
+      )
+      .slice(0, 12);
+  }, [allowlist, needle, providerKey, remoteCatalog, search]);
 
   function addModel(modelId: string) {
     onChange(appendToCommaList(value, modelId));
   }
-
-  const visibleRecommended = recommended.filter(
-    (entry) => !allowlist.some((key) => key.toLowerCase() === entry.id.toLowerCase()),
-  );
-
-  const visibleMatches = matches.filter(
-    (entry) =>
-      !allowlist.some((key) => key.toLowerCase() === entry.id.toLowerCase()) &&
-      !visibleRecommended.some((pick) => pick.id === entry.id),
-  );
 
   return (
     <div className="sm:col-span-2">
@@ -115,54 +151,57 @@ export function ProviderModelAllowlistField({
             className="text-xs font-semibold text-[var(--bomi-copper)] underline-offset-2 hover:underline"
             data-testid="provider-model-catalog-link"
           >
-            Browse full model list
+            Browse full {providerLabel} model list
           </a>
         ) : null}
       </div>
       <FieldHelp id={helpId}>
-        Exact provider model keys separated by commas or new lines. Pick from suggestions below or
-        paste keys from your provider’s catalog. Wildcards are not allowed.
+        Exact model keys for <strong>{providerLabel}</strong> only, separated by commas or new
+        lines. Pick from suggestions below or paste keys from the provider catalog.
       </FieldHelp>
 
       <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
-        Find models
+        Find models for {providerLabel}
       </label>
       <input
         type="search"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        placeholder="Type to filter, for example gpt-4.1 or llama"
+        placeholder={`Search ${providerLabel} models, for example gpt-4.1 or llama`}
         autoComplete="off"
         data-testid="provider-model-suggestions-search"
         className="bomi-input bomi-focus-ring mt-1"
       />
       {catalogNote ? (
-        <p className="mt-1 text-xs text-[var(--bomi-text-muted)]" data-testid="provider-model-suggestions-note">
+        <p
+          className="mt-1 text-xs text-[var(--bomi-text-muted)]"
+          data-testid="provider-model-suggestions-note"
+        >
           {loading ? "Loading suggestions…" : catalogNote}
         </p>
       ) : null}
 
-      {visibleRecommended.length > 0 ? (
+      {needle && matchingModels.length > 0 ? (
         <SuggestionGroup
-          title="Suggested for BOMI analysis"
-          testId="provider-model-suggestions-recommended"
-          entries={visibleRecommended}
-          onAdd={addModel}
-        />
-      ) : null}
-
-      {visibleMatches.length > 0 ? (
-        <SuggestionGroup
-          title={search.trim() ? "Matching models" : "More models"}
+          title="Matching models"
           testId="provider-model-suggestions-matches"
-          entries={visibleMatches}
+          entries={matchingModels}
           onAdd={addModel}
         />
       ) : null}
 
-      {!loading && search.trim() && visibleMatches.length === 0 && visibleRecommended.length === 0 ? (
+      {!needle && suggestedForProvider.length > 0 ? (
+        <SuggestionGroup
+          title={`Suggested for BOMI analysis (${providerLabel})`}
+          testId="provider-model-suggestions-recommended"
+          entries={suggestedForProvider}
+          onAdd={addModel}
+        />
+      ) : null}
+
+      {!loading && needle && matchingModels.length === 0 ? (
         <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">
-          No matching models. Try another name or add the exact key manually below.
+          No matching {providerLabel} models. Try another name or add the exact key manually below.
         </p>
       ) : null}
 
@@ -189,12 +228,14 @@ function SuggestionGroup({
 }: {
   title: string;
   testId: string;
-  entries: ModelSuggestion[];
+  entries: ProviderModelSuggestion[];
   onAdd: (modelId: string) => void;
 }) {
   return (
     <div className="mt-3" data-testid={testId}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">{title}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+        {title}
+      </p>
       <ul className="mt-2 space-y-2" role="list">
         {entries.slice(0, 8).map((entry) => (
           <li
@@ -205,7 +246,9 @@ function SuggestionGroup({
               <p className="text-sm font-semibold text-[var(--bomi-ink)]">{entry.label}</p>
               <p className="font-mono text-xs text-[var(--bomi-text-muted)]">{entry.id}</p>
               {entry.detail ? (
-                <p className="mt-0.5 text-xs leading-snug text-[var(--bomi-text-muted)]">{entry.detail}</p>
+                <p className="mt-0.5 text-xs leading-snug text-[var(--bomi-text-muted)]">
+                  {entry.detail}
+                </p>
               ) : null}
             </div>
             <button

@@ -51,6 +51,16 @@ export class ApiExceptionFilter implements ExceptionFilter {
           );
         return;
       }
+      if (exception.code === "42P01" || exception.code === "42883") {
+        response.status(503).json(
+          errorBody(
+            "ai_governance_not_provisioned",
+            "AI governance database objects are not provisioned in this environment. An operator must apply migrations 0075 and 0076 and policy 039 before these panels can load.",
+            503,
+          ),
+        );
+        return;
+      }
       response
         .status(503)
         .json(errorBody("database_session_failed", "Service is unavailable.", 503));

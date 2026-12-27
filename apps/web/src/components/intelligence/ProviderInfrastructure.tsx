@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiResult } from "../../lib/api.server";
 import type { JsonRecord } from "../../lib/records";
 import type { EffectivePermission, NodeChoice } from "../../lib/organisation.server";
-import { scopeLabel, postBomiJson, type FormErrors } from "../../lib/intelligence";
+import {
+  scopeLabel,
+  postBomiJson,
+  patchBomiJson,
+  firstErrorField,
+  type FormErrors,
+} from "../../lib/intelligence";
 import { formatDateTimeWithDisplay } from "../../lib/format";
 import { useBusinessTimeDisplay } from "../TimeZoneProvider";
 import {
@@ -16,6 +22,11 @@ import {
   activeModelOptions,
   buildExecutableModelPayload,
   buildProviderConnectionPayload,
+  buildProviderConnectionUpdatePayload,
+  providerConnectionFormIsComplete,
+  executableModelFormIsComplete,
+  networkSettingsFormFromConnection,
+  validateProviderConnectionUpdateForm,
   buildTaskRunPayload,
   connectionAllowlist,
   connectionStatusLabel,
@@ -41,6 +52,7 @@ import {
   validateTaskReviewForm,
   validateTaskRunForm,
 } from "../../lib/ai-infrastructure";
+import { governanceInfrastructureUnavailableMessage } from "../../lib/ai-governance";
 import { Callout } from "../Callout";
 import { IntelligenceScopeFieldset } from "./IntelligenceScopeFieldset";
 import {
@@ -94,11 +106,13 @@ function Unavailable({
       </p>
     );
   }
+  const detail = governanceInfrastructureUnavailableMessage(result.code);
   return (
     <div className="mt-3" role="alert" data-testid={`${label}-error`}>
       <Callout tone="warn" title={`Unavailable: ${result.message}`}>
         Code {result.code}. This is not an empty list — we do not show zero when the server could
         not answer.
+        {detail ? ` ${detail}` : ""}
       </Callout>
     </div>
   );
@@ -230,31 +244,73 @@ function ProviderConnectionForm({
   allowedNodes,
   onCancel,
   onSuccess,
+  mode = "create",
+  connectionId,
+  initialConnection,
 }: {
   allowedNodes: readonly NodeChoice[];
   onCancel: () => void;
   onSuccess: (message: string) => void;
+  mode?: "create" | "edit";
+  connectionId?: string;
+  initialConnection?: JsonRecord;
 }) {
   const initial = emptyDefaults(allowedNodes);
-  const [scopeType, setScopeType] = useState<string>(initial.scopeType);
-  const [scopeId, setScopeId] = useState(initial.scopeId);
-  const [name, setName] = useState("");
-  const [providerKey, setProviderKey] = useState("openrouter");
-  const [ownership, setOwnership] = useState("business_owned");
+  const editing = mode === "edit" && initialConnection;
+  const initialNetwork = editing ? networkSettingsFormFromConnection(initialConnection) : null;
+  const initialAllowlist = editing
+    ? Array.isArray(initialConnection.modelAllowlist)
+      ? initialConnection.modelAllowlist.map((entry) => String(entry)).join(", ")
+      : ""
+    : "";
+  const [scopeType, setScopeType] = useState<string>(
+    editing ? String(initialConnection.scopeType ?? "") : initial.scopeType,
+  );
+  const [scopeId, setScopeId] = useState(
+    editing ? String(initialConnection.scopeId ?? "") : initial.scopeId,
+  );
+  const [name, setName] = useState(editing ? String(initialConnection.name ?? "") : "");
+  const [providerKey, setProviderKey] = useState(
+    editing ? String(initialConnection.providerKey ?? "openrouter") : "openrouter",
+  );
+  const [ownership, setOwnership] = useState(
+    editing ? String(initialConnection.ownership ?? "business_owned") : "business_owned",
+  );
   const [endpointUrl, setEndpointUrl] = useState<string>(
-    providerOption("openrouter")?.defaultEndpoint ?? "",
+    editing
+      ? String(initialConnection.endpointUrl ?? "")
+      : (providerOption("openrouter")?.defaultEndpoint ?? ""),
   );
   const [apiKey, setApiKey] = useState("");
-  const [modelAllowlistText, setModelAllowlistText] = useState("");
-  const [allowedHostsText, setAllowedHostsText] = useState("");
-  const [allowPrivateNetwork, setAllowPrivateNetwork] = useState(false);
-  const [timeoutMsText, setTimeoutMsText] = useState("");
-  const [maxResponseBytesText, setMaxResponseBytesText] = useState("");
+  const [modelAllowlistText, setModelAllowlistText] = useState(initialAllowlist);
+  const [allowedHostsText, setAllowedHostsText] = useState(initialNetwork?.allowedHostsText ?? "");
+  const [allowPrivateNetwork, setAllowPrivateNetwork] = useState(
+    initialNetwork?.allowPrivateNetwork ?? false,
+  );
+  const [timeoutMsText, setTimeoutMsText] = useState(initialNetwork?.timeoutMsText ?? "");
+  const [maxResponseBytesText, setMaxResponseBytesText] = useState(
+    initialNetwork?.maxResponseBytesText ?? "",
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
   const provider = providerOption(providerKey);
+  const formValues = {
+    scopeType,
+    scopeId,
+    name,
+    providerKey,
+    ownership,
+    endpointUrl,
+    apiKey,
+    modelAllowlistText,
+    allowedHostsText,
+    allowPrivateNetwork,
+    timeoutMsText,
+    maxResponseBytesText,
+  };
+  const canSubmit = providerConnectionFormIsComplete(formValues, mode);
 
   function changeProvider(nextKey: string) {
     const previous = providerOption(providerKey);
@@ -272,29 +328,47 @@ function ProviderConnectionForm({
     event.preventDefault();
     if (loading || submitting.current) return;
     setServerError("");
-    const values = {
-      scopeType,
-      scopeId,
-      name,
-      providerKey,
-      ownership,
-      endpointUrl,
-      apiKey,
-      modelAllowlistText,
-      allowedHostsText,
-      allowPrivateNetwork,
-      timeoutMsText,
-      maxResponseBytesText,
-    };
-    const fieldErrors = validateProviderConnectionForm(values);
+    const fieldErrors =
+      mode === "edit"
+        ? validateProviderConnectionUpdateForm({
+            name,
+            endpointUrl,
+            modelAllowlistText,
+            allowedHostsText,
+            allowPrivateNetwork,
+            timeoutMsText,
+            maxResponseBytesText,
+            providerKey,
+          })
+        : validateProviderConnectionForm(formValues);
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0) return;
+    if (Object.keys(fieldErrors).length > 0) {
+      const first = firstErrorField(fieldErrors);
+      const focusId =
+        first === "scope"
+          ? "provider-scope-type"
+          : first === "modelAllowlist"
+            ? "provider-model-allowlist"
+            : first
+              ? `provider-${first === "endpointUrl" ? "endpoint" : first}`
+              : undefined;
+      if (focusId) {
+        document.getElementById(focusId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
     submitting.current = true;
     setLoading(true);
-    const result = await postBomiJson(
-      "/api/bomi/ai/provider-connections",
-      buildProviderConnectionPayload(values),
-    );
+    const result =
+      mode === "edit" && connectionId
+        ? await patchBomiJson(
+            `/api/bomi/ai/provider-connections/${connectionId}`,
+            buildProviderConnectionUpdatePayload(formValues),
+          )
+        : await postBomiJson(
+            "/api/bomi/ai/provider-connections",
+            buildProviderConnectionPayload(formValues),
+          );
     if (!result.ok) {
       submitting.current = false;
       setServerError(friendlyInfrastructureError(result.status, result.body));
@@ -304,11 +378,13 @@ function ProviderConnectionForm({
     setApiKey("");
     setLoading(false);
     onSuccess(
-      `Provider connection “${name.trim()}” saved at ${scopeLabel(
-        allowedNodes,
-        scopeType,
-        scopeId,
-      )}. The API key is encrypted on the server and is never shown again.`,
+      mode === "edit"
+        ? `Provider connection “${name.trim()}” updated. Rotate the API key separately if the credential changed.`
+        : `Provider connection “${name.trim()}” saved at ${scopeLabel(
+            allowedNodes,
+            scopeType,
+            scopeId,
+          )}. The API key is encrypted on the server and is never shown again.`,
     );
   }
 
@@ -317,34 +393,45 @@ function ProviderConnectionForm({
       onSubmit={submit}
       noValidate
       className="mt-4 space-y-4 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-4 sm:p-5"
-      data-testid="form-provider-connection"
-      aria-label="Add provider connection"
+      data-testid={mode === "edit" ? "form-provider-connection-edit" : "form-provider-connection"}
+      aria-label={mode === "edit" ? "Edit provider connection" : "Add provider connection"}
     >
       <div>
-        <h3 className="text-base font-semibold text-[var(--bomi-ink)]">Add provider connection</h3>
+        <h3 className="text-base font-semibold text-[var(--bomi-ink)]">
+          {mode === "edit" ? "Edit provider connection" : "Add provider connection"}
+        </h3>
         <p className="mt-1 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
-          Save an executable provider connection and its encrypted credential. This creates routing
-          configuration only; no record is sent anywhere until a queued task run is processed by the
-          server worker.
+          {mode === "edit"
+            ? "Update the connection name, endpoint, model allowlist and network limits. Provider type, scope and credentials are unchanged — use Rotate key when the API key changes."
+            : "Save an executable provider connection and its encrypted credential. This creates routing configuration only; no record is sent anywhere until a queued task run is processed by the server worker."}
         </p>
-        <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
-          The key is write-only: after saving, BOMI never displays it, never returns it through the
-          API, and records only a short non-reversible fingerprint for rotation reference.
-        </p>
+        {mode === "create" ? (
+          <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+            The key is write-only: after saving, BOMI never displays it, never returns it through the
+            API, and records only a short non-reversible fingerprint for rotation reference.
+          </p>
+        ) : null}
       </div>
 
-      <IntelligenceScopeFieldset
-        idPrefix="provider"
-        nodes={allowedNodes}
-        scopeType={scopeType as never}
-        scopeId={scopeId}
-        onChange={(next) => {
-          setScopeType(next.scopeType);
-          setScopeId(next.scopeId);
-          setErrors((current) => ({ ...current, scope: "" }));
-        }}
-        error={errors.scope}
-      />
+      {mode === "create" ? (
+        <IntelligenceScopeFieldset
+          idPrefix="provider"
+          nodes={allowedNodes}
+          scopeType={scopeType as never}
+          scopeId={scopeId}
+          onChange={(next) => {
+            setScopeType(next.scopeType);
+            setScopeId(next.scopeId);
+            setErrors((current) => ({ ...current, scope: "" }));
+          }}
+          error={errors.scope}
+        />
+      ) : (
+        <FormInfo>
+          Applies at {scopeLabel(allowedNodes, scopeType, scopeId)} ·{" "}
+          {providerKeyLabel(providerKey)} · {ownershipLabel(ownership)}
+        </FormInfo>
+      )}
 
       <FormSection
         title="Connection details"
@@ -375,61 +462,66 @@ function ProviderConnectionForm({
             />
             <FieldError id="provider-name-error" message={errors.name} />
           </div>
-          <div>
-            <FieldLabel htmlFor="provider-key">Provider</FieldLabel>
-            <FieldHelp id="provider-key-help">
-              Only providers with implemented adapters are listed.
-            </FieldHelp>
-            <select
-              id="provider-key"
-              value={providerKey}
-              onChange={(event) => changeProvider(event.target.value)}
-              aria-invalid={errors.providerKey ? true : undefined}
-              aria-describedby={describedBy(
-                "provider-key-help",
-                errors.providerKey && "provider-key-error",
-              )}
-              className="bomi-input bomi-focus-ring mt-1"
-            >
-              {PROVIDER_OPTIONS.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
-              {provider?.description}
-            </p>
-            <FieldError id="provider-key-error" message={errors.providerKey} />
-          </div>
-          <div>
-            <FieldLabel htmlFor="provider-ownership">Credential ownership</FieldLabel>
-            <FieldHelp id="provider-ownership-help">
-              Business-owned keys belong to this business. Platform-managed keys are operated
-              centrally on its behalf.
-            </FieldHelp>
-            <select
-              id="provider-ownership"
-              value={ownership}
-              onChange={(event) => {
-                setOwnership(event.target.value);
-                setErrors((current) => ({ ...current, ownership: "" }));
-              }}
-              aria-invalid={errors.ownership ? true : undefined}
-              aria-describedby={describedBy(
-                "provider-ownership-help",
-                errors.ownership && "provider-ownership-error",
-              )}
-              className="bomi-input bomi-focus-ring mt-1"
-            >
-              {OWNERSHIP_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <FieldError id="provider-ownership-error" message={errors.ownership} />
-          </div>
+          {mode === "create" ? (
+            <div>
+              <FieldLabel htmlFor="provider-key">Provider</FieldLabel>
+              <FieldHelp id="provider-key-help">
+                Only providers with implemented adapters are listed. Model suggestions follow this
+                choice.
+              </FieldHelp>
+              <select
+                id="provider-key"
+                value={providerKey}
+                onChange={(event) => changeProvider(event.target.value)}
+                aria-invalid={errors.providerKey ? true : undefined}
+                aria-describedby={describedBy(
+                  "provider-key-help",
+                  errors.providerKey && "provider-key-error",
+                )}
+                className="bomi-input bomi-focus-ring mt-1"
+              >
+                {PROVIDER_OPTIONS.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+                {provider?.description}
+              </p>
+              <FieldError id="provider-key-error" message={errors.providerKey} />
+            </div>
+          ) : null}
+          {mode === "create" ? (
+            <div>
+              <FieldLabel htmlFor="provider-ownership">Credential ownership</FieldLabel>
+              <FieldHelp id="provider-ownership-help">
+                Business-owned keys belong to this business. Platform-managed keys are operated
+                centrally on its behalf.
+              </FieldHelp>
+              <select
+                id="provider-ownership"
+                value={ownership}
+                onChange={(event) => {
+                  setOwnership(event.target.value);
+                  setErrors((current) => ({ ...current, ownership: "" }));
+                }}
+                aria-invalid={errors.ownership ? true : undefined}
+                aria-describedby={describedBy(
+                  "provider-ownership-help",
+                  errors.ownership && "provider-ownership-error",
+                )}
+                className="bomi-input bomi-focus-ring mt-1"
+              >
+                {OWNERSHIP_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <FieldError id="provider-ownership-error" message={errors.ownership} />
+            </div>
+          ) : null}
           <div>
             <FieldLabel htmlFor="provider-endpoint">HTTPS endpoint</FieldLabel>
             <FieldHelp id="provider-endpoint-help">
@@ -468,6 +560,7 @@ function ProviderConnectionForm({
         description="The credential is encrypted on the server before storage. Only exact allowlisted model keys may be routed on this connection."
       >
         <div className="grid gap-4">
+          {mode === "create" ? (
           <div className="sm:max-w-md">
             <FieldLabel htmlFor="provider-api-key">Provider API key</FieldLabel>
             <FieldHelp id="provider-api-key-help">
@@ -494,6 +587,7 @@ function ProviderConnectionForm({
             />
             <FieldError id="provider-api-key-error" message={errors.apiKey} />
           </div>
+          ) : null}
           <ProviderModelAllowlistField
             id="provider-model-allowlist"
             value={modelAllowlistText}
@@ -627,9 +721,10 @@ function ProviderConnectionForm({
       <FormAlert message={serverError} testId="form-provider-connection-error" />
       <FormActions
         onCancel={onCancel}
-        submitLabel="Save provider connection"
+        submitLabel={mode === "edit" ? "Save connection changes" : "Save provider connection"}
         pendingLabel="Saving…"
         loading={loading}
+        submitDisabled={!canSubmit}
         testId="form-provider-connection"
       />
     </form>
@@ -653,6 +748,7 @@ function ProviderConnectionsCard({
   const [rotatingError, setRotatingError] = useState("");
   const [revokingId, setRevokingId] = useState("");
   const [revokeLoading, setRevokeLoading] = useState(false);
+  const [editingId, setEditingId] = useState("");
   const connections = rowsOf(result);
   const canManage = allowedNodes.length > 0;
 
@@ -827,8 +923,24 @@ function ProviderConnectionsCard({
                       type="button"
                       className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
                       onClick={() => {
+                        setEditingId((current) => (current === id ? "" : id));
+                        setRotatingId("");
+                        setRevokingId("");
+                        setRotatingError("");
+                        setOpen(false);
+                      }}
+                      aria-expanded={editingId === id}
+                      data-testid="edit-provider-connection"
+                    >
+                      {editingId === id ? "Close edit" : "Edit connection"}
+                    </button>
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
+                      onClick={() => {
                         setRotatingId((current) => (current === id ? "" : id));
                         setRevokingId("");
+                        setEditingId("");
                         setNewApiKey("");
                         setRotatingError("");
                       }}
@@ -849,6 +961,21 @@ function ProviderConnectionsCard({
                       {revokingId === id ? "Keep connection" : "Revoke connection"}
                     </button>
                   </div>
+                ) : null}
+
+                {canManageRow && active && editingId === id ? (
+                  <ProviderConnectionForm
+                    key={`edit-${id}`}
+                    mode="edit"
+                    connectionId={id}
+                    initialConnection={row}
+                    allowedNodes={allowedNodes}
+                    onCancel={() => setEditingId("")}
+                    onSuccess={(message) => {
+                      setEditingId("");
+                      onSuccess(message);
+                    }}
+                  />
                 ) : null}
 
                 {canManageRow && active && rotatingId === id ? (
@@ -986,6 +1113,36 @@ function ExecutableModelForm({
     () => connectionAllowlist(connections, connectionId),
     [connections, connectionId],
   );
+  const formValues = useMemo(
+    () => ({
+      scopeType,
+      scopeId,
+      connectionId,
+      modelKey,
+      displayName,
+      capabilities,
+      contextWindowTokensText,
+      maxOutputTokensText,
+      inputCostPerMillionUsdText,
+      outputCostPerMillionUsdText,
+    }),
+    [
+      scopeType,
+      scopeId,
+      connectionId,
+      modelKey,
+      displayName,
+      capabilities,
+      contextWindowTokensText,
+      maxOutputTokensText,
+      inputCostPerMillionUsdText,
+      outputCostPerMillionUsdText,
+    ],
+  );
+  const canSubmit = executableModelFormIsComplete(formValues, {
+    hasActiveConnection: connectionOptions.length > 0,
+  });
+  const [validationBanner, setValidationBanner] = useState("");
 
   useEffect(() => {
     if (connectionId && !connectionOptions.some((option) => option.id === connectionId)) {
@@ -1001,24 +1158,35 @@ function ExecutableModelForm({
     event.preventDefault();
     if (loading || submitting.current) return;
     setServerError("");
-    const values = {
-      scopeType,
-      scopeId,
-      connectionId,
-      modelKey,
-      displayName,
-      capabilities,
-      contextWindowTokensText,
-      maxOutputTokensText,
-      inputCostPerMillionUsdText,
-      outputCostPerMillionUsdText,
-    };
+    setValidationBanner("");
+    const values = formValues;
     const fieldErrors = validateExecutableModelForm(values);
     if (connectionId && !allowlist.includes(modelKey.trim())) {
       fieldErrors.modelKey = "Choose a model key from this connection's allowlist.";
     }
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0) return;
+    if (Object.keys(fieldErrors).length > 0) {
+      setValidationBanner("Complete the required fields below before adding this model.");
+      const first = firstErrorField(fieldErrors);
+      const focusId =
+        first === "scope"
+          ? "model-route-scope-type"
+          : first === "connectionId"
+            ? "executable-model-connection"
+            : first === "modelKey"
+              ? "executable-model-key"
+              : first === "displayName"
+                ? "executable-model-display-name"
+                : first === "capabilities"
+                  ? undefined
+                  : first
+                    ? `executable-model-${first.replace(/Usd$/, "-cost").replace(/Tokens$/, "-context")}`
+                    : undefined;
+      if (focusId) {
+        document.getElementById(focusId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
     submitting.current = true;
     setLoading(true);
     const result = await postBomiJson(
@@ -1291,12 +1459,14 @@ function ExecutableModelForm({
         </p>
       </FormSection>
 
+      <FormAlert message={validationBanner} testId="form-executable-model-validation" />
       <FormAlert message={serverError} testId="form-executable-model-error" />
       <FormActions
         onCancel={onCancel}
         submitLabel="Add executable model"
         pendingLabel="Adding…"
         loading={loading}
+        submitDisabled={!canSubmit}
         testId="form-executable-model"
       />
     </form>

@@ -248,6 +248,15 @@ export const aiProviderNetworkSettingsSchema = z
   })
   .strict();
 
+export const aiProviderConnectionUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    endpointUrl: httpsEndpoint,
+    modelAllowlist: z.array(modelKey).min(1).max(50),
+    network: aiProviderNetworkSettingsSchema.optional(),
+  })
+  .strict();
+
 export const aiProviderConnectionCreateSchema = z
   .object({
     name: z.string().trim().min(1).max(120),
@@ -441,6 +450,7 @@ export const aiTaskOutputSchema = z
   .strict();
 
 export type AiProviderConnectionCreateInput = z.infer<typeof aiProviderConnectionCreateSchema>;
+export type AiProviderConnectionUpdateInput = z.infer<typeof aiProviderConnectionUpdateSchema>;
 export type AiExecutableModelCreateInput = z.infer<typeof aiExecutableModelCreateSchema>;
 export type AiTaskRunCreateInput = z.infer<typeof aiTaskRunCreateSchema>;
 export type AiTaskRunParameters = z.infer<typeof aiTaskRunParametersSchema>;

@@ -5,6 +5,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Req,
@@ -22,6 +23,7 @@ import {
   aiModelVersionSchema,
   aiPromptVersionSchema,
   aiProviderConnectionCreateSchema,
+  aiProviderConnectionUpdateSchema,
   aiProviderConnectionTestSchema,
   aiProviderCredentialRotateSchema,
   aiProviderListQuerySchema,
@@ -51,6 +53,7 @@ import {
   listProviderConnections,
   revokeProviderConnection,
   rotateProviderCredential,
+  updateProviderConnection,
 } from "../modules/ai/application/provider-connections";
 import { listProviderModelSuggestions } from "../modules/ai/application/provider-model-suggestions";
 import {
@@ -314,6 +317,19 @@ export class AiController {
         scopeId: body.scopeId,
       });
       return createProviderConnection(client, body, authority.tenantId);
+    });
+  }
+
+  @Patch("provider-connections/:id")
+  async updateProviderConnectionRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) connectionId: string,
+    @Body(new ZodValidationPipe(aiProviderConnectionUpdateSchema))
+    body: z.infer<typeof aiProviderConnectionUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requireConnectionManagePermission(client, connectionId);
+      return updateProviderConnection(client, connectionId, body);
     });
   }
 

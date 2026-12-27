@@ -3,8 +3,10 @@ import {
   AI_PROVIDER_CATALOGUE,
   aiExecutableModelCreateSchema,
   aiProviderConnectionCreateSchema,
+  aiProviderConnectionUpdateSchema,
   type AiExecutableModelCreateInput,
   type AiProviderConnectionCreateInput,
+  type AiProviderConnectionUpdateInput,
   type AiProviderKey,
   type AiProviderListQuery,
   type AiProviderNetworkSettings,
@@ -241,6 +243,35 @@ export async function revokeProviderConnection(
   try {
     await client.query(`SELECT bomi.revoke_ai_provider_connection($1::uuid)`, [connectionId]);
     return { ok: true };
+  } catch (error) {
+    mapDatabaseError(error);
+  }
+}
+
+export async function updateProviderConnection(
+  client: SessionQueryClient,
+  connectionId: string,
+  input: AiProviderConnectionUpdateInput,
+): Promise<{ ok: true; id: string }> {
+  const parsed = aiProviderConnectionUpdateSchema.parse(input);
+  try {
+    const result = await client.query<{ connection_id: string }>(
+      `SELECT bomi.update_ai_provider_connection(
+         $1::uuid, $2, $3, $4::text[], $5::jsonb
+       ) AS connection_id`,
+      [
+        connectionId,
+        parsed.name,
+        parsed.endpointUrl,
+        parsed.modelAllowlist,
+        JSON.stringify(parsed.network ?? {}),
+      ],
+    );
+    const id = result.rows[0]?.connection_id;
+    if (typeof id !== "string") {
+      throw new ApiException(403, "permission_denied", "AI provider management is not granted.");
+    }
+    return { ok: true, id };
   } catch (error) {
     mapDatabaseError(error);
   }
