@@ -34,6 +34,10 @@ interface IntelligenceWorkspaceProps {
   providerNodes: readonly NodeChoice[];
   taskNodes: readonly NodeChoice[];
   reviewNodes: readonly NodeChoice[];
+  testProviderNodes: readonly NodeChoice[];
+  budgetNodes: readonly NodeChoice[];
+  scheduleNodes: readonly NodeChoice[];
+  submitWorkflowNodes: readonly NodeChoice[];
   canRead: boolean;
   registerModel: boolean;
   recordAnalysis: boolean;
@@ -48,6 +52,13 @@ interface IntelligenceWorkspaceProps {
   taskCatalogueResult: ApiResult<JsonRecord[]>;
   taskRunsResult: ApiResult<JsonRecord[]>;
   usageResult: ApiResult<JsonRecord[]>;
+  providerTestsResult: ApiResult<JsonRecord[]>;
+  defaultModelsResult: ApiResult<JsonRecord[]>;
+  usageBudgetsResult: ApiResult<JsonRecord[]>;
+  schedulesResult: ApiResult<JsonRecord[]>;
+  initialTaskKey?: string;
+  initialScopeType?: string;
+  initialScopeId?: string;
 }
 
 function rowsOf(result: ApiResult<JsonRecord[]>): JsonRecord[] {
@@ -289,6 +300,10 @@ export function IntelligenceWorkspace({
   providerNodes,
   taskNodes,
   reviewNodes,
+  testProviderNodes,
+  budgetNodes,
+  scheduleNodes,
+  submitWorkflowNodes,
   canRead,
   registerModel,
   recordAnalysis,
@@ -303,6 +318,13 @@ export function IntelligenceWorkspace({
   taskCatalogueResult,
   taskRunsResult,
   usageResult,
+  providerTestsResult,
+  defaultModelsResult,
+  usageBudgetsResult,
+  schedulesResult,
+  initialTaskKey,
+  initialScopeType,
+  initialScopeId,
 }: IntelligenceWorkspaceProps) {
   const router = useRouter();
   const toast = useToast();
@@ -790,11 +812,22 @@ export function IntelligenceWorkspace({
         providerNodes={providerNodes}
         taskNodes={taskNodes}
         reviewNodes={reviewNodes}
+        testProviderNodes={testProviderNodes}
+        budgetNodes={budgetNodes}
+        scheduleNodes={scheduleNodes}
+        submitWorkflowNodes={submitWorkflowNodes}
         providerConnectionsResult={providerConnectionsResult}
         executableModelsResult={executableModelsResult}
         taskCatalogueResult={taskCatalogueResult}
         taskRunsResult={taskRunsResult}
         usageResult={usageResult}
+        providerTestsResult={providerTestsResult}
+        defaultModelsResult={defaultModelsResult}
+        usageBudgetsResult={usageBudgetsResult}
+        schedulesResult={schedulesResult}
+        initialTaskKey={initialTaskKey}
+        initialScopeType={initialScopeType}
+        initialScopeId={initialScopeId}
         onSuccess={handleSuccess}
       />
     </main>

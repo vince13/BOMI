@@ -43,6 +43,12 @@ import {
 } from "../../lib/ai-infrastructure";
 import { Callout } from "../Callout";
 import { IntelligenceScopeFieldset } from "./IntelligenceScopeFieldset";
+import {
+  DefaultModelsCard,
+  ProviderChecksCard,
+  SchedulesCard,
+  UsageBudgetsCard,
+} from "./GovernancePanels";
 import { SearchableChoice } from "./SearchableChoice";
 import {
   describedBy,
@@ -1452,6 +1458,10 @@ function TaskRunForm({
   models,
   catalogue,
   permissions,
+  defaultModels,
+  initialTaskKey,
+  initialScopeType,
+  initialScopeId,
   onCancel,
   onSuccess,
 }: {
@@ -1459,13 +1469,22 @@ function TaskRunForm({
   models: readonly JsonRecord[];
   catalogue: readonly JsonRecord[];
   permissions: readonly EffectivePermission[];
+  defaultModels?: readonly JsonRecord[];
+  initialTaskKey?: string;
+  initialScopeType?: string;
+  initialScopeId?: string;
   onCancel: () => void;
   onSuccess: (message: string) => void;
 }) {
-  const initial = emptyDefaults(allowedNodes);
+  const requestedNode = allowedNodes.find(
+    (node) => node.scopeType === initialScopeType && node.id === initialScopeId,
+  );
+  const initial = requestedNode
+    ? { scopeType: requestedNode.scopeType as string, scopeId: requestedNode.id }
+    : emptyDefaults(allowedNodes);
   const [scopeType, setScopeType] = useState<string>(initial.scopeType);
   const [scopeId, setScopeId] = useState(initial.scopeId);
-  const [taskKey, setTaskKey] = useState("inventory");
+  const [taskKey, setTaskKey] = useState(initialTaskKey || "inventory");
   const [modelId, setModelId] = useState("");
   const [periodDaysText, setPeriodDaysText] = useState("30");
   const [maxRecordsText, setMaxRecordsText] = useState("25");
@@ -1493,8 +1512,16 @@ function TaskRunForm({
 
   useEffect(() => {
     if (modelOptions.some((option) => option.id === modelId)) return;
+    const preferred = (defaultModels ?? []).find(
+      (row) => String(row.scopeType ?? "") === scopeType && String(row.scopeId ?? "") === scopeId,
+    );
+    const preferredId = preferred ? String(preferred.modelId ?? "") : "";
+    if (preferredId && modelOptions.some((option) => option.id === preferredId)) {
+      setModelId(preferredId);
+      return;
+    }
     setModelId(modelOptions.length === 1 ? (modelOptions[0]?.id ?? "") : "");
-  }, [modelOptions, modelId]);
+  }, [modelOptions, modelId, defaultModels, scopeType, scopeId]);
 
   useEffect(() => {
     setIdempotencyKey(newIdempotencyKey());
@@ -1982,35 +2009,259 @@ function TaskReviewForm({
   );
 }
 
+function governanceHandoffError(status: number, body: unknown): string {
+  const record =
+    typeof body === "object" && body !== null
+      ? (body as { code?: unknown; message?: unknown })
+      : {};
+  const message = typeof record.message === "string" ? record.message.trim() : "";
+  if (status === 403 || status === 409 || status === 400) {
+    if (message) return message;
+  }
+  return friendlyInfrastructureError(status, body);
+}
+
+function WorkflowHandoff({
+  runId,
+  run,
+  detail,
+  canSubmit,
+  busyKey,
+  error,
+  onSend,
+}: {
+  runId: string;
+  run: JsonRecord;
+  detail: JsonRecord;
+  canSubmit: boolean;
+  busyKey: string;
+  error: string;
+  onSend: (findingIndex: number) => void;
+}) {
+  const timeDisplay = useBusinessTimeDisplay();
+  const output =
+    typeof detail.output === "object" && detail.output !== null && !Array.isArray(detail.output)
+      ? (detail.output as Record<string, unknown>)
+      : null;
+  const recommendations = Array.isArray(output?.recommendations)
+    ? (output?.recommendations as unknown[]).filter(
+        (entry): entry is Record<string, unknown> =>
+          typeof entry === "object" && entry !== null && !Array.isArray(entry),
+      )
+    : [];
+  const links = Array.isArray(detail.workflowLinks)
+    ? detail.workflowLinks.filter(
+        (entry): entry is Record<string, unknown> =>
+          typeof entry === "object" && entry !== null && !Array.isArray(entry),
+      )
+    : [];
+  const review =
+    typeof run.review === "object" && run.review !== null
+      ? (run.review as Record<string, unknown>)
+      : typeof detail.review === "object" && detail.review !== null
+        ? (detail.review as Record<string, unknown>)
+        : null;
+  const decision = review ? String(review.decision ?? "") : "";
+  const accepted = decision === "accepted" || decision === "accepted_with_changes";
+  const succeeded = String(run.status ?? "") === "succeeded";
+  if (recommendations.length === 0 && links.length === 0) return null;
+  const linkedIndexes = new Set(links.map((link) => Number(link.findingIndex ?? -1)));
+
+  return (
+    <div
+      className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-3.5"
+      data-testid="workflow-handoff"
+    >
+      <h4 className="text-sm font-semibold text-[var(--bomi-ink)]">
+        Human-approved workflow handoff
+      </h4>
+      <p className="mt-1 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+        A reviewed recommendation can be sent to Workflow as an ordinary submitted task. Workflow
+        permissions and approvals still apply, and no inventory, order, payment or ledger record
+        changes automatically.
+      </p>
+      {!accepted && succeeded ? (
+        <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          Record an accepted human review before sending a finding to Workflow.
+        </p>
+      ) : null}
+      {!canSubmit && succeeded ? (
+        <p className="mt-2 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+          You can view handoff status but you do not hold permission to send findings to Workflow at
+          this level.
+        </p>
+      ) : null}
+      {error ? (
+        <div
+          role="alert"
+          data-testid="workflow-handoff-error"
+          className="mt-2 rounded-[var(--bomi-radius-md)] border border-red-300 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-950"
+        >
+          {error}
+        </div>
+      ) : null}
+      {recommendations.length > 0 ? (
+        <ol className="mt-2 space-y-2">
+          {recommendations.map((entry, index) => {
+            const text = String(entry.text ?? "").trim() || "Recommendation";
+            const linked = linkedIndexes.has(index);
+            const link = links.find((item) => Number(item.findingIndex ?? -1) === index);
+            const busy = busyKey === `${runId}:${index}`;
+            return (
+              <li
+                key={index}
+                className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm"
+                data-testid="workflow-finding-item"
+              >
+                <p className="leading-relaxed text-[var(--bomi-text)]">{text}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {linked ? (
+                    <>
+                      <span
+                        className="inline-flex rounded-full border border-[var(--bomi-good)]/50 bg-[color-mix(in_srgb,var(--bomi-good)_10%,var(--bomi-surface))] px-2.5 py-0.5 text-xs font-semibold text-[var(--bomi-ink)]"
+                        data-testid="workflow-handoff-status"
+                      >
+                        Sent to Workflow
+                      </span>
+                      <a
+                        href="/workflow"
+                        className="bomi-focus-ring text-xs font-semibold text-[var(--bomi-copper)] underline-offset-2 hover:underline"
+                        data-testid="workflow-link"
+                      >
+                        Open Workflow to track it
+                      </a>
+                      {link?.createdAt ? (
+                        <span className="text-xs text-[var(--bomi-text-muted)]">
+                          Sent {formatDateTimeWithDisplay(link.createdAt, timeDisplay)}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : canSubmit && accepted && succeeded ? (
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold disabled:opacity-60"
+                      disabled={busy}
+                      onClick={() => onSend(index)}
+                      data-testid="send-finding-to-workflow"
+                    >
+                      {busy ? "Sending…" : "Send finding to Workflow"}
+                    </button>
+                  ) : (
+                    <span className="text-xs text-[var(--bomi-text-muted)]">
+                      {accepted ? "Not sent to Workflow" : "Waiting for an accepted human review"}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+      {links.length > 0 && recommendations.length === 0 ? (
+        <ul className="mt-2 space-y-1.5" data-testid="workflow-links-list">
+          {links.map((link, index) => (
+            <li
+              key={String(link.id ?? index)}
+              className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-2.5 text-sm"
+            >
+              <span className="text-[var(--bomi-text)]">
+                {String(link.findingText ?? "Finding")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function TaskRunsCard({
   scopeNodes,
   taskNodes,
   reviewNodes,
+  submitWorkflowNodes,
   permissions,
   modelsResult,
   catalogueResult,
   runsResult,
+  defaultModelsResult,
+  initialTaskKey,
+  initialScopeType,
+  initialScopeId,
   onSuccess,
 }: {
   scopeNodes: readonly NodeChoice[];
   taskNodes: readonly NodeChoice[];
   reviewNodes: readonly NodeChoice[];
+  submitWorkflowNodes: readonly NodeChoice[];
   permissions: readonly EffectivePermission[];
   modelsResult: ApiResult<JsonRecord[]>;
   catalogueResult: ApiResult<JsonRecord[]>;
   runsResult: ApiResult<JsonRecord[]>;
+  defaultModelsResult?: ApiResult<JsonRecord[]>;
+  initialTaskKey?: string;
+  initialScopeType?: string;
+  initialScopeId?: string;
   onSuccess: (message: string) => void;
 }) {
   const timeDisplay = useBusinessTimeDisplay();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(initialTaskKey));
   const [expandedId, setExpandedId] = useState("");
   const [reviewId, setReviewId] = useState("");
   const [actionError, setActionError] = useState<{ runId: string; message: string } | null>(null);
   const [cancellingId, setCancellingId] = useState("");
+  const [detailById, setDetailById] = useState<Record<string, JsonRecord>>({});
+  const [detailLoadingId, setDetailLoadingId] = useState("");
+  const [handoffError, setHandoffError] = useState("");
+  const [handoffBusy, setHandoffBusy] = useState("");
   const models = rowsOf(modelsResult);
   const runs = rowsOf(runsResult);
   const catalogue = rowsOfCatalogue(catalogueResult);
+  const defaultModels =
+    defaultModelsResult && defaultModelsResult.ok ? defaultModelsResult.data : [];
   const canRun = taskNodes.length > 0;
+
+  async function loadRunDetail(runId: string) {
+    setDetailLoadingId(runId);
+    try {
+      const response = await fetch(`/api/bomi/ai/task-runs/${runId}`, {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { accept: "application/json" },
+      });
+      if (!response.ok) {
+        setDetailById((current) => ({ ...current, [runId]: { __error: true } }));
+        return;
+      }
+      const data = (await response.json()) as unknown;
+      if (typeof data === "object" && data !== null) {
+        setDetailById((current) => ({ ...current, [runId]: data as JsonRecord }));
+      }
+    } catch {
+      setDetailById((current) => ({ ...current, [runId]: { __error: true } }));
+    } finally {
+      setDetailLoadingId("");
+    }
+  }
+
+  async function sendFindingToWorkflow(runId: string, findingIndex: number) {
+    if (handoffBusy) return;
+    setHandoffError("");
+    setHandoffBusy(`${runId}:${findingIndex}`);
+    const response = await postBomiJson(`/api/bomi/ai/task-runs/${runId}/workflow`, {
+      findingIndex,
+    });
+    setHandoffBusy("");
+    if (!response.ok) {
+      setHandoffError(governanceHandoffError(response.status, response.body));
+      return;
+    }
+    await loadRunDetail(runId);
+    onSuccess(
+      "Finding sent to Workflow as an ordinary submitted task. A person with workflow responsibility must assign and approve it; no operational record has changed.",
+    );
+  }
 
   async function cancelRun(runId: string) {
     if (cancellingId) return;
@@ -2071,6 +2322,10 @@ function TaskRunsCard({
             models={models}
             catalogue={catalogue}
             permissions={permissions}
+            defaultModels={defaultModels}
+            initialTaskKey={initialTaskKey}
+            initialScopeType={initialScopeType}
+            initialScopeId={initialScopeId}
             onCancel={() => setOpen(false)}
             onSuccess={(message) => {
               setOpen(false);
@@ -2222,7 +2477,12 @@ function TaskRunsCard({
                     type="button"
                     className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
                     aria-expanded={expandedId === id}
-                    onClick={() => setExpandedId((current) => (current === id ? "" : id))}
+                    onClick={() => {
+                      const next = expandedId === id ? "" : id;
+                      setExpandedId(next);
+                      setHandoffError("");
+                      if (next && !detailById[id]) void loadRunDetail(id);
+                    }}
                     data-testid="toggle-task-run-output"
                   >
                     {expandedId === id
@@ -2258,7 +2518,13 @@ function TaskRunsCard({
 
                 {expandedId === id ? (
                   <div data-testid="task-run-detail">
-                    <OutputBlock output={row.output} />
+                    <OutputBlock
+                      output={
+                        detailById[id] && !detailById[id].__error && detailById[id].output
+                          ? detailById[id].output
+                          : row.output
+                      }
+                    />
                     <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">
                       {Number(row.citationCount ?? 0)} supplied record citation
                       {Number(row.citationCount ?? 0) === 1 ? "" : "s"} stored.{" "}
@@ -2266,6 +2532,27 @@ function TaskRunsCard({
                         ? "A provider request reference was recorded; raw provider content is not displayed."
                         : "No provider request reference is recorded."}
                     </p>
+                    {detailLoadingId === id && !detailById[id] ? (
+                      <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">
+                        Loading run details and workflow links…
+                      </p>
+                    ) : null}
+                    {detailById[id]?.__error ? (
+                      <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">
+                        Run details could not be loaded. Close and reopen the output to try again.
+                      </p>
+                    ) : null}
+                    {detailById[id] && !detailById[id].__error ? (
+                      <WorkflowHandoff
+                        runId={id}
+                        run={row}
+                        detail={detailById[id]}
+                        canSubmit={hasNodeScope(submitWorkflowNodes, row.scopeType, row.scopeId)}
+                        busyKey={handoffBusy}
+                        error={handoffError}
+                        onSend={(findingIndex) => void sendFindingToWorkflow(id, findingIndex)}
+                      />
+                    ) : null}
                   </div>
                 ) : null}
 
@@ -2412,11 +2699,22 @@ export interface ProviderInfrastructureProps {
   providerNodes: readonly NodeChoice[];
   taskNodes: readonly NodeChoice[];
   reviewNodes: readonly NodeChoice[];
+  testProviderNodes?: readonly NodeChoice[];
+  budgetNodes?: readonly NodeChoice[];
+  scheduleNodes?: readonly NodeChoice[];
+  submitWorkflowNodes?: readonly NodeChoice[];
   providerConnectionsResult: ApiResult<JsonRecord[]>;
   executableModelsResult: ApiResult<JsonRecord[]>;
   taskCatalogueResult: ApiResult<JsonRecord[]>;
   taskRunsResult: ApiResult<JsonRecord[]>;
   usageResult: ApiResult<JsonRecord[]>;
+  providerTestsResult?: ApiResult<JsonRecord[]>;
+  defaultModelsResult?: ApiResult<JsonRecord[]>;
+  usageBudgetsResult?: ApiResult<JsonRecord[]>;
+  schedulesResult?: ApiResult<JsonRecord[]>;
+  initialTaskKey?: string;
+  initialScopeType?: string;
+  initialScopeId?: string;
   onSuccess: (message: string) => void;
 }
 
@@ -2426,11 +2724,42 @@ export function ProviderInfrastructureWorkspace({
   providerNodes,
   taskNodes,
   reviewNodes,
+  testProviderNodes = [],
+  budgetNodes = [],
+  scheduleNodes = [],
+  submitWorkflowNodes = [],
   providerConnectionsResult,
   executableModelsResult,
   taskCatalogueResult,
   taskRunsResult,
   usageResult,
+  providerTestsResult = {
+    ok: false,
+    status: 403,
+    code: "permission_denied",
+    message: "Permission is not granted.",
+  },
+  defaultModelsResult = {
+    ok: false,
+    status: 403,
+    code: "permission_denied",
+    message: "Permission is not granted.",
+  },
+  usageBudgetsResult = {
+    ok: false,
+    status: 403,
+    code: "permission_denied",
+    message: "Permission is not granted.",
+  },
+  schedulesResult = {
+    ok: false,
+    status: 403,
+    code: "permission_denied",
+    message: "Permission is not granted.",
+  },
+  initialTaskKey,
+  initialScopeType,
+  initialScopeId,
   onSuccess,
 }: ProviderInfrastructureProps) {
   const displayNodes = nodes.length > 0 ? nodes : taskNodes;
@@ -2454,9 +2783,21 @@ export function ProviderInfrastructureWorkspace({
         result={providerConnectionsResult}
         onSuccess={onSuccess}
       />
+      <ProviderChecksCard
+        allowedNodes={testProviderNodes}
+        result={providerTestsResult}
+        modelsResult={executableModelsResult}
+        onSuccess={onSuccess}
+      />
       <ExecutableModelsCard
         allowedNodes={providerNodes}
         connectionsResult={providerConnectionsResult}
+        modelsResult={executableModelsResult}
+        onSuccess={onSuccess}
+      />
+      <DefaultModelsCard
+        allowedNodes={providerNodes}
+        result={defaultModelsResult}
         modelsResult={executableModelsResult}
         onSuccess={onSuccess}
       />
@@ -2464,13 +2805,34 @@ export function ProviderInfrastructureWorkspace({
         scopeNodes={displayNodes}
         taskNodes={taskNodes}
         reviewNodes={reviewNodes}
+        submitWorkflowNodes={submitWorkflowNodes}
         permissions={permissions}
         modelsResult={executableModelsResult}
         catalogueResult={taskCatalogueResult}
         runsResult={taskRunsResult}
+        defaultModelsResult={defaultModelsResult}
+        initialTaskKey={initialTaskKey}
+        initialScopeType={initialScopeType}
+        initialScopeId={initialScopeId}
         onSuccess={onSuccess}
       />
       <UsageCard result={usageResult} nodes={displayNodes} />
+      <UsageBudgetsCard
+        allowedNodes={budgetNodes}
+        result={usageBudgetsResult}
+        nodes={displayNodes}
+        onSuccess={onSuccess}
+      />
+      <SchedulesCard
+        manageNodes={scheduleNodes}
+        runNodes={taskNodes}
+        permissions={permissions}
+        nodes={displayNodes}
+        result={schedulesResult}
+        catalogueResult={taskCatalogueResult}
+        modelsResult={executableModelsResult}
+        onSuccess={onSuccess}
+      />
     </div>
   );
 }

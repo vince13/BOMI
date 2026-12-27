@@ -6,6 +6,7 @@ import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
+import { ModuleIntelligencePanel } from "../../../components/intelligence/ModuleIntelligencePanel";
 import { ContentSection } from "../../../components/ContentSection";
 import { OperationalMetricGrid } from "../../../components/OperationalMetricGrid";
 import { Callout } from "../../../components/Callout";
@@ -31,25 +32,37 @@ export default async function InventoryWorkspace({
   const itemsArchived = sp.items === "archive";
   const locationsArchived = sp.locations === "archive";
 
-  const [nodes, ps, items, activeItemsRes, locations, activeLocationsRes, levels, movements, counts, summary, variances, insights] =
-    await Promise.all([
-      listNodes(),
-      listPermissions(),
-      apiGet<JsonRecord[]>(`/api/v1/operational/inventory/items${archivedQuery(itemsArchived)}`),
-      apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
-      apiGet<JsonRecord[]>(
-        `/api/v1/operational/inventory/locations${archivedQuery(locationsArchived)}`,
-      ),
-      apiGet<JsonRecord[]>("/api/v1/operational/inventory/locations"),
-      apiGet<JsonRecord[]>("/api/v1/operational/inventory/stock-levels"),
-      apiGet<JsonRecord[]>("/api/v1/operational/inventory/movements"),
-      apiGet<JsonRecord[]>("/api/v1/operational/inventory/counts"),
-      apiGet<JsonRecord>("/api/v1/operational/inventory/operational-summary"),
-      apiGet<JsonRecord[]>("/api/v1/operational/inventory/count-variances"),
-      itemsArchived
-        ? Promise.resolve({ ok: true as const, data: [] as JsonRecord[] })
-        : apiGet<JsonRecord[]>("/api/v1/operational/inventory/item-insights"),
-    ]);
+  const [
+    nodes,
+    ps,
+    items,
+    activeItemsRes,
+    locations,
+    activeLocationsRes,
+    levels,
+    movements,
+    counts,
+    summary,
+    variances,
+    insights,
+  ] = await Promise.all([
+    listNodes(),
+    listPermissions(),
+    apiGet<JsonRecord[]>(`/api/v1/operational/inventory/items${archivedQuery(itemsArchived)}`),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
+    apiGet<JsonRecord[]>(
+      `/api/v1/operational/inventory/locations${archivedQuery(locationsArchived)}`,
+    ),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/locations"),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/stock-levels"),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/movements"),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/counts"),
+    apiGet<JsonRecord>("/api/v1/operational/inventory/operational-summary"),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/count-variances"),
+    itemsArchived
+      ? Promise.resolve({ ok: true as const, data: [] as JsonRecord[] })
+      : apiGet<JsonRecord[]>("/api/v1/operational/inventory/item-insights"),
+  ]);
   const p = ps.ok ? ps.data : [];
   const itemOpts = activeItemsRes.ok ? inventoryItemsToOptions(activeItemsRes.data) : [];
   const locOpts = activeLocationsRes.ok ? locationsToOptions(activeLocationsRes.data) : [];
@@ -84,17 +97,16 @@ export default async function InventoryWorkspace({
   const activeLocationIds = new Set(
     activeLocationsRes.ok ? activeLocationsRes.data.map((row) => String(row.id ?? "")) : [],
   );
-  const stockLevelsResult =
-    levels.ok
-      ? {
-          ok: true as const,
-          data: levels.data.filter(
-            (row) =>
-              activeItemIds.has(String(row.item_id ?? "")) &&
-              activeLocationIds.has(String(row.location_id ?? "")),
-          ),
-        }
-      : levels;
+  const stockLevelsResult = levels.ok
+    ? {
+        ok: true as const,
+        data: levels.data.filter(
+          (row) =>
+            activeItemIds.has(String(row.item_id ?? "")) &&
+            activeLocationIds.has(String(row.location_id ?? "")),
+        ),
+      }
+    : levels;
 
   const stockConfirm =
     "This will change stock on hand. Confirm the item, location, and quantity are correct.";
@@ -106,12 +118,13 @@ export default async function InventoryWorkspace({
         title="Inventory"
         description="Know what you hold, where it sits, and how it has moved. Quantities come from posted movements – edit items and locations here; change stock with receipts, issues, and adjustments."
       />
+      <ModuleIntelligencePanel moduleKey="inventory" nodes={nodes} permissions={p} />
       <ContentSection title="Operational snapshot">
         <OperationalMetricGrid result={summary} />
         {summary.ok && summary.data.reorderThresholdSupported === false ? (
           <Callout tone="info" title="Usage at a glance">
-            The stock items table shows total on-hand plus issues and inbound movement in the last 30
-            days. Low-stock alerts still need a future reorder-threshold setting (INV-OPS-01).
+            The stock items table shows total on-hand plus issues and inbound movement in the last
+            30 days. Low-stock alerts still need a future reorder-threshold setting (INV-OPS-01).
           </Callout>
         ) : null}
       </ContentSection>
@@ -329,9 +342,7 @@ export default async function InventoryWorkspace({
                 }
               : undefined
           }
-          result={
-            movements.ok ? { ok: true as const, data: movementsDisplay } : movements
-          }
+          result={movements.ok ? { ok: true as const, data: movementsDisplay } : movements}
           columns={[
             "created_at",
             "movement_kind",
@@ -396,7 +407,12 @@ export default async function InventoryWorkspace({
                           type: "entity",
                           entityOptions: locOpts,
                         },
-                        { name: "reason", label: "Adjustment reason", required: true, type: "textarea" },
+                        {
+                          name: "reason",
+                          label: "Adjustment reason",
+                          required: true,
+                          type: "textarea",
+                        },
                       ]}
                       submitLabel="Record adjustment"
                     />
@@ -458,13 +474,20 @@ export default async function InventoryWorkspace({
               : undefined
           }
           result={counts.ok ? { ok: true as const, data: countsDisplay } : counts}
-          columns={["item_label", "location_label", "counted_quantity", "on_hand_quantity", "reason", "created_at"]}
+          columns={[
+            "item_label",
+            "location_label",
+            "counted_quantity",
+            "on_hand_quantity",
+            "reason",
+            "created_at",
+          ]}
         />
       </ContentSection>
       {!canWrite ? (
         <WriteAccessCallout>
-          You can browse stock levels and movement history when read access is granted. To add items,
-          move stock, or record counts, ask an administrator for inventory permissions in{" "}
+          You can browse stock levels and movement history when read access is granted. To add
+          items, move stock, or record counts, ask an administrator for inventory permissions in{" "}
           <Link href="/management/access" className="font-medium text-[var(--bomi-copper)]">
             Access & permissions
           </Link>

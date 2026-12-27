@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { listStorefronts } from "../../../lib/storefront-workspace.server";
-import { listNodesDetailed } from "../../../lib/organisation.server";
+import { listNodesDetailed, listPermissions } from "../../../lib/organisation.server";
 import { CreateStorefrontForm } from "../../../components/storefront/setup/CreateStorefrontForm";
+import { ModuleIntelligencePanel } from "../../../components/intelligence/ModuleIntelligencePanel";
 import { StatusPill } from "../../../components/storefront/setup/SetupPrimitives";
 import {
   existingWebsiteUrl,
@@ -11,8 +12,13 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function StorefrontDashboardPage() {
-  const [storefronts, nodes] = await Promise.all([listStorefronts(), listNodesDetailed()]);
+  const [storefronts, nodes, permissions] = await Promise.all([
+    listStorefronts(),
+    listNodesDetailed(),
+    listPermissions(),
+  ]);
   const list = storefronts.ok ? storefronts.data : [];
+  const permissionList = permissions.ok ? permissions.data : [];
   const published = list.filter((item) => item.publicationState === "published").length;
   const drafts = list.length - published;
   return (
@@ -41,7 +47,11 @@ export default async function StorefrontDashboardPage() {
                   </a>
                 )}
                 {list.length === 0 ? (
-                  <Link href="/store/demo" target="_blank" className="bs-btn bs-btn-light px-5 py-3">
+                  <Link
+                    href="/store/demo"
+                    target="_blank"
+                    className="bs-btn bs-btn-light px-5 py-3"
+                  >
                     View the template
                   </Link>
                 ) : null}
@@ -64,6 +74,12 @@ export default async function StorefrontDashboardPage() {
             </div>
           </div>
         </section>
+
+        <ModuleIntelligencePanel
+          moduleKey="commerce"
+          nodes={nodes.nodes}
+          permissions={permissionList}
+        />
 
         {!storefronts.ok ? (
           <p
@@ -119,7 +135,9 @@ export default async function StorefrontDashboardPage() {
                         <StatusPill
                           tone={storefront.publicationState === "published" ? "accent" : "warn"}
                         >
-                          {storefront.publicationState === "published" ? "Published" : "Not published"}
+                          {storefront.publicationState === "published"
+                            ? "Published"
+                            : "Not published"}
                         </StatusPill>
                         {route === "existing_website" ? (
                           <StatusPill tone="accent">Existing website</StatusPill>

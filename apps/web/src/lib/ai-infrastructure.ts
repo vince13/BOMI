@@ -728,6 +728,18 @@ export function friendlyInfrastructureError(status: number, body: unknown): stri
   if (code === "ai_idempotency_conflict") {
     return "This request key was already used for a different task request. Submit the form again to create a new request.";
   }
+  if (code === "ai_usage_budget_reached") {
+    return "This month's AI usage budget for this level has been reached. Ask an administrator to review the budget before starting new analyses.";
+  }
+  if (code === "ai_budget_exists") {
+    return "This level already has an active AI usage budget. Update or archive it instead.";
+  }
+  if (code === "ai_finding_already_submitted") {
+    return "This finding has already been sent to Workflow.";
+  }
+  if (code === "ai_schedule_slot_already_queued") {
+    return "This schedule slot has already been queued. Nothing was duplicated.";
+  }
   if (code === "ai_task_already_reviewed") {
     return "This AI output already has a human review recorded.";
   }

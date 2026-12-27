@@ -10,8 +10,22 @@ import type { SessionQueryClient } from "../../../infrastructure/database/author
 import { ApiException } from "../../../api/api-exception";
 import { permissionGranted } from "../../organisation/application/require-permission";
 import { findAiTaskDefinition } from "./task-catalogue";
+import { readUsageSummary } from "./platform-governance";
 
 const TASK_RUN_VISIBLE_PERMISSIONS = ["ai.run_task", "ai.review_output", "ai.read"] as const;
+const USAGE_VISIBLE_PERMISSIONS = [
+  "ai.view_usage",
+  "ai.manage_budgets",
+  "ai.run_task",
+  "ai.review_output",
+  "ai.read",
+] as const;
+const WORKFLOW_LINK_VISIBLE_PERMISSIONS = [
+  "ai.submit_workflow",
+  "ai.review_output",
+  "ai.run_task",
+  "ai.read",
+] as const;
 
 async function requireAiPermissionAnywhere(
   client: SessionQueryClient,
@@ -55,6 +69,27 @@ async function requireAiPermissionAt(
   throw new ApiException(403, "permission_denied", "Permission is not granted.");
 }
 
+async function hasAiPermissionAt(
+  client: SessionQueryClient,
+  codes: readonly string[],
+  scopeType: string,
+  scopeId: string,
+): Promise<boolean> {
+  for (const permissionCode of codes) {
+    if (
+      await permissionGranted(client, {
+        table: "ai_permission_grants",
+        permissionCode,
+        scopeType: scopeType as never,
+        scopeId,
+      })
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Explicit application-level check in addition to RLS. Cross-tenant or unknown
  * runs always report 404 without revealing whether the id exists elsewhere.
@@ -88,6 +123,13 @@ function mapTaskRunError(error: unknown): never {
     const code = String((error as { code?: unknown }).code);
     if (code === "42501") {
       throw new ApiException(403, "permission_denied", "AI task access is not granted.");
+    }
+    if (code === "P0B01") {
+      throw new ApiException(
+        409,
+        "ai_usage_budget_reached",
+        "This month's AI usage budget for this level has been reached. Ask an administrator to review the budget before starting new analyses.",
+      );
     }
     if (code === "23505") {
       throw new ApiException(
@@ -337,7 +379,14 @@ export async function getTaskRunDetail(client: SessionQueryClient, runId: string
   if (!row) {
     throw new ApiException(404, "ai_task_not_found", "The AI task run was not found.");
   }
-  const [citations, attempts] = await Promise.all([
+  const runScope = result.rows[0];
+  const canSeeWorkflowLinks = await hasAiPermissionAt(
+    client,
+    WORKFLOW_LINK_VISIBLE_PERMISSIONS,
+    String(runScope.scope_type),
+    String(runScope.scope_id),
+  );
+  const [citations, attempts, workflowLinks] = await Promise.all([
     client.query<Record<string, unknown>>(
       `SELECT citation_id, source_module, source_kind, source_table, source_id, created_at
        FROM ai_task_run_citations
@@ -354,6 +403,16 @@ export async function getTaskRunDetail(client: SessionQueryClient, runId: string
        ORDER BY attempt_number`,
       [runId],
     ),
+    canSeeWorkflowLinks
+      ? client.query<Record<string, unknown>>(
+          `SELECT id, workflow_task_id, finding_index, finding_text,
+                  submitted_by_user_account_id, created_at
+           FROM ai_finding_workflow_links
+           WHERE tenant_id = bomi.current_tenant_id() AND run_id = $1::uuid
+           ORDER BY finding_index, created_at`,
+          [runId],
+        )
+      : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
   ]);
   return {
     ...mapTaskRunRow(row),
@@ -380,6 +439,14 @@ export async function getTaskRunDetail(client: SessionQueryClient, runId: string
       providerReportedCostUsd: numberOrNull(entry.provider_reported_cost_usd),
       startedAt: iso(entry.started_at),
       finishedAt: isoOrNull(entry.finished_at),
+    })),
+    workflowLinks: workflowLinks.rows.map((entry) => ({
+      id: String(entry.id),
+      workflowTaskId: String(entry.workflow_task_id),
+      findingIndex: Number(entry.finding_index),
+      findingText: String(entry.finding_text),
+      submittedByUserAccountId: String(entry.submitted_by_user_account_id),
+      createdAt: iso(entry.created_at),
     })),
   };
 }
@@ -437,55 +504,9 @@ export async function getUsageSummary(
   query: { scopeType?: string; scopeId?: string },
 ) {
   if (query.scopeType && query.scopeId) {
-    await requireAiPermissionAt(
-      client,
-      TASK_RUN_VISIBLE_PERMISSIONS,
-      query.scopeType,
-      query.scopeId,
-    );
+    await requireAiPermissionAt(client, USAGE_VISIBLE_PERMISSIONS, query.scopeType, query.scopeId);
   } else {
-    await requireAiPermissionAnywhere(client, TASK_RUN_VISIBLE_PERMISSIONS);
+    await requireAiPermissionAnywhere(client, USAGE_VISIBLE_PERMISSIONS);
   }
-  const params: unknown[] = [];
-  let scopeSql = "";
-  if (query.scopeType && query.scopeId) {
-    params.push(query.scopeType, query.scopeId);
-    scopeSql = ` AND runs.scope_type = $1 AND runs.scope_id = $2::uuid`;
-  }
-  const result = await client.query<Record<string, unknown>>(
-    `SELECT attempts.tenant_id, runs.task_key, runs.scope_type, runs.scope_id,
-            runs.model_id, model.display_name AS model_display_name, model.model_key,
-            count(*)::int AS provider_attempts,
-            COALESCE(SUM(attempts.input_tokens), 0)::bigint AS input_tokens,
-            COALESCE(SUM(attempts.output_tokens), 0)::bigint AS output_tokens,
-            COALESCE(SUM(attempts.cached_input_tokens), 0)::bigint AS cached_input_tokens,
-            COALESCE(SUM(attempts.total_tokens), 0)::bigint AS total_tokens,
-            COALESCE(SUM(attempts.estimated_cost_usd), 0)::numeric(18, 8) AS estimated_cost_usd,
-            COALESCE(SUM(attempts.provider_reported_cost_usd), 0)::numeric(18, 8) AS provider_reported_cost_usd
-     FROM ai_task_run_attempts AS attempts
-     JOIN ai_task_runs AS runs
-       ON runs.tenant_id = attempts.tenant_id AND runs.id = attempts.run_id
-     LEFT JOIN ai_executable_models AS model
-       ON model.tenant_id = runs.tenant_id AND model.id = runs.model_id
-     WHERE attempts.tenant_id = bomi.current_tenant_id()${scopeSql}
-     GROUP BY attempts.tenant_id, runs.task_key, runs.scope_type, runs.scope_id,
-              runs.model_id, model.display_name, model.model_key
-     ORDER BY estimated_cost_usd DESC, runs.task_key`,
-    params,
-  );
-  return result.rows.map((row) => ({
-    taskKey: String(row.task_key),
-    scopeType: String(row.scope_type),
-    scopeId: String(row.scope_id),
-    modelId: String(row.model_id),
-    modelDisplayName: row.model_display_name ? String(row.model_display_name) : null,
-    modelKey: row.model_key ? String(row.model_key) : null,
-    providerAttempts: Number(row.provider_attempts),
-    inputTokens: Number(row.input_tokens),
-    outputTokens: Number(row.output_tokens),
-    cachedInputTokens: Number(row.cached_input_tokens),
-    totalTokens: Number(row.total_tokens),
-    estimatedCostUsd: Number(row.estimated_cost_usd),
-    providerReportedCostUsd: Number(row.provider_reported_cost_usd),
-  }));
+  return readUsageSummary(client, query);
 }

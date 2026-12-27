@@ -13,15 +13,23 @@ import {
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   aiAnalysisFormSchema,
+  aiAnalysisScheduleCreateSchema,
+  aiAnalysisScheduleRunSchema,
+  aiAnalysisScheduleStatusUpdateSchema,
+  aiDefaultModelSchema,
   aiExecutableModelCreateSchema,
+  aiFindingWorkflowCreateSchema,
   aiModelVersionSchema,
   aiPromptVersionSchema,
   aiProviderConnectionCreateSchema,
+  aiProviderConnectionTestSchema,
   aiProviderCredentialRotateSchema,
   aiProviderListQuerySchema,
   aiTaskRunCreateSchema,
   aiTaskRunListQuerySchema,
   aiTaskRunReviewSchema,
+  aiUsageBudgetCreateSchema,
+  aiUsageBudgetUpdateSchema,
 } from "@bomi/validation";
 import type { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
@@ -53,6 +61,23 @@ import {
 } from "../modules/ai/application/task-runs";
 import { recordAiAnalysis } from "../modules/ai/application/record-ai-analysis";
 import {
+  createAnalysisSchedule,
+  createFindingWorkflowTask,
+  createUsageBudget,
+  listAnalysisSchedules,
+  listDefaultModels,
+  listProviderConnectionTests,
+  listUsageBudgets,
+  recordProviderConnectionTest,
+  runAnalysisSchedule,
+  runSyntheticProviderProbe,
+  setDefaultModel,
+  updateAnalysisScheduleStatus,
+  updateUsageBudget,
+} from "../modules/ai/application/platform-governance";
+import { AiProviderGateway } from "../modules/ai/application/provider-gateway";
+import { AiTaskWorkerDatabasePool } from "../infrastructure/database/ai-task-worker-database-pool";
+import {
   listAiSourceRecords,
   listAvailableAiSourceTypes,
 } from "../modules/ai/application/analysis-sources";
@@ -71,7 +96,12 @@ import type { SessionQueryClient } from "../infrastructure/database/authorised-s
 @Controller("api/v1/ai")
 @UseGuards(AuthGuard)
 export class AiController {
-  constructor(private readonly runner: AuthorisedRequestRunner) {}
+  private readonly providerGateway = new AiProviderGateway();
+
+  constructor(
+    private readonly runner: AuthorisedRequestRunner,
+    private readonly workerDatabase: AiTaskWorkerDatabasePool,
+  ) {}
 
   @Get("source-types")
   async sourceTypes(
@@ -246,10 +276,10 @@ export class AiController {
       if (query.scopeType && query.scopeId) {
         await requireAnyPermission(
           client,
-          scopedPermissions(TASK_CATALOGUE_PERMISSION_CODES, query.scopeType, query.scopeId),
+          scopedPermissions(PROVIDER_CATALOGUE_PERMISSION_CODES, query.scopeType, query.scopeId),
         );
       } else {
-        await requireAnyPermissionAnywhere(client, TASK_CATALOGUE_PERMISSION_CODES);
+        await requireAnyPermissionAnywhere(client, PROVIDER_CATALOGUE_PERMISSION_CODES);
       }
       return listProviderConnections(client, query);
     });
@@ -311,10 +341,10 @@ export class AiController {
       if (query.scopeType && query.scopeId) {
         await requireAnyPermission(
           client,
-          scopedPermissions(TASK_CATALOGUE_PERMISSION_CODES, query.scopeType, query.scopeId),
+          scopedPermissions(PROVIDER_CATALOGUE_PERMISSION_CODES, query.scopeType, query.scopeId),
         );
       } else {
-        await requireAnyPermissionAnywhere(client, TASK_CATALOGUE_PERMISSION_CODES);
+        await requireAnyPermissionAnywhere(client, PROVIDER_CATALOGUE_PERMISSION_CODES);
       }
       return listExecutableModels(client, query);
     });
@@ -402,6 +432,244 @@ export class AiController {
     });
   }
 
+  @Get("provider-connection-tests")
+  async providerConnectionTests(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiProviderListQuerySchema))
+    query: z.infer<typeof aiProviderListQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      if (query.scopeType && query.scopeId) {
+        await requireAnyPermission(
+          client,
+          scopedPermissions(PROVIDER_TEST_READ_PERMISSIONS, query.scopeType, query.scopeId),
+        );
+      } else {
+        await requireAnyPermissionAnywhere(client, PROVIDER_TEST_READ_PERMISSIONS);
+      }
+      return listProviderConnectionTests(client, query);
+    });
+  }
+
+  @Post("provider-connections/:id/test")
+  @HttpCode(200)
+  async providerConnectionTestRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) connectionId: string,
+    @Body(new ZodValidationPipe(aiProviderConnectionTestSchema))
+    body: z.infer<typeof aiProviderConnectionTestSchema>,
+  ) {
+    const probeContext = await this.runner.withSession(request, async ({ client, authority }) => {
+      const connection = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id FROM ai_provider_connections
+         WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [connectionId],
+      );
+      const row = connection.rows[0];
+      if (!row) {
+        throw new ApiException(
+          403,
+          "permission_denied",
+          "You cannot test this provider connection.",
+        );
+      }
+      await requirePermission(client, {
+        table: "ai_permission_grants",
+        permissionCode: "ai.test_providers",
+        scopeType: row.scope_type as PermissionRequirement["scopeType"],
+        scopeId: row.scope_id,
+      });
+      const actor = await client.query<{ id: string }>(
+        `SELECT bomi.current_user_account_id()::text AS id`,
+      );
+      const userAccountId = actor.rows[0]?.id;
+      if (!userAccountId) {
+        throw new ApiException(
+          403,
+          "permission_denied",
+          "You cannot test this provider connection.",
+        );
+      }
+      return {
+        tenantId: authority.tenantId,
+        userAccountId,
+        connectionId,
+        modelId: body.modelId,
+      };
+    });
+    const outcome = await runSyntheticProviderProbe(
+      this.workerDatabase,
+      this.providerGateway,
+      probeContext,
+    );
+    return this.runner.withSession(request, async ({ client }) =>
+      recordProviderConnectionTest(client, connectionId, body, outcome),
+    );
+  }
+
+  @Get("default-models")
+  async defaultModels(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiProviderListQuerySchema))
+    query: z.infer<typeof aiProviderListQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      if (query.scopeType && query.scopeId) {
+        await requireAnyPermission(
+          client,
+          scopedPermissions(DEFAULT_MODEL_READ_PERMISSIONS, query.scopeType, query.scopeId),
+        );
+      } else {
+        await requireAnyPermissionAnywhere(client, DEFAULT_MODEL_READ_PERMISSIONS);
+      }
+      return listDefaultModels(client, query);
+    });
+  }
+
+  @Post("default-models")
+  @HttpCode(200)
+  async setDefaultModelRoute(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(aiDefaultModelSchema))
+    body: z.infer<typeof aiDefaultModelSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return setDefaultModel(client, body);
+    });
+  }
+
+  @Get("usage-budgets")
+  async usageBudgets(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiProviderListQuerySchema))
+    query: z.infer<typeof aiProviderListQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      if (query.scopeType && query.scopeId) {
+        await requireAnyPermission(
+          client,
+          scopedPermissions(BUDGET_READ_PERMISSIONS, query.scopeType, query.scopeId),
+        );
+      } else {
+        await requireAnyPermissionAnywhere(client, BUDGET_READ_PERMISSIONS);
+      }
+      return listUsageBudgets(client, query);
+    });
+  }
+
+  @Post("usage-budgets")
+  @HttpCode(201)
+  async createUsageBudgetRoute(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(aiUsageBudgetCreateSchema))
+    body: z.infer<typeof aiUsageBudgetCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "ai_permission_grants",
+        permissionCode: "ai.manage_budgets",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return createUsageBudget(client, body);
+    });
+  }
+
+  @Post("usage-budgets/:id")
+  @HttpCode(200)
+  async updateUsageBudgetRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) budgetId: string,
+    @Body(new ZodValidationPipe(aiUsageBudgetUpdateSchema))
+    body: z.infer<typeof aiUsageBudgetUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return updateUsageBudget(client, budgetId, body);
+    });
+  }
+
+  @Get("analysis-schedules")
+  async analysisSchedules(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(aiProviderListQuerySchema))
+    query: z.infer<typeof aiProviderListQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      if (query.scopeType && query.scopeId) {
+        await requireAnyPermission(
+          client,
+          scopedPermissions(SCHEDULE_READ_PERMISSIONS, query.scopeType, query.scopeId),
+        );
+      } else {
+        await requireAnyPermissionAnywhere(client, SCHEDULE_READ_PERMISSIONS);
+      }
+      return listAnalysisSchedules(client, query);
+    });
+  }
+
+  @Post("analysis-schedules")
+  @HttpCode(201)
+  async createAnalysisScheduleRoute(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(aiAnalysisScheduleCreateSchema))
+    body: z.infer<typeof aiAnalysisScheduleCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await requirePermission(client, {
+        table: "ai_permission_grants",
+        permissionCode: "ai.manage_schedules",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      await requirePermission(client, {
+        table: "ai_permission_grants",
+        permissionCode: "ai.run_task",
+        scopeType: body.scopeType,
+        scopeId: body.scopeId,
+      });
+      return createAnalysisSchedule(client, body);
+    });
+  }
+
+  @Post("analysis-schedules/:id/status")
+  @HttpCode(200)
+  async updateAnalysisScheduleStatusRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) scheduleId: string,
+    @Body(new ZodValidationPipe(aiAnalysisScheduleStatusUpdateSchema))
+    body: z.infer<typeof aiAnalysisScheduleStatusUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return updateAnalysisScheduleStatus(client, scheduleId, body);
+    });
+  }
+
+  @Post("analysis-schedules/:id/run")
+  @HttpCode(201)
+  async runAnalysisScheduleRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) scheduleId: string,
+    @Body(new ZodValidationPipe(aiAnalysisScheduleRunSchema))
+    body: z.infer<typeof aiAnalysisScheduleRunSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return runAnalysisSchedule(client, scheduleId, body);
+    });
+  }
+
+  @Post("task-runs/:id/workflow")
+  @HttpCode(201)
+  async createFindingWorkflowTaskRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) runId: string,
+    @Body(new ZodValidationPipe(aiFindingWorkflowCreateSchema))
+    body: z.infer<typeof aiFindingWorkflowCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return createFindingWorkflowTask(client, runId, body);
+    });
+  }
+
   @Get("usage")
   async usage(
     @Req() request: RequestLike,
@@ -412,10 +680,10 @@ export class AiController {
       if (query.scopeType && query.scopeId) {
         await requireAnyPermission(
           client,
-          scopedPermissions(TASK_RUN_PERMISSION_CODES, query.scopeType, query.scopeId),
+          scopedPermissions(USAGE_READ_PERMISSION_CODES, query.scopeType, query.scopeId),
         );
       } else {
-        await requireAnyPermissionAnywhere(client, TASK_RUN_PERMISSION_CODES);
+        await requireAnyPermissionAnywhere(client, USAGE_READ_PERMISSION_CODES);
       }
       return getUsageSummary(client, query);
     });
@@ -429,7 +697,46 @@ const TASK_CATALOGUE_PERMISSION_CODES = [
   "ai.read",
 ] as const;
 
+const PROVIDER_CATALOGUE_PERMISSION_CODES = [
+  "ai.manage_providers",
+  "ai.test_providers",
+  "ai.run_task",
+  "ai.review_output",
+  "ai.read",
+] as const;
+
+const PROVIDER_TEST_READ_PERMISSIONS = [
+  "ai.test_providers",
+  "ai.manage_providers",
+  "ai.run_task",
+  "ai.review_output",
+  "ai.read",
+] as const;
+
+const DEFAULT_MODEL_READ_PERMISSIONS = [
+  "ai.manage_providers",
+  "ai.run_task",
+  "ai.review_output",
+  "ai.read",
+] as const;
+
+const BUDGET_READ_PERMISSIONS = ["ai.view_usage", "ai.manage_budgets", "ai.read"] as const;
+
+const SCHEDULE_READ_PERMISSIONS = [
+  "ai.manage_schedules",
+  "ai.run_task",
+  "ai.review_output",
+  "ai.read",
+] as const;
+
 const TASK_RUN_PERMISSION_CODES = ["ai.run_task", "ai.review_output", "ai.read"] as const;
+const USAGE_READ_PERMISSION_CODES = [
+  "ai.view_usage",
+  "ai.manage_budgets",
+  "ai.run_task",
+  "ai.review_output",
+  "ai.read",
+] as const;
 
 function scopedPermissions(
   permissionCodes: readonly string[],

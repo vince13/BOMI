@@ -382,3 +382,106 @@ export type AiTaskRunListQuery = z.infer<typeof aiTaskRunListQuerySchema>;
 export type AiProviderListQuery = z.infer<typeof aiProviderListQuerySchema>;
 export type AiTaskRunReviewInput = z.infer<typeof aiTaskRunReviewSchema>;
 export type AiProviderNetworkSettings = z.infer<typeof aiProviderNetworkSettingsSchema>;
+
+/**
+ * Shared platform governance contracts (migration 0075): provider connectivity
+ * checks, preferred node models, usage budgets, recurring advisory analyses and
+ * human-approved handoff from reviewed findings into ordinary workflow tasks.
+ */
+export const AI_GOVERNANCE_PERMISSION_CODES = [
+  "ai.test_providers",
+  "ai.manage_budgets",
+  "ai.manage_schedules",
+  "ai.submit_workflow",
+  "ai.view_usage",
+] as const;
+
+export const aiProviderConnectionTestSchema = z
+  .object({
+    modelId: uuid,
+  })
+  .strict();
+
+export const aiDefaultModelSchema = z
+  .object({
+    modelId: uuid,
+  })
+  .strict();
+
+const budgetLimit = z.number().finite().min(0).max(1_000_000);
+const budgetWarningThreshold = z.number().int().min(1).max(100);
+export const AI_BUDGET_ENFORCEMENT_MODES = ["monitor", "block_new_runs"] as const;
+export const aiBudgetEnforcementModeSchema = z.enum(AI_BUDGET_ENFORCEMENT_MODES);
+
+export const aiUsageBudgetCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    monthlyLimitUsd: budgetLimit,
+    warningThresholdPercent: budgetWarningThreshold.default(80),
+    enforcementMode: aiBudgetEnforcementModeSchema.default("monitor"),
+    ...scope,
+  })
+  .strict();
+
+export const aiUsageBudgetUpdateSchema = z
+  .object({
+    status: z.enum(["active", "archived"]),
+    monthlyLimitUsd: budgetLimit,
+    warningThresholdPercent: budgetWarningThreshold,
+    enforcementMode: aiBudgetEnforcementModeSchema,
+  })
+  .strict();
+
+export const AI_ANALYSIS_CADENCES = ["daily", "weekly", "monthly"] as const;
+export const aiAnalysisCadenceSchema = z.enum(AI_ANALYSIS_CADENCES);
+export const AI_ANALYSIS_SCHEDULE_STATUSES = ["active", "paused"] as const;
+export const aiAnalysisScheduleStatusSchema = z.enum(AI_ANALYSIS_SCHEDULE_STATUSES);
+
+const isoDateTime = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine((value) => Number.isFinite(Date.parse(value)), "datetime_invalid");
+
+export const aiAnalysisScheduleCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    taskKey: aiTaskKeySchema,
+    modelId: uuid,
+    parameters: aiTaskRunParametersSchema.default({ periodDays: 30, maxRecords: 25 }),
+    cadence: aiAnalysisCadenceSchema,
+    firstRunAt: isoDateTime.optional(),
+    ...scope,
+  })
+  .strict();
+
+export const aiAnalysisScheduleStatusUpdateSchema = z
+  .object({
+    status: aiAnalysisScheduleStatusSchema,
+  })
+  .strict();
+
+export const aiAnalysisScheduleRunSchema = z
+  .object({
+    scheduledFor: isoDateTime.optional(),
+  })
+  .strict();
+
+export const aiFindingWorkflowCreateSchema = z
+  .object({
+    findingIndex: z.number().int().min(0).max(100),
+    title: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict();
+
+export type AiProviderConnectionTestInput = z.infer<typeof aiProviderConnectionTestSchema>;
+export type AiDefaultModelInput = z.infer<typeof aiDefaultModelSchema>;
+export type AiUsageBudgetCreateInput = z.infer<typeof aiUsageBudgetCreateSchema>;
+export type AiUsageBudgetUpdateInput = z.infer<typeof aiUsageBudgetUpdateSchema>;
+export type AiAnalysisScheduleCreateInput = z.infer<typeof aiAnalysisScheduleCreateSchema>;
+export type AiAnalysisScheduleStatusUpdateInput = z.infer<
+  typeof aiAnalysisScheduleStatusUpdateSchema
+>;
+export type AiAnalysisScheduleRunInput = z.infer<typeof aiAnalysisScheduleRunSchema>;
+export type AiFindingWorkflowCreateInput = z.infer<typeof aiFindingWorkflowCreateSchema>;

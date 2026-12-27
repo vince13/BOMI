@@ -13,6 +13,7 @@ import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { PageHeader } from "../../../components/PageHeader";
+import { ModuleIntelligencePanel } from "../../../components/intelligence/ModuleIntelligencePanel";
 import { ContentSection } from "../../../components/ContentSection";
 import { ProcurementPrerequisites } from "../../../components/ProcurementPrerequisites";
 import { Callout } from "../../../components/Callout";
@@ -29,19 +30,29 @@ function fulfillmentLabel(status: unknown): string {
 }
 
 export default async function ProcurementWorkspace() {
-  const [nodes, ps, suppliers, requisitions, orders, receipts, matches, items, invoices, orderStatus] =
-    await Promise.all([
-      listNodes(),
-      listPermissions(),
-      apiGet<JsonRecord[]>("/api/v1/operational/procurement/suppliers"),
-      apiGet<JsonRecord[]>("/api/v1/operational/procurement/requisitions"),
-      apiGet<JsonRecord[]>("/api/v1/operational/procurement/orders"),
-      apiGet<JsonRecord[]>("/api/v1/operational/procurement/receipts"),
-      apiGet<JsonRecord[]>("/api/v1/operational/procurement/invoice-matches"),
-      apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
-      apiGet<JsonRecord[]>("/api/v1/operational/finance/invoices"),
-      apiGet<JsonRecord[]>("/api/v1/operational/procurement/purchase-order-status"),
-    ]);
+  const [
+    nodes,
+    ps,
+    suppliers,
+    requisitions,
+    orders,
+    receipts,
+    matches,
+    items,
+    invoices,
+    orderStatus,
+  ] = await Promise.all([
+    listNodes(),
+    listPermissions(),
+    apiGet<JsonRecord[]>("/api/v1/operational/procurement/suppliers"),
+    apiGet<JsonRecord[]>("/api/v1/operational/procurement/requisitions"),
+    apiGet<JsonRecord[]>("/api/v1/operational/procurement/orders"),
+    apiGet<JsonRecord[]>("/api/v1/operational/procurement/receipts"),
+    apiGet<JsonRecord[]>("/api/v1/operational/procurement/invoice-matches"),
+    apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
+    apiGet<JsonRecord[]>("/api/v1/operational/finance/invoices"),
+    apiGet<JsonRecord[]>("/api/v1/operational/procurement/purchase-order-status"),
+  ]);
   const p = ps.ok ? ps.data : [];
   const itemOpts = items.ok ? inventoryItemsToOptions(items.data) : [];
   const reqOpts = requisitions.ok ? requisitionsToOptions(requisitions.data) : [];
@@ -83,7 +94,8 @@ export default async function ProcurementWorkspace() {
     ? new Map(
         receipts.data.map((row) => {
           const id = String(row.id);
-          const order = orderLabels.get(String(row.order_id)) ?? `order ${String(row.order_id).slice(0, 8)}…`;
+          const order =
+            orderLabels.get(String(row.order_id)) ?? `order ${String(row.order_id).slice(0, 8)}…`;
           return [id, `Receipt · ${order}`];
         }),
       )
@@ -281,6 +293,7 @@ export default async function ProcurementWorkspace() {
         title="Procurement"
         description="Request stock, place orders with suppliers, receive goods into inventory, and optionally tie receipts to finance invoices."
       />
+      <ModuleIntelligencePanel moduleKey="procurement" nodes={nodes} permissions={p} />
       <Callout tone="info" title="Typical flow">
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
           <li>Add suppliers if none are listed yet.</li>
@@ -292,8 +305,8 @@ export default async function ProcurementWorkspace() {
       </Callout>
       <Callout tone="info" title="How stock changes">
         Creating a purchase order does not increase stock. Stock is posted only when you record a
-        goods receipt. Each order can be received once for its full quantity (partial receipts need a
-        future schema change).
+        goods receipt. Each order can be received once for its full quantity (partial receipts need
+        a future schema change).
       </Callout>
       <ProcurementPrerequisites
         nodes={nodes}
@@ -307,13 +320,7 @@ export default async function ProcurementWorkspace() {
           description="Every open and completed order with item, supplier, quantity, and whether goods have been received."
           className="mt-0"
           result={orderStatusDisplay}
-          columns={[
-            "item_name",
-            "supplier_name",
-            "quantity",
-            "fulfillment_status",
-            "created_at",
-          ]}
+          columns={["item_name", "supplier_name", "quantity", "fulfillment_status", "created_at"]}
           empty="No purchase orders yet."
         />
       </ContentSection>
@@ -335,7 +342,9 @@ export default async function ProcurementWorkspace() {
           description="Internal requests for stock before you commit to a supplier or purchase order."
           className="mt-0"
           create={
-            canRequest ? { ...formButton, label: "Create requisition", form: requisitionForm } : undefined
+            canRequest
+              ? { ...formButton, label: "Create requisition", form: requisitionForm }
+              : undefined
           }
           result={requisitions.ok ? { ok: true as const, data: requisitionsDisplay } : requisitions}
           columns={["description", "item_label", "quantity", "scope_type", "created_at"]}
@@ -345,17 +354,28 @@ export default async function ProcurementWorkspace() {
           description="Committed buys linked to a requisition, supplier, and item. Stock is not updated until you receive goods."
           className="mt-0"
           create={
-            canOrder ? { ...formButton, label: "Create purchase order", form: orderForm } : undefined
+            canOrder
+              ? { ...formButton, label: "Create purchase order", form: orderForm }
+              : undefined
           }
           result={orders.ok ? { ok: true as const, data: ordersDisplay } : orders}
-          columns={["supplier_label", "item_label", "quantity", "requisition_label", "scope_type", "created_at"]}
+          columns={[
+            "supplier_label",
+            "item_label",
+            "quantity",
+            "requisition_label",
+            "scope_type",
+            "created_at",
+          ]}
         />
         <DataPanel
           title="Goods receiving"
           description="Confirm delivery against a purchase order and post the full order quantity into a storage location."
           className="mt-0"
           create={
-            canReceive ? { ...formButton, label: "Record goods receipt", form: receiptForm } : undefined
+            canReceive
+              ? { ...formButton, label: "Record goods receipt", form: receiptForm }
+              : undefined
           }
           result={receipts.ok ? { ok: true as const, data: receiptsDisplay } : receipts}
           columns={["order_label", "location_label", "scope_type", "created_at"]}
@@ -365,7 +385,9 @@ export default async function ProcurementWorkspace() {
           description="Links a goods receipt to a finance invoice for audit — it does not pay the invoice or post the ledger."
           className="mt-0"
           create={
-            canMatch ? { ...formButton, label: "Match receipt to invoice", form: matchForm } : undefined
+            canMatch
+              ? { ...formButton, label: "Match receipt to invoice", form: matchForm }
+              : undefined
           }
           result={matches.ok ? { ok: true as const, data: matchesDisplay } : matches}
           columns={["receipt_label", "invoice_label", "scope_type", "created_at"]}
@@ -374,9 +396,9 @@ export default async function ProcurementWorkspace() {
       </ContentSection>
       {!canProcurementWrite ? (
         <WriteAccessCallout>
-          You can browse procurement lists when read access is granted. To add suppliers, requisitions,
-          orders, or receipts, ask a tenant administrator to assign the right procurement permissions
-          in{" "}
+          You can browse procurement lists when read access is granted. To add suppliers,
+          requisitions, orders, or receipts, ask a tenant administrator to assign the right
+          procurement permissions in{" "}
           <Link href="/management/access" className="font-medium text-[var(--bomi-copper)]">
             Access & permissions
           </Link>

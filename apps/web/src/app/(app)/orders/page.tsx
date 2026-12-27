@@ -3,6 +3,7 @@ import { apiGet } from "../../../lib/api.server";
 import { listStorefronts } from "../../../lib/storefront-workspace.server";
 import { listNodesDetailed, listPermissions } from "../../../lib/organisation.server";
 import { OrderStatusBadge } from "../../../components/orders/OrderStatusBadge";
+import { ModuleIntelligencePanel } from "../../../components/intelligence/ModuleIntelligencePanel";
 import { StatusPill } from "../../../components/storefront/setup/SetupPrimitives";
 import {
   ORDER_STATUS_LABELS,
@@ -144,6 +145,12 @@ export default async function OrdersPage({
             ))}
           </div>
         </section>
+
+        <ModuleIntelligencePanel
+          moduleKey="commerce"
+          nodes={nodes.nodes}
+          permissions={permissionList}
+        />
 
         <section className="bs-card mt-6 p-4 sm:p-5">
           <form method="get" className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

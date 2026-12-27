@@ -34,6 +34,7 @@ import { PublicRequestRunner } from "../infrastructure/database/public-request-r
 import { StorefrontRequestRunner } from "../infrastructure/storefront/storefront-request-runner";
 import { StorefrontSecurityMaintenanceService } from "../infrastructure/storefront/storefront-security-maintenance.service";
 import { AiTaskWorkerService } from "../infrastructure/workers/ai-task-worker.service";
+import { AiScheduleRunnerService } from "../infrastructure/workers/ai-schedule-runner.service";
 import { EvidenceR2Service } from "../modules/evidence/application/evidence-r2.service";
 import { HttpLoggingInterceptor } from "../infrastructure/observability/http-logging.interceptor";
 @Module({
@@ -73,6 +74,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     StorefrontRequestRunner,
     StorefrontSecurityMaintenanceService,
     AiTaskWorkerService,
+    AiScheduleRunnerService,
     EvidenceR2Service,
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: HttpLoggingInterceptor },

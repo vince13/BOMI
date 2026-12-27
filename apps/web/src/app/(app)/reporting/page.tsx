@@ -4,6 +4,7 @@ import { exceptionsToOptions } from "../../../lib/entity-options";
 import { Callout } from "../../../components/Callout";
 import { PageBreadcrumbs } from "../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../components/PageHeader";
+import { ModuleIntelligencePanel } from "../../../components/intelligence/ModuleIntelligencePanel";
 import { ReportingScopePanel } from "../../../components/ReportingScopePanel";
 import { OperationalExceptionsPanel } from "../../../components/reporting/OperationalExceptionsPanel";
 import { SurfaceCard } from "../../../components/SurfaceCard";
@@ -12,7 +13,8 @@ import type { JsonRecord } from "../../../lib/records";
 
 export const dynamic = "force-dynamic";
 
-type MetricResult = { status: "ok"; value: number | string } | { status: "unavailable"; reason: string };
+type MetricResult =
+  { status: "ok"; value: number | string } | { status: "unavailable"; reason: string };
 
 type Summary = {
   scope: { type: string; id: string };
@@ -52,8 +54,9 @@ export default async function ReportingPage({
   const exceptions = await apiGet<JsonRecord[]>("/api/v1/operational/exceptions");
   const exceptionOpts = exceptions.ok ? exceptionsToOptions(exceptions.data) : [];
   const business = nodes.find((n) => n.scopeType === "business") ?? nodes[0];
-  const scopeType = typeof sp.scopeType === "string" ? sp.scopeType : business?.scopeType ?? "business";
-  const scopeId = typeof sp.scopeId === "string" ? sp.scopeId : business?.id ?? "";
+  const scopeType =
+    typeof sp.scopeType === "string" ? sp.scopeType : (business?.scopeType ?? "business");
+  const scopeId = typeof sp.scopeId === "string" ? sp.scopeId : (business?.id ?? "");
   const today = new Date().toISOString().slice(0, 10);
   const periodStart =
     typeof sp.periodStart === "string"
@@ -64,7 +67,9 @@ export default async function ReportingPage({
   let summary: Summary | null = null;
   if (canReport && scopeId) {
     const qs = new URLSearchParams({ scopeType, scopeId, periodStart, periodEnd });
-    const res = await apiGet<Summary>(`/api/v1/operational/reporting/operational-summary?${qs.toString()}`);
+    const res = await apiGet<Summary>(
+      `/api/v1/operational/reporting/operational-summary?${qs.toString()}`,
+    );
     if (res.ok) summary = res.data;
   }
 
@@ -80,6 +85,7 @@ export default async function ReportingPage({
         title="Reporting"
         description="Read-only operational dashboards. Unavailable metrics are labelled – never shown as zero."
       />
+      <ModuleIntelligencePanel moduleKey="operations" nodes={nodes} permissions={p} />
       {!canReport ? (
         <Callout tone="warn" title="Permission required">
           <code className="text-xs">reporting.read</code> at an organisational node is required.

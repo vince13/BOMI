@@ -10,6 +10,7 @@ import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
 import { JournalForm } from "../../../components/JournalForm";
 import { PageHeader } from "../../../components/PageHeader";
+import { ModuleIntelligencePanel } from "../../../components/intelligence/ModuleIntelligencePanel";
 import { ContentSection } from "../../../components/ContentSection";
 import { PageBreadcrumbs } from "../../../components/PageBreadcrumbs";
 import { WriteAccessCallout } from "../../../components/WriteAccessCallout";
@@ -86,6 +87,7 @@ export default async function FinanceWorkspace() {
         title="Finance"
         description="One authoritative ledger. Posted journal actuals, invoices, available payment/budget/commitment records and history are separate. No payment is invented from an invoice."
       />
+      <ModuleIntelligencePanel moduleKey="finance" nodes={nodes} permissions={permissions} />
       <PageBreadcrumbs
         items={[
           { href: "/finance", label: "Finance" },
@@ -206,7 +208,12 @@ export default async function FinanceWorkspace() {
                           min: "0.0001",
                           step: "0.0001",
                         },
-                        { name: "currencyCode", label: "Currency", required: true, placeholder: "USD" },
+                        {
+                          name: "currencyCode",
+                          label: "Currency",
+                          required: true,
+                          placeholder: "USD",
+                        },
                         { name: "description", label: "Description", required: true },
                         {
                           name: "evidenceObjectId",
@@ -252,7 +259,12 @@ export default async function FinanceWorkspace() {
                           min: "0.0001",
                           step: "0.0001",
                         },
-                        { name: "currencyCode", label: "Currency", required: true, placeholder: "NGN" },
+                        {
+                          name: "currencyCode",
+                          label: "Currency",
+                          required: true,
+                          placeholder: "NGN",
+                        },
                         { name: "description", label: "Description", required: true },
                         {
                           name: "invoiceId",

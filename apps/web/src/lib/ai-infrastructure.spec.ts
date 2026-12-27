@@ -370,5 +370,11 @@ describe("AI infrastructure workspace helpers", () => {
         message: "The AI task request is not valid.",
       }),
     ).toContain("not accepted");
+    expect(friendlyInfrastructureError(409, { code: "ai_usage_budget_reached" })).toContain(
+      "usage budget for this level has been reached",
+    );
+    expect(friendlyInfrastructureError(409, { code: "ai_budget_exists" })).toContain(
+      "already has an active AI usage budget",
+    );
   });
 });
