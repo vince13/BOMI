@@ -277,6 +277,7 @@ function openAiCompatibleRequest(input: {
   apiKey: string;
   request: AiChatRequest;
   extraHeaders?: Record<string, string>;
+  extraBody?: Record<string, unknown>;
   includeUsage?: boolean;
 }): AiProviderHttpRequest {
   const body: Record<string, unknown> = {
@@ -287,6 +288,7 @@ function openAiCompatibleRequest(input: {
     response_format: { type: "json_object" },
   };
   if (input.includeUsage) body.usage = { include: true };
+  if (input.extraBody) Object.assign(body, input.extraBody);
   return {
     url: buildChatCompletionsUrl(input.endpointUrl),
     method: "POST",
@@ -300,6 +302,10 @@ function openAiCompatibleRequest(input: {
   };
 }
 
+function openRouterDisablesReasoning(): boolean {
+  return (process.env.AI_OPENROUTER_DISABLE_REASONING ?? "").trim().toLowerCase() === "true";
+}
+
 export const openRouterAdapter: AiProviderAdapter = {
   key: "openrouter",
   label: "OpenRouter",
@@ -308,6 +314,10 @@ export const openRouterAdapter: AiProviderAdapter = {
       ...input,
       includeUsage: true,
       extraHeaders: { "X-Title": "BOMI" },
+      // OpenRouter models with reasoning enabled by default can spend the whole
+      // max_tokens budget on hidden reasoning and return empty content. This is
+      // opt-in so models with mandatory reasoning keep the provider default.
+      ...(openRouterDisablesReasoning() ? { extraBody: { reasoning: { enabled: false } } } : {}),
     });
   },
   parseResponse(response) {

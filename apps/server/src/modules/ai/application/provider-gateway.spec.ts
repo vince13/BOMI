@@ -73,6 +73,7 @@ describe("AI provider adapters and gateway", () => {
     expect(captured.body?.model).toBe("openai/gpt-4.1-mini");
     expect(captured.body?.response_format).toEqual({ type: "json_object" });
     expect(captured.body?.usage).toEqual({ include: true });
+    expect(captured.body?.reasoning).toBeUndefined();
     expect(response.content).toContain('"summary":"ok"');
     expect(response.usage).toEqual({
       inputTokens: 120,
@@ -82,6 +83,36 @@ describe("AI provider adapters and gateway", () => {
       providerReportedCostUsd: 0.0012,
     });
     expect(response.providerRequestId).toBe("req-openrouter-1");
+  });
+
+  it("allows operators to disable OpenRouter reasoning for reasoning-default models", async () => {
+    const previous = process.env.AI_OPENROUTER_DISABLE_REASONING;
+    process.env.AI_OPENROUTER_DISABLE_REASONING = "true";
+    try {
+      let capturedBody: Record<string, unknown> | undefined;
+      const transport: AiHttpTransport = {
+        postJson: async (request) => {
+          capturedBody = JSON.parse(request.body) as Record<string, unknown>;
+          return { status: 200, headers: {}, bodyText: completionBody() };
+        },
+      };
+      const gateway = new AiProviderGateway({ transport, resolveHost: publicResolver });
+      await gateway.complete({
+        connection: CONNECTION,
+        apiKey: "sk-or-secret-key",
+        request: {
+          model: "openai/gpt-4.1-mini",
+          systemPrompt: "Return JSON only.",
+          userPrompt: "Analyse supplied records.",
+          maxOutputTokens: 1_000,
+        },
+      });
+      expect(capturedBody?.reasoning).toEqual({ enabled: false });
+      expect(capturedBody?.response_format).toEqual({ type: "json_object" });
+    } finally {
+      if (previous === undefined) delete process.env.AI_OPENROUTER_DISABLE_REASONING;
+      else process.env.AI_OPENROUTER_DISABLE_REASONING = previous;
+    }
   });
 
   it("builds Groq requests against the approved host", async () => {
