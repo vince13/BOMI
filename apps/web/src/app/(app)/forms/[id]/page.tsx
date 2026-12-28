@@ -23,6 +23,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
+type EligibleFormReviewer = {
+  userAccountId: string;
+  displayLabel: string;
+  email: string | null;
+  grantScope: "exact" | "tenant";
+  canRecordDecision: boolean;
+  exclusionReason: string | null;
+};
+
 const toneClasses: Record<string, string> = {
   success: "border-[var(--bomi-good)]/40 bg-[color-mix(in_srgb,var(--bomi-good)_12%,transparent)]",
   warn: "border-[var(--bomi-warn)]/40 bg-[color-mix(in_srgb,var(--bomi-warn)_12%,transparent)]",
@@ -42,29 +51,42 @@ function Meta({ label, value }: { label: string; value: string }) {
 
 export default async function FormDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [formResult, templates, permissions, members, teammates, session, vendors, nodes, attachments] =
-    await Promise.all([
-      apiGet<FormRow>(`/api/v1/forms/${encodeURIComponent(id)}`),
-      apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
-      listPermissions(),
-      apiGet<Array<{ user_account_id: string; label: string }>>(
-        `/api/v1/forms/${encodeURIComponent(id)}/members`,
-      ),
-      apiGet<Array<{ id: string; label: string }>>("/api/v1/forms/teammates"),
-      apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
-      apiGet<ExpenseVendor[]>("/api/v1/forms/vendors"),
-      listNodes(),
-      apiGet<
-        Array<{
-          id: string;
-          evidence_object_id: string;
-          kind: string;
-          created_at: string;
-          object_key: string | null;
-          content_type: string | null;
-        }>
-      >(`/api/v1/forms/${encodeURIComponent(id)}/attachments`),
-    ]);
+  const [
+    formResult,
+    templates,
+    permissions,
+    members,
+    teammates,
+    session,
+    vendors,
+    nodes,
+    attachments,
+    eligibleReviewers,
+  ] = await Promise.all([
+    apiGet<FormRow>(`/api/v1/forms/${encodeURIComponent(id)}`),
+    apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
+    listPermissions(),
+    apiGet<Array<{ user_account_id: string; label: string }>>(
+      `/api/v1/forms/${encodeURIComponent(id)}/members`,
+    ),
+    apiGet<Array<{ id: string; label: string }>>("/api/v1/forms/teammates"),
+    apiGet<{ userAccountId: string }>("/api/v1/auth/session"),
+    apiGet<ExpenseVendor[]>("/api/v1/forms/vendors"),
+    listNodes(),
+    apiGet<
+      Array<{
+        id: string;
+        evidence_object_id: string;
+        kind: string;
+        created_at: string;
+        object_key: string | null;
+        content_type: string | null;
+      }>
+    >(`/api/v1/forms/${encodeURIComponent(id)}/attachments`),
+    apiGet<EligibleFormReviewer[]>(
+      `/api/v1/forms/${encodeURIComponent(id)}/eligible-reviewers`,
+    ),
+  ]);
 
   if (!formResult.ok) {
     return (
@@ -123,6 +145,11 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
     form.scope_type === "tenant"
       ? nodes.filter((node) => node.scopeType === "business")
       : nodes.filter((node) => node.id === form.scope_id && node.scopeType === form.scope_type);
+  const pendingReview = form.status === "submitted" || form.status === "under_review";
+  const actionableApprovers =
+    eligibleReviewers.ok && pendingReview
+      ? eligibleReviewers.data.filter((person) => person.canRecordDecision)
+      : [];
 
   return (
     <main>
@@ -135,10 +162,51 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
           </Link>
         }
       />
-      {form.status === "submitted" || form.status === "under_review" ? (
+      {pendingReview ? (
         <Callout tone="success" title="Submitted for approval">
-          This form is locked for editing while a reviewer with approval permission decides. You can
-          still print it or share read-only access with team members.
+          <p>
+            This form is locked for editing while a reviewer with approval permission decides. You
+            can still print it or share read-only access with team members.
+          </p>
+          {!eligibleReviewers.ok ? (
+            <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
+              Approver directory could not be loaded ({eligibleReviewers.message}). Someone with{" "}
+              <code className="text-xs">workflow.approve</code> at this scope still needs to review
+              it.
+            </p>
+          ) : actionableApprovers.length > 0 ? (
+            <div className="mt-3">
+              <p className="text-sm font-semibold">Review and approve with:</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {actionableApprovers.map((person) => (
+                  <li key={person.userAccountId}>
+                    <span className="font-medium">{person.displayLabel}</span>
+                    {person.email ? (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <a
+                          href={`mailto:${person.email}`}
+                          className="underline decoration-[var(--bomi-copper)]"
+                        >
+                          {person.email}
+                        </a>
+                      </>
+                    ) : null}
+                    {person.grantScope === "tenant" ? (
+                      <span className="text-[var(--bomi-text-muted)]"> · tenant-wide approver</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-[var(--bomi-warn)]">
+              No one can record approval yet: either no user holds{" "}
+              <code className="text-xs">workflow.approve</code> at this scope, or only the creator
+              or submitter is listed. Grant an independent approver under Management → Access.
+            </p>
+          )}
         </Callout>
       ) : null}
       {form.status === "approved" ? (

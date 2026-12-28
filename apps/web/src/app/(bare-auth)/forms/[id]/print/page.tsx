@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { apiGet } from "../../../../lib/api.server";
-import { FormDocument } from "../../../../components/forms/FormDocument";
-import { PrintButton } from "../../../../components/forms/PrintButton";
-import { formatDateTime } from "../../../../lib/format";
+import { apiGet } from "../../../../../lib/api.server";
+import { FormDocument } from "../../../../../components/forms/FormDocument";
+import { PrintButton } from "../../../../../components/forms/PrintButton";
+import { formatDateTime } from "../../../../../lib/format";
 import {
   formDecisionLabel,
   parseFormSchema,
   statusLabel,
   type FormRow,
   type FormTemplateRow,
-} from "../../../../lib/forms-schema";
+} from "../../../../../lib/forms-schema";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ export default async function FormPrintPage({ params }: { params: Promise<{ id: 
   const title = template?.title ?? form.template_code.replaceAll("_", " ");
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="min-h-screen bg-white text-black print:min-h-0">
       <div className="mx-auto max-w-4xl px-6 py-8 print:px-0 print:py-0">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link href={`/forms/${form.id}`} className="text-sm underline">

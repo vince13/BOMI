@@ -1,4 +1,4 @@
-import { readLocalSession } from "./session.server";
+import { activeSessionWithRefresh } from "./session-active.server";
 import { requestBackend } from "./api.server";
 import type { EffectivePermission } from "./organisation.server";
 import { BUSINESS_TIME_DISPLAY, type BusinessTimeDisplay } from "./format";
@@ -17,7 +17,7 @@ export async function loadAppFrameContext(): Promise<{
   permissionsAvailable: boolean;
   timeDisplay: BusinessTimeDisplay;
 }> {
-  const local = await readLocalSession();
+  const local = await activeSessionWithRefresh();
   if (!local) {
     return {
       session: null,

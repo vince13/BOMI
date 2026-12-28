@@ -49,6 +49,8 @@ import {
   attachFormCreatorEmails,
   attachFormDirectoryLabels,
 } from "../modules/forms/application/form-creator-emails";
+import { buildEligibleFormReviewers } from "../modules/forms/application/form-eligible-reviewers";
+import { supabaseDirectoryUsers } from "../infrastructure/auth/supabase-admin-directory";
 
 @ApiTags("forms")
 @ApiBearerAuth()
@@ -139,6 +141,30 @@ export class FormsController {
     return this.runner.withSession(request, async ({ client }) =>
       forms.attachEvidenceToForm(client, id, body),
     );
+  }
+
+  @Get(":id/eligible-reviewers")
+  async eligibleReviewers(@Req() request: RequestLike, @Param("id") id: string) {
+    const authUsers = await supabaseDirectoryUsers();
+    return this.runner.withSession(request, async ({ client }) => {
+      const accountRows = await client.query<{ id: string; supabase_user_id: string | null }>(
+        `SELECT ua.id::text, ua.supabase_user_id::text
+           FROM user_accounts AS ua
+           JOIN tenant_memberships AS tm
+             ON tm.user_account_id = ua.id
+            AND tm.tenant_id = bomi.current_tenant_id()
+            AND tm.status = 'active'`,
+      );
+      const byUserAccountId = new Map<string, { email: string | null; name: string | null }>();
+      for (const row of accountRows.rows) {
+        const auth = row.supabase_user_id ? authUsers.get(row.supabase_user_id) : undefined;
+        byUserAccountId.set(row.id, {
+          email: auth?.email ?? null,
+          name: auth?.name ?? null,
+        });
+      }
+      return buildEligibleFormReviewers(client, id, byUserAccountId);
+    });
   }
 
   @Get(":id")

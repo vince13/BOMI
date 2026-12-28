@@ -60,10 +60,7 @@ export async function middleware(request: NextRequest) {
   const login = request.nextUrl.clone();
   login.pathname = "/login";
   login.searchParams.set("next", pathname);
-  const response = NextResponse.redirect(login);
-  response.cookies.set(ACCESS_COOKIE, "", { ...cookieBase(), maxAge: 0 });
-  response.cookies.set(REFRESH_COOKIE, "", { ...cookieBase(), maxAge: 0 });
-  return response;
+  return NextResponse.redirect(login);
 }
 
 export const config = {

@@ -1,10 +1,10 @@
-import { readLocalSession } from "./session.server";
+import { activeSessionWithRefresh } from "./session-active.server";
 
 export type ApiResult<T> =
   { ok: true; data: T } | { ok: false; status: number; code: string; message: string };
 
 export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
-  const session = await readLocalSession();
+  const session = await activeSessionWithRefresh();
   if (!session)
     return {
       ok: false,
