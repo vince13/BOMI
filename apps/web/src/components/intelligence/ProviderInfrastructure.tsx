@@ -1508,18 +1508,10 @@ function ExecutableModelEditForm({
   const [capabilities, setCapabilities] = useState<string[]>(
     Array.isArray(model.capabilities) ? model.capabilities.map((entry) => String(entry)) : [],
   );
-  const [contextWindowTokensText, setContextWindowTokensText] = useState(
-    String(model.contextWindowTokens ?? ""),
-  );
-  const [maxOutputTokensText, setMaxOutputTokensText] = useState(
-    String(model.maxOutputTokens ?? ""),
-  );
-  const [inputCostPerMillionUsdText, setInputCostPerMillionUsdText] = useState(
-    String(model.inputCostPerMillionUsd ?? ""),
-  );
-  const [outputCostPerMillionUsdText, setOutputCostPerMillionUsdText] = useState(
-    String(model.outputCostPerMillionUsd ?? ""),
-  );
+  const contextWindowTokensText = String(model.contextWindowTokens ?? "");
+  const maxOutputTokensText = String(model.maxOutputTokens ?? "");
+  const inputCostPerMillionUsdText = String(model.inputCostPerMillionUsd ?? "");
+  const outputCostPerMillionUsdText = String(model.outputCostPerMillionUsd ?? "");
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);

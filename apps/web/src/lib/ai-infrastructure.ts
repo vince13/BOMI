@@ -887,9 +887,15 @@ export function buildExecutableModelPayload(values: ExecutableModelFormValues) {
 }
 
 export function buildExecutableModelUpdatePayload(values: ExecutableModelFormValues) {
-  const { connectionId: _connectionId, modelKey: _modelKey, ...rest } =
-    buildExecutableModelPayload(values);
-  return rest;
+  const payload = buildExecutableModelPayload(values);
+  return {
+    displayName: payload.displayName,
+    capabilities: payload.capabilities,
+    contextWindowTokens: payload.contextWindowTokens,
+    maxOutputTokens: payload.maxOutputTokens,
+    inputCostPerMillionUsd: payload.inputCostPerMillionUsd,
+    outputCostPerMillionUsd: payload.outputCostPerMillionUsd,
+  };
 }
 
 export interface TaskCataloguePermission {
