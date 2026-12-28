@@ -56,6 +56,20 @@ function hasNodeScope(nodes: readonly NodeChoice[], scopeType: unknown, scopeId:
   );
 }
 
+export function mergeNodeChoices(...lists: readonly (readonly NodeChoice[])[]): NodeChoice[] {
+  const seen = new Set<string>();
+  const merged: NodeChoice[] = [];
+  for (const list of lists) {
+    for (const node of list) {
+      const key = `${node.scopeType}:${node.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(node);
+    }
+  }
+  return merged;
+}
+
 function firstScope(nodes: readonly NodeChoice[]) {
   const first = nodes[0];
   return { scopeType: first?.scopeType ?? "", scopeId: first?.id ?? "" };
@@ -408,11 +422,12 @@ export function ProviderChecksCard({
     setDeleteError("");
     const response = await deleteBomiJson(`/api/bomi/ai/provider-connection-tests/${testId}`);
     setDeletingId("");
-    setPendingDeleteId("");
     if (!response.ok) {
       setDeleteError(governanceError(response.status, response.body));
       return;
     }
+    setPendingDeleteId("");
+    setDeleteError("");
     onSuccess("Provider connection check removed from the list.");
   }
 
@@ -425,8 +440,12 @@ export function ProviderChecksCard({
         confirmLabel="Remove from list"
         danger
         loading={Boolean(deletingId)}
+        errorMessage={pendingDeleteId ? deleteError : ""}
         onCancel={() => {
-          if (!deletingId) setPendingDeleteId("");
+          if (!deletingId) {
+            setPendingDeleteId("");
+            setDeleteError("");
+          }
         }}
         onConfirm={() => void confirmRemoveCheck()}
         testId="confirm-remove-provider-check"
@@ -518,13 +537,16 @@ export function ProviderChecksCard({
                         row.errorCode,
                       )}`}
                 </p>
-                {canCheck && canRemove ? (
+                {canRemove ? (
                   <div className="mt-2">
                     <button
                       type="button"
                       className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
                       disabled={deletingId === testId}
-                      onClick={() => setPendingDeleteId(testId)}
+                      onClick={() => {
+                        setDeleteError("");
+                        setPendingDeleteId(testId);
+                      }}
                       data-testid="delete-provider-check"
                     >
                       {deletingId === testId ? "Removing…" : "Remove from list"}

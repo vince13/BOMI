@@ -10,6 +10,7 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   danger = false,
   loading = false,
+  errorMessage = "",
   onConfirm,
   onCancel,
   testId = "confirm-dialog",
@@ -21,6 +22,7 @@ export function ConfirmDialog({
   cancelLabel?: string;
   danger?: boolean;
   loading?: boolean;
+  errorMessage?: string;
   onConfirm: () => void;
   onCancel: () => void;
   testId?: string;
@@ -61,6 +63,15 @@ export function ConfirmDialog({
         <p id={descriptionId} className="mt-2 text-sm leading-relaxed text-[var(--bomi-text-muted)]">
           {description}
         </p>
+        {errorMessage ? (
+          <p
+            className="mt-3 rounded-[var(--bomi-radius-md)] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900"
+            role="alert"
+            data-testid={`${testId}-error`}
+          >
+            {errorMessage}
+          </p>
+        ) : null}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
@@ -75,7 +86,7 @@ export function ConfirmDialog({
             type="button"
             className={
               danger
-                ? "bomi-focus-ring rounded-[var(--bomi-radius-pill)] bg-red-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                ? "bomi-btn-secondary bomi-focus-ring border-red-300 bg-red-800 font-semibold text-white disabled:opacity-60"
                 : "bomi-btn-primary bomi-focus-ring disabled:opacity-60"
             }
             disabled={loading}

@@ -562,12 +562,10 @@ export class AiController {
           "You cannot test this provider connection.",
         );
       }
-      await requirePermission(client, {
-        table: "ai_permission_grants",
-        permissionCode: "ai.test_providers",
-        scopeType: row.scope_type as PermissionRequirement["scopeType"],
-        scopeId: row.scope_id,
-      });
+      await requireAnyPermission(
+        client,
+        scopedPermissions(PROVIDER_TEST_MUTATE_PERMISSIONS, row.scope_type, row.scope_id),
+      );
       const actor = await client.query<{ id: string }>(
         `SELECT bomi.current_user_account_id()::text AS id`,
       );
@@ -801,6 +799,8 @@ const PROVIDER_TEST_READ_PERMISSIONS = [
   "ai.review_output",
   "ai.read",
 ] as const;
+
+const PROVIDER_TEST_MUTATE_PERMISSIONS = ["ai.test_providers", "ai.manage_providers"] as const;
 
 const DEFAULT_MODEL_READ_PERMISSIONS = [
   "ai.manage_providers",

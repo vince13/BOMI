@@ -60,6 +60,7 @@ import { Callout } from "../Callout";
 import { IntelligenceScopeFieldset } from "./IntelligenceScopeFieldset";
 import {
   DefaultModelsCard,
+  mergeNodeChoices,
   ProviderChecksCard,
   SchedulesCard,
   UsageBudgetsCard,
@@ -1644,8 +1645,18 @@ function ExecutableModelsCard({
   const [archiveLoadingId, setArchiveLoadingId] = useState("");
   const [archiveError, setArchiveError] = useState("");
   const [editingId, setEditingId] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const connections = rowsOf(connectionsResult);
   const models = rowsOf(modelsResult);
+  const activeModels = useMemo(
+    () => models.filter((row) => String(row.status ?? "") === "active"),
+    [models],
+  );
+  const archivedModels = useMemo(
+    () => models.filter((row) => String(row.status ?? "") === "archived"),
+    [models],
+  );
+  const visibleModels = showArchived ? archivedModels : activeModels;
   const canManage = allowedNodes.length > 0;
 
   async function archiveModel(modelId: string, label: string) {
@@ -1671,20 +1682,41 @@ function ExecutableModelsCard({
       title="Executable models"
       description="Allowlisted models on active provider connections, with explicit capabilities and pricing. These are the only routes task runs can use; model labels above remain reference labels and never execute."
       count={
-        modelsResult.ok ? `${models.length} ${models.length === 1 ? "model" : "models"}` : undefined
+        modelsResult.ok
+          ? showArchived
+            ? `${archivedModels.length} archived`
+            : `${activeModels.length} active`
+          : undefined
       }
       action={
-        canManage ? (
-          <ToggleButton
-            open={open}
-            label="Add executable model"
-            controls="executable-model-form"
-            testId="open-add-executable-model"
-            onClick={() => setOpen((value) => !value)}
-          />
-        ) : (
-          <ReadOnlyBadge>View only</ReadOnlyBadge>
-        )
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {archivedModels.length > 0 || showArchived ? (
+            <button
+              type="button"
+              className="bomi-btn-secondary bomi-focus-ring text-sm font-semibold"
+              aria-pressed={showArchived}
+              data-testid="toggle-archived-executable-models"
+              onClick={() => {
+                setShowArchived((value) => !value);
+                setEditingId("");
+                setOpen(false);
+              }}
+            >
+              {showArchived ? "Back to active" : `Archived (${archivedModels.length})`}
+            </button>
+          ) : null}
+          {canManage ? (
+            <ToggleButton
+              open={open}
+              label="Add executable model"
+              controls="executable-model-form"
+              testId="open-add-executable-model"
+              onClick={() => setOpen((value) => !value)}
+            />
+          ) : (
+            <ReadOnlyBadge>View only</ReadOnlyBadge>
+          )}
+        </div>
       }
     >
       {open && canManage ? (
@@ -1720,11 +1752,22 @@ function ExecutableModelsCard({
             {canManage ? " Add a provider connection first, then add its executable model." : ""}
           </p>
         </div>
+      ) : visibleModels.length === 0 ? (
+        <div
+          className="mt-4 rounded-[var(--bomi-radius-md)] border border-dashed border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-4 py-6 text-center"
+          data-testid="executable-models-empty-archived"
+        >
+          <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
+            {showArchived
+              ? "No archived executable models at the levels you can view."
+              : "No active executable models. Open Archived above to see models you have retired."}
+          </p>
+        </div>
       ) : (
         <>
           <FormAlert message={archiveError} testId="executable-models-archive-error" />
           <ul className="mt-4 space-y-3" data-testid="executable-models-list">
-          {models.map((row, index) => {
+          {visibleModels.map((row, index) => {
             const id = String(row.id ?? `executable-model-${index}`);
             const active = String(row.status ?? "") === "active";
             const displayLabel = String(row.displayName ?? row.modelKey ?? "Executable model");
@@ -3142,6 +3185,10 @@ export function ProviderInfrastructureWorkspace({
   section,
 }: ProviderInfrastructureProps) {
   const displayNodes = nodes.length > 0 ? nodes : taskNodes;
+  const providerCheckNodes = useMemo(
+    () => mergeNodeChoices(testProviderNodes, providerNodes),
+    [testProviderNodes, providerNodes],
+  );
   const showTasks = section !== "admin";
   const showAdmin = section !== "tasks";
 
@@ -3178,7 +3225,7 @@ export function ProviderInfrastructureWorkspace({
             onSuccess={onSuccess}
           />
           <ProviderChecksCard
-            allowedNodes={testProviderNodes}
+            allowedNodes={providerCheckNodes}
             connectionsResult={providerConnectionsResult}
             result={providerTestsResult}
             modelsResult={executableModelsResult}
