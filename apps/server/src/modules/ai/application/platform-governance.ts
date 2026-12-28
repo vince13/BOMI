@@ -360,9 +360,11 @@ export async function runSyntheticProviderProbe(
           'You are a synthetic BOMI connectivity check. Return a JSON object with {"ok":true} and no other content.',
         userPrompt:
           'Synthetic connectivity check only. No business data is included. Reply with {"ok":true}.',
-        maxOutputTokens: Math.max(16, Math.min(target.maxOutputTokens, 64)),
+        maxOutputTokens: Math.max(16, Math.min(target.maxOutputTokens, 128)),
         temperature: 0,
         timeoutMs: 20_000,
+        jsonObjectOutput: false,
+        disableReasoning: target.providerKey === "openrouter",
       },
     });
     return {

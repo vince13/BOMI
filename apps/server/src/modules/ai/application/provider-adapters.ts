@@ -7,6 +7,10 @@ export interface AiChatRequest {
   userPrompt: string;
   maxOutputTokens: number;
   temperature?: number;
+  /** Task runs default to JSON object output; connectivity probes omit response_format. */
+  jsonObjectOutput?: boolean;
+  /** OpenRouter: avoid spending the token budget on hidden reasoning during probes. */
+  disableReasoning?: boolean;
 }
 
 export interface AiProviderHttpRequest {
@@ -285,8 +289,10 @@ function openAiCompatibleRequest(input: {
     messages: messages(input.request),
     temperature: input.request.temperature ?? 0,
     max_tokens: input.request.maxOutputTokens,
-    response_format: { type: "json_object" },
   };
+  if (input.request.jsonObjectOutput !== false) {
+    body.response_format = { type: "json_object" };
+  }
   if (input.includeUsage) body.usage = { include: true };
   if (input.extraBody) Object.assign(body, input.extraBody);
   return {
@@ -317,7 +323,9 @@ export const openRouterAdapter: AiProviderAdapter = {
       // OpenRouter models with reasoning enabled by default can spend the whole
       // max_tokens budget on hidden reasoning and return empty content. This is
       // opt-in so models with mandatory reasoning keep the provider default.
-      ...(openRouterDisablesReasoning() ? { extraBody: { reasoning: { enabled: false } } } : {}),
+      ...(openRouterDisablesReasoning() || input.request.disableReasoning
+        ? { extraBody: { reasoning: { enabled: false } } }
+        : {}),
     });
   },
   parseResponse(response) {

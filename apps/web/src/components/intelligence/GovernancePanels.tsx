@@ -34,6 +34,7 @@ import {
   governanceInfrastructureUnavailableMessage,
 } from "../../lib/ai-governance";
 import { Callout } from "../Callout";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { IntelligenceScopeFieldset } from "./IntelligenceScopeFieldset";
 import {
   describedBy,
@@ -392,6 +393,7 @@ export function ProviderChecksCard({
 }) {
   const timeDisplay = useBusinessTimeDisplay();
   const [open, setOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState("");
   const [deletingId, setDeletingId] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const checks = rowsOf(result);
@@ -399,15 +401,14 @@ export function ProviderChecksCard({
   const models = rowsOf(modelsResult);
   const canCheck = allowedNodes.length > 0;
 
-  async function removeCheck(testId: string) {
-    if (deletingId) return;
-    if (!window.confirm("Remove this check from the list? This does not affect the provider connection.")) {
-      return;
-    }
+  async function confirmRemoveCheck() {
+    const testId = pendingDeleteId;
+    if (!testId || deletingId) return;
     setDeletingId(testId);
     setDeleteError("");
     const response = await deleteBomiJson(`/api/bomi/ai/provider-connection-tests/${testId}`);
     setDeletingId("");
+    setPendingDeleteId("");
     if (!response.ok) {
       setDeleteError(governanceError(response.status, response.body));
       return;
@@ -416,7 +417,21 @@ export function ProviderChecksCard({
   }
 
   return (
-    <GovernanceCard
+    <>
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Remove this check?"
+        description="This only removes the record from your list. It does not change the provider connection, credential, or executable models."
+        confirmLabel="Remove from list"
+        danger
+        loading={Boolean(deletingId)}
+        onCancel={() => {
+          if (!deletingId) setPendingDeleteId("");
+        }}
+        onConfirm={() => void confirmRemoveCheck()}
+        testId="confirm-remove-provider-check"
+      />
+      <GovernanceCard
       id="provider-checks"
       title="Provider connection checks"
       description="Recent synthetic connectivity checks. A check verifies that a business-owned connection and model can answer a tiny non-business request. It never stores provider output, never exposes credentials and never runs a business analysis."
@@ -509,7 +524,7 @@ export function ProviderChecksCard({
                       type="button"
                       className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
                       disabled={deletingId === testId}
-                      onClick={() => void removeCheck(testId)}
+                      onClick={() => setPendingDeleteId(testId)}
                       data-testid="delete-provider-check"
                     >
                       {deletingId === testId ? "Removing…" : "Remove from list"}
@@ -523,6 +538,7 @@ export function ProviderChecksCard({
         </>
       )}
     </GovernanceCard>
+    </>
   );
 }
 

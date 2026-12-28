@@ -1,4 +1,8 @@
-import type { AiProviderKey, AiProviderNetworkSettings } from "@bomi/validation";
+import {
+  normalizeModelAllowlistEntries,
+  type AiProviderKey,
+  type AiProviderNetworkSettings,
+} from "@bomi/validation";
 import {
   AiProviderResponseError,
   getAiProviderAdapter,
@@ -61,7 +65,8 @@ export class AiProviderGateway {
     if (!apiKey) {
       throw new AiProviderGatewayError("provider_credential_missing", false);
     }
-    if (!connection.modelAllowlist.includes(request.model)) {
+    const allowlisted = normalizeModelAllowlistEntries([...connection.modelAllowlist]);
+    if (!allowlisted.includes(request.model)) {
       throw new AiProviderGatewayError("provider_model_not_allowed", false);
     }
     const adapter = getAiProviderAdapter(connection.providerKey);
@@ -93,6 +98,12 @@ export class AiProviderGateway {
           userPrompt: request.userPrompt,
           maxOutputTokens: request.maxOutputTokens,
           ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
+          ...(request.jsonObjectOutput !== undefined
+            ? { jsonObjectOutput: request.jsonObjectOutput }
+            : {}),
+          ...(request.disableReasoning !== undefined
+            ? { disableReasoning: request.disableReasoning }
+            : {}),
         },
       });
     } catch {

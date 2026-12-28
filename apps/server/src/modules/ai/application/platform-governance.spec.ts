@@ -183,7 +183,9 @@ describe("AI platform governance service", () => {
       });
       expect(seenInput?.request.systemPrompt).toContain("synthetic");
       expect(seenInput?.request.userPrompt).toContain("No business data is included");
-      expect(seenInput?.request.maxOutputTokens).toBeLessThanOrEqual(64);
+      expect(seenInput?.request.maxOutputTokens).toBeLessThanOrEqual(128);
+      expect(seenInput?.request.jsonObjectOutput).toBe(false);
+      expect(seenInput?.request.disableReasoning).toBe(true);
       expect(JSON.stringify(outcome)).not.toContain(SECRET);
     });
 
