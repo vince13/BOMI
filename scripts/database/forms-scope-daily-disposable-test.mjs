@@ -405,18 +405,42 @@ try {
   await rollback();
 
   await as(UA);
-  const dateChange = await failMessage(() =>
+  const dateChange = await app.query(
+    `UPDATE form_instances
+        SET data = jsonb_set(
+              jsonb_set(data, '{purchaseDate}', '"2020-01-01"'::jsonb),
+              '{serial}',
+              '"DE-20200101-DRAFT01"'::jsonb
+            )
+      WHERE id=$1
+      RETURNING data->>'purchaseDate' AS day`,
+    [dailyId],
+  );
+  record(
+    dateChange.rowCount === 1 && dateChange.rows[0]?.day === "2020-01-01",
+    "draft purchase date can change with a new serial",
+    JSON.stringify(dateChange.rows[0] ?? null),
+  );
+  await rollback();
+
+  await as(UA);
+  await app.query(`UPDATE form_instances SET status = 'submitted' WHERE id = $1`, [dailyId]);
+  const dateLocked = await failMessage(() =>
     app.query(
       `UPDATE form_instances
-          SET data = jsonb_set(data, '{purchaseDate}', '"2020-01-01"'::jsonb)
+          SET data = jsonb_set(
+                jsonb_set(data, '{purchaseDate}', '"2020-01-02"'::jsonb),
+                '{serial}',
+                '"DE-20200102-LOCK01"'::jsonb
+              )
         WHERE id=$1`,
       [dailyId],
     ),
   );
   record(
-    Boolean(dateChange && dateChange.includes("purchase date cannot change")),
-    "purchase date is fixed",
-    dateChange ?? "no error",
+    Boolean(dateLocked && dateLocked.includes("purchase date cannot change")),
+    "submitted purchase date is fixed",
+    dateLocked ?? "no error",
   );
   await rollback();
 

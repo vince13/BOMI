@@ -121,6 +121,7 @@
     "db:apply-forms-0028": "node scripts/database/apply-forms-0028-scope-daily.mjs",
     "db:apply-forms-0029": "node scripts/database/apply-forms-0029-vendors.mjs",
     "db:apply-forms-0081": "node scripts/database/apply-forms-0081-vendor-banking.mjs",
+    "db:apply-forms-0083": "node scripts/database/apply-forms-0083-purchase-date-edit.mjs",
     "test:intelligence-disposable": "node scripts/database/run-intelligence-sources-disposable.mjs"
   },
   "devDependencies": {

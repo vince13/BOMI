@@ -137,7 +137,8 @@ function rethrowForm(error: unknown): never {
   if (
     code === "42501" &&
     (message.includes("purchase date cannot change") ||
-      message.includes("serial number cannot change"))
+      message.includes("serial number cannot change") ||
+      message.includes("serial must be regenerated"))
   ) {
     throw new ApiException(
       400,
@@ -212,34 +213,55 @@ function dailyExpenseExistsMessage(status: string): string {
   return "A daily expense form already exists for this date. Open it and add a line instead.";
 }
 
-function dailyExpenseDraftData(data: Record<string, unknown>): Record<string, unknown> {
-  const day = todayIso();
-  const requested = typeof data.purchaseDate === "string" ? data.purchaseDate.trim() : "";
-  if (requested) {
-    const requestedMs = Date.parse(`${requested}T00:00:00Z`);
-    const todayMs = Date.parse(`${day}T00:00:00Z`);
-    if (
-      !Number.isFinite(requestedMs) ||
-      new Date(requestedMs).toISOString().slice(0, 10) !== requested
-    ) {
-      throw new ApiException(400, "daily_expense_date", "Use a real purchase date.");
-    }
-    if (requestedMs > todayMs + ONE_DAY_MS) {
-      throw new ApiException(
-        400,
-        "daily_expense_future",
-        "A daily expense form cannot be created for a future date.",
-      );
-    }
+function assertDailyExpensePurchaseDate(purchaseDate: string): void {
+  if (!purchaseDate) {
+    throw new ApiException(400, "daily_expense_date", "Use a real purchase date.");
   }
-  const purchaseDate = requested || day;
-  return {
-    ...data,
-    serial: makeDailySerial(purchaseDate),
-    purchaseDate,
-    currency:
-      typeof data.currency === "string" && data.currency.trim() ? data.currency.trim() : "NGN",
-  };
+  const requestedMs = Date.parse(`${purchaseDate}T00:00:00Z`);
+  const todayMs = Date.parse(`${todayIso()}T00:00:00Z`);
+  if (
+    !Number.isFinite(requestedMs) ||
+    new Date(requestedMs).toISOString().slice(0, 10) !== purchaseDate
+  ) {
+    throw new ApiException(400, "daily_expense_date", "Use a real purchase date.");
+  }
+  if (requestedMs > todayMs + ONE_DAY_MS) {
+    throw new ApiException(
+      400,
+      "daily_expense_future",
+      "A daily expense form cannot be created for a future date.",
+    );
+  }
+}
+
+function mergeDailyExpenseDraftData(
+  previous: Record<string, unknown>,
+  incoming: Record<string, unknown>,
+): Record<string, unknown> {
+  const requested =
+    typeof incoming.purchaseDate === "string" ? incoming.purchaseDate.trim() : "";
+  const previousDate =
+    typeof previous.purchaseDate === "string" ? previous.purchaseDate.trim() : "";
+  const purchaseDate = requested || previousDate || todayIso();
+  assertDailyExpensePurchaseDate(purchaseDate);
+  const next: Record<string, unknown> = { ...incoming, purchaseDate };
+  if (purchaseDate !== previousDate) {
+    next.serial = makeDailySerial(purchaseDate);
+  } else if (typeof previous.serial === "string" && previous.serial.trim()) {
+    next.serial = previous.serial;
+  }
+  const currency =
+    typeof incoming.currency === "string" && incoming.currency.trim()
+      ? incoming.currency.trim()
+      : typeof previous.currency === "string" && previous.currency.trim()
+        ? previous.currency.trim()
+        : "NGN";
+  next.currency = currency;
+  return next;
+}
+
+function dailyExpenseDraftData(data: Record<string, unknown>): Record<string, unknown> {
+  return mergeDailyExpenseDraftData({}, data);
 }
 
 function assertDailyExpenseSubmittable(form: FormRow): void {
@@ -573,24 +595,36 @@ export async function updateDraft(
       "This form is no longer a draft and cannot be changed.",
     );
   }
+  let draftData = input.data;
   if (form.template_code === "daily_expense") {
     const previous =
       typeof form.data === "object" && form.data !== null
         ? (form.data as Record<string, unknown>)
         : {};
-    const previousDate = typeof previous.purchaseDate === "string" ? previous.purchaseDate : "";
-    const nextDate = typeof input.data.purchaseDate === "string" ? input.data.purchaseDate : "";
-    if (previousDate !== nextDate) {
-      throw new ApiException(
-        400,
-        "daily_expense_fixed",
-        "The daily expense purchase date cannot be changed.",
-      );
+    const incoming =
+      typeof input.data === "object" && input.data !== null
+        ? (input.data as Record<string, unknown>)
+        : {};
+    const merged = mergeDailyExpenseDraftData(previous, incoming);
+    const previousDate =
+      typeof previous.purchaseDate === "string" ? previous.purchaseDate.trim() : "";
+    const nextDate =
+      typeof merged.purchaseDate === "string" ? merged.purchaseDate.trim() : "";
+    if (previousDate && nextDate && previousDate !== nextDate) {
+      const existing = await findDailyExpenseForDate(client, nextDate);
+      if (existing && existing.id !== id) {
+        throw new ApiException(
+          409,
+          "daily_expense_exists",
+          dailyExpenseExistsMessage(existing.status),
+        );
+      }
     }
+    draftData = merged;
   }
   try {
     const sets = ["data = $3::jsonb"];
-    const params: unknown[] = [id, input.expectedRevision, JSON.stringify(input.data)];
+    const params: unknown[] = [id, input.expectedRevision, JSON.stringify(draftData)];
     if (input.totals) {
       if (input.totals.subtotal !== undefined) {
         params.push(input.totals.subtotal);

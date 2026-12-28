@@ -122,7 +122,7 @@ export function FormCreate({
           <p className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3 text-sm text-[var(--bomi-text-muted)]">
             One daily expense form per person per purchase day. Today and past dates are allowed so
             earlier purchases can be recorded. If a date already has a form, open it and add a line
-            instead. The purchase date and serial are fixed after creation; a paid row locks
+            instead. After submit you can no longer change the purchase date; a paid row locks
             immediately.
           </p>
           <label className="block max-w-xs text-sm font-medium">

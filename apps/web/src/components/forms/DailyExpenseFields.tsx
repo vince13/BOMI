@@ -43,6 +43,14 @@ function text(value: unknown): string {
   return value === null || value === undefined ? "" : String(value);
 }
 
+function localDateString(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export function DailyExpenseFields({
   schema,
   data,
@@ -368,18 +376,21 @@ export function DailyExpenseFields({
           </span>
         </div>
         <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
-          One form per person per purchase day. Past dates are allowed for catch-up. The purchase
-          date and serial are fixed after creation. A row locks as soon as it is marked paid.
+          One form per person per purchase day. Past dates are allowed for catch-up. While the form
+          is still editable (draft or clarification required), you can change the purchase date; the
+          serial updates when you save. A row locks as soon as it is marked paid.
         </p>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium">
             Purchase date
             <input
-              className={`${inputClass} bg-[var(--bomi-surface)]`}
+              className={`${inputClass} ${disabled ? "bg-[var(--bomi-surface)]" : ""}`}
               type="date"
               value={text(data.purchaseDate)}
-              readOnly
-              disabled
+              max={localDateString()}
+              readOnly={disabled}
+              disabled={disabled}
+              onChange={(event) => setHeader("purchaseDate", event.target.value)}
             />
           </label>
           <label className="block text-sm font-medium">
