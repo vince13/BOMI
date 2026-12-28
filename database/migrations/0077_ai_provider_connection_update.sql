@@ -137,14 +137,14 @@ BEGIN
     RAISE EXCEPTION 'active executable models still use removed allowlist keys' USING ERRCODE = '23514';
   END IF;
 
-  UPDATE public.ai_provider_connections
+  UPDATE public.ai_provider_connections AS conn
   SET name = btrim(connection_name),
-      endpoint_url = endpoint_url,
-      model_allowlist = model_allowlist,
+      endpoint_url = update_ai_provider_connection.endpoint_url,
+      model_allowlist = update_ai_provider_connection.model_allowlist,
       network_settings = clean_network,
       updated_at = now()
-  WHERE tenant_id = bomi.current_tenant_id()
-    AND id = target_connection_id;
+  WHERE conn.tenant_id = bomi.current_tenant_id()
+    AND conn.id = target_connection_id;
 
   PERFORM bomi.append_audit_event(
     bomi.current_tenant_id(),

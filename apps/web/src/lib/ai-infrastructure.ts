@@ -1018,6 +1018,9 @@ export function friendlyInfrastructureError(status: number, body: unknown): stri
   if (code === "ai_record_conflict" || status === 409) {
     return "A record with those details already exists. Nothing was duplicated.";
   }
+  if (code === "database_session_failed") {
+    return "The server could not save this change because of a database error. Nothing was saved; try again after the latest database migration is applied, or ask an operator to check API logs.";
+  }
   if (status === 503 || code === "service_unavailable") {
     return "BOMI is temporarily unavailable. Nothing was saved; your entries are still here.";
   }
