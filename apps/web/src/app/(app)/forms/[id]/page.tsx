@@ -135,6 +135,23 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
           </Link>
         }
       />
+      {form.status === "submitted" || form.status === "under_review" ? (
+        <Callout tone="success" title="Submitted for approval">
+          This form is locked for editing while a reviewer with approval permission decides. You can
+          still print it or share read-only access with team members.
+        </Callout>
+      ) : null}
+      {form.status === "approved" ? (
+        <Callout tone="success" title="Approved">
+          This form is the retained source document. It cannot be edited.
+        </Callout>
+      ) : null}
+      {form.status === "void" ? (
+        <Callout tone="warn" title="Void">
+          This form is void and kept for audit only. It no longer counts toward operations.
+        </Callout>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-3">
         <span
           className={`rounded-full border px-3 py-1 text-sm font-medium ${toneClasses[statusTone(form.status)]}`}

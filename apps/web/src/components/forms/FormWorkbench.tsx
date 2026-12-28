@@ -19,6 +19,7 @@ import {
   readLocalFormDraft,
   writeLocalFormDraft,
 } from "../../lib/form-local-draft";
+import { useToast } from "../ToastProvider";
 import { DailyExpenseFields } from "./DailyExpenseFields";
 import { FormFields } from "./FormFields";
 
@@ -84,6 +85,7 @@ export function FormWorkbench({
   vendors?: readonly ExpenseVendor[];
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [boot] = useState(() => bootstrapData(form));
   const [data, setData] = useState<FormData>(boot.data);
   const [revision, setRevision] = useState(form.revision);
@@ -263,6 +265,18 @@ export function FormWorkbench({
     setMessage("Restored unsaved work from this device. Saving will sync it to the server.");
   }, [boot.recovered]);
 
+  function announceSuccess(success: string) {
+    toast.success(success);
+    setMessage(success);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function announceFailure(text: string) {
+    toast.error(text);
+    setError(text);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function run(action: () => Promise<FormRow>, success: string) {
     reset();
     setBusy(true);
@@ -276,11 +290,11 @@ export function FormWorkbench({
         lastSavedJson.current = JSON.stringify(merged);
       }
       clearLocalFormDraft(form.id);
-      setMessage(success);
+      announceSuccess(success);
       router.refresh();
     } catch (cause) {
       const err = cause instanceof FormRequestError ? cause : null;
-      setError(err?.message ?? "The request was refused.");
+      announceFailure(err?.message ?? "The request was refused.");
       if (err?.code === "session_expired" || err?.code === "unauthenticated") {
         setSessionAttention(true);
       }
@@ -320,7 +334,7 @@ export function FormWorkbench({
       return request(`/api/bomi/forms/${form.id}/submit`, "POST", {
         expectedRevision: nextRevision,
       });
-    }, "Submitted for approval.");
+    }, "Submitted for approval. The form is locked until a reviewer decides.");
   }
 
   function review(decision: "approve" | "reject" | "request-clarification") {

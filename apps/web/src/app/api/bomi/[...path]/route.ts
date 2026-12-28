@@ -119,7 +119,8 @@ async function proxy(
       root === "ai" &&
       path.length === 3 &&
       (path[1] === "provider-connections" || path[1] === "executable-models")
-    )
+    ) &&
+    !(root === "forms" && path.length === 2)
   )
     return json(403, "permission_denied", "This operation is not available through the proxy.");
   if (

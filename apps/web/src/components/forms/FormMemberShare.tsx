@@ -102,8 +102,11 @@ export function FormMemberShare({
     <section className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 sm:p-5">
       <h2 className="text-base font-semibold text-[var(--bomi-ink)]">Share with team</h2>
       <p className="mt-1 text-sm text-[var(--bomi-text-muted)]">
-        Tagged team members can read this form and its history. They cannot edit, submit, review, or
-        approve it. Only you, the creator, can change this list.
+        Tagged team members can read this form and its history on{" "}
+        <span className="font-medium text-[var(--bomi-ink)]">Forms</span> when they sign in to this
+        organisation. BOMI does not send email or SMS for this — they need to open the Forms
+        register themselves. Shared viewers cannot edit, submit, review, or approve. Only you, the
+        creator, can change this list.
       </p>
 
       {available.length > 0 ? (
