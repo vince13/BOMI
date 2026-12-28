@@ -18,7 +18,7 @@ export function IntelligenceTabNav({
   return (
     <div className="mt-6" data-testid="intelligence-tab-nav">
       <div
-        className="grid grid-cols-2 gap-1 rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-1 min-[820px]:grid-cols-3 min-[1100px]:grid-cols-5 sm:gap-1.5"
+        className="grid grid-cols-2 gap-1.5 rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-1.5 shadow-[var(--bomi-shadow-sm)] min-[820px]:grid-cols-3 min-[1100px]:grid-cols-5 sm:gap-2"
         role="tablist"
         aria-label="Intelligence sections"
       >
@@ -35,14 +35,24 @@ export function IntelligenceTabNav({
               aria-controls={`intelligence-panel-${id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onSelect(id)}
-              className={`bomi-focus-ring min-w-0 rounded-[var(--bomi-radius-md)] px-2 py-2 text-left transition-colors sm:px-3 ${
+              className={`bomi-focus-ring min-w-0 rounded-[var(--bomi-radius-md)] border-l-[3px] px-2.5 py-2.5 text-left transition-[color,background-color,border-color,box-shadow] duration-150 sm:px-3 ${
                 selected
-                  ? "bg-[var(--bomi-surface-raised)] text-[var(--bomi-ink)] shadow-[var(--bomi-shadow-sm)]"
-                  : "text-[var(--bomi-text-muted)] hover:bg-[var(--bomi-surface-raised)]/60 hover:text-[var(--bomi-ink)]"
+                  ? "border-[var(--bomi-copper)] bg-[var(--bomi-accent-soft)] text-[var(--bomi-ink)] shadow-[var(--bomi-shadow-sm)]"
+                  : "border-transparent text-[var(--bomi-text-muted)] hover:border-[var(--bomi-line)] hover:bg-[var(--bomi-surface)] hover:text-[var(--bomi-ink)]"
               }`}
             >
-              <span className="block text-xs font-semibold leading-tight sm:text-sm">{meta.label}</span>
-              <span className="mt-0.5 line-clamp-2 text-[10px] font-normal leading-snug text-[var(--bomi-text-muted)] min-[820px]:text-xs">
+              <span
+                className={`block text-xs leading-tight sm:text-sm ${
+                  selected ? "font-semibold text-[var(--bomi-ink)]" : "font-medium"
+                }`}
+              >
+                {meta.label}
+              </span>
+              <span
+                className={`mt-0.5 line-clamp-2 text-[10px] font-normal leading-snug min-[820px]:text-xs ${
+                  selected ? "text-[var(--bomi-text)]" : "text-[var(--bomi-text-muted)]"
+                }`}
+              >
                 {meta.description}
               </span>
             </button>

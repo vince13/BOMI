@@ -5,6 +5,7 @@ import {
   readExecutionTarget,
   revokeProviderConnection,
   rotateProviderCredential,
+  updateProviderConnection,
 } from "./provider-connections";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 
@@ -138,6 +139,20 @@ describe("AI provider connection service", () => {
         outputCostPerMillionUsd: 1.6,
       }),
     ).rejects.toMatchObject({ status: 400, code: "ai_configuration_invalid" });
+    const allowlistConflict = fakeClient({
+      error: {
+        code: "23514",
+        message: "active executable models still use removed allowlist keys",
+      },
+    });
+    await expect(
+      updateProviderConnection(allowlistConflict.client, CONNECTION_ID, {
+        name: "Team OpenRouter",
+        endpointUrl: "https://openrouter.ai/api/v1",
+        modelAllowlist: ["other/model"],
+        network: {},
+      }),
+    ).rejects.toMatchObject({ status: 400, code: "ai_provider_allowlist_active_models" });
   });
 
   it("lists only safe metadata and never credential columns", async () => {

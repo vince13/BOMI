@@ -114,6 +114,14 @@ function mapDatabaseError(error: unknown): never {
       throw new ApiException(409, "ai_record_conflict", "That AI configuration already exists.");
     }
     if (code === "23514" || code === "22P02" || code === "22023") {
+      const detail = String((error as { message?: unknown }).message ?? "");
+      if (detail.includes("active executable models still use removed allowlist keys")) {
+        throw new ApiException(
+          400,
+          "ai_provider_allowlist_active_models",
+          "An active executable model still uses a model key removed from the allowlist.",
+        );
+      }
       throw new ApiException(400, "ai_configuration_invalid", "The AI configuration is not valid.");
     }
   }

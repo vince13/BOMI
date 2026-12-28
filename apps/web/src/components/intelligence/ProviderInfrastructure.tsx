@@ -600,6 +600,16 @@ function ProviderConnectionForm({
             helpId="provider-model-allowlist-help"
             errorId="provider-model-allowlist-error"
           />
+          {mode === "edit" ? (
+            <p
+              id="provider-model-allowlist-edit-note"
+              className="text-xs leading-relaxed text-[var(--bomi-text-muted)]"
+            >
+              To remove a model key from this list, archive any{" "}
+              <strong className="font-semibold text-[var(--bomi-ink)]">active executable model</strong>{" "}
+              on this connection that still uses that key, then save again.
+            </p>
+          ) : null}
         </div>
       </FormSection>
 

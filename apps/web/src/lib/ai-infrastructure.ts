@@ -1010,6 +1010,9 @@ export function friendlyInfrastructureError(status: number, body: unknown): stri
   if (code === "ai_task_scope_unsupported" || code === "ai_task_unknown") {
     return "That analysis task is not available at the selected level. Choose another level or task; nothing was queued.";
   }
+  if (code === "ai_provider_allowlist_active_models") {
+    return "An active executable model on this connection still uses a model key you removed from the allowlist. Archive that model under Executable models first, then save the connection again. Nothing was saved.";
+  }
   if (code === "ai_configuration_invalid" || code === "ai_task_request_invalid" || status === 400) {
     return message
       ? `The request was not accepted: ${message} Nothing was saved.`
