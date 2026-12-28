@@ -8,6 +8,8 @@ export interface VendorValue {
   name: string;
   address: string;
   phone: string;
+  accountNumber: string;
+  bank: string;
 }
 
 export const EMPTY_VENDOR: VendorValue = {
@@ -15,6 +17,8 @@ export const EMPTY_VENDOR: VendorValue = {
   name: "",
   address: "",
   phone: "",
+  accountNumber: "",
+  bank: "",
 };
 
 const inputClass = "bomi-input bomi-focus-ring w-full";
@@ -57,6 +61,8 @@ export function VendorControl({
       name: vendor.name,
       address: vendor.address ?? "",
       phone: vendor.phone ?? "",
+      accountNumber: vendor.accountNumber ?? "",
+      bank: vendor.bank ?? "",
     });
   }
 
@@ -65,6 +71,14 @@ export function VendorControl({
     setMessage("");
     if (!value.name.trim()) {
       setError("Enter a vendor name.");
+      return;
+    }
+    if (!value.address.trim()) {
+      setError("Enter the vendor address.");
+      return;
+    }
+    if (!value.phone.trim()) {
+      setError("Enter the vendor phone number.");
       return;
     }
     setSaving(true);
@@ -77,6 +91,8 @@ export function VendorControl({
           name: value.name.trim(),
           address: value.address.trim(),
           phone: value.phone.trim(),
+          accountNumber: value.accountNumber.trim() || undefined,
+          bank: value.bank.trim() || undefined,
         }),
       });
       const body = (await response.json().catch(() => ({}))) as ExpenseVendor & {
@@ -91,6 +107,8 @@ export function VendorControl({
         name: body.name,
         address: body.address ?? null,
         phone: body.phone ?? null,
+        accountNumber: body.accountNumber ?? null,
+        bank: body.bank ?? null,
       };
       onVendorSaved(vendor);
       onChange({
@@ -98,6 +116,8 @@ export function VendorControl({
         name: vendor.name,
         address: vendor.address ?? "",
         phone: vendor.phone ?? "",
+        accountNumber: vendor.accountNumber ?? "",
+        bank: vendor.bank ?? "",
       });
       setMessage("Saved for reuse.");
     } catch {
@@ -125,11 +145,15 @@ export function VendorControl({
   const addressField = (
     <label className="block text-xs font-medium text-[var(--bomi-text-muted)]">
       Address
+      <span className="ml-1 text-[var(--bomi-copper)]" aria-hidden="true">
+        *
+      </span>
       <input
         className={inputClass}
         value={value.address}
         disabled={disabled}
-        placeholder="Optional"
+        required
+        placeholder="Street, area, city"
         onChange={(event) => {
           setMessage("");
           onChange({ ...value, address: event.target.value });
@@ -140,18 +164,62 @@ export function VendorControl({
   const phoneField = (
     <label className="block text-xs font-medium text-[var(--bomi-text-muted)]">
       Phone
+      <span className="ml-1 text-[var(--bomi-copper)]" aria-hidden="true">
+        *
+      </span>
       <input
         className={inputClass}
         value={value.phone}
         disabled={disabled}
+        required
         inputMode="tel"
-        placeholder="Optional"
+        placeholder="Contact number"
         onChange={(event) => {
           setMessage("");
           onChange({ ...value, phone: event.target.value });
         }}
       />
     </label>
+  );
+  const accountField = (
+    <label className="block text-xs font-medium text-[var(--bomi-text-muted)]">
+      Account number
+      <input
+        className={inputClass}
+        value={value.accountNumber}
+        disabled={disabled}
+        inputMode="numeric"
+        placeholder="For bank transfer"
+        onChange={(event) => {
+          setMessage("");
+          onChange({ ...value, accountNumber: event.target.value });
+        }}
+      />
+    </label>
+  );
+  const bankField = (
+    <label className="block text-xs font-medium text-[var(--bomi-text-muted)]">
+      Bank
+      <input
+        className={inputClass}
+        value={value.bank}
+        disabled={disabled}
+        placeholder="Bank name"
+        onChange={(event) => {
+          setMessage("");
+          onChange({ ...value, bank: event.target.value });
+        }}
+      />
+    </label>
+  );
+
+  const detailFields = (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {addressField}
+      {phoneField}
+      {accountField}
+      {bankField}
+    </div>
   );
 
   return (
@@ -183,18 +251,14 @@ export function VendorControl({
         <div className="space-y-2">
           {nameField}
           <details className="text-xs text-[var(--bomi-text-muted)]">
-            <summary className="cursor-pointer">Address and phone</summary>
-            <div className="mt-2 space-y-2">
-              {addressField}
-              {phoneField}
-            </div>
+            <summary className="cursor-pointer">Address, phone, and bank details</summary>
+            <div className="mt-2 space-y-2">{detailFields}</div>
           </details>
         </div>
       ) : (
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="space-y-2">
           {nameField}
-          {addressField}
-          {phoneField}
+          {detailFields}
         </div>
       )}
 
@@ -203,14 +267,20 @@ export function VendorControl({
           <button
             type="button"
             onClick={() => void saveVendor()}
-            disabled={disabled || saving || !value.name.trim()}
+            disabled={
+              disabled ||
+              saving ||
+              !value.name.trim() ||
+              !value.address.trim() ||
+              !value.phone.trim()
+            }
             className="bomi-btn-secondary bomi-focus-ring px-2 py-1 text-xs disabled:opacity-50"
           >
             {saving ? "Saving…" : selected ? "Update saved vendor" : "Save vendor"}
           </button>
         ) : (
           <span className="text-[0.65rem] text-[var(--bomi-text-muted)]">
-            Type the shop name. Saved vendors can be chosen from the list.
+            Type the shop name with address and phone. Saved vendors can be chosen from the list.
           </span>
         )}
         {selected ? (

@@ -180,6 +180,8 @@ export interface ExpenseVendor {
   name: string;
   address: string | null;
   phone: string | null;
+  accountNumber: string | null;
+  bank: string | null;
 }
 
 export function expenseVendorMode(data: FormData): ExpenseVendorMode {
@@ -190,8 +192,26 @@ export const DAILY_EXPENSE_DEFAULT_COLUMNS: DailyExpenseColumn[] = [
   { key: "unitPrice", label: "Unit price", type: "money" },
   { key: "quantity", label: "Quantity purchased", type: "number" },
   { key: "lineTotal", label: "Sub total", type: "money" },
+  { key: "transactionNumber", label: "Transaction number", type: "text" },
   { key: "paid", label: "Paid", type: "text" },
 ];
+
+const DAILY_EXPENSE_TRANSACTION_COLUMN: DailyExpenseColumn = {
+  key: "transactionNumber",
+  label: "Transaction number",
+  type: "text",
+};
+
+function withDailyExpenseTransactionColumn(columns: DailyExpenseColumn[]): DailyExpenseColumn[] {
+  if (columns.some((column) => column.key === "transactionNumber")) return columns;
+  const paidIndex = columns.findIndex((column) => column.key === "paid");
+  if (paidIndex < 0) return columns;
+  return [
+    ...columns.slice(0, paidIndex),
+    DAILY_EXPENSE_TRANSACTION_COLUMN,
+    ...columns.slice(paidIndex),
+  ];
+}
 
 export function dailyExpenseColumns(schema: FormSchema, data: FormData): DailyExpenseColumn[] {
   const raw = data.__columns;
@@ -206,15 +226,17 @@ export function dailyExpenseColumns(schema: FormSchema, data: FormData): DailyEx
         return { key, label, type: "text" as FormFieldType };
       })
       .filter((item): item is DailyExpenseColumn => item !== null);
-    if (parsed.length > 0) return parsed;
+    if (parsed.length > 0) return withDailyExpenseTransactionColumn(parsed);
   }
   const section = schema.sections.find((item) => item.type === "line_items");
   if (section?.columns?.length) {
-    return section.columns.map((column) => ({
-      key: column.key,
-      label: column.label,
-      type: column.type ?? "text",
-    }));
+    return withDailyExpenseTransactionColumn(
+      section.columns.map((column) => ({
+        key: column.key,
+        label: column.label,
+        type: column.type ?? "text",
+      })),
+    );
   }
   return DAILY_EXPENSE_DEFAULT_COLUMNS;
 }

@@ -59,6 +59,13 @@
 
 Applied migration: `0029_daily_expense_vendors_and_dates.sql` and policy `026_expense_vendors_rls.sql` (hosted, 13 Dec 2026).
 
+## Follow-up: vendor banking and payment references (28 Dec 2026)
+
+- **Vendor directory and form capture:** address and phone are **required** when saving or submitting a vendor. **Account number** and **bank** are optional but shown on the vendor control (form-level and per-line modes) and stored on `expense_vendors` for reuse.
+- **Items purchased:** a **Transaction number** column appears before **Paid**. Marking a line paid requires a transaction reference; paid rows stay locked with that value. Submit validation enforces transaction numbers on all paid lines.
+- **Scope:** Forms and Documents daily expense only — no `/intelligence` or AI schema changes.
+- **Migration:** `0081_expense_vendor_banking_and_payment_reference.sql` (additive columns on `expense_vendors`, updated `bomi.form_public_vendors`). Apply with `HOSTED_EXECUTION_APPROVED=1 node scripts/database/apply-forms-0081-vendor-banking.mjs` **before** deploying server code that reads the new columns.
+
 ## Migration and policy
 
 | File                                                             | Purpose                                                                                               |

@@ -41,6 +41,7 @@ describe("daily expense helpers", () => {
       "unitPrice",
       "quantity",
       "lineTotal",
+      "transactionNumber",
       "paid",
     ]);
   });
@@ -87,16 +88,26 @@ describe("daily expense helpers", () => {
 });
 
 describe("daily expense vendor and date validation", () => {
-  it("accepts a vendor name with optional address and phone", () => {
+  it("requires vendor address and phone and accepts banking fields", () => {
     expect(
       expenseVendorCreateSchema.parse({
         name: "  Market shop  ",
         address: "1 Road",
         phone: "0801",
+        accountNumber: " 0123456789 ",
+        bank: " First bank ",
       }),
-    ).toEqual({ name: "Market shop", address: "1 Road", phone: "0801" });
-    expect(expenseVendorCreateSchema.parse({ name: "Shop" })).toEqual({ name: "Shop" });
-    expect(() => expenseVendorCreateSchema.parse({ name: "   " })).toThrow();
+    ).toEqual({
+      name: "Market shop",
+      address: "1 Road",
+      phone: "0801",
+      accountNumber: "0123456789",
+      bank: "First bank",
+    });
+    expect(() => expenseVendorCreateSchema.parse({ name: "Shop" })).toThrow();
+    expect(() =>
+      expenseVendorCreateSchema.parse({ name: "Shop", address: "", phone: "080" }),
+    ).toThrow();
   });
 
   it("accepts past and today dates and rejects malformed dates", () => {

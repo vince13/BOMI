@@ -82,8 +82,10 @@ export const formPublicSubmitSchema = z
 export const expenseVendorCreateSchema = z
   .object({
     name: z.string().trim().min(1).max(200),
-    address: z.string().trim().max(1000).optional(),
-    phone: z.string().trim().max(50).optional(),
+    address: z.string().trim().min(1).max(1000),
+    phone: z.string().trim().min(1).max(50),
+    accountNumber: z.string().trim().min(1).max(100).optional(),
+    bank: z.string().trim().min(1).max(200).optional(),
   })
   .strict();
 

@@ -43,5 +43,6 @@ export const FORMS_SCHEMA_FILES = [
   "database/policies/026_expense_vendors_rls.sql",
   "database/migrations/0054_form_creator_profiles.sql",
   "database/migrations/0055_form_public_daily_expense.sql",
+  "database/migrations/0081_expense_vendor_banking_and_payment_reference.sql",
   "database/migrations/0056_form_share_active_staff.sql",
 ];

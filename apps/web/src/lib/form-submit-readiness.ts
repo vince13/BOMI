@@ -26,6 +26,12 @@ function dailyExpenseGaps(data: FormData): string[] {
       (typeof data.vendorName === "string" && data.vendorName.trim()) ||
       "";
     if (!vendor) gaps.push("Vendor / shop name");
+    const address =
+      (typeof data.shopAddress === "string" && data.shopAddress.trim()) ||
+      (typeof data.vendorAddress === "string" && data.vendorAddress.trim()) ||
+      "";
+    if (!address) gaps.push("Vendor address");
+    if (!filled(data.vendorPhone)) gaps.push("Vendor phone");
   }
   const items = lineRows(data, "items");
   if (items.length === 0) {
@@ -39,8 +45,13 @@ function dailyExpenseGaps(data: FormData): string[] {
     if (quantity === null || quantity <= 0) gaps.push(`${label}: quantity above zero`);
     const unitPrice = moneyValue(item.unitPrice);
     if (unitPrice === null || unitPrice < 0) gaps.push(`${label}: unit price`);
-    if (vendorMode === "per_line" && !filled(item.vendorName)) {
-      gaps.push(`${label}: vendor`);
+    if (vendorMode === "per_line") {
+      if (!filled(item.vendorName)) gaps.push(`${label}: vendor`);
+      if (!filled(item.vendorAddress)) gaps.push(`${label}: vendor address`);
+      if (!filled(item.vendorPhone)) gaps.push(`${label}: vendor phone`);
+    }
+    if (item.paid === true || item.paid === "true") {
+      if (!filled(item.transactionNumber)) gaps.push(`${label}: transaction number`);
     }
   });
   const computed = dailyExpenseTotal(data);

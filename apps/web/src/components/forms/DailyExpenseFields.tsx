@@ -47,6 +47,7 @@ export function DailyExpenseFields({
 }) {
   const columns = useMemo(() => dailyExpenseColumns(schema, data), [schema, data]);
   const [editingHeadings, setEditingHeadings] = useState(false);
+  const [markPaidError, setMarkPaidError] = useState("");
   const [vendorList, setVendorList] = useState<ExpenseVendor[]>([...vendors]);
   const rows = lineRows(data, "items");
   const total = dailyExpenseTotal(data);
@@ -83,6 +84,8 @@ export function DailyExpenseFields({
       name: text(data.shopName || data.vendorName),
       address: text(data.shopAddress || data.vendorAddress),
       phone: text(data.vendorPhone),
+      accountNumber: text(data.vendorAccountNumber),
+      bank: text(data.vendorBank),
     };
   }
 
@@ -95,6 +98,8 @@ export function DailyExpenseFields({
       shopName: value.name,
       shopAddress: value.address,
       vendorPhone: value.phone,
+      vendorAccountNumber: value.accountNumber,
+      vendorBank: value.bank,
     });
   }
 
@@ -104,6 +109,8 @@ export function DailyExpenseFields({
       name: text(row.vendorName),
       address: text(row.vendorAddress),
       phone: text(row.vendorPhone),
+      accountNumber: text(row.vendorAccountNumber),
+      bank: text(row.vendorBank),
     };
   }
 
@@ -118,6 +125,8 @@ export function DailyExpenseFields({
             vendorName: value.name,
             vendorAddress: value.address,
             vendorPhone: value.phone,
+            vendorAccountNumber: value.accountNumber,
+            vendorBank: value.bank,
           }
         : current,
     );
@@ -171,10 +180,23 @@ export function DailyExpenseFields({
 
   function markPaid(index: number) {
     if (disabled) return;
-    const next = rows.map((row, rowIndex) => {
-      if (rowIndex !== index) return row;
-      if (isDailyExpenseRowPaid(row)) return row;
-      return { ...row, id: row.id ?? newRowId(), paid: true, paidAt: new Date().toISOString() };
+    const row = rows[index];
+    if (!row || isDailyExpenseRowPaid(row)) return;
+    const reference = text(row.transactionNumber).trim();
+    if (!reference) {
+      setMarkPaidError(`Line ${index + 1}: enter the payment transaction number before marking paid.`);
+      return;
+    }
+    setMarkPaidError("");
+    const next = rows.map((current, rowIndex) => {
+      if (rowIndex !== index) return current;
+      return {
+        ...current,
+        id: current.id ?? newRowId(),
+        transactionNumber: reference,
+        paid: true,
+        paidAt: new Date().toISOString(),
+      };
     });
     commitRows(next);
   }
@@ -202,6 +224,21 @@ export function DailyExpenseFields({
 
   function columnInput(column: DailyExpenseColumn, row: FormData, index: number) {
     const paid = isDailyExpenseRowPaid(row);
+    const cellValue = text(row[column.key]);
+    if (column.key === "transactionNumber") {
+      return (
+        <input
+          className={inputClass}
+          value={cellValue}
+          disabled={disabled || paid}
+          placeholder={paid ? "—" : "Required when paid"}
+          onChange={(event) => {
+            setMarkPaidError("");
+            setRow(index, column.key, event.target.value);
+          }}
+        />
+      );
+    }
     if (column.key === "paid") {
       return (
         <div className="flex flex-col gap-1">
@@ -367,6 +404,12 @@ export function DailyExpenseFields({
           ) : null}
         </div>
 
+        {markPaidError ? (
+          <p role="alert" className="mt-2 text-xs text-red-900">
+            {markPaidError}
+          </p>
+        ) : null}
+
         {editingHeadings ? (
           <div className="mt-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3">
             <p className="text-xs text-[var(--bomi-text-muted)]">
@@ -378,7 +421,12 @@ export function DailyExpenseFields({
                   <input
                     className={`${inputClass} max-w-xs`}
                     value={column.label}
-                    disabled={disabled || column.key === "lineTotal" || column.key === "paid"}
+                    disabled={
+                      disabled ||
+                      column.key === "lineTotal" ||
+                      column.key === "paid" ||
+                      column.key === "transactionNumber"
+                    }
                     onChange={(event) => renameColumn(column.key, event.target.value)}
                   />
                   <span className="font-mono text-[0.65rem] text-[var(--bomi-text-muted)]">

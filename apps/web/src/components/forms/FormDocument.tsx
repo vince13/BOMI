@@ -1,4 +1,6 @@
 import {
+  dailyExpenseColumns,
+  DAILY_EXPENSE_TEMPLATE_CODE,
   isLineItems,
   lineRows,
   type FormData,
@@ -55,7 +57,21 @@ function documentColumns(
   return ordered;
 }
 
-export function FormDocument({ schema, data }: { schema: FormSchema; data: FormData }) {
+const DAILY_EXPENSE_HEADER_EXTRAS: FormField[] = [
+  { key: "vendorAccountNumber", label: "Vendor account number", type: "text" },
+  { key: "vendorBank", label: "Vendor bank", type: "text" },
+];
+
+export function FormDocument({
+  schema,
+  data,
+  templateCode,
+}: {
+  schema: FormSchema;
+  data: FormData;
+  templateCode?: string;
+}) {
+  const isDailyExpense = templateCode === DAILY_EXPENSE_TEMPLATE_CODE;
   if (schema.sections.length === 0) {
     return (
       <p className="text-sm text-[var(--bomi-text-muted)]">
@@ -73,7 +89,10 @@ export function FormDocument({ schema, data }: { schema: FormSchema; data: FormD
               <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
                 <thead>
                   <tr>
-                    {documentColumns(section.columns, data, section.key).map((column) => (
+                    {(isDailyExpense && section.key === "items"
+                      ? dailyExpenseColumns(schema, data)
+                      : documentColumns(section.columns, data, section.key)
+                    ).map((column) => (
                       <th
                         key={column.key}
                         scope="col"
@@ -88,7 +107,12 @@ export function FormDocument({ schema, data }: { schema: FormSchema; data: FormD
                   {lineRows(data, section.key).length === 0 ? (
                     <tr>
                       <td
-                        colSpan={documentColumns(section.columns, data, section.key).length}
+                        colSpan={
+                          (isDailyExpense && section.key === "items"
+                            ? dailyExpenseColumns(schema, data)
+                            : documentColumns(section.columns, data, section.key)
+                          ).length
+                        }
                         className="px-2 py-3 text-sm text-[var(--bomi-text-muted)]"
                       >
                         No lines recorded.
@@ -100,7 +124,10 @@ export function FormDocument({ schema, data }: { schema: FormSchema; data: FormD
                         key={index}
                         className="border-b border-[var(--bomi-border)] last:border-0"
                       >
-                        {documentColumns(section.columns, data, section.key).map((column) => (
+                        {(isDailyExpense && section.key === "items"
+                          ? dailyExpenseColumns(schema, data)
+                          : documentColumns(section.columns, data, section.key)
+                        ).map((column) => (
                           <td key={column.key} className="px-2 py-2 align-top">
                             {column.key === "paid"
                               ? row.paid === true || row.paid === "true"
@@ -117,13 +144,27 @@ export function FormDocument({ schema, data }: { schema: FormSchema; data: FormD
             </div>
           ) : (
             <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              {(section.fields ?? [])
-                .filter(
+              {[
+                ...(section.fields ?? []).filter(
                   (field) =>
                     data.vendorMode !== "per_line" ||
-                    !["shopName", "shopAddress", "vendorPhone"].includes(field.key),
-                )
-                .map((field) => (
+                    ![
+                      "shopName",
+                      "shopAddress",
+                      "vendorPhone",
+                      "vendorAccountNumber",
+                      "vendorBank",
+                    ].includes(field.key),
+                ),
+                ...(isDailyExpense &&
+                section.key === "header" &&
+                data.vendorMode !== "per_line"
+                  ? DAILY_EXPENSE_HEADER_EXTRAS.filter(
+                      (extra) =>
+                        !(section.fields ?? []).some((field) => field.key === extra.key),
+                    )
+                  : []),
+              ].map((field) => (
                   <div key={field.key} className="min-w-0">
                     <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
                       {field.label}

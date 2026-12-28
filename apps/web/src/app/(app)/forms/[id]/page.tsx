@@ -210,7 +210,11 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
         <ContentSection title="Form content">
           {!editable ? (
             <SurfaceCard as="section" padding="lg">
-              <FormDocument schema={schema} data={form.data} />
+              <FormDocument
+                schema={schema}
+                data={form.data}
+                templateCode={form.template_code}
+              />
             </SurfaceCard>
           ) : null}
           {showWorkbench ? (

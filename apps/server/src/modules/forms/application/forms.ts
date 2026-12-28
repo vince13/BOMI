@@ -274,6 +274,28 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
         "Choose or save the vendor for this form before submitting.",
       );
     }
+    const vendorAddress =
+      typeof data.shopAddress === "string" && data.shopAddress.trim()
+        ? data.shopAddress.trim()
+        : typeof data.vendorAddress === "string"
+          ? data.vendorAddress.trim()
+          : "";
+    const vendorPhone =
+      typeof data.vendorPhone === "string" ? data.vendorPhone.trim() : "";
+    if (!vendorAddress) {
+      throw new ApiException(
+        400,
+        "daily_expense_vendor",
+        "Enter the vendor address before submitting.",
+      );
+    }
+    if (!vendorPhone) {
+      throw new ApiException(
+        400,
+        "daily_expense_vendor",
+        "Enter the vendor phone number before submitting.",
+      );
+    }
   }
   let computed = 0;
   for (const [index, item] of items.entries()) {
@@ -306,6 +328,36 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
         "daily_expense_vendor",
         `${label} needs a vendor. Choose a saved vendor or save a new one.`,
       );
+    }
+    if (vendorMode === "per_line") {
+      const lineAddress =
+        typeof item.vendorAddress === "string" ? item.vendorAddress.trim() : "";
+      const linePhone = typeof item.vendorPhone === "string" ? item.vendorPhone.trim() : "";
+      if (!lineAddress) {
+        throw new ApiException(
+          400,
+          "daily_expense_vendor",
+          `${label} needs the vendor address.`,
+        );
+      }
+      if (!linePhone) {
+        throw new ApiException(
+          400,
+          "daily_expense_vendor",
+          `${label} needs the vendor phone number.`,
+        );
+      }
+    }
+    if (paidDailyRow(item)) {
+      const reference =
+        typeof item.transactionNumber === "string" ? item.transactionNumber.trim() : "";
+      if (!reference) {
+        throw new ApiException(
+          400,
+          "daily_expense_item",
+          `${label} is marked paid but has no transaction number.`,
+        );
+      }
     }
     computed += quantity * unitPrice;
   }
@@ -725,14 +777,23 @@ export async function listExpenseVendors(client: SessionQueryClient) {
     name: string;
     address: string | null;
     phone: string | null;
+    account_number: string | null;
+    bank: string | null;
   }>(
-    `SELECT id, name, address, phone
+    `SELECT id, name, address, phone, account_number, bank
        FROM expense_vendors
       WHERE tenant_id = bomi.current_tenant_id()
         AND status = 'active'
       ORDER BY name, id`,
   );
-  return result.rows;
+  return result.rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    address: row.address,
+    phone: row.phone,
+    accountNumber: row.account_number,
+    bank: row.bank,
+  }));
 }
 
 export async function saveExpenseVendor(
@@ -745,18 +806,38 @@ export async function saveExpenseVendor(
     name: string;
     address: string | null;
     phone: string | null;
+    account_number: string | null;
+    bank: string | null;
   }>(
-    `INSERT INTO expense_vendors (tenant_id, name, address, phone, status)
-     VALUES (bomi.current_tenant_id(), $1, NULLIF($2, ''), NULLIF($3, ''), 'active')
+    `INSERT INTO expense_vendors (tenant_id, name, address, phone, account_number, bank, status)
+     VALUES (
+       bomi.current_tenant_id(),
+       $1,
+       NULLIF($2, ''),
+       NULLIF($3, ''),
+       NULLIF($4, ''),
+       NULLIF($5, ''),
+       'active'
+     )
      ON CONFLICT (tenant_id, name_key) DO UPDATE
        SET address = COALESCE(EXCLUDED.address, expense_vendors.address),
            phone = COALESCE(EXCLUDED.phone, expense_vendors.phone),
+           account_number = COALESCE(EXCLUDED.account_number, expense_vendors.account_number),
+           bank = COALESCE(EXCLUDED.bank, expense_vendors.bank),
            status = 'active',
            updated_at = now()
-     RETURNING id, name, address, phone`,
-    [input.name, input.address ?? "", input.phone ?? ""],
+     RETURNING id, name, address, phone, account_number, bank`,
+    [input.name, input.address, input.phone, input.accountNumber ?? "", input.bank ?? ""],
   );
-  return result.rows[0];
+  const row = result.rows[0];
+  return {
+    id: row.id,
+    name: row.name,
+    address: row.address,
+    phone: row.phone,
+    accountNumber: row.account_number,
+    bank: row.bank,
+  };
 }
 
 export async function findDailyExpenseForDate(client: SessionQueryClient, purchaseDate: string) {
@@ -975,10 +1056,20 @@ async function publicDailyExpenseVendors(client: SessionQueryClient, token: stri
     name: string;
     address: string | null;
     phone: string | null;
-  }>(`SELECT id::text, name, address, phone FROM bomi.form_public_vendors($1)`, [
-    hashPublicToken(token),
-  ]);
-  return vendors.rows;
+    account_number: string | null;
+    bank: string | null;
+  }>(
+    `SELECT id::text, name, address, phone, account_number, bank FROM bomi.form_public_vendors($1)`,
+    [hashPublicToken(token)],
+  );
+  return vendors.rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    address: row.address,
+    phone: row.phone,
+    accountNumber: row.account_number,
+    bank: row.bank,
+  }));
 }
 
 export async function publicSubmitForm(

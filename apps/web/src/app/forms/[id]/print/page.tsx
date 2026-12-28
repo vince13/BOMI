@@ -98,7 +98,7 @@ export default async function FormPrintPage({ params }: { params: Promise<{ id: 
         </dl>
 
         <div className="mt-8">
-          <FormDocument schema={schema} data={form.data} />
+          <FormDocument schema={schema} data={form.data} templateCode={form.template_code} />
         </div>
 
         <footer className="mt-10 border-t border-black pt-3 text-xs">

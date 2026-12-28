@@ -42,6 +42,8 @@ describe("form submit readiness", () => {
       formIsReadyToSubmit("daily_expense", schema, {
         purchaseDate: "2026-12-20",
         shopName: "Mile 12",
+        shopAddress: "Market road",
+        vendorPhone: "08010001000",
         items: [{ description: "Rice", quantity: "2", unitPrice: "1500" }],
       }),
     ).toBe(true);

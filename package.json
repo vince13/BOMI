@@ -120,6 +120,7 @@
     "db:apply-grant-update-0023": "node scripts/database/apply-grant-update-fix-0023.mjs",
     "db:apply-forms-0028": "node scripts/database/apply-forms-0028-scope-daily.mjs",
     "db:apply-forms-0029": "node scripts/database/apply-forms-0029-vendors.mjs",
+    "db:apply-forms-0081": "node scripts/database/apply-forms-0081-vendor-banking.mjs",
     "test:intelligence-disposable": "node scripts/database/run-intelligence-sources-disposable.mjs"
   },
   "devDependencies": {
