@@ -7,12 +7,20 @@ import {
   type FormField,
   type FormSchema,
 } from "../../lib/forms-schema";
+import { formatFormAmount, isFormMoneyFieldKey } from "../../lib/form-display";
 
 function valueText(value: unknown): string {
   if (value === null || value === undefined || value === "") return "–";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
+}
+
+function cellText(column: FormField, value: unknown, currency?: string): string {
+  if (isFormMoneyFieldKey(column.key, column.type)) {
+    return formatFormAmount(value, currency);
+  }
+  return valueText(value);
 }
 
 function documentColumns(
@@ -72,6 +80,8 @@ export function FormDocument({
   templateCode?: string;
 }) {
   const isDailyExpense = templateCode === DAILY_EXPENSE_TEMPLATE_CODE;
+  const currency =
+    typeof data.currency === "string" && data.currency.trim() ? data.currency.trim() : "NGN";
   if (schema.sections.length === 0) {
     return (
       <p className="text-sm text-[var(--bomi-text-muted)]">
@@ -133,7 +143,7 @@ export function FormDocument({
                               ? row.paid === true || row.paid === "true"
                                 ? "Paid (locked)"
                                 : "Unpaid"
-                              : valueText(row[column.key])}
+                              : cellText(column, row[column.key], currency)}
                           </td>
                         ))}
                       </tr>
@@ -170,7 +180,7 @@ export function FormDocument({
                       {field.label}
                     </dt>
                     <dd className="mt-0.5 break-words text-sm text-[var(--bomi-text)]">
-                      {valueText(data[field.key])}
+                      {cellText(field, data[field.key], currency)}
                     </dd>
                   </div>
                 ))}

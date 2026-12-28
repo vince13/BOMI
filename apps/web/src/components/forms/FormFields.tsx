@@ -9,6 +9,8 @@ import {
   type FormField,
   type FormSchema,
 } from "../../lib/forms-schema";
+import { isFormMoneyFieldKey } from "../../lib/form-display";
+import { FormMoneyDisplay, FormMoneyInput } from "./FormMoneyInput";
 
 const inputClass = "bomi-input bomi-focus-ring w-full";
 
@@ -17,13 +19,27 @@ function FieldInput({
   value,
   disabled,
   onChange,
+  currency,
 }: {
   field: FormField;
   value: unknown;
   disabled?: boolean;
   onChange: (value: string) => void;
+  currency?: string;
 }) {
   const text = value === null || value === undefined ? "" : String(value);
+  if (field.key === "lineTotal" || (field.type === "money" && disabled)) {
+    return (
+      <FormMoneyDisplay
+        value={value}
+        currency={currency}
+        className="block text-right font-medium"
+      />
+    );
+  }
+  if (field.type === "money") {
+    return <FormMoneyInput value={value} disabled={disabled} onChange={onChange} />;
+  }
   if (field.type === "textarea") {
     return (
       <textarea
@@ -56,15 +72,13 @@ function FieldInput({
   const type =
     field.type === "date"
       ? "date"
-      : field.type === "number" || field.type === "money"
+      : field.type === "number"
         ? "number"
         : "text";
   return (
     <input
       className={inputClass}
       type={type}
-      inputMode={field.type === "money" ? "decimal" : undefined}
-      step={field.type === "money" ? "0.01" : undefined}
       value={text}
       disabled={disabled}
       required={field.required}
@@ -97,6 +111,9 @@ export function FormFields({
   onChange: (next: FormData) => void;
   disabled?: boolean;
 }) {
+  const currency =
+    typeof data.currency === "string" && data.currency.trim() ? data.currency.trim() : undefined;
+
   function setField(key: string, value: string) {
     onChange(autoTotal(schema, { ...data, [key]: value }));
   }
@@ -152,7 +169,11 @@ export function FormFields({
                         <th
                           key={column.key}
                           scope="col"
-                          className="border-b border-[var(--bomi-border)] px-2 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
+                          className={`border-b border-[var(--bomi-border)] px-2 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)] ${
+                            isFormMoneyFieldKey(column.key, column.type) || column.key === "qty"
+                              ? "text-right"
+                              : ""
+                          }`}
                         >
                           {column.label}
                           {column.required ? (
@@ -174,11 +195,19 @@ export function FormFields({
                     {lineRows(data, section.key).map((row, index) => (
                       <tr key={index} className="align-top">
                         {section.columns.map((column) => (
-                          <td key={column.key} className="px-2 py-2">
+                          <td
+                            key={column.key}
+                            className={`px-2 py-2 align-top ${
+                              isFormMoneyFieldKey(column.key, column.type) || column.key === "qty"
+                                ? "text-right"
+                                : ""
+                            }`}
+                          >
                             <FieldInput
                               field={column}
                               value={row[column.key]}
                               disabled={disabled || column.key === "lineTotal"}
+                              currency={currency}
                               onChange={(value) =>
                                 setLineCell(section.key, index, column.key, value)
                               }
@@ -224,6 +253,7 @@ export function FormFields({
                               field={column}
                               value={row[column.key]}
                               disabled={disabled || column.key === "lineTotal"}
+                              currency={currency}
                               onChange={(value) =>
                                 setLineCell(section.key, index, column.key, value)
                               }
@@ -274,6 +304,7 @@ export function FormFields({
                       field={field}
                       value={data[field.key]}
                       disabled={disabled}
+                      currency={currency}
                       onChange={(value) => setField(field.key, value)}
                     />
                   </span>

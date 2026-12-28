@@ -1,3 +1,4 @@
+import { DAILY_EXPENSE_DESCRIPTION_MAX_WORDS, wordCount } from "./form-display";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
   dailyExpenseTotal,
@@ -41,6 +42,11 @@ function dailyExpenseGaps(data: FormData): string[] {
   items.forEach((item, index) => {
     const label = `Line ${index + 1}`;
     if (!filled(item.description)) gaps.push(`${label}: item description`);
+    else if (
+      wordCount(String(item.description)) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS
+    ) {
+      gaps.push(`${label}: description (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`);
+    }
     const quantity = moneyValue(item.quantity);
     if (quantity === null || quantity <= 0) gaps.push(`${label}: quantity above zero`);
     const unitPrice = moneyValue(item.unitPrice);

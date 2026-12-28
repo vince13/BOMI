@@ -304,6 +304,13 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
     if (!description) {
       throw new ApiException(400, "daily_expense_item", `${label} needs an item description.`);
     }
+    if (dailyDescriptionWordCount(description) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
+      throw new ApiException(
+        400,
+        "daily_expense_item",
+        `${label} description must be ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words or fewer.`,
+      );
+    }
     const quantity = Number(item.quantity);
     const unitPrice = Number(item.unitPrice);
     if (!Number.isFinite(quantity) || quantity <= 0) {
@@ -379,6 +386,14 @@ function asRecord(value: unknown): Record<string, unknown> {
 function paidDailyRow(row: Record<string, unknown>): boolean {
   return row.paid === true || row.paid === "true";
 }
+
+function dailyDescriptionWordCount(description: string): number {
+  const trimmed = description.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+const DAILY_EXPENSE_DESCRIPTION_MAX_WORDS = 30;
 
 function withDailyExpenseTotals(data: Record<string, unknown>): Record<string, unknown> {
   const items = (dailyItemRows(data) ?? []).map((item) => {

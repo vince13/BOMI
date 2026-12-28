@@ -13,9 +13,26 @@ import {
   type FormData,
   type FormSchema,
 } from "../../lib/forms-schema";
+import {
+  clampToWordLimit,
+  DAILY_EXPENSE_DESCRIPTION_MAX_WORDS,
+  formatFormAmount,
+  wordCount,
+} from "../../lib/form-display";
+import { FormMoneyDisplay, FormMoneyInput } from "./FormMoneyInput";
 import { VendorControl, type VendorValue } from "./VendorControl";
 
 const inputClass = "bomi-input bomi-focus-ring w-full";
+const descriptionClass = `${inputClass} min-h-[2.75rem] resize-y leading-snug`;
+
+function dailyExpenseColumnClass(key: string): string {
+  if (key === "description") return "min-w-[9rem] max-w-[14rem]";
+  if (key === "unitPrice" || key === "lineTotal") return "w-[7.5rem] text-right";
+  if (key === "quantity") return "w-[5.5rem] text-right";
+  if (key === "transactionNumber") return "min-w-[8rem]";
+  if (key === "paid") return "w-[7.25rem] whitespace-nowrap";
+  return "";
+}
 
 function newRowId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
@@ -222,9 +239,35 @@ export function DailyExpenseFields({
     onChange(next);
   }
 
+  const currencyCode = text(data.currency) || "NGN";
+
   function columnInput(column: DailyExpenseColumn, row: FormData, index: number) {
     const paid = isDailyExpenseRowPaid(row);
     const cellValue = text(row[column.key]);
+    if (column.key === "description") {
+      const words = wordCount(cellValue);
+      return (
+        <div className="space-y-1">
+          <textarea
+            className={descriptionClass}
+            rows={2}
+            value={cellValue}
+            disabled={disabled || paid}
+            maxLength={2000}
+            placeholder="What was purchased"
+            onChange={(event) => {
+              const next = clampToWordLimit(event.target.value, DAILY_EXPENSE_DESCRIPTION_MAX_WORDS);
+              setRow(index, column.key, next);
+            }}
+          />
+          {!paid && words > 0 ? (
+            <p className="text-[0.65rem] tabular-nums text-[var(--bomi-text-muted)]">
+              {words}/{DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words
+            </p>
+          ) : null}
+        </div>
+      );
+    }
     if (column.key === "transactionNumber") {
       return (
         <input
@@ -241,9 +284,9 @@ export function DailyExpenseFields({
     }
     if (column.key === "paid") {
       return (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col items-start gap-1">
           {paid ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--bomi-good)]/40 bg-[color-mix(in_srgb,var(--bomi-good)_12%,transparent)] px-2 py-1 text-xs font-medium">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--bomi-good)]/40 bg-[color-mix(in_srgb,var(--bomi-good)_12%,transparent)] px-2 py-0.5 text-[0.7rem] font-medium leading-tight">
               Paid · locked
             </span>
           ) : allowMarkPaid ? (
@@ -267,19 +310,43 @@ export function DailyExpenseFields({
       );
     }
     if (column.key === "lineTotal") {
-      return <span className="font-medium">{dailyLineTotal(row)?.toFixed(2) ?? "–"}</span>;
+      const lineTotal = dailyLineTotal(row) ?? row.lineTotal;
+      return (
+        <FormMoneyDisplay
+          value={lineTotal}
+          currency={currencyCode}
+          className="block text-right font-medium"
+        />
+      );
+    }
+    if (column.key === "unitPrice") {
+      return (
+        <FormMoneyInput
+          value={row[column.key]}
+          disabled={disabled || paid}
+          onChange={(value) => setRow(index, column.key, value)}
+        />
+      );
     }
     const value = text(row[column.key]);
-    const numeric = column.key === "unitPrice" || column.key === "quantity";
+    if (column.key === "quantity") {
+      return (
+        <input
+          className={`${inputClass} text-right tabular-nums`}
+          type="number"
+          inputMode="decimal"
+          step="0.0001"
+          min="0"
+          value={value}
+          disabled={disabled || paid}
+          onChange={(event) => setRow(index, column.key, event.target.value)}
+        />
+      );
+    }
     return (
       <input
         className={inputClass}
-        type={numeric ? "number" : "text"}
-        inputMode={numeric ? "decimal" : undefined}
-        step={
-          column.key === "unitPrice" ? "0.01" : column.key === "quantity" ? "0.0001" : undefined
-        }
-        min={numeric ? "0" : undefined}
+        type="text"
         value={value}
         disabled={disabled || paid}
         onChange={(event) => setRow(index, column.key, event.target.value)}
@@ -463,7 +530,7 @@ export function DailyExpenseFields({
         ) : null}
 
         <div className="mt-3 hidden overflow-x-auto sm:block">
-          <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
+          <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
             <thead>
               <tr>
                 {perLineVendor ? (
@@ -512,10 +579,14 @@ export function DailyExpenseFields({
                 return (
                   <tr
                     key={text(row.id) || index}
-                    className={`align-top ${paid ? "bg-[color-mix(in_srgb,var(--bomi-good)_6%,transparent)]" : ""}`}
+                    className={`align-top border-b border-[var(--bomi-border)] last:border-0 ${
+                      paid
+                        ? "bg-[color-mix(in_srgb,var(--bomi-good)_6%,transparent)]"
+                        : "bg-transparent"
+                    }`}
                   >
                     {perLineVendor ? (
-                      <td className="px-2 py-2">
+                      <td className="w-[12rem] min-w-[12rem] align-top px-2 py-2.5">
                         <VendorControl
                           vendors={vendorList}
                           value={rowVendor(row)}
@@ -524,12 +595,17 @@ export function DailyExpenseFields({
                           disabled={disabled || paid}
                           persistEnabled={persistVendors}
                           compact
+                          tableRow
+                          hideSelectLabel
                           label="Vendor"
                         />
                       </td>
                     ) : null}
                     {columns.map((column) => (
-                      <td key={column.key} className="px-2 py-2">
+                      <td
+                        key={column.key}
+                        className={`align-top px-2 py-2.5 ${dailyExpenseColumnClass(column.key)}`}
+                      >
                         {columnInput(column, row, index)}
                       </td>
                     ))}
@@ -629,8 +705,8 @@ export function DailyExpenseFields({
         <div className="text-sm text-[var(--bomi-text-muted)]">
           {rows.length} item{rows.length === 1 ? "" : "s"} · {paidCount} paid and locked
         </div>
-        <p className="text-lg font-semibold text-[var(--bomi-ink)]">
-          Total: {total.toFixed(2)} {text(data.currency) || "NGN"}
+        <p className="text-lg font-semibold tabular-nums text-[var(--bomi-ink)]">
+          Total: {formatFormAmount(total, currencyCode)}
         </p>
       </div>
     </div>

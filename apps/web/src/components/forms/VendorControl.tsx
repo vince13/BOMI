@@ -32,6 +32,8 @@ export function VendorControl({
   compact = false,
   label = "Vendor",
   persistEnabled = true,
+  hideSelectLabel = false,
+  tableRow = false,
 }: {
   vendors: readonly ExpenseVendor[];
   value: VendorValue;
@@ -41,6 +43,10 @@ export function VendorControl({
   compact?: boolean;
   label?: string;
   persistEnabled?: boolean;
+  /** When the table header already names the column (per-line vendor rows). */
+  hideSelectLabel?: boolean;
+  /** Tighter stack for desktop table cells. */
+  tableRow?: boolean;
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -127,8 +133,12 @@ export function VendorControl({
     }
   }
 
+  const fieldLabelClass = tableRow
+    ? "sr-only"
+    : "block text-xs font-medium text-[var(--bomi-text-muted)]";
+
   const nameField = (
-    <label className="block text-xs font-medium text-[var(--bomi-text-muted)]">
+    <label className={fieldLabelClass}>
       Vendor name
       <input
         className={inputClass}
@@ -222,16 +232,26 @@ export function VendorControl({
     </div>
   );
 
+  const rootClass = compact
+    ? tableRow
+      ? "space-y-1.5"
+      : "space-y-2"
+    : "space-y-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3";
+
   return (
-    <div
-      className={
-        compact
-          ? "space-y-2"
-          : "space-y-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3"
-      }
-    >
-      <label className="block text-xs font-medium text-[var(--bomi-text-muted)]">
-        {label}
+    <div className={rootClass}>
+      <label
+        className={
+          hideSelectLabel
+            ? "block"
+            : "block text-xs font-medium text-[var(--bomi-text-muted)]"
+        }
+      >
+        {hideSelectLabel ? (
+          <span className="sr-only">{label}</span>
+        ) : (
+          <span className="mb-1 block">{label}</span>
+        )}
         <select
           className={inputClass}
           value={value.vendorId ?? ""}
@@ -262,28 +282,26 @@ export function VendorControl({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {persistEnabled ? (
+      <div
+        className={`flex flex-wrap items-center gap-1.5 ${tableRow && disabled ? "hidden" : ""}`}
+      >
+        {persistEnabled && !disabled ? (
           <button
             type="button"
             onClick={() => void saveVendor()}
             disabled={
-              disabled ||
-              saving ||
-              !value.name.trim() ||
-              !value.address.trim() ||
-              !value.phone.trim()
+              saving || !value.name.trim() || !value.address.trim() || !value.phone.trim()
             }
             className="bomi-btn-secondary bomi-focus-ring px-2 py-1 text-xs disabled:opacity-50"
           >
             {saving ? "Saving…" : selected ? "Update saved vendor" : "Save vendor"}
           </button>
-        ) : (
+        ) : persistEnabled ? null : (
           <span className="text-[0.65rem] text-[var(--bomi-text-muted)]">
             Type the shop name with address and phone. Saved vendors can be chosen from the list.
           </span>
         )}
-        {selected ? (
+        {selected && !disabled ? (
           <span className="text-[0.65rem] text-[var(--bomi-text-muted)]">
             Saved vendor · selectable next time
           </span>

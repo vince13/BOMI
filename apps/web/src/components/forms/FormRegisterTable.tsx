@@ -6,13 +6,14 @@ import {
   formOwnerLabel,
   type FormAccessKind,
 } from "../../lib/form-access";
+import { formatFormAmount } from "../../lib/form-display";
 import { statusLabel, type FormRow } from "../../lib/forms-schema";
 
 function amount(row: FormRow): string {
-  if (row.total === null || row.total === undefined || row.total === "") return "–";
-  const numeric = Number(row.total);
-  const text = Number.isFinite(numeric) ? numeric.toLocaleString() : String(row.total);
-  return row.currency ? `${text} ${row.currency}` : text;
+  return formatFormAmount(
+    row.total,
+    typeof row.currency === "string" ? row.currency : undefined,
+  );
 }
 
 function statusChipClass(status: string): string {
