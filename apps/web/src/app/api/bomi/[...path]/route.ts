@@ -1,16 +1,4 @@
-import { cookies } from "next/headers";
-import {
-  readLocalSession,
-  readRefreshToken,
-  sessionCookieOptions,
-} from "../../../../lib/session.server";
-import {
-  ACCESS_COOKIE,
-  REFRESH_COOKIE,
-  accessCookieMaxAge,
-  accessTokenExpiresSoon,
-} from "../../../../lib/session-tokens";
-import { refreshSupabaseSession } from "../../../../lib/session-refresh.server";
+import { activeSessionWithRefresh } from "../../../../lib/session-active.server";
 import { requestBackend, type ApiResult } from "../../../../lib/api.server";
 const roots = [
   "organisation",
@@ -50,24 +38,15 @@ async function proxy(
   context: { params: Promise<{ path: string[] }> },
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
 ) {
-  const session = await readLocalSession();
-  if (!session) return json(401, "unauthenticated", "Sign in first.");
-  let token = session.token;
-  if (accessTokenExpiresSoon(token)) {
-    const refreshToken = await readRefreshToken();
-    const refreshed = refreshToken ? await refreshSupabaseSession(refreshToken) : null;
-    if (!refreshed) {
-      return json(401, "session_expired", "Your session has expired. Sign in again.");
-    }
-    token = refreshed.accessToken;
-    const jar = await cookies();
-    jar.set(
-      ACCESS_COOKIE,
-      token,
-      sessionCookieOptions(accessCookieMaxAge(token, refreshed.expiresIn)),
+  const session = await activeSessionWithRefresh();
+  if (!session) {
+    return json(
+      401,
+      "session_expired",
+      "Your session has expired. Sign in again — your draft is still backed up on this device.",
     );
-    jar.set(REFRESH_COOKIE, refreshed.refreshToken, sessionCookieOptions(30 * 24 * 60 * 60));
   }
+  const token = session.token;
   const { path } = await context.params;
   if (
     !Array.isArray(path) ||

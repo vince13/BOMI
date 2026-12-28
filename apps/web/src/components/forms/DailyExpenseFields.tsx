@@ -52,6 +52,7 @@ export function DailyExpenseFields({
   persistVendors = true,
   allowMarkPaid = true,
   allowEditHeadings = true,
+  onPersistHint,
 }: {
   schema: FormSchema;
   data: FormData;
@@ -61,6 +62,8 @@ export function DailyExpenseFields({
   persistVendors?: boolean;
   allowMarkPaid?: boolean;
   allowEditHeadings?: boolean;
+  /** Fired after a change that should be persisted soon (e.g. mark paid). */
+  onPersistHint?: () => void;
 }) {
   const columns = useMemo(() => dailyExpenseColumns(schema, data), [schema, data]);
   const [editingHeadings, setEditingHeadings] = useState(false);
@@ -216,6 +219,7 @@ export function DailyExpenseFields({
       };
     });
     commitRows(next);
+    onPersistHint?.();
   }
 
   function moveColumn(index: number, direction: -1 | 1) {

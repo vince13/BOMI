@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
@@ -13,10 +14,23 @@ import {
   type FormSchema,
 } from "../../lib/forms-schema";
 import { formSubmitGaps } from "../../lib/form-submit-readiness";
+import {
+  clearLocalFormDraft,
+  readLocalFormDraft,
+  writeLocalFormDraft,
+} from "../../lib/form-local-draft";
 import { DailyExpenseFields } from "./DailyExpenseFields";
 import { FormFields } from "./FormFields";
 
-type ApiError = { message?: string };
+type ApiError = { message?: string; code?: string };
+
+class FormRequestError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+  }
+}
 
 async function request(path: string, method: "PATCH" | "POST", body: unknown): Promise<FormRow> {
   const response = await fetch(path, {
@@ -26,9 +40,33 @@ async function request(path: string, method: "PATCH" | "POST", body: unknown): P
     credentials: "same-origin",
   });
   const payload = (await response.json()) as FormRow & ApiError;
-  if (!response.ok) throw new Error(payload.message ?? "The request was refused.");
+  if (!response.ok) {
+    throw new FormRequestError(payload.message ?? "The request was refused.", payload.code);
+  }
   return payload;
 }
+
+function bootstrapData(form: FormRow): { data: FormData; recovered: boolean } {
+  const server =
+    typeof form.data === "object" && form.data !== null ? (form.data as FormData) : {};
+  const local = readLocalFormDraft(form.id);
+  if (!local) return { data: server, recovered: false };
+  const serverJson = JSON.stringify(server);
+  const localJson = JSON.stringify(local.data);
+  if (localJson === serverJson) {
+    clearLocalFormDraft(form.id);
+    return { data: server, recovered: false };
+  }
+  const serverTime = Date.parse(form.updated_at);
+  if (Number.isFinite(serverTime) && local.savedAt < serverTime) {
+    clearLocalFormDraft(form.id);
+    return { data: server, recovered: false };
+  }
+  return { data: local.data, recovered: true };
+}
+
+const AUTOSAVE_MS = 2000;
+const SESSION_KEEPALIVE_MS = 3 * 60 * 1000;
 
 export function FormWorkbench({
   form,
@@ -46,9 +84,8 @@ export function FormWorkbench({
   vendors?: readonly ExpenseVendor[];
 }) {
   const router = useRouter();
-  const [data, setData] = useState<FormData>(
-    typeof form.data === "object" && form.data !== null ? (form.data as FormData) : {},
-  );
+  const [boot] = useState(() => bootstrapData(form));
+  const [data, setData] = useState<FormData>(boot.data);
   const [revision, setRevision] = useState(form.revision);
   const [reason, setReason] = useState("");
   const [voidReason, setVoidReason] = useState("");
@@ -56,6 +93,17 @@ export function FormWorkbench({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [autoSaveState, setAutoSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [sessionAttention, setSessionAttention] = useState(false);
+  const [lastAutoSavedAt, setLastAutoSavedAt] = useState<number | null>(null);
+
+  const lastSavedJson = useRef(JSON.stringify(boot.data));
+  const revisionRef = useRef(revision);
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const persistInFlight = useRef(false);
+  const persistQueued = useRef(false);
+
+  revisionRef.current = revision;
 
   const editable =
     canSubmit && (form.status === "draft" || form.status === "clarification_required");
@@ -63,10 +111,7 @@ export function FormWorkbench({
     canApprove && !isCreator && ["submitted", "under_review"].includes(form.status);
   const submitGaps = editable ? formSubmitGaps(form.template_code, schema, data) : [];
   const submitReady = submitGaps.length === 0;
-  const savedSnapshot = JSON.stringify(
-    typeof form.data === "object" && form.data !== null ? form.data : {},
-  );
-  const dirty = JSON.stringify(data) !== savedSnapshot;
+  const dirty = JSON.stringify(data) !== lastSavedJson.current;
   const savedData =
     typeof form.data === "object" && form.data !== null ? (form.data as FormData) : {};
   const recordedDailyTotal = moneyValue(savedData.total);
@@ -75,11 +120,148 @@ export function FormWorkbench({
     (recordedDailyTotal === null || Math.abs(recordedDailyTotal - dailyExpenseTotal(data)) > 0.005);
   const shareable = canSubmit && ["draft", "clarification_required"].includes(form.status);
   const voidable = canApprove && form.status !== "void";
+  const needsPersist = dirty || dailyExpenseNeedsSave;
 
   function reset() {
     setError("");
     setMessage("");
   }
+
+  const payloadData = useCallback((): FormData => {
+    if (form.template_code !== DAILY_EXPENSE_TEMPLATE_CODE) return data;
+    const totalValue = dailyExpenseTotal(data).toFixed(2);
+    return { ...data, subtotal: totalValue, total: totalValue };
+  }, [data, form.template_code]);
+
+  const persistDraft = useCallback(
+    async (options?: { silent?: boolean; successMessage?: string }) => {
+      if (!editable || busy) return;
+      const nextData = payloadData();
+      const nextJson = JSON.stringify(nextData);
+      if (nextJson === lastSavedJson.current && !dailyExpenseNeedsSave) return;
+
+      if (persistInFlight.current) {
+        persistQueued.current = true;
+        return;
+      }
+      persistInFlight.current = true;
+      if (options?.silent) setAutoSaveState("saving");
+      else {
+        reset();
+        setBusy(true);
+      }
+
+      try {
+        const totals = deriveTotals(schema, nextData);
+        const updated = await request(`/api/bomi/forms/${form.id}`, "PATCH", {
+          expectedRevision: revisionRef.current,
+          data: nextData,
+          ...(Object.keys(totals).length > 0 ? { totals } : {}),
+        });
+        setRevision(updated.revision);
+        revisionRef.current = updated.revision;
+        if (updated.data && typeof updated.data === "object") {
+          const merged = updated.data as FormData;
+          setData(merged);
+          lastSavedJson.current = JSON.stringify(merged);
+        } else {
+          lastSavedJson.current = nextJson;
+        }
+        clearLocalFormDraft(form.id);
+        setSessionAttention(false);
+        setLastAutoSavedAt(Date.now());
+        if (options?.silent) {
+          setAutoSaveState("saved");
+        } else {
+          setMessage(options?.successMessage ?? "Draft saved.");
+          router.refresh();
+        }
+      } catch (cause) {
+        const err = cause instanceof FormRequestError ? cause : null;
+        const code = err?.code;
+        writeLocalFormDraft({
+          formId: form.id,
+          revision: revisionRef.current,
+          data: nextData,
+          savedAt: Date.now(),
+          serverUpdatedAt: form.updated_at,
+        });
+        if (code === "session_expired" || code === "unauthenticated") {
+          setSessionAttention(true);
+          const text =
+            "Your sign-in session ended. Open sign in below, then return to this tab — your entries are backed up on this device and will be offered again.";
+          if (options?.silent) {
+            setAutoSaveState("error");
+            setError(text);
+          } else {
+            setError(text);
+          }
+        } else if (options?.silent) {
+          setAutoSaveState("error");
+          setError(err?.message ?? "Automatic save failed. Your draft is backed up on this device.");
+        } else {
+          setError(err?.message ?? "The request was refused.");
+        }
+      } finally {
+        persistInFlight.current = false;
+        setBusy(false);
+        if (persistQueued.current) {
+          persistQueued.current = false;
+          void persistDraft({ silent: true });
+        }
+      }
+    },
+    [editable, busy, payloadData, dailyExpenseNeedsSave, schema, form.id, form.updated_at, router],
+  );
+
+  const scheduleAutosave = useCallback(
+    (immediate = false) => {
+      if (!editable) return;
+      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = setTimeout(
+        () => void persistDraft({ silent: true }),
+        immediate ? 0 : AUTOSAVE_MS,
+      );
+    },
+    [editable, persistDraft],
+  );
+
+  useEffect(() => {
+    if (!editable || !needsPersist) return;
+    writeLocalFormDraft({
+      formId: form.id,
+      revision: revisionRef.current,
+      data,
+      savedAt: Date.now(),
+      serverUpdatedAt: form.updated_at,
+    });
+  }, [data, editable, form.id, form.updated_at, needsPersist]);
+
+  useEffect(() => {
+    if (!editable || !needsPersist) return;
+    scheduleAutosave(false);
+    return () => {
+      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    };
+  }, [data, editable, needsPersist, scheduleAutosave]);
+
+  useEffect(() => {
+    if (!editable) return;
+    const tick = () => {
+      void fetch("/api/session", { credentials: "same-origin" }).then((response) => {
+        if (!response.ok) setSessionAttention(true);
+        else setSessionAttention(false);
+      });
+    };
+    tick();
+    const interval = window.setInterval(tick, SESSION_KEEPALIVE_MS);
+    return () => window.clearInterval(interval);
+  }, [editable]);
+
+  useEffect(() => {
+    if (!boot.recovered) return;
+    setMessage("Restored unsaved work from this device. Saving will sync it to the server.");
+  }, [boot.recovered]);
 
   async function run(action: () => Promise<FormRow>, success: string) {
     reset();
@@ -87,36 +269,28 @@ export function FormWorkbench({
     try {
       const updated = await action();
       setRevision(updated.revision);
+      revisionRef.current = updated.revision;
       if (updated.data && typeof updated.data === "object") {
-        setData(updated.data as FormData);
+        const merged = updated.data as FormData;
+        setData(merged);
+        lastSavedJson.current = JSON.stringify(merged);
       }
+      clearLocalFormDraft(form.id);
       setMessage(success);
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The request was refused.");
+      const err = cause instanceof FormRequestError ? cause : null;
+      setError(err?.message ?? "The request was refused.");
+      if (err?.code === "session_expired" || err?.code === "unauthenticated") {
+        setSessionAttention(true);
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  function payloadData(): FormData {
-    if (form.template_code !== DAILY_EXPENSE_TEMPLATE_CODE) return data;
-    const totalValue = dailyExpenseTotal(data).toFixed(2);
-    return { ...data, subtotal: totalValue, total: totalValue };
-  }
-
   function save() {
-    const nextData = payloadData();
-    const totals = deriveTotals(schema, nextData);
-    void run(
-      () =>
-        request(`/api/bomi/forms/${form.id}`, "PATCH", {
-          expectedRevision: revision,
-          data: nextData,
-          ...(Object.keys(totals).length > 0 ? { totals } : {}),
-        }),
-      "Draft saved.",
-    );
+    void persistDraft({ successMessage: "Draft saved." });
   }
 
   function submitForApproval() {
@@ -126,17 +300,22 @@ export function FormWorkbench({
       return;
     }
     void run(async () => {
-      let nextRevision = revision;
-      if (dirty || dailyExpenseNeedsSave) {
+      let nextRevision = revisionRef.current;
+      if (needsPersist) {
         const nextData = payloadData();
         const totals = deriveTotals(schema, nextData);
         const saved = await request(`/api/bomi/forms/${form.id}`, "PATCH", {
-          expectedRevision: revision,
+          expectedRevision: revisionRef.current,
           data: nextData,
           ...(Object.keys(totals).length > 0 ? { totals } : {}),
         });
         nextRevision = saved.revision;
         setRevision(saved.revision);
+        revisionRef.current = saved.revision;
+        lastSavedJson.current = JSON.stringify(
+          saved.data && typeof saved.data === "object" ? saved.data : nextData,
+        );
+        clearLocalFormDraft(form.id);
       }
       return request(`/api/bomi/forms/${form.id}/submit`, "POST", {
         expectedRevision: nextRevision,
@@ -153,7 +332,7 @@ export function FormWorkbench({
     void run(
       () =>
         request(`/api/bomi/forms/${form.id}/${decision}`, "POST", {
-          expectedRevision: revision,
+          expectedRevision: revisionRef.current,
           ...(reason.trim() ? { reason: reason.trim() } : {}),
         }),
       decision === "approve" ? "Approved." : "Decision recorded.",
@@ -169,7 +348,7 @@ export function FormWorkbench({
     void run(
       () =>
         request(`/api/bomi/forms/${form.id}/void`, "POST", {
-          expectedRevision: revision,
+          expectedRevision: revisionRef.current,
           reason: voidReason.trim(),
         }),
       "Form voided.",
@@ -190,9 +369,11 @@ export function FormWorkbench({
         path?: string;
         expiresAt?: string;
         message?: string;
+        code?: string;
       };
       if (!response.ok || !payload.path) {
         setError(payload.message ?? "The link could not be created.");
+        if (payload.code === "session_expired") setSessionAttention(true);
         return;
       }
       setShare({
@@ -213,49 +394,83 @@ export function FormWorkbench({
     ? `https://wa.me/?text=${encodeURIComponent(`Please complete this form: ${share.url}`)}`
     : "";
 
+  const autoSaveLabel =
+    autoSaveState === "saving"
+      ? "Saving automatically…"
+      : autoSaveState === "saved" && lastAutoSavedAt
+        ? `Saved automatically at ${new Date(lastAutoSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+        : needsPersist
+          ? "Changes save automatically in a moment"
+          : "All changes saved";
+
   return (
     <div className="flex flex-col gap-8">
       {editable ? (
         <section className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-4 sm:p-5">
+          {sessionAttention ? (
+            <div
+              role="alert"
+              className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+            >
+              Your session may have ended.{" "}
+              <Link
+                href={`/login?next=${encodeURIComponent(`/forms/${form.id}`)}`}
+                className="font-medium underline"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Sign in again
+              </Link>{" "}
+              in a new tab, then return here. Your entries stay on this device until the server
+              accepts a save.
+            </div>
+          ) : null}
           {form.template_code === DAILY_EXPENSE_TEMPLATE_CODE ? (
-            <DailyExpenseFields schema={schema} data={data} onChange={setData} vendors={vendors} />
+            <DailyExpenseFields
+              schema={schema}
+              data={data}
+              onChange={setData}
+              vendors={vendors}
+              onPersistHint={() => scheduleAutosave(true)}
+            />
           ) : (
             <FormFields schema={schema} data={data} onChange={setData} />
           )}
-          <div className="mt-6 flex flex-wrap gap-2 border-t border-[var(--bomi-border)] pt-4">
-            <button
-              type="button"
-              onClick={save}
-              disabled={busy}
-              className="bomi-btn-secondary bomi-focus-ring disabled:opacity-50"
-            >
-              {busy ? "Saving…" : "Save draft"}
-            </button>
-            <button
-              type="button"
-              onClick={submitForApproval}
-              disabled={busy || !submitReady}
-              title={
-                submitReady
-                  ? dirty
-                    ? "Saves the draft, then submits it for approval."
-                    : "Submit for approval"
-                  : "Complete the required fields to submit."
-              }
-              className="rounded-md bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
-            >
-              Submit for approval
-            </button>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--bomi-border)] pt-4">
+            <p className="text-sm text-[var(--bomi-text-muted)]" role="status">
+              {autoSaveLabel}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={save}
+                disabled={busy || autoSaveState === "saving"}
+                className="bomi-btn-secondary bomi-focus-ring disabled:opacity-50"
+              >
+                {busy ? "Saving…" : "Save now"}
+              </button>
+              <button
+                type="button"
+                onClick={submitForApproval}
+                disabled={busy || !submitReady}
+                title={
+                  submitReady
+                    ? needsPersist
+                      ? "Saves the draft, then submits it for approval."
+                      : "Submit for approval"
+                    : "Complete the required fields to submit."
+                }
+                className="rounded-md bg-[var(--bomi-ink)] px-4 py-2 text-sm text-white disabled:opacity-50"
+              >
+                Submit for approval
+              </button>
+            </div>
           </div>
           {!submitReady ? (
             <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
               Submit stays unavailable until required information is complete
               {submitGaps.length > 0 ? `: ${submitGaps.slice(0, 4).join("; ")}` : ""}.
               {submitGaps.length > 4 ? " And a few more fields." : ""}
-            </p>
-          ) : dirty ? (
-            <p className="mt-3 text-sm text-[var(--bomi-text-muted)]">
-              Unsaved changes will be saved automatically when you submit.
             </p>
           ) : null}
         </section>

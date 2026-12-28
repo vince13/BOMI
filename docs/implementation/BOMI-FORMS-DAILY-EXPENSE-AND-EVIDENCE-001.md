@@ -59,6 +59,12 @@
 
 Applied migration: `0029_daily_expense_vendors_and_dates.sql` and policy `026_expense_vendors_rls.sql` (hosted, 13 Dec 2026).
 
+## Follow-up: autosave and session resilience (28 Dec 2026)
+
+- Draft forms **autosave** to the server (~2s after edits). **Mark paid** triggers an immediate save attempt.
+- While editing, the browser keeps a **local backup** (`localStorage`). If sign-in expires, the user can sign in again and recover unsaved work on the same device.
+- **`GET /api/session`** and the operational proxy refresh near-expiry JWTs so active use is less likely to hit “sign in again” mid-form.
+
 ## Follow-up: vendor banking and payment references (28 Dec 2026)
 
 - **Vendor directory and form capture:** address and phone are **required** when saving or submitting a vendor. **Account number** and **bank** are optional but shown on the vendor control (form-level and per-line modes) and stored on `expense_vendors` for reuse.

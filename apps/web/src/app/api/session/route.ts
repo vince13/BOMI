@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
 import { requestBackend } from "../../../lib/api.server";
+import { activeSessionWithRefresh } from "../../../lib/session-active.server";
 import {
   ACCESS_COOKIE,
   TENANT_COOKIE,
-  readLocalSession,
   sessionCookieOptions,
 } from "../../../lib/session.server";
 import { accessCookieMaxAge } from "../../../lib/session-tokens";
@@ -69,8 +69,13 @@ export async function POST(request: Request) {
   );
 }
 export async function GET() {
-  const session = await readLocalSession();
-  if (!session) return Response.json({ authenticated: false });
+  const session = await activeSessionWithRefresh();
+  if (!session) {
+    return Response.json(
+      { authenticated: false, code: "session_expired" },
+      { status: 401 },
+    );
+  }
   const verified = await requestBackend<{ userAccountId: string; tenantId: string }>(
     session.token,
     session.tenantId,
