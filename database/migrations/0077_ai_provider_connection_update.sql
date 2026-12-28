@@ -126,16 +126,12 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF EXISTS (
-    SELECT 1
-    FROM public.ai_executable_models AS model
-    WHERE model.tenant_id = bomi.current_tenant_id()
-      AND model.connection_id = target_connection_id
-      AND model.status = 'active'
-      AND NOT (model.model_key = ANY (model_allowlist))
-  ) THEN
-    RAISE EXCEPTION 'active executable models still use removed allowlist keys' USING ERRCODE = '23514';
-  END IF;
+  UPDATE public.ai_executable_models AS em
+  SET status = 'archived', updated_at = now()
+  WHERE em.tenant_id = bomi.current_tenant_id()
+    AND em.connection_id = target_connection_id
+    AND em.status = 'active'
+    AND NOT (em.model_key = ANY (model_allowlist));
 
   UPDATE public.ai_provider_connections AS conn
   SET name = btrim(connection_name),

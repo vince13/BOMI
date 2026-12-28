@@ -299,6 +299,21 @@ export function parseCommaList(value: string): string[] {
   return output;
 }
 
+/** Split comma/newline blobs in stored allowlist arrays into distinct provider model ids. */
+export function normalizeModelAllowlistEntries(entries: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const output: string[] = [];
+  for (const entry of entries) {
+    for (const part of parseCommaList(String(entry))) {
+      const key = part.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      output.push(part);
+    }
+  }
+  return output;
+}
+
 export function appendToCommaList(current: string, entry: string): string {
   const trimmed = entry.trim();
   if (!trimmed) return current;
@@ -336,9 +351,9 @@ export function activeConnectionOptions(
     .map((row) => {
       const id = String(row.id ?? "");
       const name = String(row.name ?? "Provider connection");
-      const allowlist = Array.isArray(row.modelAllowlist)
-        ? row.modelAllowlist.map((entry) => String(entry))
-        : [];
+      const allowlist = normalizeModelAllowlistEntries(
+        Array.isArray(row.modelAllowlist) ? row.modelAllowlist.map((entry) => String(entry)) : [],
+      );
       return {
         id,
         label: `${name} · ${providerKeyLabel(row.providerKey)}`,
@@ -354,7 +369,7 @@ export function connectionAllowlist(
 ): string[] {
   const connection = connections.find((row) => String(row.id ?? "") === connectionId);
   if (!connection || !Array.isArray(connection.modelAllowlist)) return [];
-  return connection.modelAllowlist.map((entry) => String(entry));
+  return normalizeModelAllowlistEntries(connection.modelAllowlist.map((entry) => String(entry)));
 }
 
 const REQUIRED_TASK_CAPABILITIES = ["structured_output", "analysis", "citations"];
@@ -492,9 +507,9 @@ export function validateProviderConnectionForm(values: ProviderConnectionFormVal
 
   const allowlist = parseCommaList(values.modelAllowlistText);
   if (allowlist.length === 0) {
-    errors.modelAllowlist = "List at least one exact model key this connection may call.";
+    errors.modelAllowlist = "List at least one provider model id this connection may call.";
   } else if (allowlist.length > 50) {
-    errors.modelAllowlist = "List no more than 50 model keys.";
+    errors.modelAllowlist = "List no more than 50 provider model ids.";
   } else if (allowlist.some((key) => key.length > 160 || !MODEL_KEY_PATTERN.test(key))) {
     errors.modelAllowlist =
       "Model keys may contain letters, digits, dots, slashes, colons, hyphens and underscores.";
@@ -577,9 +592,9 @@ export function validateProviderConnectionUpdateForm(
 
   const allowlist = parseCommaList(values.modelAllowlistText);
   if (allowlist.length === 0) {
-    errors.modelAllowlist = "List at least one exact model key this connection may call.";
+    errors.modelAllowlist = "List at least one provider model id this connection may call.";
   } else if (allowlist.length > 50) {
-    errors.modelAllowlist = "List no more than 50 model keys.";
+    errors.modelAllowlist = "List no more than 50 provider model ids.";
   } else if (allowlist.some((key) => key.length > 160 || !MODEL_KEY_PATTERN.test(key))) {
     errors.modelAllowlist =
       "Model keys may contain letters, digits, dots, slashes, colons, hyphens and underscores.";
@@ -750,9 +765,9 @@ export function validateExecutableModelForm(values: ExecutableModelFormValues): 
     errors.connectionId = "Choose an active provider connection at this level.";
   }
   const modelKey = values.modelKey.trim();
-  if (!modelKey) errors.modelKey = "Choose or enter an exact model key.";
+  if (!modelKey) errors.modelKey = "Choose a provider model id.";
   else if (modelKey.length > 160 || !MODEL_KEY_PATTERN.test(modelKey)) {
-    errors.modelKey = "Model key contains characters that are not accepted.";
+    errors.modelKey = "Provider model id contains characters that are not accepted.";
   }
   const displayName = values.displayName.trim();
   if (!displayName) errors.displayName = "Enter a display name for reviewers.";
@@ -1011,7 +1026,7 @@ export function friendlyInfrastructureError(status: number, body: unknown): stri
     return "That analysis task is not available at the selected level. Choose another level or task; nothing was queued.";
   }
   if (code === "ai_provider_allowlist_active_models") {
-    return "An active executable model on this connection still uses a model key you removed from the allowlist. Archive that model under Executable models first, then save the connection again. Nothing was saved.";
+    return "This connection could not be saved because an active executable model still uses a provider model id removed from the allowlist. Archive that model first, or apply the latest database update so removed ids are archived automatically when you save. Nothing was saved.";
   }
   if (code === "ai_configuration_invalid" || code === "ai_task_request_invalid" || status === 400) {
     return message

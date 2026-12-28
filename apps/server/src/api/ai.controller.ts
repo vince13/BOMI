@@ -47,6 +47,7 @@ import {
 } from "../modules/organisation/application/require-permission";
 import { AI_ANALYSIS_TASKS } from "../modules/ai/application/task-catalogue";
 import {
+  archiveExecutableModel,
   createExecutableModel,
   createProviderConnection,
   listExecutableModels,
@@ -390,6 +391,27 @@ export class AiController {
     return this.runner.withSession(request, async ({ client }) => {
       await requireConnectionManagePermission(client, body.connectionId);
       return createExecutableModel(client, body);
+    });
+  }
+
+  @Post("executable-models/:id/archive")
+  @HttpCode(200)
+  async archiveExecutableModelRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) modelId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const connection = await client.query<{ connection_id: string }>(
+        `SELECT connection_id FROM ai_executable_models
+         WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [modelId],
+      );
+      const connectionId = connection.rows[0]?.connection_id;
+      if (!connectionId) {
+        throw new ApiException(403, "permission_denied", "AI provider management is not granted.");
+      }
+      await requireConnectionManagePermission(client, connectionId);
+      return archiveExecutableModel(client, modelId);
     });
   }
 

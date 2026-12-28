@@ -1,4 +1,5 @@
 import {
+  archiveExecutableModel,
   createExecutableModel,
   createProviderConnection,
   listProviderConnections,
@@ -116,6 +117,15 @@ describe("AI provider connection service", () => {
       ok: true,
     });
     expect(revoked.calls[0]!.sql).toContain("revoke_ai_provider_connection");
+  });
+
+  it("archives executable models through the database function", async () => {
+    const archived = fakeClient({ rows: { "archive_ai_executable_model": [{ model_id: MODEL_ID }] } });
+    await expect(archiveExecutableModel(archived.client, MODEL_ID)).resolves.toEqual({
+      ok: true,
+      id: MODEL_ID,
+    });
+    expect(archived.calls[0]!.sql).toContain("archive_ai_executable_model");
   });
 
   it("maps database permission and validation errors to safe API exceptions", async () => {

@@ -5,6 +5,7 @@ import {
   buildProviderConnectionPayload,
   buildTaskRunPayload,
   connectionAllowlist,
+  normalizeModelAllowlistEntries,
   formatCostRate,
   formatTokenCount,
   formatUsd,
@@ -85,6 +86,29 @@ describe("AI infrastructure workspace helpers", () => {
 
   it("deduplicates comma or newline model and host lists", () => {
     expect(parseCommaList("a, b\nA ,, c")).toEqual(["a", "b", "c"]);
+    expect(
+      normalizeModelAllowlistEntries([
+        "anthropic/claude-sonnet-5.6:batch",
+        "qwen/qwen3-235b-a22b, openai/gpt-4.1-mini",
+      ]),
+    ).toEqual([
+      "anthropic/claude-sonnet-5.6:batch",
+      "qwen/qwen3-235b-a22b",
+      "openai/gpt-4.1-mini",
+    ]);
+    expect(
+      connectionAllowlist(
+        [
+          {
+            ...connection,
+            modelAllowlist: [
+              "anthropic/claude-sonnet-5.6:batch, qwen/qwen3-235b-a22b",
+            ],
+          },
+        ],
+        "c1",
+      ),
+    ).toEqual(["anthropic/claude-sonnet-5.6:batch", "qwen/qwen3-235b-a22b"]);
   });
 
   it("appends allowlist keys without duplicates", () => {

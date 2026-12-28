@@ -4,6 +4,7 @@ import {
   aiExecutableModelCreateSchema,
   aiProviderConnectionCreateSchema,
   aiProviderConnectionUpdateSchema,
+  normalizeModelAllowlistEntries,
   type AiExecutableModelCreateInput,
   type AiProviderConnectionCreateInput,
   type AiProviderConnectionUpdateInput,
@@ -316,6 +317,25 @@ export async function createExecutableModel(
   }
 }
 
+export async function archiveExecutableModel(
+  client: SessionQueryClient,
+  modelId: string,
+): Promise<{ ok: true; id: string }> {
+  try {
+    const result = await client.query<{ model_id: string }>(
+      `SELECT bomi.archive_ai_executable_model($1::uuid) AS model_id`,
+      [modelId],
+    );
+    const id = result.rows[0]?.model_id;
+    if (typeof id !== "string") {
+      throw new ApiException(403, "permission_denied", "AI provider management is not granted.");
+    }
+    return { ok: true, id };
+  } catch (error) {
+    mapDatabaseError(error);
+  }
+}
+
 export async function listProviderConnections(
   client: SessionQueryClient,
   query: AiProviderListQuery,
@@ -341,9 +361,9 @@ export async function listProviderConnections(
     providerKey: String(row.provider_key) as AiProviderKey,
     ownership: String(row.ownership) as SafeAiProviderConnection["ownership"],
     endpointUrl: String(row.endpoint_url),
-    modelAllowlist: Array.isArray(row.model_allowlist)
-      ? row.model_allowlist.map((entry) => String(entry))
-      : [],
+    modelAllowlist: normalizeModelAllowlistEntries(
+      Array.isArray(row.model_allowlist) ? row.model_allowlist.map((entry) => String(entry)) : [],
+    ),
     networkSettings:
       typeof row.network_settings === "object" && row.network_settings !== null
         ? (row.network_settings as AiProviderNetworkSettings)

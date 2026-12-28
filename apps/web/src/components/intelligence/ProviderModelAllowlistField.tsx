@@ -141,7 +141,7 @@ export function ProviderModelAllowlistField({
     <div className="sm:col-span-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <FieldLabel htmlFor={id} required>
-          Allowed model keys
+          Allowed provider model ids
         </FieldLabel>
         {catalogUrl ? (
           <a
@@ -156,9 +156,26 @@ export function ProviderModelAllowlistField({
         ) : null}
       </div>
       <FieldHelp id={helpId}>
-        Exact model keys for <strong>{providerLabel}</strong> only, separated by commas or new
-        lines. Pick from suggestions below or paste keys from the provider catalog.
+        Provider model ids for <strong>{providerLabel}</strong> that this connection may call — not
+        API secrets. Separate ids with commas or new lines (each id is one model). Pick from
+        suggestions below or paste ids from the provider catalog.
       </FieldHelp>
+
+      {allowlist.length > 0 ? (
+        <ul
+          className="mt-3 flex flex-wrap gap-1.5"
+          aria-label="Parsed provider model ids"
+          data-testid="provider-model-allowlist-chips"
+        >
+          {allowlist.map((key) => (
+            <li key={key}>
+              <span className="inline-flex rounded-full border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] px-2 py-0.5 font-mono text-xs text-[var(--bomi-ink)]">
+                {key}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <label className="mt-3 block text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
         Find models for {providerLabel}

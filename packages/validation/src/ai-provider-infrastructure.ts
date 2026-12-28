@@ -239,6 +239,25 @@ const modelKey = z
   .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/, "model_key_invalid");
 const positiveMoney = z.number().finite().min(0).max(10_000);
 
+/** Split comma/newline blobs in stored allowlist arrays into distinct provider model ids. */
+export function normalizeModelAllowlistEntries(entries: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const output: string[] = [];
+  for (const raw of entries) {
+    const text = String(raw ?? "").trim();
+    if (!text) continue;
+    for (const part of text.split(/[\n,]/)) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      output.push(cleaned);
+    }
+  }
+  return output;
+}
+
 export const aiProviderNetworkSettingsSchema = z
   .object({
     allowedHosts: z.array(hostname).min(1).max(20).optional(),

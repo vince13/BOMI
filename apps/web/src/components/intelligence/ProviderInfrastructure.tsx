@@ -29,6 +29,7 @@ import {
   validateProviderConnectionUpdateForm,
   buildTaskRunPayload,
   connectionAllowlist,
+  normalizeModelAllowlistEntries,
   connectionStatusLabel,
   formatCostRate,
   formatTokenCount,
@@ -41,6 +42,7 @@ import {
   ownershipLabel,
   providerKeyLabel,
   providerOption,
+  providerRecommendedModels,
   provenanceExplanation,
   provenanceLabel,
   reviewDecisionLabel,
@@ -259,9 +261,11 @@ function ProviderConnectionForm({
   const editing = mode === "edit" && initialConnection;
   const initialNetwork = editing ? networkSettingsFormFromConnection(initialConnection) : null;
   const initialAllowlist = editing
-    ? Array.isArray(initialConnection.modelAllowlist)
-      ? initialConnection.modelAllowlist.map((entry) => String(entry)).join(", ")
-      : ""
+    ? normalizeModelAllowlistEntries(
+        Array.isArray(initialConnection.modelAllowlist)
+          ? initialConnection.modelAllowlist.map((entry) => String(entry))
+          : [],
+      ).join(", ")
     : "";
   const [scopeType, setScopeType] = useState<string>(
     editing ? String(initialConnection.scopeType ?? "") : initial.scopeType,
@@ -557,7 +561,7 @@ function ProviderConnectionForm({
 
       <FormSection
         title="Credential and model allowlist"
-        description="The credential is encrypted on the server before storage. Only exact allowlisted model keys may be routed on this connection."
+        description="The credential is encrypted on the server before storage. Only allowlisted provider model ids may be routed on this connection."
       >
         <div className="grid gap-4">
           {mode === "create" ? (
@@ -605,9 +609,10 @@ function ProviderConnectionForm({
               id="provider-model-allowlist-edit-note"
               className="text-xs leading-relaxed text-[var(--bomi-text-muted)]"
             >
-              To remove a model key from this list, archive any{" "}
+              Removing a provider model id from this list archives any{" "}
               <strong className="font-semibold text-[var(--bomi-ink)]">active executable model</strong>{" "}
-              on this connection that still uses that key, then save again.
+              on this connection that still routes through that id when you save. You can also
+              archive models individually under Executable models.
             </p>
           ) : null}
         </div>
@@ -863,9 +868,11 @@ function ProviderConnectionsCard({
             const id = String(row.id ?? `connection-${index}`);
             const active = String(row.status ?? "") === "active";
             const canManageRow = hasNodeScope(allowedNodes, row.scopeType, row.scopeId);
-            const allowlist = Array.isArray(row.modelAllowlist)
-              ? row.modelAllowlist.map((entry) => String(entry))
-              : [];
+            const allowlist = normalizeModelAllowlistEntries(
+              Array.isArray(row.modelAllowlist)
+                ? row.modelAllowlist.map((entry) => String(entry))
+                : [],
+            );
             return (
               <li
                 key={id}
@@ -900,7 +907,7 @@ function ProviderConnectionsCard({
                   </div>
                   <div>
                     <dt className="font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
-                      Allowed model keys
+                      Allowed provider model ids
                     </dt>
                     <dd className="mt-0.5 flex flex-wrap gap-1">
                       {allowlist.length > 0 ? (
@@ -1123,6 +1130,21 @@ function ExecutableModelForm({
     () => connectionAllowlist(connections, connectionId),
     [connections, connectionId],
   );
+  const selectedConnection = useMemo(
+    () => connections.find((row) => String(row.id ?? "") === connectionId),
+    [connections, connectionId],
+  );
+  const allowlistOptions = useMemo(() => {
+    const providerKey = String(selectedConnection?.providerKey ?? "");
+    const labels = new Map(
+      providerRecommendedModels(providerKey).map((entry) => [entry.id, entry.label]),
+    );
+    return allowlist.map((id) => ({
+      id,
+      label: labels.get(id) ? `${labels.get(id)} (${id})` : id,
+      searchText: id,
+    }));
+  }, [allowlist, selectedConnection]);
   const formValues = useMemo(
     () => ({
       scopeType,
@@ -1172,7 +1194,7 @@ function ExecutableModelForm({
     const values = formValues;
     const fieldErrors = validateExecutableModelForm(values);
     if (connectionId && !allowlist.includes(modelKey.trim())) {
-      fieldErrors.modelKey = "Choose a model key from this connection's allowlist.";
+      fieldErrors.modelKey = "Choose a provider model id from this connection's allowlist.";
     }
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length > 0) {
@@ -1252,7 +1274,7 @@ function ExecutableModelForm({
 
       <FormSection
         title="Connection and model route"
-        description="Choose an active connection at the same organisational level, then an exact key from its allowlist."
+        description="Choose an active connection at the same organisational level, then the provider model id this executable model will call."
       >
         {connectionOptions.length === 0 ? (
           <FormInfo>
@@ -1277,36 +1299,24 @@ function ExecutableModelForm({
               error={errors.connectionId}
               testId="executable-model-connection-picker"
             />
-            <div>
-              <FieldLabel htmlFor="executable-model-key">Model key</FieldLabel>
-              <FieldHelp id="executable-model-key-help">
-                The exact model key sent to the provider. Only keys from the connection allowlist
-                can be selected.
-              </FieldHelp>
-              <select
-                id="executable-model-key"
-                value={modelKey}
-                onChange={(event) => {
-                  setModelKey(event.target.value);
-                  setErrors((current) => ({ ...current, modelKey: "" }));
-                }}
-                disabled={!connectionId}
-                aria-invalid={errors.modelKey ? true : undefined}
-                aria-describedby={describedBy(
-                  "executable-model-key-help",
-                  errors.modelKey && "executable-model-key-error",
-                )}
-                className={`bomi-input bomi-focus-ring mt-1 ${errors.modelKey ? "border-red-600" : ""}`}
-              >
-                <option value="">Choose allowed model key…</option>
-                {allowlist.map((key) => (
-                  <option key={key} value={key}>
-                    {key}
-                  </option>
-                ))}
-              </select>
-              <FieldError id="executable-model-key-error" message={errors.modelKey} />
-            </div>
+            <SearchableChoice
+              id="executable-model-key"
+              label="Provider model id"
+              value={modelKey}
+              options={allowlistOptions}
+              onChange={(next) => {
+                setModelKey(next);
+                setErrors((current) => ({ ...current, modelKey: "" }));
+              }}
+              help="The exact id your provider expects in API calls (for example an OpenRouter model slug). This is not a secret key and is separate from the display name people see in BOMI."
+              placeholder="Search allowed model ids…"
+              emptyMessage={
+                connectionId ? "No allowlisted models on this connection." : "Choose a connection first."
+              }
+              disabled={!connectionId}
+              error={errors.modelKey}
+              testId="executable-model-key-picker"
+            />
             <div>
               <FieldLabel htmlFor="executable-model-display-name">Display name</FieldLabel>
               <FieldHelp id="executable-model-display-name-help">
@@ -1496,9 +1506,28 @@ function ExecutableModelsCard({
 }) {
   const timeDisplay = useBusinessTimeDisplay();
   const [open, setOpen] = useState(false);
+  const [archiveLoadingId, setArchiveLoadingId] = useState("");
+  const [archiveError, setArchiveError] = useState("");
   const connections = rowsOf(connectionsResult);
   const models = rowsOf(modelsResult);
   const canManage = allowedNodes.length > 0;
+
+  async function archiveModel(modelId: string, label: string) {
+    if (archiveLoadingId) return;
+    const confirmed = window.confirm(
+      `Archive “${label}”? Task runs will no longer be able to use this executable model. You can register it again later if the id is still on the connection allowlist.`,
+    );
+    if (!confirmed) return;
+    setArchiveLoadingId(modelId);
+    setArchiveError("");
+    const response = await postBomiJson(`/api/bomi/ai/executable-models/${modelId}/archive`, {});
+    setArchiveLoadingId("");
+    if (!response.ok) {
+      setArchiveError(friendlyInfrastructureError(response.status, response.body));
+      return;
+    }
+    onSuccess(`Executable model “${label}” archived. It will not appear for new task runs.`);
+  }
 
   return (
     <WorkspaceCard
@@ -1556,10 +1585,14 @@ function ExecutableModelsCard({
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-3" data-testid="executable-models-list">
+        <>
+          <FormAlert message={archiveError} testId="executable-models-archive-error" />
+          <ul className="mt-4 space-y-3" data-testid="executable-models-list">
           {models.map((row, index) => {
             const id = String(row.id ?? `executable-model-${index}`);
             const active = String(row.status ?? "") === "active";
+            const displayLabel = String(row.displayName ?? row.modelKey ?? "Executable model");
+            const canManageRow = hasNodeScope(allowedNodes, row.scopeType, row.scopeId);
             return (
               <li
                 key={id}
@@ -1569,11 +1602,12 @@ function ExecutableModelsCard({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[var(--bomi-ink)]">
-                      {String(row.displayName ?? row.modelKey ?? "Executable model")}
+                      {displayLabel}
                     </p>
                     <p className="mt-0.5 text-xs text-[var(--bomi-text-muted)]">
-                      {String(row.modelKey ?? "")} · {String(row.connectionName ?? "Connection")} ·{" "}
-                      {providerKeyLabel(row.providerKey)} · {ownershipLabel(row.ownership)}
+                      <span className="font-mono">{String(row.modelKey ?? "")}</span> ·{" "}
+                      {String(row.connectionName ?? "Connection")} · {providerKeyLabel(row.providerKey)}{" "}
+                      · {ownershipLabel(row.ownership)}
                     </p>
                   </div>
                   <StatusPill tone={active ? "good" : "muted"}>
@@ -1610,10 +1644,24 @@ function ExecutableModelsCard({
                     </dd>
                   </div>
                 </dl>
+                {canManage && canManageRow && active ? (
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
+                      disabled={archiveLoadingId === id}
+                      onClick={() => void archiveModel(id, displayLabel)}
+                      data-testid="archive-executable-model"
+                    >
+                      {archiveLoadingId === id ? "Archiving…" : "Archive model"}
+                    </button>
+                  </div>
+                ) : null}
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </>
       )}
     </WorkspaceCard>
   );
