@@ -418,6 +418,28 @@ export async function recordProviderConnectionTest(
   }
 }
 
+export async function deleteProviderConnectionTest(
+  client: SessionQueryClient,
+  testId: string,
+): Promise<{ ok: true; id: string }> {
+  try {
+    const result = await client.query<{ test_id: string }>(
+      `SELECT bomi.delete_ai_provider_connection_test($1::uuid) AS test_id`,
+      [testId],
+    );
+    const id = result.rows[0]?.test_id;
+    if (typeof id !== "string") {
+      throw new ApiException(403, "permission_denied", "You cannot remove this provider check.");
+    }
+    return { ok: true, id };
+  } catch (error) {
+    mapGovernanceError(error, {
+      permissionMessage: "You cannot remove this provider check.",
+      invalidMessage: "This provider check record could not be removed.",
+    });
+  }
+}
+
 export async function listProviderConnectionTests(
   client: SessionQueryClient,
   query: AiProviderListQuery,

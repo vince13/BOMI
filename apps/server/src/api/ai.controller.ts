@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -19,6 +20,7 @@ import {
   aiAnalysisScheduleStatusUpdateSchema,
   aiDefaultModelSchema,
   aiExecutableModelCreateSchema,
+  aiExecutableModelUpdateSchema,
   aiFindingWorkflowCreateSchema,
   aiModelVersionSchema,
   aiPromptVersionSchema,
@@ -54,6 +56,7 @@ import {
   listProviderConnections,
   revokeProviderConnection,
   rotateProviderCredential,
+  updateExecutableModel,
   updateProviderConnection,
 } from "../modules/ai/application/provider-connections";
 import { listProviderModelSuggestions } from "../modules/ai/application/provider-model-suggestions";
@@ -70,6 +73,7 @@ import {
   createAnalysisSchedule,
   createFindingWorkflowTask,
   createUsageBudget,
+  deleteProviderConnectionTest,
   listAnalysisSchedules,
   listDefaultModels,
   listProviderConnectionTests,
@@ -394,6 +398,28 @@ export class AiController {
     });
   }
 
+  @Patch("executable-models/:id")
+  async updateExecutableModelRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) modelId: string,
+    @Body(new ZodValidationPipe(aiExecutableModelUpdateSchema))
+    body: z.infer<typeof aiExecutableModelUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const connection = await client.query<{ connection_id: string }>(
+        `SELECT connection_id FROM ai_executable_models
+         WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [modelId],
+      );
+      const connectionId = connection.rows[0]?.connection_id;
+      if (!connectionId) {
+        throw new ApiException(403, "permission_denied", "AI provider management is not granted.");
+      }
+      await requireConnectionManagePermission(client, connectionId);
+      return updateExecutableModel(client, modelId, body);
+    });
+  }
+
   @Post("executable-models/:id/archive")
   @HttpCode(200)
   async archiveExecutableModelRoute(
@@ -481,6 +507,17 @@ export class AiController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       return reviewTaskRun(client, runId, body);
+    });
+  }
+
+  @Delete("provider-connection-tests/:id")
+  @HttpCode(200)
+  async deleteProviderConnectionTestRoute(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe()) testId: string,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      return deleteProviderConnectionTest(client, testId);
     });
   }
 

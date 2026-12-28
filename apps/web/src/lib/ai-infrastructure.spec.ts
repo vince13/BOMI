@@ -1,6 +1,8 @@
 import {
   activeConnectionOptions,
   activeModelOptions,
+  allowlistedModelsWithoutExecutable,
+  governanceExecutableModelOptions,
   buildExecutableModelPayload,
   buildProviderConnectionPayload,
   buildTaskRunPayload,
@@ -136,6 +138,24 @@ describe("AI infrastructure workspace helpers", () => {
 
     const modelOptions = activeModelOptions([model], "business", BUSINESS);
     expect(modelOptions.map((option) => option.id)).toEqual(["m1"]);
+    const governanceOptions = governanceExecutableModelOptions([model], "business", BUSINESS);
+    expect(governanceOptions.map((option) => option.id)).toEqual(["m1"]);
+    expect(
+      allowlistedModelsWithoutExecutable(
+        [{ ...connection, modelAllowlist: ["openai/gpt-4.1-mini"] }],
+        [model],
+        "business",
+        BUSINESS,
+      ),
+    ).toEqual([]);
+    expect(
+      allowlistedModelsWithoutExecutable(
+        [{ ...connection, modelAllowlist: ["openai/gpt-4.1-mini", "other/new"] }],
+        [model],
+        "business",
+        BUSINESS,
+      ),
+    ).toEqual(["other/new"]);
     expect(modelOptions[0]?.detail).toContain("Input $0.4 / output $1.6 per million tokens");
     expect(
       activeModelOptions(

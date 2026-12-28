@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import {
   AI_PROVIDER_CATALOGUE,
   aiExecutableModelCreateSchema,
+  aiExecutableModelUpdateSchema,
+  type AiExecutableModelUpdateInput,
   aiProviderConnectionCreateSchema,
   aiProviderConnectionUpdateSchema,
   normalizeModelAllowlistEntries,
@@ -299,6 +301,37 @@ export async function createExecutableModel(
       [
         parsed.connectionId,
         parsed.modelKey,
+        parsed.displayName,
+        parsed.capabilities,
+        parsed.contextWindowTokens,
+        parsed.maxOutputTokens,
+        parsed.inputCostPerMillionUsd,
+        parsed.outputCostPerMillionUsd,
+      ],
+    );
+    const id = result.rows[0]?.model_id;
+    if (typeof id !== "string") {
+      throw new ApiException(403, "permission_denied", "AI provider management is not granted.");
+    }
+    return { ok: true, id };
+  } catch (error) {
+    mapDatabaseError(error);
+  }
+}
+
+export async function updateExecutableModel(
+  client: SessionQueryClient,
+  modelId: string,
+  input: AiExecutableModelUpdateInput,
+): Promise<{ ok: true; id: string }> {
+  const parsed = aiExecutableModelUpdateSchema.parse(input);
+  try {
+    const result = await client.query<{ model_id: string }>(
+      `SELECT bomi.update_ai_executable_model(
+         $1::uuid, $2, $3::text[], $4::int, $5::int, $6::numeric, $7::numeric
+       ) AS model_id`,
+      [
+        modelId,
         parsed.displayName,
         parsed.capabilities,
         parsed.contextWindowTokens,

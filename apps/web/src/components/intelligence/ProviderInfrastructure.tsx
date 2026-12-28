@@ -21,6 +21,7 @@ import {
   activeConnectionOptions,
   activeModelOptions,
   buildExecutableModelPayload,
+  buildExecutableModelUpdatePayload,
   buildProviderConnectionPayload,
   buildProviderConnectionUpdatePayload,
   providerConnectionFormIsComplete,
@@ -1493,6 +1494,148 @@ function ExecutableModelForm({
   );
 }
 
+function ExecutableModelEditForm({
+  model,
+  onCancel,
+  onSuccess,
+}: {
+  model: JsonRecord;
+  onCancel: () => void;
+  onSuccess: (message: string) => void;
+}) {
+  const modelId = String(model.id ?? "");
+  const [displayName, setDisplayName] = useState(String(model.displayName ?? ""));
+  const [capabilities, setCapabilities] = useState<string[]>(
+    Array.isArray(model.capabilities) ? model.capabilities.map((entry) => String(entry)) : [],
+  );
+  const [contextWindowTokensText, setContextWindowTokensText] = useState(
+    String(model.contextWindowTokens ?? ""),
+  );
+  const [maxOutputTokensText, setMaxOutputTokensText] = useState(
+    String(model.maxOutputTokens ?? ""),
+  );
+  const [inputCostPerMillionUsdText, setInputCostPerMillionUsdText] = useState(
+    String(model.inputCostPerMillionUsd ?? ""),
+  );
+  const [outputCostPerMillionUsdText, setOutputCostPerMillionUsdText] = useState(
+    String(model.outputCostPerMillionUsd ?? ""),
+  );
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const formValues = useMemo(
+    () => ({
+      scopeType: String(model.scopeType ?? ""),
+      scopeId: String(model.scopeId ?? ""),
+      connectionId: String(model.connectionId ?? ""),
+      modelKey: String(model.modelKey ?? ""),
+      displayName,
+      capabilities,
+      contextWindowTokensText,
+      maxOutputTokensText,
+      inputCostPerMillionUsdText,
+      outputCostPerMillionUsdText,
+    }),
+    [
+      model.scopeType,
+      model.scopeId,
+      model.connectionId,
+      model.modelKey,
+      displayName,
+      capabilities,
+      contextWindowTokensText,
+      maxOutputTokensText,
+      inputCostPerMillionUsdText,
+      outputCostPerMillionUsdText,
+    ],
+  );
+  const canSubmit = executableModelFormIsComplete(formValues, { hasActiveConnection: true });
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
+    setServerError("");
+    const fieldErrors = validateExecutableModelForm(formValues);
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length > 0) return;
+    setLoading(true);
+    const result = await patchBomiJson(
+      `/api/bomi/ai/executable-models/${modelId}`,
+      buildExecutableModelUpdatePayload(formValues),
+    );
+    setLoading(false);
+    if (!result.ok) {
+      setServerError(friendlyInfrastructureError(result.status, result.body));
+      return;
+    }
+    onSuccess(`Executable model “${displayName.trim()}” updated.`);
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mt-3 space-y-3 rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-3.5"
+      data-testid="form-edit-executable-model"
+    >
+      <p className="text-xs text-[var(--bomi-text-muted)]">
+        Provider id{" "}
+        <span className="font-mono text-[var(--bomi-ink)]">{String(model.modelKey ?? "")}</span> cannot
+        be changed here. Update the connection allowlist if routing must change.
+      </p>
+      <div>
+        <FieldLabel htmlFor={`edit-model-name-${modelId}`}>Display name</FieldLabel>
+        <input
+          id={`edit-model-name-${modelId}`}
+          type="text"
+          value={displayName}
+          onChange={(event) => {
+            setDisplayName(event.target.value);
+            setErrors((current) => ({ ...current, displayName: "" }));
+          }}
+          maxLength={200}
+          className={`bomi-input bomi-focus-ring mt-1 ${errors.displayName ? "border-red-600" : ""}`}
+        />
+        <FieldError id={`edit-model-name-error-${modelId}`} message={errors.displayName} />
+      </div>
+      <fieldset>
+        <legend className="text-sm font-medium text-[var(--bomi-ink)]">Capabilities</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {CAPABILITY_OPTIONS.map((option) => (
+            <label key={option.value} className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={capabilities.includes(option.value)}
+                onChange={(event) => {
+                  setCapabilities((current) =>
+                    event.target.checked
+                      ? [...current, option.value]
+                      : current.filter((entry) => entry !== option.value),
+                  );
+                  setErrors((current) => ({ ...current, capabilities: "" }));
+                }}
+                className="mt-0.5 h-4 w-4"
+              />
+              <span className="font-medium text-[var(--bomi-ink)]">{option.label}</span>
+            </label>
+          ))}
+        </div>
+        <FieldError id={`edit-model-cap-error-${modelId}`} message={errors.capabilities} />
+      </fieldset>
+      <FormAlert message={serverError} testId="form-edit-executable-model-error" />
+      <FormActions
+        onCancel={onCancel}
+        submitLabel="Save model"
+        pendingLabel="Saving…"
+        loading={loading}
+        submitDisabled={!canSubmit}
+        testId="form-edit-executable-model"
+      />
+    </form>
+  );
+}
+
 function ExecutableModelsCard({
   allowedNodes,
   connectionsResult,
@@ -1508,6 +1651,7 @@ function ExecutableModelsCard({
   const [open, setOpen] = useState(false);
   const [archiveLoadingId, setArchiveLoadingId] = useState("");
   const [archiveError, setArchiveError] = useState("");
+  const [editingId, setEditingId] = useState("");
   const connections = rowsOf(connectionsResult);
   const models = rowsOf(modelsResult);
   const canManage = allowedNodes.length > 0;
@@ -1645,7 +1789,19 @@ function ExecutableModelsCard({
                   </div>
                 </dl>
                 {canManage && canManageRow && active ? (
-                  <div className="mt-3">
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
+                      aria-expanded={editingId === id}
+                      onClick={() => {
+                        setEditingId((current) => (current === id ? "" : id));
+                        setOpen(false);
+                      }}
+                      data-testid="edit-executable-model"
+                    >
+                      {editingId === id ? "Close edit" : "Edit model"}
+                    </button>
                     <button
                       type="button"
                       className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
@@ -1656,6 +1812,16 @@ function ExecutableModelsCard({
                       {archiveLoadingId === id ? "Archiving…" : "Archive model"}
                     </button>
                   </div>
+                ) : null}
+                {canManage && canManageRow && active && editingId === id ? (
+                  <ExecutableModelEditForm
+                    model={row}
+                    onCancel={() => setEditingId("")}
+                    onSuccess={(message) => {
+                      setEditingId("");
+                      onSuccess(message);
+                    }}
+                  />
                 ) : null}
               </li>
             );
@@ -3021,6 +3187,7 @@ export function ProviderInfrastructureWorkspace({
           />
           <ProviderChecksCard
             allowedNodes={testProviderNodes}
+            connectionsResult={providerConnectionsResult}
             result={providerTestsResult}
             modelsResult={executableModelsResult}
             onSuccess={onSuccess}
@@ -3033,6 +3200,7 @@ export function ProviderInfrastructureWorkspace({
           />
           <DefaultModelsCard
             allowedNodes={providerNodes}
+            connectionsResult={providerConnectionsResult}
             result={defaultModelsResult}
             modelsResult={executableModelsResult}
             onSuccess={onSuccess}

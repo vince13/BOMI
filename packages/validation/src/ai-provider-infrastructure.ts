@@ -339,6 +339,28 @@ export const aiProviderCredentialRotateSchema = z
   })
   .strict();
 
+const executableModelTokenLimitsRefine = {
+  refine: (value: { maxOutputTokens: number; contextWindowTokens: number }) =>
+    value.maxOutputTokens <= value.contextWindowTokens,
+  message: "max_output_tokens_exceed_context_window" as const,
+  path: ["maxOutputTokens"] as const,
+};
+
+export const aiExecutableModelUpdateSchema = z
+  .object({
+    displayName: z.string().trim().min(1).max(200),
+    capabilities: z.array(z.enum(AI_MODEL_CAPABILITIES)).min(1).max(10),
+    contextWindowTokens: z.number().int().min(1_024).max(2_000_000),
+    maxOutputTokens: z.number().int().min(256).max(128_000),
+    inputCostPerMillionUsd: positiveMoney,
+    outputCostPerMillionUsd: positiveMoney,
+  })
+  .strict()
+  .refine(executableModelTokenLimitsRefine.refine, {
+    message: executableModelTokenLimitsRefine.message,
+    path: [...executableModelTokenLimitsRefine.path],
+  });
+
 export const aiExecutableModelCreateSchema = z
   .object({
     connectionId: uuid,
@@ -351,9 +373,9 @@ export const aiExecutableModelCreateSchema = z
     outputCostPerMillionUsd: positiveMoney,
   })
   .strict()
-  .refine((value) => value.maxOutputTokens <= value.contextWindowTokens, {
-    message: "max_output_tokens_exceed_context_window",
-    path: ["maxOutputTokens"],
+  .refine(executableModelTokenLimitsRefine.refine, {
+    message: executableModelTokenLimitsRefine.message,
+    path: [...executableModelTokenLimitsRefine.path],
   });
 
 export const aiTaskRunParametersSchema = z
@@ -471,6 +493,7 @@ export const aiTaskOutputSchema = z
 export type AiProviderConnectionCreateInput = z.infer<typeof aiProviderConnectionCreateSchema>;
 export type AiProviderConnectionUpdateInput = z.infer<typeof aiProviderConnectionUpdateSchema>;
 export type AiExecutableModelCreateInput = z.infer<typeof aiExecutableModelCreateSchema>;
+export type AiExecutableModelUpdateInput = z.infer<typeof aiExecutableModelUpdateSchema>;
 export type AiTaskRunCreateInput = z.infer<typeof aiTaskRunCreateSchema>;
 export type AiTaskRunParameters = z.infer<typeof aiTaskRunParametersSchema>;
 export type AiTaskOutput = z.infer<typeof aiTaskOutputSchema>;

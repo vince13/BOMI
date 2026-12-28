@@ -374,6 +374,66 @@ export function connectionAllowlist(
 
 const REQUIRED_TASK_CAPABILITIES = ["structured_output", "analysis", "citations"];
 
+/** Active executable models at a scope (connectivity tests, defaults). No task-capability filter. */
+export function governanceExecutableModelOptions(
+  models: readonly JsonRecord[],
+  scopeType: string,
+  scopeId: string,
+): ChoiceOption[] {
+  if (!scopeType || !scopeId) return [];
+  return models
+    .filter(
+      (row) =>
+        String(row.status ?? "") === "active" &&
+        String(row.scopeType ?? "") === scopeType &&
+        String(row.scopeId ?? "") === scopeId,
+    )
+    .map((row) => ({
+      id: String(row.id ?? ""),
+      label: optionLabelForModel(row),
+      detail: `Provider id: ${String(row.modelKey ?? "")}`,
+      searchText: `${String(row.modelKey ?? "")} ${String(row.displayName ?? "")} ${providerKeyLabel(row.providerKey)} ${String(row.connectionName ?? "")}`,
+    }));
+}
+
+export function allowlistedModelsWithoutExecutable(
+  connections: readonly JsonRecord[],
+  models: readonly JsonRecord[],
+  scopeType: string,
+  scopeId: string,
+): string[] {
+  if (!scopeType || !scopeId) return [];
+  const activeKeys = new Set(
+    models
+      .filter(
+        (row) =>
+          String(row.status ?? "") === "active" &&
+          String(row.scopeType ?? "") === scopeType &&
+          String(row.scopeId ?? "") === scopeId,
+      )
+      .map((row) => String(row.modelKey ?? "").toLowerCase())
+      .filter(Boolean),
+  );
+  const missing: string[] = [];
+  const seen = new Set<string>();
+  for (const connection of connections) {
+    if (String(connection.status ?? "") !== "active") continue;
+    if (String(connection.scopeType ?? "") !== scopeType) continue;
+    if (String(connection.scopeId ?? "") !== scopeId) continue;
+    for (const key of normalizeModelAllowlistEntries(
+      Array.isArray(connection.modelAllowlist)
+        ? connection.modelAllowlist.map((entry) => String(entry))
+        : [],
+    )) {
+      const needle = key.toLowerCase();
+      if (activeKeys.has(needle) || seen.has(needle)) continue;
+      seen.add(needle);
+      missing.push(key);
+    }
+  }
+  return missing;
+}
+
 export function activeModelOptions(
   models: readonly JsonRecord[],
   scopeType: string,
@@ -824,6 +884,12 @@ export function buildExecutableModelPayload(values: ExecutableModelFormValues) {
     inputCostPerMillionUsd: Number(values.inputCostPerMillionUsdText),
     outputCostPerMillionUsd: Number(values.outputCostPerMillionUsdText),
   };
+}
+
+export function buildExecutableModelUpdatePayload(values: ExecutableModelFormValues) {
+  const { connectionId: _connectionId, modelKey: _modelKey, ...rest } =
+    buildExecutableModelPayload(values);
+  return rest;
 }
 
 export interface TaskCataloguePermission {

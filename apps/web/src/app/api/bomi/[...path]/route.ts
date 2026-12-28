@@ -42,10 +42,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ path:
 export async function PUT(request: Request, context: { params: Promise<{ path: string[] }> }) {
   return proxy(request, context, "PUT");
 }
+export async function DELETE(request: Request, context: { params: Promise<{ path: string[] }> }) {
+  return proxy(request, context, "DELETE");
+}
 async function proxy(
   request: Request,
   context: { params: Promise<{ path: string[] }> },
-  method: "GET" | "POST" | "PATCH" | "PUT",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
 ) {
   const session = await readLocalSession();
   if (!session) return json(401, "unauthenticated", "Sign in first.");
@@ -133,11 +136,21 @@ async function proxy(
       path[1] === "inventory" &&
       (path[2] === "items" || path[2] === "locations")
     ) &&
-    !(root === "ai" && path.length === 3 && path[1] === "provider-connections")
+    !(
+      root === "ai" &&
+      path.length === 3 &&
+      (path[1] === "provider-connections" || path[1] === "executable-models")
+    )
   )
     return json(403, "permission_denied", "This operation is not available through the proxy.");
+  if (
+    method === "DELETE" &&
+    !(root === "ai" && path.length === 3 && path[1] === "provider-connection-tests")
+  ) {
+    return json(403, "permission_denied", "This operation is not available through the proxy.");
+  }
   let body: unknown;
-  if (method !== "GET") {
+  if (method !== "GET" && method !== "DELETE") {
     if (!request.headers.get("x-bomi-request") || request.headers.get("x-bomi-request") !== "1")
       return json(403, "csrf_refused", "Missing operational request marker.");
     if (!sameOrigin(request)) return json(403, "origin_refused", "Request origin is not allowed.");

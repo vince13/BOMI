@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import type { ApiResult } from "../../lib/api.server";
 import type { JsonRecord } from "../../lib/records";
 import type { EffectivePermission, NodeChoice } from "../../lib/organisation.server";
-import { postBomiJson, scopeLabel, type FormErrors } from "../../lib/intelligence";
+import { deleteBomiJson, postBomiJson, scopeLabel, type FormErrors } from "../../lib/intelligence";
 import { formatDateTimeWithDisplay } from "../../lib/format";
 import { useBusinessTimeDisplay } from "../TimeZoneProvider";
 import {
   activeModelOptions,
+  allowlistedModelsWithoutExecutable,
+  governanceExecutableModelOptions,
   formatTokenCount,
   formatUsd,
   friendlyInfrastructureError,
@@ -219,11 +221,13 @@ function StatusPill({
 
 function ProviderCheckForm({
   allowedNodes,
+  connections,
   models,
   onCancel,
   onSuccess,
 }: {
   allowedNodes: readonly NodeChoice[];
+  connections: readonly JsonRecord[];
   models: readonly JsonRecord[];
   onCancel: () => void;
   onSuccess: (message: string) => void;
@@ -236,10 +240,15 @@ function ProviderCheckForm({
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
   const modelOptions = useMemo(
-    () => activeModelOptions(models, scopeType, scopeId),
+    () => governanceExecutableModelOptions(models, scopeType, scopeId),
     [models, scopeType, scopeId],
   );
+  const allowlistGaps = useMemo(
+    () => allowlistedModelsWithoutExecutable(connections, models, scopeType, scopeId),
+    [connections, models, scopeType, scopeId],
+  );
   const selectedModel = models.find((row) => String(row.id ?? "") === modelId);
+  const canSubmit = Boolean(scopeType && scopeId && modelId);
 
   useEffect(() => {
     if (modelOptions.some((option) => option.id === modelId)) return;
@@ -340,7 +349,17 @@ function ProviderCheckForm({
         </select>
         {modelOptions.length === 0 ? (
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
-            No active executable model is available at this level. Add one before checking.
+            No active executable model is registered at this level. Provider connections only
+            allowlist provider model ids; register each id under{" "}
+            <strong className="font-semibold text-[var(--bomi-ink)]">Executable models</strong> before
+            you can run a check.
+            {allowlistGaps.length > 0 ? (
+              <>
+                {" "}
+                Still allowlisted but not registered:{" "}
+                <span className="font-mono">{allowlistGaps.join(", ")}</span>.
+              </>
+            ) : null}
           </p>
         ) : null}
         <FieldError id="provider-check-model-error" message={errors.modelId} />
@@ -351,6 +370,7 @@ function ProviderCheckForm({
         submitLabel="Run synthetic check"
         pendingLabel="Checking…"
         loading={loading}
+        submitDisabled={!canSubmit}
         testId="form-provider-check"
       />
     </form>
@@ -359,20 +379,41 @@ function ProviderCheckForm({
 
 export function ProviderChecksCard({
   allowedNodes,
+  connectionsResult,
   result,
   modelsResult,
   onSuccess,
 }: {
   allowedNodes: readonly NodeChoice[];
+  connectionsResult: ApiResult<JsonRecord[]>;
   result: ApiResult<JsonRecord[]>;
   modelsResult: ApiResult<JsonRecord[]>;
   onSuccess: (message: string) => void;
 }) {
   const timeDisplay = useBusinessTimeDisplay();
   const [open, setOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const checks = rowsOf(result);
+  const connections = rowsOf(connectionsResult);
   const models = rowsOf(modelsResult);
   const canCheck = allowedNodes.length > 0;
+
+  async function removeCheck(testId: string) {
+    if (deletingId) return;
+    if (!window.confirm("Remove this check from the list? This does not affect the provider connection.")) {
+      return;
+    }
+    setDeletingId(testId);
+    setDeleteError("");
+    const response = await deleteBomiJson(`/api/bomi/ai/provider-connection-tests/${testId}`);
+    setDeletingId("");
+    if (!response.ok) {
+      setDeleteError(governanceError(response.status, response.body));
+      return;
+    }
+    onSuccess("Provider connection check removed from the list.");
+  }
 
   return (
     <GovernanceCard
@@ -398,6 +439,7 @@ export function ProviderChecksCard({
         <div id="provider-check-form">
           <ProviderCheckForm
             allowedNodes={allowedNodes}
+            connections={connections}
             models={models}
             onCancel={() => setOpen(false)}
             onSuccess={(message) => {
@@ -420,12 +462,16 @@ export function ProviderChecksCard({
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-2.5" data-testid="provider-checks-list">
+        <>
+          <FormAlert message={deleteError} testId="provider-checks-delete-error" />
+          <ul className="mt-4 space-y-2.5" data-testid="provider-checks-list">
           {checks.map((row, index) => {
             const status = String(row.status ?? "failed");
+            const testId = String(row.id ?? `check-${index}`);
+            const canRemove = hasNodeScope(allowedNodes, row.scopeType, row.scopeId);
             return (
               <li
-                key={String(row.id ?? `check-${index}`)}
+                key={testId}
                 data-testid="provider-check-item"
                 className="rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3.5"
               >
@@ -457,10 +503,24 @@ export function ProviderChecksCard({
                         row.errorCode,
                       )}`}
                 </p>
+                {canCheck && canRemove ? (
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      className="bomi-btn-secondary bomi-focus-ring text-xs font-semibold"
+                      disabled={deletingId === testId}
+                      onClick={() => void removeCheck(testId)}
+                      data-testid="delete-provider-check"
+                    >
+                      {deletingId === testId ? "Removing…" : "Remove from list"}
+                    </button>
+                  </div>
+                ) : null}
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </>
       )}
     </GovernanceCard>
   );
@@ -468,11 +528,13 @@ export function ProviderChecksCard({
 
 function DefaultModelForm({
   allowedNodes,
+  connections,
   models,
   onCancel,
   onSuccess,
 }: {
   allowedNodes: readonly NodeChoice[];
+  connections: readonly JsonRecord[];
   models: readonly JsonRecord[];
   onCancel: () => void;
   onSuccess: (message: string) => void;
@@ -485,10 +547,15 @@ function DefaultModelForm({
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
   const modelOptions = useMemo(
-    () => activeModelOptions(models, scopeType, scopeId),
+    () => governanceExecutableModelOptions(models, scopeType, scopeId),
     [models, scopeType, scopeId],
   );
+  const allowlistGaps = useMemo(
+    () => allowlistedModelsWithoutExecutable(connections, models, scopeType, scopeId),
+    [connections, models, scopeType, scopeId],
+  );
   const selectedModel = models.find((row) => String(row.id ?? "") === modelId);
+  const canSubmit = Boolean(scopeType && scopeId && modelId);
 
   useEffect(() => {
     if (modelOptions.some((option) => option.id === modelId)) return;
@@ -572,6 +639,18 @@ function DefaultModelForm({
             </option>
           ))}
         </select>
+        {modelOptions.length === 0 ? (
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--bomi-text-muted)]">
+            Register an active executable model at this level first.
+            {allowlistGaps.length > 0 ? (
+              <>
+                {" "}
+                Allowlisted provider ids without a registration:{" "}
+                <span className="font-mono">{allowlistGaps.join(", ")}</span>.
+              </>
+            ) : null}
+          </p>
+        ) : null}
         <FieldError id="default-model-id-error" message={errors.modelId} />
       </div>
       <FormAlert message={serverError} testId="form-default-model-error" />
@@ -580,6 +659,7 @@ function DefaultModelForm({
         submitLabel="Save default model"
         pendingLabel="Saving…"
         loading={loading}
+        submitDisabled={!canSubmit}
         testId="form-default-model"
       />
     </form>
@@ -588,11 +668,13 @@ function DefaultModelForm({
 
 export function DefaultModelsCard({
   allowedNodes,
+  connectionsResult,
   result,
   modelsResult,
   onSuccess,
 }: {
   allowedNodes: readonly NodeChoice[];
+  connectionsResult: ApiResult<JsonRecord[]>;
   result: ApiResult<JsonRecord[]>;
   modelsResult: ApiResult<JsonRecord[]>;
   onSuccess: (message: string) => void;
@@ -600,6 +682,7 @@ export function DefaultModelsCard({
   const timeDisplay = useBusinessTimeDisplay();
   const [open, setOpen] = useState(false);
   const defaults = rowsOf(result);
+  const connections = rowsOf(connectionsResult);
   const models = rowsOf(modelsResult);
   const canManage = allowedNodes.length > 0;
 
@@ -631,6 +714,7 @@ export function DefaultModelsCard({
         <div id="default-model-form">
           <DefaultModelForm
             allowedNodes={allowedNodes}
+            connections={connections}
             models={models}
             onCancel={() => setOpen(false)}
             onSuccess={(message) => {
@@ -703,6 +787,19 @@ function BudgetCreateForm({
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
+  const canSubmit = useMemo(() => {
+    if (!scopeType || !scopeId || !name.trim()) return false;
+    const limit = Number(limitText);
+    const threshold = Number(thresholdText);
+    return (
+      Number.isFinite(limit) &&
+      limit >= 0 &&
+      limit <= 1_000_000 &&
+      Number.isInteger(threshold) &&
+      threshold >= 1 &&
+      threshold <= 100
+    );
+  }, [scopeType, scopeId, name, limitText, thresholdText]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -869,6 +966,7 @@ function BudgetCreateForm({
         submitLabel="Create budget"
         pendingLabel="Creating…"
         loading={loading}
+        submitDisabled={!canSubmit}
         testId="form-usage-budget"
       />
     </form>
@@ -894,6 +992,18 @@ function BudgetUpdateForm({
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
+  const canSubmit = useMemo(() => {
+    const limit = Number(limitText);
+    const threshold = Number(thresholdText);
+    return (
+      Number.isFinite(limit) &&
+      limit >= 0 &&
+      limit <= 1_000_000 &&
+      Number.isInteger(threshold) &&
+      threshold >= 1 &&
+      threshold <= 100
+    );
+  }, [limitText, thresholdText]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1003,6 +1113,7 @@ function BudgetUpdateForm({
         submitLabel="Save budget"
         pendingLabel="Saving…"
         loading={loading}
+        submitDisabled={!canSubmit}
         testId="form-update-budget"
       />
     </form>
@@ -1224,6 +1335,19 @@ function ScheduleCreateForm({
 
   const selectedTask = taskOptions.find((option) => option.key === taskKey);
   const selectedModel = models.find((row) => String(row.id ?? "") === modelId);
+  const canSubmit = useMemo(() => {
+    if (!scopeType || !scopeId || !name.trim() || !taskKey || !modelId) return false;
+    const period = Number(periodDaysText);
+    const maxRecords = Number(maxRecordsText);
+    return (
+      Number.isInteger(period) &&
+      period >= 1 &&
+      period <= 365 &&
+      Number.isInteger(maxRecords) &&
+      maxRecords >= 1 &&
+      maxRecords <= 50
+    );
+  }, [scopeType, scopeId, name, taskKey, modelId, periodDaysText, maxRecordsText]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1472,6 +1596,7 @@ function ScheduleCreateForm({
         submitLabel="Save schedule"
         pendingLabel="Saving…"
         loading={loading}
+        submitDisabled={!canSubmit}
         testId="form-analysis-schedule"
       />
     </form>

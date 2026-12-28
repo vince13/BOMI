@@ -463,6 +463,24 @@ export async function getBomiJson(path: string): Promise<BomiGetResult> {
   }
 }
 
+export async function deleteBomiJson(path: string): Promise<BomiPostResult> {
+  try {
+    const response = await fetch(path, {
+      method: "DELETE",
+      credentials: "same-origin",
+      headers: {
+        accept: "application/json",
+        "x-bomi-request": "1",
+      },
+    });
+    const parsed = await response.json().catch(() => null);
+    if (!response.ok) return { ok: false, status: response.status, body: parsed };
+    return { ok: true, data: parsed };
+  } catch {
+    return { ok: false, status: 0, body: null };
+  }
+}
+
 export async function patchBomiJson(path: string, body: unknown): Promise<BomiPostResult> {
   try {
     const response = await fetch(path, {
