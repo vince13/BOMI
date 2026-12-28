@@ -975,6 +975,9 @@ export function friendlyInfrastructureError(status: number, body: unknown): stri
     return "Your session has ended. Sign in again; nothing was saved.";
   }
   if (status === 403 || code === "permission_denied") {
+    if (message.includes("not available through the proxy")) {
+      return "This update is not enabled through the web app yet. Nothing was saved; ask an operator to deploy the latest web build or use the API directly.";
+    }
     return "You do not have permission to do this at the selected level. Nothing was saved.";
   }
   if (

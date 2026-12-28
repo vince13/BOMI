@@ -132,7 +132,8 @@ async function proxy(
       path.length === 4 &&
       path[1] === "inventory" &&
       (path[2] === "items" || path[2] === "locations")
-    )
+    ) &&
+    !(root === "ai" && path.length === 3 && path[1] === "provider-connections")
   )
     return json(403, "permission_denied", "This operation is not available through the proxy.");
   let body: unknown;
