@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { formatDateTime } from "../../lib/format";
 import {
+  formAccessChips,
+  formAccessChipClass,
   formAccessKind,
-  formAccessLabel,
   formOwnerLabel,
+  type FormAccessChipTone,
   type FormAccessKind,
 } from "../../lib/form-access";
+import { FormAccessChips } from "./FormAccessChips";
 import { formatFormAmount } from "../../lib/form-display";
 import { statusLabel, type FormRow } from "../../lib/forms-schema";
 
@@ -28,23 +31,17 @@ function statusChipClass(status: string): string {
   return "border-[var(--bomi-info)]/25 bg-[color-mix(in_srgb,var(--bomi-info)_10%,white)] text-[var(--bomi-info)]";
 }
 
-function accessChipClass(kind: FormAccessKind): string {
-  if (kind === "edit")
-    return "border-[var(--bomi-good)]/30 bg-[color-mix(in_srgb,var(--bomi-good)_12%,white)] text-[var(--bomi-good)]";
-  if (kind === "review")
-    return "border-[var(--bomi-warn)]/35 bg-[color-mix(in_srgb,var(--bomi-warn)_12%,white)] text-[var(--bomi-warn)]";
-  return "border-[var(--bomi-info)]/25 bg-[color-mix(in_srgb,var(--bomi-info)_8%,white)] text-[var(--bomi-info)]";
-}
-
 function rowWash(kind: FormAccessKind): string {
   if (kind === "edit") return "bg-[color-mix(in_srgb,var(--bomi-good)_5%,white)]";
   if (kind === "review") return "bg-[color-mix(in_srgb,var(--bomi-warn)_6%,white)]";
   return "bg-[color-mix(in_srgb,var(--bomi-info)_4%,white)]";
 }
 
-function rowBar(kind: FormAccessKind): string {
+function rowBar(kind: FormAccessKind, extraTones: readonly FormAccessChipTone[]): string {
   if (kind === "edit") return "shadow-[inset_3px_0_0_var(--bomi-good)]";
   if (kind === "review") return "shadow-[inset_3px_0_0_var(--bomi-warn)]";
+  if (extraTones.includes("approved")) return "shadow-[inset_3px_0_0_var(--bomi-good)]";
+  if (extraTones.includes("shared")) return "shadow-[inset_3px_0_0_var(--bomi-copper)]";
   return "shadow-[inset_3px_0_0_var(--bomi-info)]";
 }
 
@@ -76,6 +73,18 @@ export function FormRegisterTable({
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--bomi-info)]" aria-hidden="true" />
           View only
         </span>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${formAccessChipClass("approved")}`}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--bomi-good)]" aria-hidden="true" />
+          You approved
+        </span>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${formAccessChipClass("shared")}`}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--bomi-copper)]" aria-hidden="true" />
+          Shared with you
+        </span>
       </div>
       <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
         <caption className="sr-only">Forms visible to you</caption>
@@ -95,11 +104,23 @@ export function FormRegisterTable({
         <tbody>
           {rows.map((row) => {
             const isCreator = currentUserId === row.created_by;
+            const canSubmit = holds("workflow.submit", row.scope_type, row.scope_id);
+            const canApprove = holds("workflow.approve", row.scope_type, row.scope_id);
             const kind = formAccessKind({
               status: row.status,
               isCreator,
-              canSubmit: holds("workflow.submit", row.scope_type, row.scope_id),
-              canApprove: holds("workflow.approve", row.scope_type, row.scope_id),
+              canSubmit,
+              canApprove,
+            });
+            const accessChips = formAccessChips({
+              status: row.status,
+              isCreator,
+              canSubmit,
+              canApprove,
+              currentUserId,
+              reviewedBy: row.reviewed_by,
+              approvedBy: row.approved_by,
+              sharedWithActor: row.shared_with_actor,
             });
             const owner = formOwnerLabel({
               createdBy: row.created_by,
@@ -114,7 +135,10 @@ export function FormRegisterTable({
             return (
               <tr
                 key={row.id}
-                className={`border-b border-[var(--bomi-border)] last:border-0 ${rowWash(kind)} ${rowBar(kind)}`}
+                className={`border-b border-[var(--bomi-border)] last:border-0 ${rowWash(kind)} ${rowBar(
+                  kind,
+                  accessChips.map((chip) => chip.tone),
+                )}`}
               >
                 <td className="px-3 py-3 align-top">
                   <Link href={`/forms/${row.id}`} className="font-medium underline">
@@ -148,11 +172,7 @@ export function FormRegisterTable({
                       {row.creator_position}
                     </span>
                   ) : null}
-                  <span
-                    className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${accessChipClass(kind)}`}
-                  >
-                    {formAccessLabel(kind)}
-                  </span>
+                  <FormAccessChips chips={accessChips} className="mt-1" />
                 </td>
                 <td className="px-3 py-3 align-top text-[var(--bomi-text-muted)]">
                   {formatDateTime(row.updated_at)}

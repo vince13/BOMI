@@ -325,6 +325,8 @@ export interface FormRow {
   creator_email?: string | null;
   creator_position?: string | null;
   creator_department?: string | null;
+  /** True when the signed-in user has read-only team share on this instance. */
+  shared_with_actor?: boolean;
   [key: string]: unknown;
 }
 

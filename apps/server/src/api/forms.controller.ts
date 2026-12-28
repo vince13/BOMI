@@ -50,6 +50,7 @@ import {
   attachFormDirectoryLabels,
 } from "../modules/forms/application/form-creator-emails";
 import { buildEligibleFormReviewers } from "../modules/forms/application/form-eligible-reviewers";
+import { attachFormActorHints } from "../modules/forms/application/form-actor-hints";
 import { supabaseDirectoryUsers } from "../infrastructure/auth/supabase-admin-directory";
 
 @ApiTags("forms")
@@ -98,10 +99,11 @@ export class FormsController {
     @Req() request: RequestLike,
     @Query(new ZodValidationPipe(formListQuerySchema)) query: FormListQuery,
   ) {
-    const rows = await this.runner.withSession(request, async ({ client }) =>
-      forms.listForms(client, query),
-    );
-    return attachFormCreatorEmails(rows);
+    return this.runner.withSession(request, async ({ client }) => {
+      const rows = await forms.listForms(client, query);
+      await attachFormCreatorEmails(rows);
+      return attachFormActorHints(client, rows);
+    });
   }
 
   @Post()
@@ -169,10 +171,11 @@ export class FormsController {
 
   @Get(":id")
   async get(@Req() request: RequestLike, @Param("id") id: string) {
-    const form = await this.runner.withSession(request, async ({ client }) =>
-      forms.getForm(client, id),
-    );
-    return attachFormCreatorEmails(form);
+    return this.runner.withSession(request, async ({ client }) => {
+      const form = await forms.getForm(client, id);
+      await attachFormCreatorEmails(form);
+      return attachFormActorHints(client, form);
+    });
   }
 
   @Get(":id/members")

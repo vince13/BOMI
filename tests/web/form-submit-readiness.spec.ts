@@ -1,6 +1,10 @@
 import { parseFormSchema } from "../../apps/web/src/lib/forms-schema";
 import { formIsReadyToSubmit, formSubmitGaps } from "../../apps/web/src/lib/form-submit-readiness";
-import { formAccessKind, formOwnerLabel } from "../../apps/web/src/lib/form-access";
+import {
+  formAccessChips,
+  formAccessKind,
+  formOwnerLabel,
+} from "../../apps/web/src/lib/form-access";
 
 const schema = parseFormSchema({
   sections: [
@@ -91,5 +95,23 @@ describe("form owner labels", () => {
         canApprove: false,
       }),
     ).toBe("edit");
+  });
+
+  it("adds You approved and Shared with you markers", () => {
+    const chips = formAccessChips({
+      status: "approved",
+      isCreator: false,
+      canSubmit: false,
+      canApprove: true,
+      currentUserId: "user-1",
+      reviewedBy: "user-1",
+      approvedBy: "user-1",
+      sharedWithActor: true,
+    });
+    expect(chips.map((chip) => chip.label)).toEqual([
+      "View only",
+      "You approved",
+      "Shared with you",
+    ]);
   });
 });

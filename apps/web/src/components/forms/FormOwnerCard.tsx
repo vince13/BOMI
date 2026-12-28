@@ -1,5 +1,6 @@
 import { formatDateTime } from "../../lib/format";
-import { formAccessKind, formAccessLabel, formOwnerLabel } from "../../lib/form-access";
+import { formAccessChips, formAccessKind, formOwnerLabel } from "../../lib/form-access";
+import { FormAccessChips } from "./FormAccessChips";
 import type { FormRow } from "../../lib/forms-schema";
 
 function initials(name: string): string {
@@ -58,12 +59,16 @@ export function FormOwnerCard({
       : kind === "review"
         ? "border-[var(--bomi-warn)]/30 bg-[color-mix(in_srgb,var(--bomi-warn)_8%,white)]"
         : "border-[var(--bomi-info)]/25 bg-[color-mix(in_srgb,var(--bomi-info)_7%,white)]";
-  const chipClass =
-    kind === "edit"
-      ? "border-[var(--bomi-good)]/30 bg-white/80 text-[var(--bomi-good)]"
-      : kind === "review"
-        ? "border-[var(--bomi-warn)]/35 bg-white/80 text-[var(--bomi-warn)]"
-        : "border-[var(--bomi-info)]/25 bg-white/80 text-[var(--bomi-info)]";
+  const accessChips = formAccessChips({
+    status: form.status,
+    isCreator,
+    canSubmit,
+    canApprove,
+    currentUserId,
+    reviewedBy: form.reviewed_by,
+    approvedBy: form.approved_by,
+    sharedWithActor: form.shared_with_actor,
+  });
 
   return (
     <section className={`mt-6 rounded-[var(--bomi-radius-lg)] border p-4 sm:p-5 ${tone}`}>
@@ -107,13 +112,22 @@ export function FormOwnerCard({
               : ""}
           </p>
         </div>
-        <span
-          className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${chipClass}`}
-        >
-          {formAccessLabel(kind)}
-        </span>
+        <FormAccessChips chips={accessChips} />
       </div>
       <p className="mt-3 text-sm leading-relaxed text-[var(--bomi-text)]">{accessCopy}</p>
+      {form.shared_with_actor ? (
+        <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
+          The creator shared this form with you read-only. It appears in your register even when you
+          do not hold workflow access at this scope.
+        </p>
+      ) : null}
+      {form.status === "approved" &&
+      currentUserId &&
+      (form.reviewed_by === currentUserId || form.approved_by === currentUserId) ? (
+        <p className="mt-2 text-sm text-[var(--bomi-text-muted)]">
+          You recorded the approval decision on this form.
+        </p>
+      ) : null}
     </section>
   );
 }
