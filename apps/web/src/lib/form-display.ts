@@ -67,3 +67,25 @@ export function isFormMoneyFieldKey(key: string, type?: string): boolean {
     key,
   );
 }
+
+/** YYYY-MM-DD (or ISO prefix) stored on daily expense header `purchaseDate`. */
+export function formPurchaseDateRaw(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) return null;
+  const raw = (data as { purchaseDate?: unknown }).purchaseDate;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const iso = raw.trim();
+  const day = iso.slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : iso;
+}
+
+export function formatFormPurchaseDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return isoDate;
+  const local = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(local.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(local);
+}

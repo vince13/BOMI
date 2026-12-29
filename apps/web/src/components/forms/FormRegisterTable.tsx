@@ -9,8 +9,16 @@ import {
   type FormAccessKind,
 } from "../../lib/form-access";
 import { FormAccessChips } from "./FormAccessChips";
-import { formatFormAmount } from "../../lib/form-display";
-import { statusLabel, type FormRow } from "../../lib/forms-schema";
+import {
+  formatFormAmount,
+  formatFormPurchaseDate,
+  formPurchaseDateRaw,
+} from "../../lib/form-display";
+import {
+  DAILY_EXPENSE_TEMPLATE_CODE,
+  statusLabel,
+  type FormRow,
+} from "../../lib/forms-schema";
 
 function amount(row: FormRow): string {
   return formatFormAmount(
@@ -132,6 +140,13 @@ export function FormRegisterTable({
               typeof row.data?.serial === "string" && row.data.serial.trim()
                 ? row.data.serial
                 : null;
+            const purchaseDateRaw =
+              row.template_code === DAILY_EXPENSE_TEMPLATE_CODE
+                ? formPurchaseDateRaw(row.data)
+                : null;
+            const purchaseDateLabel = purchaseDateRaw
+              ? formatFormPurchaseDate(purchaseDateRaw)
+              : null;
             return (
               <tr
                 key={row.id}
@@ -146,8 +161,20 @@ export function FormRegisterTable({
                       row.template_code.replaceAll("_", " ")}
                   </Link>
                   <span className="mt-0.5 block text-xs text-[var(--bomi-text-muted)]">
-                    {serial ? `${serial} · ` : ""}v{row.template_version} · rev {row.revision} ·{" "}
-                    {formatDateTime(row.created_at)}
+                    {serial ? `${serial} · ` : ""}v{row.template_version} · rev {row.revision}
+                  </span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    <span className="text-[var(--bomi-text-muted)]">
+                      Created {formatDateTime(row.created_at)}
+                    </span>
+                    {purchaseDateLabel ? (
+                      <span
+                        className="inline-flex items-center rounded-lg border border-[color-mix(in_srgb,var(--bomi-copper)_28%,var(--bomi-border))] bg-[color-mix(in_srgb,var(--bomi-accent-soft)_55%,var(--bomi-surface))] px-2 py-0.5 font-medium text-[var(--bomi-ink)] shadow-[0_1px_0_color-mix(in_srgb,var(--bomi-border)_80%,transparent)]"
+                        title="Purchase date on the expense (may differ from when the form was created)"
+                      >
+                        Purchased {purchaseDateLabel}
+                      </span>
+                    ) : null}
                   </span>
                 </td>
                 <td className="px-3 py-3 align-top">
