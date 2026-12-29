@@ -150,22 +150,23 @@ export function DailyExpenseFields({
   }
 
   function setRowVendor(index: number, value: VendorValue) {
-    const row = rows[index];
-    if (!row || isDailyExpenseRowPaid(row)) return;
-    const next = rows.map((current, rowIndex) =>
-      rowIndex === index
-        ? {
-            ...current,
-            vendorId: value.vendorId,
-            vendorName: value.name,
-            vendorAddress: value.address,
-            vendorPhone: value.phone,
-            vendorAccountNumber: value.accountNumber,
-            vendorBank: value.bank,
-          }
-        : current,
-    );
-    commitRows(next);
+    updateItems((items) => {
+      const row = items[index];
+      if (!row || isDailyExpenseRowPaid(row)) return null;
+      return items.map((current, rowIndex) =>
+        rowIndex === index
+          ? {
+              ...current,
+              vendorId: value.vendorId,
+              vendorName: value.name,
+              vendorAddress: value.address,
+              vendorPhone: value.phone,
+              vendorAccountNumber: value.accountNumber,
+              vendorBank: value.bank,
+            }
+          : current,
+      );
+    });
   }
 
   function setVendorMode(mode: "single" | "per_line") {
@@ -176,13 +177,16 @@ export function DailyExpenseFields({
     }));
   }
 
-  function commitRows(nextRows: FormData[]) {
+  function updateItems(mutator: (items: FormData[]) => FormData[] | null) {
     onChange((prev) => {
+      const items = lineRows(prev, "items");
+      const next = mutator(items);
+      if (next === null) return prev;
       const totalValue =
-        Math.round(nextRows.reduce((sum, row) => sum + (dailyLineTotal(row) ?? 0), 0) * 100) / 100;
+        Math.round(next.reduce((sum, row) => sum + (dailyLineTotal(row) ?? 0), 0) * 100) / 100;
       return {
         ...prev,
-        items: nextRows,
+        items: next,
         subtotal: totalValue.toFixed(2),
         total: totalValue.toFixed(2),
       };
@@ -190,29 +194,32 @@ export function DailyExpenseFields({
   }
 
   function setRow(index: number, key: string, value: string) {
-    const next = rows.map((row, rowIndex) => {
-      if (rowIndex !== index) return row;
-      const ensured = row.id ? row : { ...row, id: newRowId() };
-      if (isDailyExpenseRowPaid(ensured)) return ensured;
-      const updated = { ...ensured, [key]: value };
-      const lineTotal = dailyLineTotal(updated);
-      if (lineTotal !== null) return { ...updated, lineTotal: lineTotal.toFixed(2) };
-      const withoutTotal = { ...updated };
-      delete withoutTotal.lineTotal;
-      return withoutTotal;
-    });
-    commitRows(next);
+    updateItems((items) =>
+      items.map((row, rowIndex) => {
+        if (rowIndex !== index) return row;
+        const ensured = row.id ? row : { ...row, id: newRowId() };
+        if (isDailyExpenseRowPaid(ensured)) return ensured;
+        const updated = { ...ensured, [key]: value };
+        const lineTotal = dailyLineTotal(updated);
+        if (lineTotal !== null) return { ...updated, lineTotal: lineTotal.toFixed(2) };
+        const withoutTotal = { ...updated };
+        delete withoutTotal.lineTotal;
+        return withoutTotal;
+      }),
+    );
   }
 
   function addRow() {
-    commitRows([...rows, { id: newRowId(), paid: false }]);
+    updateItems((items) => [...items, { id: newRowId(), paid: false }]);
   }
 
   function removeRow(index: number) {
     if (disabled) return;
-    const row = rows[index];
-    if (row && isDailyExpenseRowPaid(row)) return;
-    commitRows(rows.filter((_, rowIndex) => rowIndex !== index));
+    updateItems((items) => {
+      const row = items[index];
+      if (row && isDailyExpenseRowPaid(row)) return null;
+      return items.filter((_, rowIndex) => rowIndex !== index);
+    });
   }
 
   function markPaid(index: number) {

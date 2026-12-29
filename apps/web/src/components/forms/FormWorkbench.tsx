@@ -128,12 +128,14 @@ export function FormWorkbench({
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const persistInFlight = useRef(false);
   const persistQueued = useRef(false);
+  const lastServerUpdatedAtRef = useRef(form.updated_at);
 
   revisionRef.current = revision;
 
   const applyServerForm = useCallback((latest: FormRow, serverData: FormData) => {
     setRevision(latest.revision);
     revisionRef.current = latest.revision;
+    if (latest.updated_at) lastServerUpdatedAtRef.current = latest.updated_at;
     setData(serverData);
     lastSavedJson.current = JSON.stringify(serverData);
     clearLocalFormDraft(form.id);
@@ -189,6 +191,9 @@ export function FormWorkbench({
       if (attemptedJson === serverJson) {
         setRevision(latest.revision);
         revisionRef.current = latest.revision;
+        if (latest.updated_at) {
+          lastServerUpdatedAtRef.current = latest.updated_at;
+        }
         lastSavedJson.current = serverJson;
         clearLocalFormDraft(form.id);
         setAutoSaveState("saved");
@@ -246,6 +251,9 @@ export function FormWorkbench({
         const updated = await patchDraft(nextData);
         setRevision(updated.revision);
         revisionRef.current = updated.revision;
+        if (updated.updated_at) {
+          lastServerUpdatedAtRef.current = updated.updated_at;
+        }
         const stillEditing =
           JSON.stringify(payloadDataFrom(dataRef.current)) !== snapshotJson;
         if (!stillEditing && updated.data && typeof updated.data === "object") {
@@ -376,21 +384,18 @@ export function FormWorkbench({
   }, [boot.recovered]);
 
   useEffect(() => {
+    if (form.updated_at === lastServerUpdatedAtRef.current) return;
+    lastServerUpdatedAtRef.current = form.updated_at;
+    setRevision(form.revision);
+    revisionRef.current = form.revision;
     if (dirty) return;
-    if (form.revision !== revisionRef.current) {
-      setRevision(form.revision);
-      revisionRef.current = form.revision;
-    }
     const server =
       typeof form.data === "object" && form.data !== null ? (form.data as FormData) : null;
     if (server) {
-      const serverJson = JSON.stringify(server);
-      if (serverJson !== lastSavedJson.current) {
-        setData(server);
-        lastSavedJson.current = serverJson;
-      }
+      setData(server);
+      lastSavedJson.current = JSON.stringify(server);
     }
-  }, [dirty, form.data, form.revision]);
+  }, [dirty, form.data, form.revision, form.updated_at]);
 
   function announceSuccess(success: string) {
     toast.success(success);
