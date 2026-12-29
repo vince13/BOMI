@@ -1,40 +1,6 @@
 {
-  "startedAt": "2026-12-29T21:11:31.692Z",
-  "finishedAt": "2026-12-29T21:16:04.071Z",
-  "durationMs": 272379,
-  "recommendation": "accepted",
-  "commits": ["bf23591", "5163d6d", "13fe1b7"],
-  "recoveryCommit": "cb3616b",
-  "databaseBackend": "existing-postgres-server",
-  "disposableDatabase": {
-    "name": "bomi_forms_slice4",
-    "dockerContainer": "bomi-forms-slice4-pg",
-    "hostPort": 54348,
-    "isolatedFromBomiMain": true
-  },
-  "environment": {
-    "disk": {
-      "hostDataVolume": "~55 GiB free on /System/Volumes/Data after recovery (not primary blocker)",
-      "docker": "Prior failure: Docker VM volume exhaustion; reclaimed ~18.67 GB via unused volume prune only (272 volumes); retained active volumes including bomi-pg-63838"
-    },
-    "partialBomiOn54329": {
-      "applied": [
-        "form_instances posting columns and extended status CHECK (partial 0085)"
-      ],
-      "missing": [
-        "form_posting_attempts",
-        "procurement_purchase_orders",
-        "procurement_purchase_order_lines",
-        "0085 RLS policies after revoked_at policy error"
-      ],
-      "verificationUse": "not used for acceptance evidence"
-    }
-  },
+  "startedAt": "2026-12-29T21:26:44.497Z",
   "migrations": [
-    "database/migrations/0085_forms_canonical_posting_procurement_po.sql",
-    "database/migrations/0086_forms_posting_in_progress.sql"
-  ],
-  "migrationsFullSlice4Disposable": [
     "database/migrations/0001_tenant_foundation.sql",
     "database/functions/001_tenant_access.sql",
     "database/migrations/0002_organisation_hierarchy.sql",
@@ -84,55 +50,25 @@
     "database/migrations/0086_forms_posting_in_progress.sql"
   ],
   "disposableSql": {
-    "executed": true,
-    "passed": true,
-    "exitCode": 0
+    "exitCode": 0,
+    "executed": true
   },
   "httpIntegration": {
-    "executed": true,
-    "passed": true,
     "exitCode": 0,
-    "mocked": false,
-    "suite": "apps/server/test/forms-canonical-posting-http-database.spec.ts",
-    "tests": 6
-  },
-  "regressionJest": {
     "executed": true,
-    "passed": true,
-    "exitCode": 0,
-    "suites": [
-      "tests/web/form-submit-readiness.spec.ts",
-      "tests/forms-canonical-posting.spec.ts",
-      "tests/form-workbench-sync.spec.ts"
-    ]
+    "mocked": false
   },
   "playwrightIntegrated": {
-    "executed": true,
-    "passed": true,
     "exitCode": 0,
+    "executed": true,
     "mocked": false,
-    "config": "apps/web/playwright.forms-slice4.config.ts",
-    "spec": "apps/web/tests/forms-slice4-integrated.spec.ts",
-    "projects": ["desktop", "tablet", "mobile"],
-    "screenshotsDir": "/Users/newgen/Desktop/BOMI/docs/implementation/frontend-screenshots/forms-slice4",
-    "screenshots": [
-      "po-workbench-desktop.png",
-      "procurement-documents-desktop.png",
-      "form-detail-desktop.png",
-      "po-workbench-tablet.png",
-      "procurement-documents-tablet.png",
-      "form-detail-tablet.png",
-      "po-workbench-mobile.png",
-      "procurement-documents-mobile.png",
-      "form-detail-mobile.png"
-    ]
+    "screenshotsDir": "/Users/newgen/Desktop/BOMI/docs/implementation/frontend-screenshots/forms-slice4"
   },
-  "playwrightMockOnly": {
-    "executed": false,
-    "note": "apps/web/tests/forms-slice4-procurement-po.spec.ts is mock-API only — excluded from acceptance gates"
+  "regressionJest": {
+    "exitCode": 0,
+    "executed": true
   },
-  "hostedSupabase": {
-    "migrationsApplied": false,
-    "deployed": false
-  }
+  "databaseBackend": "docker",
+  "durationMs": 179400,
+  "finishedAt": "2026-12-29T21:29:43.897Z"
 }

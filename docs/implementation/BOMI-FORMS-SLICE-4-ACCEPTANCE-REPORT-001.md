@@ -1,7 +1,7 @@
 # BOMI Forms Slice 4 — final acceptance report
 
 **Date:** 2026-12-29  
-**Commits (preserved stack):** `bf23591`, `5163d6d`, `13fe1b7`, `cb3616b` (acceptance recovery)  
+**Commits (preserved stack):** `bf23591`, `5163d6d`, `13fe1b7`, `4e60608` (acceptance recovery)  
 **Command:** `pnpm test:forms-slice4-verification`  
 **Machine evidence:** `docs/implementation/BOMI-FORMS-SLICE-4-VERIFICATION-RESULTS.json`  
 **Recommendation:** **Accepted** for Slice 4 canonical posting, procurement presentation, and integrated verification gates on a clean disposable database. **Not deployed** — no push, no hosted migration apply.
