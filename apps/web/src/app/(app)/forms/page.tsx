@@ -1,26 +1,21 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { apiGet } from "../../../lib/api.server";
 import { canAny, canTenant, listNodes, listPermissions } from "../../../lib/organisation.server";
 import { Callout } from "../../../components/Callout";
 import { ContentSection } from "../../../components/ContentSection";
 import { FormCreate } from "../../../components/forms/FormCreate";
+import { FormRegisterFilters } from "../../../components/forms/FormRegisterFilters";
 import { FormRegisterTable } from "../../../components/forms/FormRegisterTable";
 import { PageHeader } from "../../../components/PageHeader";
 import { SurfaceCard } from "../../../components/SurfaceCard";
+import {
+  buildFormRegisterApiQuery,
+  parseFormRegisterSearchParams,
+} from "../../../lib/form-register-query";
 import { type FormRow, type FormTemplateRow } from "../../../lib/forms-schema";
 
 export const dynamic = "force-dynamic";
-
-const FILTERS = [
-  { key: "", label: "All" },
-  { key: "draft", label: "Draft" },
-  { key: "submitted", label: "Submitted" },
-  { key: "under_review", label: "Under review" },
-  { key: "clarification_required", label: "Clarification" },
-  { key: "approved", label: "Approved" },
-  { key: "rejected", label: "Rejected" },
-  { key: "void", label: "Void" },
-];
 
 export default async function FormsPage({
   searchParams,
@@ -28,11 +23,10 @@ export default async function FormsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const status =
-    typeof sp.status === "string" && FILTERS.some((f) => f.key === sp.status) ? sp.status : "";
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+  const registerQuery = parseFormRegisterSearchParams(sp);
+  const apiQuery = buildFormRegisterApiQuery(registerQuery);
   const [forms, templates, nodes, permissions, session] = await Promise.all([
-    apiGet<FormRow[]>(`/api/v1/forms${query}`),
+    apiGet<FormRow[]>(`/api/v1/forms${apiQuery}`),
     apiGet<FormTemplateRow[]>("/api/v1/forms/templates"),
     listNodes(),
     listPermissions(),
@@ -90,35 +84,46 @@ export default async function FormsPage({
         title="Register"
         description="Owner is the person who created the draft. You can edit your own drafts; other people’s drafts stay view only unless they are waiting for your review."
       >
-        <div className="flex flex-wrap gap-2" role="navigation" aria-label="Form status filters">
-          {FILTERS.map((filter) => {
-            const href = filter.key ? `/forms?status=${filter.key}` : "/forms";
-            const active = status === filter.key;
-            return (
-              <Link
-                key={filter.key || "all"}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-full border px-3 py-1 text-sm ${
-                  active
-                    ? "border-[var(--bomi-ink)] bg-[var(--bomi-ink)] text-white"
-                    : "border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] text-[var(--bomi-text)]"
-                }`}
-              >
-                {filter.label}
-              </Link>
-            );
-          })}
-        </div>
+        <Suspense
+          fallback={
+            <div className="rounded-[var(--bomi-radius-lg)] border border-[var(--bomi-border)] bg-[var(--bomi-surface-raised)] p-5 text-sm text-[var(--bomi-text-muted)]">
+              Loading filters…
+            </div>
+          }
+        >
+          <FormRegisterFilters
+            values={{
+              status: registerQuery.status,
+              templateCode: registerQuery.templateCode,
+              scopeId: registerQuery.scopeId,
+              purchaseFrom: registerQuery.purchaseFrom,
+              purchaseTo: registerQuery.purchaseTo,
+              createdFrom: registerQuery.createdFrom,
+              createdTo: registerQuery.createdTo,
+              mine: registerQuery.mine,
+              q: registerQuery.q,
+            }}
+            templates={templateRows.map((template) => ({
+              code: template.code,
+              title: template.title,
+            }))}
+            nodes={nodes}
+            resultCount={rows.length}
+          />
+        </Suspense>
         {forms.ok && rows.length === 0 ? (
           <SurfaceCard as="section">
             <p className="text-sm text-[var(--bomi-text-muted)]">
-              No forms match this filter. Create a draft to begin.
+              No forms match these filters. Try widening the dates or{" "}
+              <Link href="/forms" className="underline">
+                clear filters
+              </Link>
+              , or create a new draft.
             </p>
           </SurfaceCard>
         ) : null}
         {forms.ok && rows.length > 0 ? (
-          <SurfaceCard as="section" padding="lg">
+          <SurfaceCard as="section" padding="lg" className="mt-4">
             <FormRegisterTable
               rows={rows}
               templateLabels={templateLabels}

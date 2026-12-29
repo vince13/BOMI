@@ -118,6 +118,12 @@ export type FormMemberShareInput = z.infer<typeof formMemberShareSchema>;
 export type ExpenseVendorCreateInput = z.infer<typeof expenseVendorCreateSchema>;
 export type DailyExpenseDateQuery = z.infer<typeof dailyExpenseDateQuerySchema>;
 
+const optionalIsoDate = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .optional();
+
 export const formListQuerySchema = z
   .object({
     status: z
@@ -134,6 +140,12 @@ export const formListQuerySchema = z
     scopeType: scopeTypeSchema.optional(),
     scopeId: uuidSchema.optional(),
     templateCode: z.string().trim().max(80).optional(),
+    purchaseFrom: optionalIsoDate,
+    purchaseTo: optionalIsoDate,
+    createdFrom: optionalIsoDate,
+    createdTo: optionalIsoDate,
+    mine: z.enum(["1"]).optional(),
+    q: z.string().trim().max(80).optional(),
   })
   .strict();
 

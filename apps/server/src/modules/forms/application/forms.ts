@@ -582,7 +582,18 @@ export async function listTemplates(client: SessionQueryClient) {
 
 export async function listForms(
   client: SessionQueryClient,
-  filters: { status?: string; scopeType?: string; scopeId?: string; templateCode?: string } = {},
+  filters: {
+    status?: string;
+    scopeType?: string;
+    scopeId?: string;
+    templateCode?: string;
+    purchaseFrom?: string;
+    purchaseTo?: string;
+    createdFrom?: string;
+    createdTo?: string;
+    mine?: string;
+    q?: string;
+  } = {},
 ) {
   const where: string[] = ["tenant_id = bomi.current_tenant_id()"];
   const params: unknown[] = [];
@@ -601,6 +612,34 @@ export async function listForms(
   if (filters.templateCode) {
     params.push(filters.templateCode);
     where.push(`template_code = $${params.length}`);
+  }
+  if (filters.purchaseFrom || filters.purchaseTo) {
+    where.push(`template_code = 'daily_expense'`);
+    if (filters.purchaseFrom) {
+      params.push(filters.purchaseFrom);
+      where.push(`data->>'purchaseDate' >= $${params.length}`);
+    }
+    if (filters.purchaseTo) {
+      params.push(filters.purchaseTo);
+      where.push(`data->>'purchaseDate' <= $${params.length}`);
+    }
+  }
+  if (filters.createdFrom) {
+    params.push(filters.createdFrom);
+    where.push(`created_at >= $${params.length}::date`);
+  }
+  if (filters.createdTo) {
+    params.push(filters.createdTo);
+    where.push(`created_at < ($${params.length}::date + interval '1 day')`);
+  }
+  if (filters.mine === "1") {
+    const actor = await currentActor(client);
+    params.push(actor);
+    where.push(`created_by = $${params.length}::uuid`);
+  }
+  if (filters.q) {
+    params.push(`%${filters.q}%`);
+    where.push(`data->>'serial' ILIKE $${params.length}`);
   }
   const r = await client.query<FormRow>(
     `SELECT * FROM form_instances WHERE ${where.join(" AND ")} ORDER BY created_at DESC, id LIMIT 200`,
