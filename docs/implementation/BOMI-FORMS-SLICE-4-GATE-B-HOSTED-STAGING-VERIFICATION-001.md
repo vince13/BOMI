@@ -72,4 +72,4 @@ Optional automated cross-check after deploy: extend hosted smoke script (no prod
 
 ## 6. Repository note (push scope)
 
-Commits ahead of `origin/main` at last check (2026-12-29): **`43d3fbe`…`63604c0`** (4 commits: migration apply report + `0086` script, verification JSON, Gate A harness, this Gate B checklist). **`2b64910`** already on remote. Exclude unstaged screenshot churn and untracked `DSams Oven & Table/`, `zList/` from push unless explicitly added.
+Commits ahead of `origin/main` at last check (2026-12-29): **`43d3fbe`…`70afc0b`** (4 commits: migration apply report + `0086` script, verification JSON, Gate A harness, this Gate B checklist). **`2b64910`** already on remote. Exclude unstaged screenshot churn and untracked `DSams Oven & Table/`, `zList/` from push unless explicitly added.
