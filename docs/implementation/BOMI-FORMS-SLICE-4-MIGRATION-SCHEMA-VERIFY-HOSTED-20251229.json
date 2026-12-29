@@ -1,0 +1,34 @@
+{
+  "capturedAt": "2025-12-29T22:49:00.639Z",
+  "target": "hosted_supabase_DATABASE_ADMIN_URL",
+  "method": "read_only_pg_catalog_and_information_schema",
+  "migrations": {
+    "0079": {
+      "archive_ai_executable_model": true,
+      "update_ai_provider_connection": true
+    },
+    "0080": {
+      "update_ai_executable_model": true,
+      "delete_ai_provider_connection_test": true
+    },
+    "0081": {
+      "expense_vendors_banking_columns": 2
+    },
+    "0082": {
+      "record_ai_provider_connection_test_includes_manage_providers": true
+    },
+    "0083": {
+      "enforce_daily_expense_lock_purchase_date_message": true
+    },
+    "0084": {
+      "enforce_daily_expense_lock_paid_unlock_semantics": true
+    },
+    "0085": {
+      "procurement_purchase_orders": true,
+      "form_posting_attempts": true
+    },
+    "0086": {
+      "form_instances_status_includes_posting_in_progress": true
+    }
+  }
+}
