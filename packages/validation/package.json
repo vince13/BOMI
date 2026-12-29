@@ -2,12 +2,20 @@
   "name": "@bomi/validation",
   "version": "0.1.0",
   "private": true,
-  "exports": {
-    ".": "./src/index.ts",
-    "./daily-expense-row": "./src/daily-expense-row.ts"
-  },
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "node": "./dist/index.js",
+      "default": "./src/index.ts"
+    },
+    "./daily-expense-row": {
+      "types": "./src/daily-expense-row.ts",
+      "node": "./dist/daily-expense-row.js",
+      "default": "./src/daily-expense-row.ts"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
