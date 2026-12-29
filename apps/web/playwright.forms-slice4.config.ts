@@ -1,0 +1,24 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const webPort = Number(process.env.FORMS_SLICE4_WEB_PORT ?? 3124);
+
+export default defineConfig({
+  testDir: "./tests",
+  testMatch: "forms-slice4-integrated.spec.ts",
+  fullyParallel: false,
+  workers: 1,
+  timeout: 180_000,
+  expect: { timeout: 45_000 },
+  use: {
+    baseURL: `http://127.0.0.1:${webPort}`,
+    trace: "retain-on-failure",
+    screenshot: "on",
+    ...devices["Desktop Chrome"],
+    ...(process.env.PLAYWRIGHT_CHROME ? { channel: process.env.PLAYWRIGHT_CHROME } : {}),
+  },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "tablet", use: { ...devices["iPad Mini"] } },
+    { name: "mobile", use: { ...devices["iPhone 13"] } },
+  ],
+});

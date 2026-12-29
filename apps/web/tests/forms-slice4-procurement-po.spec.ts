@@ -1,3 +1,4 @@
+/** Mock API only — not Slice 4 acceptance evidence. See forms-slice4-integrated.spec.ts + HTTP DB spec. */
 import { test, expect } from "@playwright/test";
 
 const supplierId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";

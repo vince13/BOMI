@@ -2,7 +2,7 @@ import { ApiException } from "../../../../api/api-exception";
 import type { SessionQueryClient } from "../../../../infrastructure/database/authorised-session";
 import type { FormRow } from "../forms";
 import { POSTING_IDEMPOTENCY_KEY, formRequiresCanonicalPosting } from "./constants";
-import { beginPostingAttempt, completePostingAttempt } from "./idempotency";
+import { beginPostingAttempt, completePostingAttempt, recoverStalePostingState } from "./idempotency";
 import { postGoodsReceivedNoteForm } from "./handlers/goods-received-note";
 import { postPurchaseOrderForm } from "./handlers/purchase-order";
 import { postSupplierInvoiceForm } from "./handlers/supplier-invoice";
@@ -47,6 +47,7 @@ export async function postCanonicalForm(
       FOR UPDATE`,
     [form.id],
   );
+  await recoverStalePostingState(client, form.id);
 
   const gate = await beginPostingAttempt(client, form.id);
   if (gate === "already_succeeded") {
@@ -56,13 +57,21 @@ export async function postCanonicalForm(
     throw new ApiException(409, "form_posting_in_progress", "Posting is already in progress.");
   }
 
-  await client.query(
+  const progressed = await client.query<{ id: string }>(
     `UPDATE form_instances
         SET status = 'posting_in_progress', posting_attempted_at = now(), posting_error = NULL
       WHERE id = $1::uuid AND tenant_id = bomi.current_tenant_id()
-        AND status IN ('approved_pending_posting', 'posting_failed')`,
+        AND status IN ('approved_pending_posting', 'posting_failed')
+      RETURNING id`,
     [form.id],
   );
+  if (progressed.rowCount === 0 && form.status === "posting_in_progress") {
+    throw new ApiException(
+      409,
+      "form_posting_in_progress",
+      "Posting is already in progress for this form.",
+    );
+  }
 
   try {
     await client.query("SAVEPOINT canonical_posting");

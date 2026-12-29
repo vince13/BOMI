@@ -1,10 +1,46 @@
 import type { SessionQueryClient } from "../../../../infrastructure/database/authorised-session";
 import { POSTING_IDEMPOTENCY_KEY } from "./constants";
 
+function postingStaleSeconds(): number {
+  const raw = process.env.FORMS_POSTING_STALE_SECONDS;
+  const parsed = raw !== undefined ? Number(raw) : 300;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 300;
+}
+
+export async function recoverStalePostingState(
+  client: SessionQueryClient,
+  instanceId: string,
+): Promise<void> {
+  const stale = postingStaleSeconds();
+  await client.query(
+    `UPDATE form_posting_attempts
+        SET status = 'failed',
+            error_message = 'Posting attempt timed out before completion.',
+            completed_at = now()
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND instance_id = $1::uuid
+        AND idempotency_key = $2
+        AND status = 'in_progress'
+        AND created_at < now() - ($3::text || ' seconds')::interval`,
+    [instanceId, POSTING_IDEMPOTENCY_KEY, String(stale)],
+  );
+  await client.query(
+    `UPDATE form_instances
+        SET status = 'posting_failed',
+            posting_error = 'Previous posting did not finish. Retry when operational posting is available.'
+      WHERE id = $1::uuid
+        AND tenant_id = bomi.current_tenant_id()
+        AND status = 'posting_in_progress'
+        AND posting_attempted_at < now() - ($2::text || ' seconds')::interval`,
+    [instanceId, String(stale)],
+  );
+}
+
 export async function beginPostingAttempt(
   client: SessionQueryClient,
   instanceId: string,
 ): Promise<"proceed" | "already_succeeded" | "in_progress"> {
+  await recoverStalePostingState(client, instanceId);
   const existing = await client.query<{ status: string }>(
     `SELECT status FROM form_posting_attempts
       WHERE tenant_id = bomi.current_tenant_id()
