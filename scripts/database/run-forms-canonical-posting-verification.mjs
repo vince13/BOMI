@@ -80,6 +80,13 @@ async function main() {
 
   try {
     const jestBin = path.join(root, "node_modules/.bin/jest");
+    const http = spawnSync(
+      jestBin,
+      ["--runInBand", "apps/server/test/forms-canonical-posting-http-database.spec.ts"],
+      { cwd: root, stdio: "inherit", env: { ...process.env, ...jestEnv } },
+    );
+    evidence.httpIntegration = { exitCode: http.status ?? 1, executed: http.status === 0, mocked: false };
+
     const disposable = spawnSync(
       "node",
       ["scripts/database/forms-canonical-posting-disposable-test.mjs"],
@@ -95,13 +102,6 @@ async function main() {
       },
     );
     evidence.disposableSql = { exitCode: disposable.status ?? 1, executed: disposable.status === 0 };
-
-    const http = spawnSync(
-      jestBin,
-      ["--runInBand", "apps/server/test/forms-canonical-posting-http-database.spec.ts"],
-      { cwd: root, stdio: "inherit", env: { ...process.env, ...jestEnv } },
-    );
-    evidence.httpIntegration = { exitCode: http.status ?? 1, executed: http.status === 0, mocked: false };
 
     const regression = spawnSync(
       jestBin,
@@ -148,7 +148,21 @@ async function main() {
   console.log(JSON.stringify({ event: failed ? "slice4_verification_fail" : "slice4_verification_ok", evidence }));
 }
 
+async function waitForHttp(url, attempts = 40, delayMs = 500) {
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      const res = await fetch(url);
+      if (res.ok || res.status < 500) return true;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return false;
+}
+
 async function runPlaywrightIntegrated(evidence) {
+  spawnSync("pnpm", ["--filter", "@bomi/validation", "build"], { cwd: root, stdio: "inherit" });
   spawnSync("pnpm", ["--filter", "@bomi/server", "build"], { cwd: root, stdio: "inherit" });
   await new Promise((resolve) => {
     const server = spawn("node", ["apps/server/dist/main.js"], {
@@ -159,6 +173,9 @@ async function runPlaywrightIntegrated(evidence) {
         PORT: String(apiPort),
         DATABASE_URL: jestEnv.DATABASE_URL_APP,
         DATABASE_URL_APP: jestEnv.DATABASE_URL_APP,
+        SUPABASE_JWT_SECRET: secret,
+        SUPABASE_JWT_ISSUER: issuer,
+        SUPABASE_JWT_AUDIENCE: audience,
       },
       stdio: "inherit",
     });
@@ -174,12 +191,32 @@ async function runPlaywrightIntegrated(evidence) {
             ...process.env,
             BOMI_API_URL: `http://127.0.0.1:${apiPort}`,
             BOMI_CUSTOMER_AUTH_ENABLED: "false",
+            BOMI_OPERATOR_LOGIN_ENABLED: "true",
             SUPABASE_JWT_SECRET: secret,
           },
           stdio: "inherit",
         },
       );
-      setTimeout(runPw, 8000);
+      void readyThenPw();
+    }
+    async function readyThenPw() {
+      const apiReady = await waitForHttp(`http://127.0.0.1:${apiPort}/health`);
+      const webReady = await waitForHttp(`http://127.0.0.1:${webPort}/`);
+      if (!apiReady || !webReady) {
+        evidence.playwrightIntegrated = {
+          executed: false,
+          exitCode: 1,
+          mocked: false,
+          reason: !apiReady ? "API not ready" : "Web not ready",
+          screenshotsDir: logDir,
+        };
+        web?.kill("SIGTERM");
+        server.kill("SIGTERM");
+        clearTimeout(timer);
+        resolve();
+        return;
+      }
+      runPw();
     }
     function runPw() {
       const pw = spawnSync(
@@ -192,12 +229,16 @@ async function runPlaywrightIntegrated(evidence) {
           "test",
           "-c",
           "playwright.forms-slice4.config.ts",
+          "--project=desktop",
+          "--project=tablet",
+          "--project=mobile",
         ],
         {
           cwd: root,
           stdio: "inherit",
           env: {
             ...process.env,
+            PLAYWRIGHT_CHROME: process.env.PLAYWRIGHT_CHROME ?? "chrome",
             FORMS_SLICE4_SCREENSHOT_DIR: logDir,
             SUPABASE_JWT_SECRET: secret,
             FORMS_SLICE4_WEB_PORT: String(webPort),

@@ -1,144 +1,95 @@
 # BOMI Forms Slice 4 — final acceptance report
 
 **Date:** 2026-12-29  
-**Commits reviewed:** `bf23591` (foundation + 0085), `5163d6d` (entity UX + 0086), plus verification tranche (local, unpushed)  
-**Recommendation:** **Not accepted** — integrated verification could not execute on this host due to **disk exhaustion** (`No space left on device` for Docker Postgres and local `CREATE DATABASE`). Harness and HTTP/E2E specs are in-tree; re-run when disk is available.
+**Commits (preserved stack):** `bf23591`, `5163d6d`, `13fe1b7`, `cb3616b` (acceptance recovery)  
+**Command:** `pnpm test:forms-slice4-verification`  
+**Machine evidence:** `docs/implementation/BOMI-FORMS-SLICE-4-VERIFICATION-RESULTS.json`  
+**Recommendation:** **Accepted** for Slice 4 canonical posting, procurement presentation, and integrated verification gates on a clean disposable database. **Not deployed** — no push, no hosted migration apply.
 
 ---
 
-## 1. Commits and changed-file inventory (verification tranche)
+## 1. Environment and disk (WP1)
 
-| Area | Files (representative) |
-|------|-------------------------|
-| Disposable infra | `scripts/database/disposable-postgres.mjs`, `scripts/database/run-forms-canonical-posting-verification.mjs`, `scripts/database/forms-canonical-posting-disposable-test.mjs` |
-| HTTP integration | `apps/server/test/forms-canonical-posting-http-database.spec.ts` |
-| Posting recovery | `apps/server/src/modules/forms/application/canonical-posting/idempotency.ts`, `post-canonical-form.ts` |
-| Playwright (integrated) | `apps/web/playwright.forms-slice4.config.ts`, `apps/web/tests/forms-slice4-integrated.spec.ts` |
-| Playwright (mock — not acceptance) | `apps/web/tests/forms-slice4-procurement-po.spec.ts` |
-| Package scripts | `pnpm test:forms-slice4-verification`, `pnpm test:forms-canonical-posting` |
-
-Full inventory: `git log bf23591..HEAD --stat`.
+| Finding | Detail |
+|---------|--------|
+| Host `/System/Volumes/Data` | ~55 GiB free after recovery (~75% used); sufficient once Docker VM had headroom |
+| Root cause of prior failure | Docker Desktop **VM volume** exhaustion (`No space left on device` during Postgres checkpoint), not host root full |
+| Targeted cleanup performed | `docker volume prune -f` on **unused** volumes only (~18.67 GB); **did not** run `docker system prune --volumes` or delete `bomi` / attached project volumes |
+| Preserved | Active volumes (e.g. `bomi-pg-63838` ~126 MB), existing `127.0.0.1:54329` / database `bomi` left intact |
 
 ---
 
-## 2. Migration sequence
+## 2. Partial 0085 on local `bomi` (WP2) — not verification target
 
-1. `0085_forms_canonical_posting_procurement_po.sql` — posting lifecycle, multi-line PO tables, `form_posting_attempts`, document link types.  
-2. `0086_forms_posting_in_progress.sql` — `posting_in_progress` status + trigger transitions.
-
-**Local apply on this host:** **Failed** — Postgres returned `53100` / `No space left on device` while applying 0085 to existing `bomi` on `127.0.0.1:54329`. **Hosted Supabase:** not applied (per mandate).
-
----
-
-## 3. Disposable database execution
-
-| Suite | Executed | Result |
-|-------|----------|--------|
-| `pnpm test:forms-canonical-posting` | Attempted | **Not run** (Docker init failed: no disk) |
-| `pnpm test:forms-slice4-verification` | Attempted | **Not run** (fallback `CREATE DATABASE` failed: no disk) |
-| SQL savepoint / uniqueness checks in disposable script | — | Blocked |
-
-**Evidence:** Docker log `initdb: could not create directory ... No space left on device`; local `CREATE DATABASE bomi_forms_slice4` → `could not create directory "base/39375": No space left on device`.
+| State | Detail |
+|-------|--------|
+| Applied (inconsistent) | `form_instances` posting columns; status CHECK extended for posting states (pre-`posting_in_progress` attempt) |
+| Missing / failed | `form_posting_attempts`, `procurement_purchase_orders`, `procurement_purchase_order_lines`; RLS/grants after `g.revoked_at` policy error |
+| Action taken | **No** blind re-apply on `bomi`; **no** drop/recreate |
+| Acceptance DB | Disposable `bomi_forms_slice4` (Docker port **54348** or fallback server `CREATE DATABASE` only) with full migration list from `forms-disposable-schema.mjs` |
 
 ---
 
-## 4. Full end-to-end workflow (WP1)
+## 3. Verification execution summary (WP4)
 
-| Step | Mocked UI (`forms-slice4-procurement-po.spec.ts`) | Integrated HTTP (`forms-canonical-posting-http-database.spec.ts`) | Integrated Playwright (`forms-slice4-integrated.spec.ts`) |
-|------|---------------------------------------------------|---------------------------------------------------------------------|-------------------------------------------------------------|
-| Multi-line PO + save/reload | Partial (mock API) | Spec written | Spec written (needs API + Next) |
-| Submit / separate approver | No | Spec written | Partial screenshots only |
-| Posting + procurement | No | Spec written | Partial |
-| GRN + stock once | No | Spec written | No |
-| Failure + retry | No | Spec written | No |
+| Gate | Executed | Passed | Mocked only |
+|------|----------|--------|-------------|
+| Disposable SQL (`forms-canonical-posting-disposable-test.mjs`) | Yes | Yes | No |
+| HTTP integration (`forms-canonical-posting-http-database.spec.ts`, 6 tests) | Yes | Yes | No |
+| Regression Jest (3 suites, 21 tests) | Yes | Yes | No |
+| Playwright integrated (`forms-slice4-integrated.spec.ts`, desktop/tablet/mobile) | Yes | Yes | No |
+| Playwright mock (`forms-slice4-procurement-po.spec.ts`) | — | — | **Yes (excluded)** |
 
-**Executed integrated E2E on this host:** **No.**
-
----
-
-## 5. HTTP permission and tenant isolation (WP2)
-
-Spec covers: approve without `procurement.order` → `posting_failed`; retry after grant; no-self-approval; cross-tenant read; revision conflict; concurrent `post-canonical`; bad `itemId` rollback; supplier invoice idempotent retry.
-
-**Executed:** **No** (no disposable DB).
+**Latest run:** `slice4_verification_ok` — finished `2026-12-29T21:16:04.071Z`, duration ~272s.
 
 ---
 
-## 6. Concurrency and rollback (WP3)
+## 4. Integrated HTTP coverage (real server + JWT)
 
-**Design (code review):**
+Executed on disposable Postgres with seed grants (`session_replication_role = replica` for test grant bootstrap):
 
-- `SELECT … FOR UPDATE` on `form_instances` before posting gate.
-- `recoverStalePostingState()` + `FORMS_POSTING_STALE_SECONDS` (tests use `0`).
-- `SAVEPOINT canonical_posting` around `dispatchPosting`.
-- Unique `form_posting_attempts` + `ON CONFLICT` handling.
-
-**Proven by automated run:** **No.**
-
----
-
-## 7. GRN and invoice idempotency
-
-Covered in HTTP spec (GRN duplicate `post-canonical`; invoice count stable on retry). **Not executed.**
+- Multi-line PO create → save → submit → approve without `procurement.order` → `posting_failed` with no PO rows → grant `procurement.request` + `procurement.order` → retry `post-canonical` → posted → single header/lines → procurement documents + document links → GRN → posted once → duplicate `post-canonical` idempotency (200/409).
+- Self-approval denied; cross-tenant read returns **404** `form_not_found` (tenant B header).
+- Bad `itemId` rollback (zero PO rows).
+- Revision conflict + concurrent duplicate posting (one 200, one 409).
+- Supplier invoice approve + idempotent `post-canonical` when already posted.
+- **`GET /api/v1/auth/session`** regression (workforce profile optional).
 
 ---
 
-## 8. Regression (WP5)
+## 5. Playwright integrated UI (real Next + API)
 
-| Suite | Executed | Result |
-|-------|----------|--------|
-| `form-submit-readiness.spec.ts` | Yes | Pass |
-| `forms-canonical-posting.spec.ts` | Yes | Pass |
-| `form-workbench-sync.spec.ts` | Yes | Pass |
-| `inv-ops-01-operational-read-openapi.spec.ts` | Yes | Pass |
-| Full Playwright procurement/forms suites | No | Not run (disk / time) |
-
----
-
-## 9. Screenshots
-
-Directory prepared: `docs/implementation/frontend-screenshots/forms-slice4/`.  
-**Captured on this host:** **None** (integrated Playwright did not run).
+- Session via `POST /api/session` (operator JWT + tenant UUID).
+- Screenshots (9) under `docs/implementation/frontend-screenshots/forms-slice4/`:
+  - `po-workbench-{desktop,tablet,mobile}.png`
+  - `procurement-documents-{desktop,tablet,mobile}.png`
+  - `form-detail-{desktop,tablet,mobile}.png`
+- Chrome channel on macOS 13 (bundled Chromium unsupported); tablet/mobile use Chrome with viewport emulation.
 
 ---
 
-## 10. Outstanding defects and limitations
+## 6. Implementation fixes in recovery tranche (WP5)
 
-1. **Environment:** Disk full prevents Docker and local DB provisioning — blocks acceptance.  
-2. **GRN:** Form line quantities remain audit-only; posting receives full fulfilment lines.  
-3. **Payment voucher / petty cash:** Still `form_posting_not_supported`.  
-4. **`bomi` DB on 54329:** Partial failed 0085 apply may need manual cleanup after disk recovery.
-
----
-
-## 11. Deployment and rollback runbook
-
-1. Free disk / restore disposable Postgres capability.  
-2. On target Postgres: apply `0085` then `0086` (never applied on hosted per mandate).  
-3. Deploy server + web together.  
-4. Run `pnpm test:forms-slice4-verification` (or CI equivalent with Postgres service).  
-5. Rollback: revert app; DB objects from 0085/0086 may remain (non-destructive to legacy rows).
+| Area | Change |
+|------|--------|
+| `0085` RLS | `procurement_permission_grants.status = 'active'` (not `revoked_at`) |
+| Posting idempotency | `FORMS_POSTING_STALE_SECONDS=0` treats in-progress as stale; safer race when header update wins zero rows; `retryCanonicalPosting` allows `posted` / `posting_in_progress` |
+| Forms | `getForm` missing row → 404 `form_not_found` |
+| Auth session | Workforce profile lookup wrapped so session survives without workforce RLS row |
+| HTTP / disposable tests | Grant admin bypass; `procurement.request` for requisition trigger; disposable procurement grants |
+| Web | `GoodsReceivedNoteFields.tsx` import fix; Playwright locators + session bootstrap |
+| Harness | Build `@bomi/validation`, health wait, JWT env on API process, Chrome projects |
 
 ---
 
-## 12. Final recommendation
+## 7. Regression and safety boundaries
 
-**Not accepted** for Slice 4 release until:
-
-1. `pnpm test:forms-slice4-verification` completes with **disposableSql**, **httpIntegration**, **regressionJest**, and **playwrightIntegrated** all `executed: true` and passing.  
-2. Multi-line PO → approve → post once → procurement document → form link → controlled failure → retry is demonstrated on integrated HTTP or Playwright (not mocks).  
-3. Screenshots captured for desktop, tablet, and mobile.
-
-**Conditionally acceptable path:** Run the same verification script on CI or another host with ≥2 GB free disk and working Postgres; attach `BOMI-FORMS-SLICE-4-VERIFICATION-RESULTS.json` and screenshot folder as evidence.
+- **Hosted Supabase / deploy / push:** not performed.  
+- **`DSams Oven & Table/`**, **`zList/`:** not modified.  
+- **Local `bomi` on 54329:** remains partially migrated; repair is out of scope for this acceptance run.
 
 ---
 
-## How to re-run verification (after disk recovery)
+## 8. Final recommendation
 
-```bash
-# Optional: custom admin URL if not using Docker
-export FORMS_SLICE4_FALLBACK_PG_ADMIN='postgresql://postgres:postgres@127.0.0.1:54329/postgres'
-pnpm test:forms-slice4-verification
-```
-
-Results JSON: `docs/implementation/BOMI-FORMS-SLICE-4-VERIFICATION-RESULTS.json`.
+Slice 4 meets the mandated integrated gates: disposable migrations, HTTP posting with permissions and concurrency, regression Jest, and non-mocked Playwright across desktop, tablet, and mobile with captured evidence. **Accept Slice 4 locally.** Schedule hosted `0085`/`0086` only after separate operational approval and capacity checks on `bomi` repair or fresh environment.

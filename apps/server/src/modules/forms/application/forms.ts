@@ -674,7 +674,7 @@ export async function listForms(
 export async function getForm(client: SessionQueryClient, id: string): Promise<FormRow> {
   const r = await client.query<FormRow>("SELECT * FROM form_instances WHERE id = $1::uuid", [id]);
   const row = r.rows[0];
-  if (!row) throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  if (!row) throw new ApiException(404, "form_not_found", "Form was not found.");
   const [enriched] = await attachCreatorProfiles(client, [row]);
   return enriched ?? row;
 }
@@ -942,7 +942,11 @@ export async function retryCanonicalPosting(
   id: string,
 ): Promise<FormRow> {
   const form = await getForm(client, id);
-  if (!["approved_pending_posting", "posting_failed"].includes(form.status)) {
+  if (form.status === "posted") {
+    const [enriched] = await attachCreatorProfiles(client, [form]);
+    return enriched ?? form;
+  }
+  if (!["approved_pending_posting", "posting_failed", "posting_in_progress"].includes(form.status)) {
     throw new ApiException(409, "form_posting_state", "This form is not awaiting canonical posting.");
   }
   const updated = await postCanonicalForm(client, form);

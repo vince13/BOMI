@@ -52,19 +52,27 @@ async function grantCodes(
   scopeType: string,
   scopeId: string | null,
 ) {
-  for (const code of codes) {
-    await admin.query(
-      `INSERT INTO ${table} (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
-       SELECT $1, $2, perm.id, $3, $4::uuid, 'active', $2
-       FROM permissions AS perm
-       WHERE perm.code = $5
-         AND NOT EXISTS (
-           SELECT 1 FROM ${table} AS g
-           WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = perm.id
-             AND g.scope_type = $3 AND g.scope_id IS NOT DISTINCT FROM $4::uuid AND g.status = 'active'
-         )`,
-      [tenant, actorId, scopeType, scopeId, code],
-    );
+  await admin.query("BEGIN");
+  try {
+    await admin.query("SET LOCAL session_replication_role = replica");
+    for (const code of codes) {
+      await admin.query(
+        `INSERT INTO ${table} (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+         SELECT $1, $2, perm.id, $3, $4::uuid, 'active', $2
+         FROM permissions AS perm
+         WHERE perm.code = $5
+           AND NOT EXISTS (
+             SELECT 1 FROM ${table} AS g
+             WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = perm.id
+               AND g.scope_type = $3 AND g.scope_id IS NOT DISTINCT FROM $4::uuid AND g.status = 'active'
+           )`,
+        [tenant, actorId, scopeType, scopeId, code],
+      );
+    }
+    await admin.query("COMMIT");
+  } catch (error) {
+    await admin.query("ROLLBACK");
+    throw error;
   }
 }
 
@@ -97,21 +105,18 @@ async function seed(admin: Client): Promise<void> {
        ON CONFLICT DO NOTHING`,
       [tenant, tenantB],
     );
-    await admin.query(
-      `INSERT INTO user_accounts (id, supabase_user_id, status) VALUES
-         ($1, $4, 'active'), ($2, $5, 'active'), ($3, $6, 'active'), ($7, $8, 'active')
-       ON CONFLICT DO NOTHING`,
-      [
-        userSubmitter,
-        userApprover,
-        userPoster,
-        subjectSubmitter,
-        subjectApprover,
-        subjectPoster,
-        userOtherTenant,
-        subjectOtherTenant,
-      ],
-    );
+    for (const [accountId, subjectId] of [
+      [userSubmitter, subjectSubmitter],
+      [userApprover, subjectApprover],
+      [userPoster, subjectPoster],
+      [userOtherTenant, subjectOtherTenant],
+    ] as const) {
+      await admin.query(
+        `INSERT INTO user_accounts (id, supabase_user_id, status) VALUES ($1, $2, 'active')
+         ON CONFLICT (id) DO UPDATE SET supabase_user_id = EXCLUDED.supabase_user_id, status = 'active'`,
+        [accountId, subjectId],
+      );
+    }
     await admin.query(
       `INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES
          ($1, $2, 'active'), ($1, $3, 'active'), ($1, $4, 'active'), ($5, $6, 'active')
@@ -145,6 +150,14 @@ async function seed(admin: Client): Promise<void> {
       [tenant, locationId, business, userSubmitter],
     );
     await grantCodes(admin, "workflow_permission_grants", userSubmitter, ["workflow.submit"], "business", business);
+    await grantCodes(
+      admin,
+      "procurement_permission_grants",
+      userSubmitter,
+      ["procurement.read"],
+      "business",
+      business,
+    );
     await grantCodes(admin, "workflow_permission_grants", userApprover, ["workflow.approve"], "business", business);
     await grantCodes(
       admin,
@@ -158,7 +171,7 @@ async function seed(admin: Client): Promise<void> {
       admin,
       "procurement_permission_grants",
       userPoster,
-      ["procurement.read", "procurement.order", "procurement.receive"],
+      ["procurement.read", "procurement.request", "procurement.order", "procurement.receive"],
       "business",
       business,
     );
@@ -216,10 +229,11 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
     path: string,
     authorization: string,
     body?: Record<string, unknown>,
+    tenantId: string = tenant,
   ) {
     const req = request(app.getHttpServer())[method](path)
       .set("authorization", authorization)
-      .set("x-tenant-id", tenant);
+      .set("x-tenant-id", tenantId);
     if (body) return req.send(body);
     return req;
   }
@@ -271,7 +285,14 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
     );
     expect(headersBefore.rows[0].c).toBe(0);
 
-    await grantCodes(admin, "procurement_permission_grants", userApprover, ["procurement.order"], "business", business);
+    await grantCodes(
+      admin,
+      "procurement_permission_grants",
+      userApprover,
+      ["procurement.request", "procurement.order"],
+      "business",
+      business,
+    );
 
     const posted = await api("post", `/api/v1/forms/${formId}/post-canonical`, authApprover(), {
       expectedRevision: failedRow.body.revision,
@@ -341,6 +362,16 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
     expect([200, 409]).toContain(grnDup.status);
   });
 
+  it("exposes auth session for the seeded submitter tenant", async () => {
+    const session = await request(app.getHttpServer())
+      .get("/api/v1/auth/session")
+      .set("authorization", authSubmitter())
+      .set("x-tenant-id", tenant)
+      .expect(200);
+    expect(session.body.tenantId).toBe(tenant);
+    expect(session.body.userAccountId).toBe(userSubmitter);
+  });
+
   it("denies self-approval and cross-tenant reads", async () => {
     const created = await api("post", "/api/v1/forms", authSubmitter(), {
       templateCode: "purchase_order",
@@ -355,7 +386,13 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
     }).expect(403);
     expect(self.body.code).toBe("no_self_approval");
 
-    const foreign = await api("get", `/api/v1/forms/${created.body.id}`, authOtherTenant()).expect(404);
+    const foreign = await api(
+      "get",
+      `/api/v1/forms/${created.body.id}`,
+      authOtherTenant(),
+      undefined,
+      tenantB,
+    ).expect(404);
     expect(foreign.body.code).toBeDefined();
   });
 
@@ -368,7 +405,14 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
     await api("post", `/api/v1/forms/${created.body.id}/submit`, authSubmitter(), {
       expectedRevision: created.body.revision,
     }).expect(200);
-    await grantCodes(admin, "procurement_permission_grants", userApprover, ["procurement.order"], "business", business);
+    await grantCodes(
+      admin,
+      "procurement_permission_grants",
+      userApprover,
+      ["procurement.request", "procurement.order"],
+      "business",
+      business,
+    );
     const approved = await api("post", `/api/v1/forms/${created.body.id}/approve`, authApprover(), {
       expectedRevision: created.body.revision + 1,
     }).expect(200);
@@ -389,7 +433,14 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
     await api("post", `/api/v1/forms/${created.body.id}/submit`, authSubmitter(), {
       expectedRevision: created.body.revision,
     }).expect(200);
-    await grantCodes(admin, "procurement_permission_grants", userApprover, ["procurement.order"], "business", business);
+    await grantCodes(
+      admin,
+      "procurement_permission_grants",
+      userApprover,
+      ["procurement.request", "procurement.order"],
+      "business",
+      business,
+    );
     const approved = await api("post", `/api/v1/forms/${created.body.id}/approve`, authApprover(), {
       expectedRevision: created.body.revision + 1,
     }).expect(200);

@@ -34,53 +34,59 @@ async function main() {
   const admin = new pg.Client({ connectionString: databaseAdminUrl });
   await admin.connect();
 
-  const needsSeed = (
+  const needsTenant = (
     await admin.query("SELECT id FROM tenants WHERE id = $1", [TENANT])
   ).rowCount === 0;
-  if (needsSeed) {
+  if (needsTenant) {
     await admin.query("INSERT INTO tenants (id, legal_name, status) VALUES ($1,'T','active')", [TENANT]);
-    await admin.query("INSERT INTO user_accounts (id,status) VALUES ($1,'active')", [UA]);
+  }
+  await admin.query("BEGIN");
+  await admin.query("SET LOCAL session_replication_role = replica");
+  await admin.query(
+    `INSERT INTO user_accounts (id,status) VALUES ($1,'active') ON CONFLICT (id) DO NOTHING`,
+    [UA],
+  );
+  await admin.query(
+    `INSERT INTO tenant_memberships (tenant_id,user_account_id,status) VALUES ($1,$2,'active')
+     ON CONFLICT DO NOTHING`,
+    [TENANT, UA],
+  );
+  await admin.query(
+    `INSERT INTO legal_entities (id, tenant_id, name, status, owner_user_account_id)
+     VALUES ($1,$2,'Legal','active',$3) ON CONFLICT DO NOTHING`,
+    [BIZ, TENANT, UA],
+  );
+  await admin.query(
+    `INSERT INTO businesses (id, tenant_id, legal_entity_id, name, status, owner_user_account_id)
+     VALUES ($1,$2,$3,'Biz','active',$4) ON CONFLICT DO NOTHING`,
+    [BIZ, TENANT, BIZ, UA],
+  );
+  await admin.query(
+    `INSERT INTO procurement_suppliers (tenant_id, id, name, scope_type, scope_id, owner_user_account_id)
+     VALUES ($1,$2,'Supplier','business',$3,$4) ON CONFLICT DO NOTHING`,
+    [TENANT, SUPPLIER, BIZ, UA],
+  );
+  await admin.query(
+    `INSERT INTO inventory_items (tenant_id, id, name, scope_type, scope_id, owner_user_account_id)
+     VALUES ($1,$2,'Item A','business',$3,$4), ($1,$5,'Item B','business',$3,$4) ON CONFLICT DO NOTHING`,
+    [TENANT, ITEM1, BIZ, UA, ITEM2],
+  );
+  for (const code of ["procurement.read", "procurement.order"]) {
     await admin.query(
-      "INSERT INTO tenant_memberships (tenant_id,user_account_id,status) VALUES ($1,$2,'active')",
-      [TENANT, UA],
-    );
-    await admin.query(
-      `INSERT INTO legal_entities (id, tenant_id, name, status, owner_user_account_id)
-       VALUES ($1,$2,'Legal','active',$3)`,
-      [BIZ, TENANT, UA],
-    );
-    await admin.query(
-      `INSERT INTO businesses (id, tenant_id, legal_entity_id, name, status, owner_user_account_id)
-       VALUES ($1,$2,$3,'Biz','active',$4)`,
-      [BIZ, TENANT, BIZ, UA],
-    );
-    await admin.query("BEGIN");
-    await admin.query("SET LOCAL session_replication_role = replica");
-    await admin.query(
-      `INSERT INTO procurement_suppliers (tenant_id, id, name, scope_type, scope_id, owner_user_account_id)
-       VALUES ($1,$2,'Supplier','business',$3,$4)`,
-      [TENANT, SUPPLIER, BIZ, UA],
-    );
-    await admin.query(
-      `INSERT INTO inventory_items (tenant_id, id, name, scope_type, scope_id, owner_user_account_id)
-       VALUES ($1,$2,'Item A','business',$3,$4), ($1,$5,'Item B','business',$3,$4)`,
-      [TENANT, ITEM1, BIZ, UA, ITEM2],
-    );
-    await admin.query("COMMIT");
-    const tpl = await admin.query(
-      "SELECT id, code, version FROM form_templates WHERE code='purchase_order' AND status='active'",
-    );
-    const template = tpl.rows[0];
-    await admin.query(
-      `INSERT INTO form_instances
-         (id, tenant_id, template_id, template_code, template_version, scope_type, scope_id,
-          status, data, created_by, revision, approved_by, approved_at)
-       VALUES ($1,$2,$3,$4,$5,'business',$6,'approved_pending_posting',
-               '{"supplierId":"${SUPPLIER}","items":[{"itemId":"${ITEM1}","description":"A","qty":2},{"itemId":"${ITEM2}","description":"B","qty":3}]}',
-               $7, 1, $7, now()) ON CONFLICT DO NOTHING`,
-      [FORM, TENANT, template.id, template.code, template.version, BIZ, UA],
+      `INSERT INTO procurement_permission_grants
+         (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+       SELECT $1, $2, perm.id, 'business', $3, 'active', $2
+         FROM permissions AS perm
+        WHERE perm.code = $4
+          AND NOT EXISTS (
+            SELECT 1 FROM procurement_permission_grants AS g
+             WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = perm.id
+               AND g.scope_type = 'business' AND g.scope_id = $3 AND g.status = 'active'
+          )`,
+      [TENANT, UA, BIZ, code],
     );
   }
+  await admin.query("COMMIT");
 
   const statusCheck = await admin.query(
     `SELECT 1 FROM pg_constraint WHERE conname = 'form_instances_status_check'`,

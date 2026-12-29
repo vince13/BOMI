@@ -65,7 +65,16 @@ export async function postCanonicalForm(
       RETURNING id`,
     [form.id],
   );
-  if (progressed.rowCount === 0 && form.status === "posting_in_progress") {
+  if (progressed.rowCount === 0) {
+    const current = await client.query<{ status: string }>(
+      `SELECT status FROM form_instances
+        WHERE id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+      [form.id],
+    );
+    const status = current.rows[0]?.status;
+    if (status === "posted") {
+      return markPosted(client, form.id, null);
+    }
     throw new ApiException(
       409,
       "form_posting_in_progress",

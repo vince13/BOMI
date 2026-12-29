@@ -47,20 +47,26 @@ export class AuthController {
       } catch {
         /* Pre-0051 tenants table without display columns — defaults above. */
       }
-      const profile = await client.query<{ display_name: string | null }>(
-        `SELECT NULLIF(btrim(member.legal_name), '') AS display_name
-           FROM workforce_members AS member
-          WHERE member.tenant_id = bomi.current_tenant_id()
-            AND member.user_account_id = $1::uuid
-            AND member.status = 'active'
-          ORDER BY member.created_at
-          LIMIT 1`,
-        [userAccountId],
-      );
+      let displayName: string | null = null;
+      try {
+        const profile = await client.query<{ display_name: string | null }>(
+          `SELECT NULLIF(btrim(member.legal_name), '') AS display_name
+             FROM workforce_members AS member
+            WHERE member.tenant_id = bomi.current_tenant_id()
+              AND member.user_account_id = $1::uuid
+              AND member.status = 'active'
+            ORDER BY member.created_at
+            LIMIT 1`,
+          [userAccountId],
+        );
+        displayName = profile.rows[0]?.display_name ?? null;
+      } catch {
+        displayName = null;
+      }
       return {
         userAccountId,
         tenantId: authority.tenantId,
-        displayName: profile.rows[0]?.display_name ?? null,
+        displayName,
         displayTimeZone,
         displayTimeZoneLabel,
       };

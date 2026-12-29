@@ -12,6 +12,14 @@ export async function recoverStalePostingState(
   instanceId: string,
 ): Promise<void> {
   const stale = postingStaleSeconds();
+  const attemptStaleClause =
+    stale === 0
+      ? "TRUE"
+      : `created_at < now() - ($3::text || ' seconds')::interval`;
+  const formStaleClause =
+    stale === 0
+      ? "TRUE"
+      : `posting_attempted_at < now() - ($2::text || ' seconds')::interval`;
   await client.query(
     `UPDATE form_posting_attempts
         SET status = 'failed',
@@ -21,8 +29,10 @@ export async function recoverStalePostingState(
         AND instance_id = $1::uuid
         AND idempotency_key = $2
         AND status = 'in_progress'
-        AND created_at < now() - ($3::text || ' seconds')::interval`,
-    [instanceId, POSTING_IDEMPOTENCY_KEY, String(stale)],
+        AND ${attemptStaleClause}`,
+    stale === 0
+      ? [instanceId, POSTING_IDEMPOTENCY_KEY]
+      : [instanceId, POSTING_IDEMPOTENCY_KEY, String(stale)],
   );
   await client.query(
     `UPDATE form_instances
@@ -31,8 +41,8 @@ export async function recoverStalePostingState(
       WHERE id = $1::uuid
         AND tenant_id = bomi.current_tenant_id()
         AND status = 'posting_in_progress'
-        AND posting_attempted_at < now() - ($2::text || ' seconds')::interval`,
-    [instanceId, String(stale)],
+        AND ${formStaleClause}`,
+    stale === 0 ? [instanceId] : [instanceId, String(stale)],
   );
 }
 

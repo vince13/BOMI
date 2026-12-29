@@ -35,7 +35,7 @@ async function apiJson(
   const response = await fetch(`${apiBase}${apiPath}`, {
     method,
     headers: {
-      authorization,
+      authorization: authorization.startsWith("Bearer ") ? authorization : `Bearer ${authorization}`,
       "content-type": "application/json",
       "x-tenant-id": tenant,
     },
@@ -85,17 +85,18 @@ test.describe("slice 4 integrated purchase order UX", () => {
     expect(created.status).toBe(201);
     const formId = String(created.json.id);
 
-    await page.context().addCookies([
-      { name: "bomi_access_token", value: submitter, domain: "127.0.0.1", path: "/" },
-      { name: "bomi_tenant_id", value: tenant, domain: "127.0.0.1", path: "/" },
-    ]);
-
+    const webBase = `http://127.0.0.1:${process.env.FORMS_SLICE4_WEB_PORT ?? "3124"}`;
+    const sessionRes = await page.request.post(`${webBase}/api/session`, {
+      data: { token: submitter, tenantId: tenant },
+      headers: { origin: webBase },
+    });
+    expect(sessionRes.status(), await sessionRes.text()).toBe(201);
     await page.goto(`/forms/${formId}`);
-    await expect(page.getByText("Supplier", { exact: false })).toBeVisible();
+    await expect(page.getByLabel(/^Supplier/).first()).toBeVisible();
     await page.screenshot({ path: path.join(screenshotDir, `po-workbench-${suffix}.png`), fullPage: true });
 
     await page.goto("/procurement");
-    await expect(page.getByText("Purchase order documents", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Purchase order documents" }).first()).toBeVisible();
     await page.screenshot({ path: path.join(screenshotDir, `procurement-documents-${suffix}.png`), fullPage: true });
 
     const posted = await apiJson("GET", `/api/v1/forms/${formId}`, submitter);

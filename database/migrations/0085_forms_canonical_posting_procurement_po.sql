@@ -259,7 +259,7 @@ CREATE POLICY procurement_purchase_orders_select ON procurement_purchase_orders
         AND g.permission_id = (SELECT id FROM permissions WHERE code = 'procurement.read')
         AND g.scope_type = procurement_purchase_orders.scope_type
         AND g.scope_id = procurement_purchase_orders.scope_id
-        AND g.revoked_at IS NULL
+        AND g.status = 'active'
     )
   );
 
@@ -274,7 +274,7 @@ CREATE POLICY procurement_purchase_orders_insert ON procurement_purchase_orders
         AND g.permission_id = (SELECT id FROM permissions WHERE code = 'procurement.order')
         AND g.scope_type = procurement_purchase_orders.scope_type
         AND g.scope_id = procurement_purchase_orders.scope_id
-        AND g.revoked_at IS NULL
+        AND g.status = 'active'
     )
   );
 

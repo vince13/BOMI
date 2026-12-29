@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, type SetStateAction } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { isLineItems, lineRows, type FormData, type FormSchema } from "../../lib/forms-schema";
 import { FormEntitySelect } from "./FormEntitySelect";
 import { FormFields } from "./FormFields";
