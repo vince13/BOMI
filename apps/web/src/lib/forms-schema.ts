@@ -8,6 +8,8 @@ import {
   dailyExpenseRowPaidLabel,
   dailyExpenseRowValidationIssues,
   DAILY_EXPENSE_BREAKDOWN_KEY,
+  normalizeDailyExpenseItems,
+  normalizeDailyExpenseParentRow,
 } from "@bomi/validation";
 export {
   dailyExpenseBreakdownLineTotal,
@@ -17,6 +19,9 @@ export {
   dailyExpenseRowInItemizedMode,
   dailyExpenseRowValidationIssues,
   DAILY_EXPENSE_BREAKDOWN_KEY,
+  normalizeDailyExpenseItems,
+  normalizeDailyExpenseParentRow,
+  dailyExpenseRowIsPaid,
 };
 
 export type FormFieldType =

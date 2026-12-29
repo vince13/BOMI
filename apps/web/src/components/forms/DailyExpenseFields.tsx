@@ -8,7 +8,6 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { normalizeDailyExpenseParentRow } from "@bomi/validation/daily-expense-breakdown";
 import { dailyExpenseMarkPaidGaps } from "../../lib/form-submit-readiness";
 import {
   dailyExpenseColumns,
@@ -18,6 +17,7 @@ import {
   expenseVendorMode,
   isDailyExpenseRowPaid,
   lineRows,
+  normalizeDailyExpenseParentRow,
   type DailyExpenseColumn,
   type ExpenseVendor,
   type FormData,

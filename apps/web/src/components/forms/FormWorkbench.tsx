@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { normalizeDailyExpenseItems } from "@bomi/validation/daily-expense-row";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
   dailyExpenseTotal,
   deriveTotals,
   moneyValue,
+  normalizeDailyExpenseItems,
   type ExpenseVendor,
   type FormData,
   type FormRow,
