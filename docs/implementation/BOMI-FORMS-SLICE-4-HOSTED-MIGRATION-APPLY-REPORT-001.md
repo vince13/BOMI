@@ -106,11 +106,42 @@ Successful migration verification is **not** production or staging **release acc
 
 ---
 
-## 7. Recommended follow-ups
+## 7. Verification exercise (2025-12-29, post-apply)
 
-1. Commit `apply-forms-0086-posting-in-progress.mjs` after review.
-2. Restart local API on `127.0.0.1:54329/bomi`; exercise `/procurement` and PO line APIs with and without `purchaseOrderId`.
-3. Run `pnpm test:forms-slice4-verification` (disposable regression gate; complements but does not replace local DB smoke).
-4. **Hosted deploy** of `2b64910` only after explicit deployment approval and target confirmation.
-5. Repeat Procurement + Forms checks on hosted staging post-deploy.
-6. Optional: add verify-only modes to `apply-ai-0079/0080/0082-hosted.mjs` to prevent accidental re-apply during probes.
+| Step | Result |
+|------|--------|
+| Commit `apply-forms-0086-posting-in-progress.mjs` + evidence | **Done** — `43d3fbe` |
+| `pnpm test:forms-slice4-verification` | **PASS** — `slice4_verification_ok` (disposable Postgres @ 54348; HTTP + Playwright + regression) |
+| Local API + `bomi` @ 54329 HTTP integration | **Blocked (config)** — see §8 |
+| Hosted staging deploy of `2b64910` | **Not executed** — requires explicit deployment approval |
+| Hosted staging Procurement / Forms E2E | **Outstanding** — after deploy |
+
+Disposable verification proves application code against a greenfield `0085`/`0086` schema; it does not substitute for operator-local or hosted-staging smoke with real `.env.local` routing.
+
+---
+
+## 8. Local API against `54329` — configuration note
+
+`.env.local` defines **two** `DATABASE_URL_APP` entries: line 72 (local `bomi_app@127.0.0.1:54329`) and line 90 (hosted pooler). Load order leaves the **hosted** value active for Nest.
+
+To exercise the repaired local database:
+
+1. Point the running API at local app + admin URLs (e.g. temporary override or env file split).
+2. Ensure `bomi_app` password matches the connection string (a probe with `change-me` returned `28P01` on this machine).
+3. Restart API on `PORT=4000`, then smoke:
+   - `GET /api/v1/operational/procurement/purchase-order-documents`
+   - `GET /api/v1/operational/procurement/purchase-order-document-lines` (with and without `purchaseOrderId`)
+   - Supplier / inventory picker endpoints under operational read
+
+Until those steps succeed, treat **schema verify** as done and **local application verify** as open.
+
+---
+
+## 9. Recommended follow-ups
+
+1. Push `43d3fbe` when authorized (0086 script + migration evidence).
+2. Fix local env routing for `DATABASE_URL_APP` / `bomi_app` credentials; rerun HTTP smoke or `forms-canonical-posting-http-database.spec.ts` against `54329`.
+3. **Hosted deploy** of `2b64910` only after explicit deployment approval and target confirmation.
+4. Repeat Procurement + Forms checks on hosted staging post-deploy (full PO → approve → post → GRN → invoice workflow).
+5. Optional: add verify-only modes to `apply-ai-0079/0080/0082-hosted.mjs` to prevent accidental re-apply during probes.
+6. **No** supplier ↔ daily-expense vendor synchronization in this release.
