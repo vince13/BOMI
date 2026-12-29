@@ -9,6 +9,7 @@ import {
   type FormSchema,
 } from "../../lib/forms-schema";
 import { formatFormAmount, isFormMoneyFieldKey } from "../../lib/form-display";
+import { DailyExpenseDocumentItemRows } from "./DailyExpenseDocumentRow";
 
 function valueText(value: unknown): string {
   if (value === null || value === undefined || value === "") return "–";
@@ -130,23 +131,29 @@ export function FormDocument({
                       </td>
                     </tr>
                   ) : (
-                    lineRows(data, section.key).map((row, index) => (
-                      <tr
-                        key={index}
-                        className="border-b border-[var(--bomi-border)] last:border-0"
-                      >
-                        {(isDailyExpense && section.key === "items"
-                          ? dailyExpenseColumns(schema, data)
-                          : documentColumns(section.columns, data, section.key)
-                        ).map((column) => (
-                          <td key={column.key} className="px-2 py-2 align-top">
-                            {column.key === "paid"
-                              ? dailyExpenseRowPaidDisplay(row)
-                              : cellText(column, row[column.key], currency)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))
+                    lineRows(data, section.key).map((row, index) =>
+                      isDailyExpense && section.key === "items" ? (
+                        <DailyExpenseDocumentItemRows
+                          key={String(row.id ?? index)}
+                          row={row}
+                          columns={dailyExpenseColumns(schema, data)}
+                          currency={currency}
+                        />
+                      ) : (
+                        <tr
+                          key={index}
+                          className="border-b border-[var(--bomi-border)] last:border-0"
+                        >
+                          {documentColumns(section.columns, data, section.key).map((column) => (
+                            <td key={column.key} className="px-2 py-2 align-top">
+                              {column.key === "paid"
+                                ? dailyExpenseRowPaidDisplay(row)
+                                : cellText(column, row[column.key], currency)}
+                            </td>
+                          ))}
+                        </tr>
+                      ),
+                    )
                   )}
                 </tbody>
               </table>

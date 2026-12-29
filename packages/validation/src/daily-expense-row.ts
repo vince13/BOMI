@@ -24,14 +24,4 @@ export function dailyExpenseRowPaidLabel(row: Record<string, unknown>): string {
   return dailyExpenseRowIsPaid(row) ? "Paid (locked)" : "Unpaid";
 }
 
-export function normalizeDailyExpenseItems(data: Record<string, unknown>): Record<string, unknown> {
-  const raw = data.items;
-  if (!Array.isArray(raw)) return data;
-  const items = raw.map((item) => {
-    const row =
-      typeof item === "object" && item !== null ? { ...(item as Record<string, unknown>) } : {};
-    if (dailyExpenseRowIsPaid(row)) row.paid = true;
-    return row;
-  });
-  return { ...data, items };
-}
+export { normalizeDailyExpenseItems } from "./daily-expense-breakdown";

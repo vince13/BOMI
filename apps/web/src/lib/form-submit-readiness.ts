@@ -1,7 +1,10 @@
 import { DAILY_EXPENSE_DESCRIPTION_MAX_WORDS, wordCount } from "./form-display";
-import { dailyExpenseRowIsPaid } from "@bomi/validation/daily-expense-row";
+import { dailyExpenseRowIsPaid } from "@bomi/validation";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
+  dailyExpenseBreakdownRows,
+  dailyExpenseRowInItemizedMode,
+  dailyExpenseRowValidationIssues,
   dailyExpenseTotal,
   expenseVendorMode,
   isLineItems,
@@ -42,22 +45,39 @@ function dailyExpenseGaps(data: FormData): string[] {
   }
   items.forEach((item, index) => {
     const label = `Line ${index + 1}`;
-    if (!filled(item.description)) gaps.push(`${label}: item description`);
-    else if (
-      wordCount(String(item.description)) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS
-    ) {
-      gaps.push(`${label}: description (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`);
+    const record = item as Record<string, unknown>;
+    const shapeIssues = dailyExpenseRowValidationIssues(record, index);
+    if (shapeIssues[0]) {
+      gaps.push(shapeIssues[0].message);
+      return;
     }
-    const quantity = moneyValue(item.quantity);
-    if (quantity === null || quantity <= 0) gaps.push(`${label}: quantity above zero`);
-    const unitPrice = moneyValue(item.unitPrice);
-    if (unitPrice === null || unitPrice < 0) gaps.push(`${label}: unit price`);
+    if (dailyExpenseRowInItemizedMode(record)) {
+      const parentDesc = typeof item.description === "string" ? item.description.trim() : "";
+      if (
+        parentDesc &&
+        wordCount(parentDesc) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS
+      ) {
+        gaps.push(`${label}: summary (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`);
+      }
+      dailyExpenseBreakdownRows(record).forEach((child, childIndex) => {
+        const desc = typeof child.description === "string" ? child.description.trim() : "";
+        if (wordCount(desc) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
+          gaps.push(
+            `${label} item ${childIndex + 1}: description (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`,
+          );
+        }
+      });
+    } else {
+      if (wordCount(String(item.description)) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
+        gaps.push(`${label}: description (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`);
+      }
+    }
     if (vendorMode === "per_line") {
       if (!filled(item.vendorName)) gaps.push(`${label}: vendor`);
       if (!filled(item.vendorAddress)) gaps.push(`${label}: vendor address`);
       if (!filled(item.vendorPhone)) gaps.push(`${label}: vendor phone`);
     }
-    if (dailyExpenseRowIsPaid(item as Record<string, unknown>)) {
+    if (dailyExpenseRowIsPaid(record)) {
       if (!filled(item.transactionNumber)) gaps.push(`${label}: transaction number`);
     }
   });
@@ -77,14 +97,38 @@ export function dailyExpenseMarkPaidGaps(
   const gaps: string[] = [];
   const label = `Line ${lineIndex + 1}`;
   const vendorMode = expenseVendorMode(data);
-  if (!filled(row.description)) gaps.push(`${label}: item description`);
-  else if (wordCount(String(row.description)) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
-    gaps.push(`${label}: description (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`);
+  const record = row as Record<string, unknown>;
+  const shapeIssues = dailyExpenseRowValidationIssues(record, lineIndex);
+  if (shapeIssues[0]) {
+    gaps.push(shapeIssues[0].message);
+  } else if (!dailyExpenseRowInItemizedMode(record)) {
+    if (!filled(row.description)) gaps.push(`${label}: item description`);
+    else if (wordCount(String(row.description)) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
+      gaps.push(`${label}: description (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`);
+    }
+    const quantity = moneyValue(row.quantity);
+    if (quantity === null || quantity <= 0) gaps.push(`${label}: quantity above zero`);
+    const unitPrice = moneyValue(row.unitPrice);
+    if (unitPrice === null || unitPrice < 0) gaps.push(`${label}: unit price`);
+  } else {
+    dailyExpenseBreakdownRows(record).forEach((child, childIndex) => {
+      const desc = typeof child.description === "string" ? child.description.trim() : "";
+      if (!desc) gaps.push(`${label} item ${childIndex + 1}: description`);
+      else if (wordCount(desc) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
+        gaps.push(
+          `${label} item ${childIndex + 1}: description (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`,
+        );
+      }
+      const quantity = moneyValue(child.quantity);
+      if (quantity === null || quantity <= 0) {
+        gaps.push(`${label} item ${childIndex + 1}: quantity above zero`);
+      }
+      const unitPrice = moneyValue(child.unitPrice);
+      if (unitPrice === null || unitPrice < 0) {
+        gaps.push(`${label} item ${childIndex + 1}: unit price`);
+      }
+    });
   }
-  const quantity = moneyValue(row.quantity);
-  if (quantity === null || quantity <= 0) gaps.push(`${label}: quantity above zero`);
-  const unitPrice = moneyValue(row.unitPrice);
-  if (unitPrice === null || unitPrice < 0) gaps.push(`${label}: unit price`);
   if (vendorMode === "per_line") {
     if (!filled(row.vendorName)) gaps.push(`${label}: vendor`);
     if (!filled(row.vendorAddress)) gaps.push(`${label}: vendor address`);
@@ -119,16 +163,15 @@ export function formSubmitGaps(templateCode: string, schema: FormSchema, data: F
         continue;
       }
       rows.forEach((row, index) => {
-        for (const column of requiredColumns) {
-          if (!filled(row[column.key])) {
-            gaps.push(`${section.title} line ${index + 1}: ${column.label}`);
-          }
-        }
+        const rowLabel = `${section.title} row ${index + 1}`;
+        requiredColumns.forEach((column) => {
+          if (!filled(row[column.key])) gaps.push(`${rowLabel}: ${column.label}`);
+        });
       });
-      continue;
-    }
-    for (const field of section.fields ?? []) {
-      if (field.required && !filled(data[field.key])) gaps.push(field.label);
+    } else {
+      for (const field of section.fields ?? []) {
+        if (field.required && !filled(data[field.key])) gaps.push(field.label);
+      }
     }
   }
   return gaps;

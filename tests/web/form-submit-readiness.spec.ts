@@ -35,7 +35,7 @@ const schema = parseFormSchema({
 describe("form submit readiness", () => {
   it("lists missing required header and line fields", () => {
     const gaps = formSubmitGaps("purchase_order", schema, { items: [{}] });
-    expect(gaps).toEqual(expect.arrayContaining(["Supplier", "Order date", "Items line 1: Item"]));
+    expect(gaps).toEqual(expect.arrayContaining(["Supplier", "Order date", "Items row 1: Item"]));
     expect(formIsReadyToSubmit("purchase_order", schema, { items: [{}] })).toBe(false);
   });
 

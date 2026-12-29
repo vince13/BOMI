@@ -182,3 +182,14 @@ export {
   dailyExpenseRowPaidLabel,
   normalizeDailyExpenseItems,
 } from "./daily-expense-row";
+export {
+  dailyExpenseBreakdownLineTotal,
+  dailyExpenseBreakdownRows,
+  dailyExpenseBreakdownSum,
+  dailyExpenseParentLineTotal,
+  dailyExpenseRowInItemizedMode,
+  dailyExpenseRowValidationIssues,
+  DAILY_EXPENSE_BREAKDOWN_KEY,
+  normalizeDailyExpenseParentRow,
+  validateDailyExpenseBreakdownChild,
+} from "./daily-expense-breakdown";

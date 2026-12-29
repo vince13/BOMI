@@ -14,6 +14,11 @@
       "types": "./src/daily-expense-row.ts",
       "node": "./dist/daily-expense-row.js",
       "default": "./src/daily-expense-row.ts"
+    },
+    "./daily-expense-breakdown": {
+      "types": "./src/daily-expense-breakdown.ts",
+      "node": "./dist/daily-expense-breakdown.js",
+      "default": "./src/daily-expense-breakdown.ts"
     }
   },
   "scripts": {

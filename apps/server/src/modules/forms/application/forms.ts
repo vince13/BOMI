@@ -15,8 +15,13 @@ import type {
   FormEvidenceAttachInput,
 } from "@bomi/validation";
 import {
+  dailyExpenseBreakdownRows,
+  dailyExpenseParentLineTotal,
+  dailyExpenseRowInItemizedMode,
   dailyExpenseRowIsPaid,
+  dailyExpenseRowValidationIssues,
   normalizeDailyExpenseItems,
+  normalizeDailyExpenseParentRow,
 } from "@bomi/validation";
 
 export interface FormRow {
@@ -326,24 +331,44 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
   let computed = 0;
   for (const [index, item] of items.entries()) {
     const label = `Line ${index + 1}`;
-    const description = typeof item.description === "string" ? item.description.trim() : "";
-    if (!description) {
-      throw new ApiException(400, "daily_expense_item", `${label} needs an item description.`);
+    const shapeIssues = dailyExpenseRowValidationIssues(item, index);
+    if (shapeIssues[0]) {
+      throw new ApiException(400, "daily_expense_item", shapeIssues[0].message);
     }
-    if (dailyDescriptionWordCount(description) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
-      throw new ApiException(
-        400,
-        "daily_expense_item",
-        `${label} description must be ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words or fewer.`,
-      );
-    }
-    const quantity = Number(item.quantity);
-    const unitPrice = Number(item.unitPrice);
-    if (!Number.isFinite(quantity) || quantity <= 0) {
-      throw new ApiException(400, "daily_expense_item", `${label} needs a quantity above zero.`);
-    }
-    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-      throw new ApiException(400, "daily_expense_item", `${label} needs a valid unit price.`);
+    if (dailyExpenseRowInItemizedMode(item)) {
+      const parentDesc =
+        typeof item.description === "string" ? item.description.trim() : "";
+      if (
+        parentDesc &&
+        dailyDescriptionWordCount(parentDesc) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS
+      ) {
+        throw new ApiException(
+          400,
+          "daily_expense_item",
+          `${label} summary must be ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words or fewer.`,
+        );
+      }
+      for (const [childIndex, child] of dailyExpenseBreakdownRows(item).entries()) {
+        const childDesc =
+          typeof child.description === "string" ? child.description.trim() : "";
+        if (dailyDescriptionWordCount(childDesc) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
+          throw new ApiException(
+            400,
+            "daily_expense_item",
+            `${label} item ${childIndex + 1} description must be ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words or fewer.`,
+          );
+        }
+      }
+    } else {
+      const description =
+        typeof item.description === "string" ? item.description.trim() : "";
+      if (dailyDescriptionWordCount(description) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
+        throw new ApiException(
+          400,
+          "daily_expense_item",
+          `${label} description must be ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words or fewer.`,
+        );
+      }
     }
     if (typeof item.id !== "string" || !item.id.trim()) {
       throw new ApiException(
@@ -392,7 +417,15 @@ function assertDailyExpenseSubmittable(form: FormRow): void {
         );
       }
     }
-    computed += quantity * unitPrice;
+    const lineTotal = dailyExpenseParentLineTotal(item);
+    if (lineTotal === null) {
+      throw new ApiException(
+        400,
+        "daily_expense_item",
+        `${label} needs a valid line amount.`,
+      );
+    }
+    computed += lineTotal;
   }
   computed = Math.round(computed * 100) / 100;
   const recorded = Number(data.total);
@@ -461,17 +494,9 @@ function assertDailyExpensePaidRowsComplete(data: Record<string, unknown>): void
   for (const [index, item] of items.entries()) {
     if (!paidDailyRow(item)) continue;
     const label = `Line ${index + 1}`;
-    const description = typeof item.description === "string" ? item.description.trim() : "";
-    if (!description) {
-      throw new ApiException(400, "daily_expense_item", `${label} needs an item description.`);
-    }
-    const quantity = Number(item.quantity);
-    const unitPrice = Number(item.unitPrice);
-    if (!Number.isFinite(quantity) || quantity <= 0) {
-      throw new ApiException(400, "daily_expense_item", `${label} needs a quantity above zero.`);
-    }
-    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-      throw new ApiException(400, "daily_expense_item", `${label} needs a valid unit price.`);
+    const shapeIssues = dailyExpenseRowValidationIssues(item, index, { paidOnly: true });
+    if (shapeIssues[0]) {
+      throw new ApiException(400, "daily_expense_item", shapeIssues[0].message);
     }
     if (
       vendorMode === "per_line" &&
@@ -524,16 +549,11 @@ const DAILY_EXPENSE_DESCRIPTION_MAX_WORDS = 30;
 
 function withDailyExpenseTotals(data: Record<string, unknown>): Record<string, unknown> {
   const items = (dailyItemRows(data) ?? []).map((item) => {
-    const quantity = Number(item.quantity);
-    const unitPrice = Number(item.unitPrice);
-    const next: Record<string, unknown> = {
+    const withId: Record<string, unknown> = {
       ...item,
       id: typeof item.id === "string" && item.id.trim() ? item.id : randomUUID(),
     };
-    if (Number.isFinite(quantity) && Number.isFinite(unitPrice)) {
-      next.lineTotal = (Math.round(quantity * unitPrice * 100) / 100).toFixed(2);
-    }
-    return next;
+    return normalizeDailyExpenseParentRow(withId);
   });
   const total = (
     Math.round(items.reduce((sum, item) => sum + (Number(item.lineTotal) || 0), 0) * 100) / 100

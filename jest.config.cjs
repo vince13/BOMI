@@ -8,6 +8,10 @@ module.exports = {
     "^@bomi/permissions$": "<rootDir>/packages/permissions/src/index.ts",
     "^@bomi/contracts$": "<rootDir>/packages/contracts/src/index.ts",
     "^@bomi/validation$": "<rootDir>/packages/validation/src/index.ts",
+    "^@bomi/validation/daily-expense-row$":
+      "<rootDir>/packages/validation/src/daily-expense-row.ts",
+    "^@bomi/validation/daily-expense-breakdown$":
+      "<rootDir>/packages/validation/src/daily-expense-breakdown.ts",
   },
   transformIgnorePatterns: ["/node_modules/(?!jose/)"],
   transform: {

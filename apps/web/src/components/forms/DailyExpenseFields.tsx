@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import { normalizeDailyExpenseParentRow } from "@bomi/validation/daily-expense-breakdown";
 import { dailyExpenseMarkPaidGaps } from "../../lib/form-submit-readiness";
 import {
   dailyExpenseColumns,
+  dailyExpenseRowInItemizedMode,
   dailyExpenseTotal,
   dailyLineTotal,
   expenseVendorMode,
@@ -14,6 +23,7 @@ import {
   type FormData,
   type FormSchema,
 } from "../../lib/forms-schema";
+import { DailyExpenseBreakdownPanel } from "./DailyExpenseBreakdownPanel";
 import {
   clampToWordLimit,
   DAILY_EXPENSE_DESCRIPTION_MAX_WORDS,
@@ -78,6 +88,7 @@ export function DailyExpenseFields({
   const [editingHeadings, setEditingHeadings] = useState(false);
   const [markPaidError, setMarkPaidError] = useState("");
   const [vendorList, setVendorList] = useState<ExpenseVendor[]>([...vendors]);
+  const [collapsedItemized, setCollapsedItemized] = useState<Set<string>>(() => new Set());
   const rows = lineRows(data, "items");
   const total = dailyExpenseTotal(data);
   const paidCount = rows.filter(isDailyExpenseRowPaid).length;
@@ -177,19 +188,81 @@ export function DailyExpenseFields({
     }));
   }
 
+  function normalizeParentRow(row: FormData): FormData {
+    return normalizeDailyExpenseParentRow(row as Record<string, unknown>) as FormData;
+  }
+
   function updateItems(mutator: (items: FormData[]) => FormData[] | null) {
     onChange((prev) => {
       const items = lineRows(prev, "items");
       const next = mutator(items);
       if (next === null) return prev;
+      const normalized = next.map((row) => normalizeParentRow(row));
       const totalValue =
-        Math.round(next.reduce((sum, row) => sum + (dailyLineTotal(row) ?? 0), 0) * 100) / 100;
+        Math.round(
+          normalized.reduce((sum, row) => sum + (dailyLineTotal(row) ?? 0), 0) * 100,
+        ) / 100;
       return {
         ...prev,
-        items: next,
+        items: normalized,
         subtotal: totalValue.toFixed(2),
         total: totalValue.toFixed(2),
       };
+    });
+  }
+
+  function rowCollapseKey(row: FormData, index: number): string {
+    return text(row.id) || `line-${index}`;
+  }
+
+  function setBreakdownLines(parentIndex: number, lines: FormData[]) {
+    updateItems((items) =>
+      items.map((row, rowIndex) => {
+        if (rowIndex !== parentIndex) return row;
+        if (lines.length === 0) {
+          const record = { ...row } as Record<string, unknown>;
+          delete record.breakdown;
+          return record as FormData;
+        }
+        return { ...row, breakdown: lines };
+      }),
+    );
+    onPersistHint?.();
+  }
+
+  function startItemization(parentIndex: number) {
+    if (disabled) return;
+    const row = rows[parentIndex];
+    if (!row || isDailyExpenseRowPaid(row)) return;
+    const key = rowCollapseKey(row, parentIndex);
+    setCollapsedItemized((current) => {
+      const next = new Set(current);
+      next.delete(key);
+      return next;
+    });
+    updateItems((items) =>
+      items.map((r, i) => (i === parentIndex ? { ...r, breakdown: [] } : r)),
+    );
+  }
+
+  function useSimpleLine(parentIndex: number) {
+    if (disabled) return;
+    updateItems((items) =>
+      items.map((row, rowIndex) => {
+        if (rowIndex !== parentIndex) return row;
+        const record = { ...row } as Record<string, unknown>;
+        delete record.breakdown;
+        return record as FormData;
+      }),
+    );
+  }
+
+  function toggleItemizedCollapsed(key: string) {
+    setCollapsedItemized((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
     });
   }
 
@@ -305,20 +378,37 @@ export function DailyExpenseFields({
 
   const currencyCode = text(data.currency) || "NGN";
 
+  function columnRequired(column: DailyExpenseColumn, row: FormData): boolean {
+    const itemized = dailyExpenseRowInItemizedMode(row as Record<string, unknown>);
+    if (itemized && (column.key === "quantity" || column.key === "unitPrice")) return false;
+    if (itemized && column.key === "description") return false;
+    return ["description", "quantity", "unitPrice"].includes(column.key);
+  }
+
   function columnInput(column: DailyExpenseColumn, row: FormData, index: number) {
     const paid = isDailyExpenseRowPaid(row);
+    const itemized = dailyExpenseRowInItemizedMode(row as Record<string, unknown>);
     const cellValue = text(row[column.key]);
+    if (itemized && (column.key === "quantity" || column.key === "unitPrice")) {
+      return (
+        <span className="block text-center text-xs text-[var(--bomi-text-muted)]" title="Set on itemized lines below">
+          —
+        </span>
+      );
+    }
     if (column.key === "description") {
       const words = wordCount(cellValue);
       return (
         <div className="space-y-1">
           <textarea
             className={descriptionClass}
-            rows={2}
+            rows={itemized ? 1 : 2}
             value={cellValue}
             disabled={disabled || paid}
             maxLength={2000}
-            placeholder="What was purchased"
+            placeholder={
+              itemized ? "General note (optional)" : "What was purchased"
+            }
             onChange={(event) => {
               const next = clampToWordLimit(event.target.value, DAILY_EXPENSE_DESCRIPTION_MAX_WORDS);
               setRow(index, column.key, next);
@@ -387,11 +477,18 @@ export function DailyExpenseFields({
     if (column.key === "lineTotal") {
       const lineTotal = dailyLineTotal(row) ?? row.lineTotal;
       return (
-        <FormMoneyDisplay
-          value={lineTotal}
-          currency={currencyCode}
-          className="block text-right font-medium"
-        />
+        <div className="space-y-0.5 text-right">
+          <FormMoneyDisplay
+            value={lineTotal}
+            currency={currencyCode}
+            className="block font-medium"
+          />
+          {itemized ? (
+            <span className="block text-[0.65rem] text-[var(--bomi-text-muted)]">
+              Payment total
+            </span>
+          ) : null}
+        </div>
       );
     }
     if (column.key === "unitPrice") {
@@ -607,6 +704,12 @@ export function DailyExpenseFields({
           </div>
         ) : null}
 
+        <p className="mt-2 text-xs text-[var(--bomi-text-muted)]">
+          Use <span className="font-medium text-[var(--bomi-ink)]">Itemize payment</span> when one
+          vendor payment covers several different products. Simple lines keep description, quantity,
+          and unit price on the row.
+        </p>
+
         <div className="mt-3 hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
             <thead>
@@ -654,51 +757,90 @@ export function DailyExpenseFields({
               ) : null}
               {rows.map((row, index) => {
                 const paid = isDailyExpenseRowPaid(row);
+                const itemized = dailyExpenseRowInItemizedMode(row as Record<string, unknown>);
+                const collapseKey = rowCollapseKey(row, index);
+                const panelCollapsed = collapsedItemized.has(collapseKey);
+                const colSpan = columns.length + 1 + (perLineVendor ? 1 : 0);
                 return (
-                  <tr
-                    key={text(row.id) || index}
-                    className={`align-top border-b border-[var(--bomi-border)] last:border-0 ${
-                      paid
-                        ? "bg-[color-mix(in_srgb,var(--bomi-good)_6%,transparent)]"
-                        : "bg-transparent"
-                    }`}
-                  >
-                    {perLineVendor ? (
-                      <td className="w-[12rem] min-w-[12rem] align-top px-2 py-2.5">
-                        <VendorControl
-                          vendors={vendorList}
-                          value={rowVendor(row)}
-                          onChange={(value) => setRowVendor(index, value)}
-                          onVendorSaved={rememberVendor}
-                          disabled={disabled || paid}
-                          persistEnabled={persistVendors}
-                          compact
-                          tableRow
-                          hideSelectLabel
-                          label="Vendor"
-                        />
-                      </td>
-                    ) : null}
-                    {columns.map((column) => (
-                      <td
-                        key={column.key}
-                        className={`align-top px-2 py-2.5 ${dailyExpenseColumnClass(column.key)}`}
-                      >
-                        {columnInput(column, row, index)}
-                      </td>
-                    ))}
-                    <td className="px-2 py-2">
-                      {!disabled && !paid ? (
-                        <button
-                          type="button"
-                          onClick={() => removeRow(index)}
-                          className="text-xs font-medium text-[var(--bomi-warn)] underline"
-                        >
-                          Remove
-                        </button>
+                  <Fragment key={text(row.id) || String(index)}>
+                    <tr
+                      className={`align-top border-b border-[var(--bomi-border)] ${
+                        itemized ? "" : "last:border-0"
+                      } ${
+                        paid
+                          ? "bg-[color-mix(in_srgb,var(--bomi-good)_6%,transparent)]"
+                          : itemized
+                            ? "bg-[color-mix(in_srgb,var(--bomi-accent-soft)_25%,transparent)]"
+                            : "bg-transparent"
+                      }`}
+                    >
+                      {perLineVendor ? (
+                        <td className="w-[12rem] min-w-[12rem] align-top px-2 py-2.5">
+                          <VendorControl
+                            vendors={vendorList}
+                            value={rowVendor(row)}
+                            onChange={(value) => setRowVendor(index, value)}
+                            onVendorSaved={rememberVendor}
+                            disabled={disabled || paid}
+                            persistEnabled={persistVendors}
+                            compact
+                            tableRow
+                            hideSelectLabel
+                            label="Vendor"
+                          />
+                        </td>
                       ) : null}
-                    </td>
-                  </tr>
+                      {columns.map((column) => (
+                        <td
+                          key={column.key}
+                          className={`align-top px-2 py-2.5 ${dailyExpenseColumnClass(column.key)}`}
+                        >
+                          {columnInput(column, row, index)}
+                        </td>
+                      ))}
+                      <td className="px-2 py-2 align-top">
+                        <div className="flex flex-col gap-1.5">
+                          {!disabled && !paid && !itemized ? (
+                            <button
+                              type="button"
+                              onClick={() => startItemization(index)}
+                              className="text-left text-xs font-medium text-[var(--bomi-copper)] underline"
+                            >
+                              Itemize payment
+                            </button>
+                          ) : null}
+                          {!disabled && !paid ? (
+                            <button
+                              type="button"
+                              onClick={() => removeRow(index)}
+                              className="text-left text-xs font-medium text-[var(--bomi-warn)] underline"
+                            >
+                              Remove
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                    {itemized ? (
+                      <tr
+                        key={`${text(row.id) || index}-breakdown`}
+                        className="border-b border-[var(--bomi-border)] last:border-0"
+                      >
+                        <td colSpan={colSpan} className="px-2 py-3">
+                          <DailyExpenseBreakdownPanel
+                            parentIndex={index}
+                            row={row}
+                            currency={currencyCode}
+                            disabled={disabled || paid}
+                            collapsed={panelCollapsed}
+                            onToggleCollapsed={() => toggleItemizedCollapsed(collapseKey)}
+                            onChangeLines={(lines) => setBreakdownLines(index, lines)}
+                            onUseSimpleLine={() => useSimpleLine(index)}
+                          />
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -708,18 +850,23 @@ export function DailyExpenseFields({
         <div className="mt-3 flex flex-col gap-3 sm:hidden">
           {rows.map((row, index) => {
             const paid = isDailyExpenseRowPaid(row);
+            const itemized = dailyExpenseRowInItemizedMode(row as Record<string, unknown>);
+            const collapseKey = rowCollapseKey(row, index);
+            const panelCollapsed = collapsedItemized.has(collapseKey);
             return (
               <div
                 key={text(row.id) || index}
                 className={`rounded-[var(--bomi-radius-md)] border border-[var(--bomi-border)] p-3 ${
                   paid
                     ? "bg-[color-mix(in_srgb,var(--bomi-good)_8%,transparent)]"
-                    : "bg-[var(--bomi-surface)]"
+                    : itemized
+                      ? "bg-[color-mix(in_srgb,var(--bomi-accent-soft)_20%,var(--bomi-surface))]"
+                      : "bg-[var(--bomi-surface)]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
-                    Item {index + 1}
+                    {itemized ? `Payment ${index + 1}` : `Item ${index + 1}`}
                   </p>
                   {paid ? (
                     <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--bomi-good)]">
@@ -759,18 +906,48 @@ export function DailyExpenseFields({
                   {columns.map((column) => (
                     <label key={column.key} className="block text-sm font-medium">
                       {column.label}
+                      {!columnRequired(column, row) ? (
+                        <span className="ml-1 text-xs font-normal text-[var(--bomi-text-muted)]">
+                          {itemized && column.key === "description" ? "(optional)" : ""}
+                        </span>
+                      ) : null}
                       <span className="mt-1 block">{columnInput(column, row, index)}</span>
                     </label>
                   ))}
                 </div>
+                {itemized ? (
+                  <div className="mt-3">
+                    <DailyExpenseBreakdownPanel
+                      parentIndex={index}
+                      row={row}
+                      currency={currencyCode}
+                      disabled={disabled || paid}
+                      collapsed={panelCollapsed}
+                      onToggleCollapsed={() => toggleItemizedCollapsed(collapseKey)}
+                      onChangeLines={(lines) => setBreakdownLines(index, lines)}
+                      onUseSimpleLine={() => useSimpleLine(index)}
+                    />
+                  </div>
+                ) : null}
                 {!disabled && !paid ? (
-                  <button
-                    type="button"
-                    onClick={() => removeRow(index)}
-                    className="mt-3 text-xs font-medium text-[var(--bomi-warn)] underline"
-                  >
-                    Remove item
-                  </button>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    {!itemized ? (
+                      <button
+                        type="button"
+                        onClick={() => startItemization(index)}
+                        className="text-xs font-medium text-[var(--bomi-copper)] underline"
+                      >
+                        Itemize payment
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => removeRow(index)}
+                      className="text-xs font-medium text-[var(--bomi-warn)] underline"
+                    >
+                      Remove {itemized ? "payment" : "item"}
+                    </button>
+                  </div>
                 ) : null}
               </div>
             );

@@ -1,7 +1,23 @@
 import {
+  dailyExpenseBreakdownLineTotal,
+  dailyExpenseBreakdownRows,
+  dailyExpenseBreakdownSum,
+  dailyExpenseParentLineTotal,
+  dailyExpenseRowInItemizedMode,
   dailyExpenseRowIsPaid,
   dailyExpenseRowPaidLabel,
-} from "@bomi/validation/daily-expense-row";
+  dailyExpenseRowValidationIssues,
+  DAILY_EXPENSE_BREAKDOWN_KEY,
+} from "@bomi/validation";
+export {
+  dailyExpenseBreakdownLineTotal,
+  dailyExpenseBreakdownRows,
+  dailyExpenseBreakdownSum,
+  dailyExpenseParentLineTotal,
+  dailyExpenseRowInItemizedMode,
+  dailyExpenseRowValidationIssues,
+  DAILY_EXPENSE_BREAKDOWN_KEY,
+};
 
 export type FormFieldType =
   "text" | "textarea" | "date" | "number" | "money" | "select" | "signature";
@@ -247,6 +263,9 @@ export function dailyExpenseColumns(schema: FormSchema, data: FormData): DailyEx
 }
 
 export function dailyLineTotal(row: FormData): number | null {
+  const record = row as Record<string, unknown>;
+  const fromParent = dailyExpenseParentLineTotal(record);
+  if (fromParent !== null) return fromParent;
   const unitPrice = moneyValue(row.unitPrice);
   const quantity = moneyValue(row.quantity);
   if (unitPrice === null || quantity === null) return null;
