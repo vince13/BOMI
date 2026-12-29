@@ -304,7 +304,7 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
           ) : null}
           {showWorkbench ? (
             <FormWorkbench
-              key={`${form.id}:${form.revision}`}
+              key={form.id}
               form={form}
               schema={schema}
               canSubmit={canEdit}

@@ -411,6 +411,107 @@ function paidDailyRow(row: Record<string, unknown>): boolean {
   return dailyExpenseRowIsPaid(row);
 }
 
+function assertDailyExpensePaidRowsComplete(data: Record<string, unknown>): void {
+  const items = dailyItemRows(data);
+  if (!items) return;
+  const vendorMode = data.vendorMode === "per_line" ? "per_line" : "single";
+  if (vendorMode === "single") {
+    const vendorName =
+      typeof data.shopName === "string" && data.shopName.trim()
+        ? data.shopName.trim()
+        : typeof data.vendorName === "string"
+          ? data.vendorName.trim()
+          : "";
+    const vendorAddress =
+      typeof data.shopAddress === "string" && data.shopAddress.trim()
+        ? data.shopAddress.trim()
+        : typeof data.vendorAddress === "string"
+          ? data.vendorAddress.trim()
+          : "";
+    const vendorPhone =
+      typeof data.vendorPhone === "string" ? data.vendorPhone.trim() : "";
+    for (const [index, item] of items.entries()) {
+      if (!paidDailyRow(item)) continue;
+      const label = `Line ${index + 1}`;
+      if (!vendorName) {
+        throw new ApiException(
+          400,
+          "daily_expense_vendor",
+          `Choose the form vendor before marking ${label} paid.`,
+        );
+      }
+      if (!vendorAddress) {
+        throw new ApiException(
+          400,
+          "daily_expense_vendor",
+          `Enter the vendor address before marking ${label} paid.`,
+        );
+      }
+      if (!vendorPhone) {
+        throw new ApiException(
+          400,
+          "daily_expense_vendor",
+          `Enter the vendor phone before marking ${label} paid.`,
+        );
+      }
+    }
+  }
+  for (const [index, item] of items.entries()) {
+    if (!paidDailyRow(item)) continue;
+    const label = `Line ${index + 1}`;
+    const description = typeof item.description === "string" ? item.description.trim() : "";
+    if (!description) {
+      throw new ApiException(400, "daily_expense_item", `${label} needs an item description.`);
+    }
+    const quantity = Number(item.quantity);
+    const unitPrice = Number(item.unitPrice);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      throw new ApiException(400, "daily_expense_item", `${label} needs a quantity above zero.`);
+    }
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      throw new ApiException(400, "daily_expense_item", `${label} needs a valid unit price.`);
+    }
+    if (
+      vendorMode === "per_line" &&
+      !(typeof item.vendorName === "string" && item.vendorName.trim())
+    ) {
+      throw new ApiException(
+        400,
+        "daily_expense_vendor",
+        `${label} needs a vendor before it can be marked paid.`,
+      );
+    }
+    if (vendorMode === "per_line") {
+      const lineAddress =
+        typeof item.vendorAddress === "string" ? item.vendorAddress.trim() : "";
+      const linePhone = typeof item.vendorPhone === "string" ? item.vendorPhone.trim() : "";
+      if (!lineAddress) {
+        throw new ApiException(
+          400,
+          "daily_expense_vendor",
+          `${label} needs the vendor address before it can be marked paid.`,
+        );
+      }
+      if (!linePhone) {
+        throw new ApiException(
+          400,
+          "daily_expense_vendor",
+          `${label} needs the vendor phone before it can be marked paid.`,
+        );
+      }
+    }
+    const reference =
+      typeof item.transactionNumber === "string" ? item.transactionNumber.trim() : "";
+    if (!reference) {
+      throw new ApiException(
+        400,
+        "daily_expense_item",
+        `${label} is marked paid but has no transaction number.`,
+      );
+    }
+  }
+}
+
 function dailyDescriptionWordCount(description: string): number {
   const trimmed = description.trim();
   if (!trimmed) return 0;
@@ -623,6 +724,7 @@ export async function updateDraft(
       }
     }
     draftData = normalizeDailyExpenseItems(merged);
+    assertDailyExpensePaidRowsComplete(merged);
   }
   try {
     const sets = ["data = $3::jsonb"];

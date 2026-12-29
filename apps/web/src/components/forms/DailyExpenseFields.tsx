@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { dailyExpenseMarkPaidGaps } from "../../lib/form-submit-readiness";
 import {
   dailyExpenseColumns,
   dailyExpenseTotal,
@@ -64,7 +65,7 @@ export function DailyExpenseFields({
 }: {
   schema: FormSchema;
   data: FormData;
-  onChange: (next: FormData) => void;
+  onChange: Dispatch<SetStateAction<FormData>>;
   vendors: readonly ExpenseVendor[];
   disabled?: boolean;
   persistVendors?: boolean;
@@ -87,15 +88,21 @@ export function DailyExpenseFields({
     setVendorList([...vendors]);
   }, [vendors]);
 
+  const rowsMissingIds = rows.some((row) => !row.id);
   useEffect(() => {
-    if (rows.some((row) => !row.id)) {
-      const normalised = rows.map((row) => (row.id ? row : { ...row, id: newRowId() }));
-      onChange({ ...data, items: normalised });
-    }
-  }, [data, onChange, rows]);
+    if (!rowsMissingIds) return;
+    onChange((prev) => {
+      const items = lineRows(prev, "items");
+      if (!items.some((row) => !row.id)) return prev;
+      return {
+        ...prev,
+        items: items.map((row) => (row.id ? row : { ...row, id: newRowId() })),
+      };
+    });
+  }, [onChange, rowsMissingIds]);
 
   function setHeader(key: string, value: string) {
-    onChange({ ...data, [key]: value });
+    onChange((prev) => ({ ...prev, [key]: value }));
   }
 
   function rememberVendor(vendor: ExpenseVendor) {
@@ -118,8 +125,8 @@ export function DailyExpenseFields({
   }
 
   function setSingleVendor(value: VendorValue) {
-    onChange({
-      ...data,
+    onChange((prev) => ({
+      ...prev,
       vendorMode: "single",
       vendorId: value.vendorId,
       vendorName: value.name,
@@ -128,7 +135,7 @@ export function DailyExpenseFields({
       vendorPhone: value.phone,
       vendorAccountNumber: value.accountNumber,
       vendorBank: value.bank,
-    });
+    }));
   }
 
   function rowVendor(row: FormData): VendorValue {
@@ -162,21 +169,23 @@ export function DailyExpenseFields({
   }
 
   function setVendorMode(mode: "single" | "per_line") {
-    onChange({
-      ...data,
+    onChange((prev) => ({
+      ...prev,
       vendorMode: mode,
-      vendorId: mode === "single" ? (data.vendorId ?? null) : data.vendorId,
-    });
+      vendorId: mode === "single" ? (prev.vendorId ?? null) : prev.vendorId,
+    }));
   }
 
   function commitRows(nextRows: FormData[]) {
-    const totalValue =
-      Math.round(nextRows.reduce((sum, row) => sum + (dailyLineTotal(row) ?? 0), 0) * 100) / 100;
-    onChange({
-      ...data,
-      items: nextRows,
-      subtotal: totalValue.toFixed(2),
-      total: totalValue.toFixed(2),
+    onChange((prev) => {
+      const totalValue =
+        Math.round(nextRows.reduce((sum, row) => sum + (dailyLineTotal(row) ?? 0), 0) * 100) / 100;
+      return {
+        ...prev,
+        items: nextRows,
+        subtotal: totalValue.toFixed(2),
+        total: totalValue.toFixed(2),
+      };
     });
   }
 
@@ -210,45 +219,81 @@ export function DailyExpenseFields({
     if (disabled) return;
     const row = rows[index];
     if (!row || isDailyExpenseRowPaid(row)) return;
-    const reference = text(row.transactionNumber).trim();
-    if (!reference) {
-      setMarkPaidError(`Line ${index + 1}: enter the payment transaction number before marking paid.`);
+    const gaps = dailyExpenseMarkPaidGaps(data, row, index);
+    if (gaps.length > 0) {
+      setMarkPaidError(gaps[0] ?? "Complete required fields before marking paid.");
       return;
     }
+    const reference = text(row.transactionNumber).trim();
     setMarkPaidError("");
-    const next = rows.map((current, rowIndex) => {
-      if (rowIndex !== index) return current;
+    onChange((prev) => {
+      const items = lineRows(prev, "items");
+      const next = items.map((current, rowIndex) => {
+        if (rowIndex !== index) return current;
+        return {
+          ...current,
+          id: current.id ?? newRowId(),
+          transactionNumber: reference,
+          paid: true,
+          paidAt: new Date().toISOString(),
+        };
+      });
+      const totalValue =
+        Math.round(next.reduce((sum, r) => sum + (dailyLineTotal(r) ?? 0), 0) * 100) / 100;
       return {
-        ...current,
-        id: current.id ?? newRowId(),
-        transactionNumber: reference,
-        paid: true,
-        paidAt: new Date().toISOString(),
+        ...prev,
+        items: next,
+        subtotal: totalValue.toFixed(2),
+        total: totalValue.toFixed(2),
       };
     });
-    commitRows(next);
+    onPersistHint?.();
+  }
+
+  function unmarkPaid(index: number) {
+    if (disabled || !allowMarkPaid) return;
+    const row = rows[index];
+    if (!row || !isDailyExpenseRowPaid(row)) return;
+    setMarkPaidError("");
+    onChange((prev) => {
+      const items = lineRows(prev, "items").map((current, rowIndex) => {
+        if (rowIndex !== index) return current;
+        const unlocked = { ...current, paid: false };
+        delete unlocked.paidAt;
+        return unlocked;
+      });
+      return { ...prev, items };
+    });
     onPersistHint?.();
   }
 
   function moveColumn(index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= columns.length) return;
-    const next = [...columns];
-    [next[index], next[target]] = [next[target], next[index]];
-    onChange({ ...data, __columns: next });
+    onChange((prev) => {
+      const cols = dailyExpenseColumns(schema, prev);
+      const target = index + direction;
+      if (target < 0 || target >= cols.length) return prev;
+      const next = [...cols];
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, __columns: next };
+    });
   }
 
   function renameColumn(key: string, label: string) {
-    const next: DailyExpenseColumn[] = columns.map((column) =>
-      column.key === key ? { ...column, label } : column,
-    );
-    onChange({ ...data, __columns: next });
+    onChange((prev) => {
+      const cols = dailyExpenseColumns(schema, prev);
+      const next: DailyExpenseColumn[] = cols.map((column) =>
+        column.key === key ? { ...column, label } : column,
+      );
+      return { ...prev, __columns: next };
+    });
   }
 
   function resetColumns() {
-    const next = { ...data };
-    delete next.__columns;
-    onChange(next);
+    onChange((prev) => {
+      const next = { ...prev };
+      delete next.__columns;
+      return next;
+    });
   }
 
   const currencyCode = text(data.currency) || "NGN";
@@ -298,9 +343,20 @@ export function DailyExpenseFields({
       return (
         <div className="flex flex-col items-start gap-1">
           {paid ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--bomi-good)]/40 bg-[color-mix(in_srgb,var(--bomi-good)_12%,transparent)] px-2 py-0.5 text-[0.7rem] font-medium leading-tight">
-              Paid · locked
-            </span>
+            <>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--bomi-good)]/40 bg-[color-mix(in_srgb,var(--bomi-good)_12%,transparent)] px-2 py-0.5 text-[0.7rem] font-medium leading-tight">
+                Paid · locked
+              </span>
+              {!disabled && allowMarkPaid ? (
+                <button
+                  type="button"
+                  onClick={() => unmarkPaid(index)}
+                  className="text-xs font-medium text-[var(--bomi-copper)] underline"
+                >
+                  Unlock to edit
+                </button>
+              ) : null}
+            </>
           ) : allowMarkPaid ? (
             <button
               type="button"
@@ -659,8 +715,17 @@ export function DailyExpenseFields({
                     Item {index + 1}
                   </p>
                   {paid ? (
-                    <span className="text-xs font-medium text-[var(--bomi-good)]">
+                    <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--bomi-good)]">
                       Paid · locked
+                      {!disabled && allowMarkPaid ? (
+                        <button
+                          type="button"
+                          onClick={() => unmarkPaid(index)}
+                          className="font-medium text-[var(--bomi-copper)] underline"
+                        >
+                          Unlock
+                        </button>
+                      ) : null}
                     </span>
                   ) : null}
                 </div>

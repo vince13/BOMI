@@ -68,6 +68,44 @@ function dailyExpenseGaps(data: FormData): string[] {
   return gaps;
 }
 
+/** Required fields for a line before it may be marked paid (stricter than submit for that row). */
+export function dailyExpenseMarkPaidGaps(
+  data: FormData,
+  row: FormData,
+  lineIndex: number,
+): string[] {
+  const gaps: string[] = [];
+  const label = `Line ${lineIndex + 1}`;
+  const vendorMode = expenseVendorMode(data);
+  if (!filled(row.description)) gaps.push(`${label}: item description`);
+  else if (wordCount(String(row.description)) > DAILY_EXPENSE_DESCRIPTION_MAX_WORDS) {
+    gaps.push(`${label}: description (max ${DAILY_EXPENSE_DESCRIPTION_MAX_WORDS} words)`);
+  }
+  const quantity = moneyValue(row.quantity);
+  if (quantity === null || quantity <= 0) gaps.push(`${label}: quantity above zero`);
+  const unitPrice = moneyValue(row.unitPrice);
+  if (unitPrice === null || unitPrice < 0) gaps.push(`${label}: unit price`);
+  if (vendorMode === "per_line") {
+    if (!filled(row.vendorName)) gaps.push(`${label}: vendor`);
+    if (!filled(row.vendorAddress)) gaps.push(`${label}: vendor address`);
+    if (!filled(row.vendorPhone)) gaps.push(`${label}: vendor phone`);
+  } else {
+    const vendor =
+      (typeof data.shopName === "string" && data.shopName.trim()) ||
+      (typeof data.vendorName === "string" && data.vendorName.trim()) ||
+      "";
+    if (!vendor) gaps.push("Vendor / shop name (one vendor for this form)");
+    const address =
+      (typeof data.shopAddress === "string" && data.shopAddress.trim()) ||
+      (typeof data.vendorAddress === "string" && data.vendorAddress.trim()) ||
+      "";
+    if (!address) gaps.push("Vendor address");
+    if (!filled(data.vendorPhone)) gaps.push("Vendor phone");
+  }
+  if (!filled(row.transactionNumber)) gaps.push(`${label}: transaction number`);
+  return gaps;
+}
+
 export function formSubmitGaps(templateCode: string, schema: FormSchema, data: FormData): string[] {
   if (templateCode === DAILY_EXPENSE_TEMPLATE_CODE) return dailyExpenseGaps(data);
 

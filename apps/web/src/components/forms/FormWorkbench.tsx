@@ -89,6 +89,8 @@ export function FormWorkbench({
   const toast = useToast();
   const [boot] = useState(() => bootstrapData(form));
   const [data, setData] = useState<FormData>(boot.data);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const [revision, setRevision] = useState(form.revision);
   const [reason, setReason] = useState("");
   const [voidReason, setVoidReason] = useState("");
@@ -130,19 +132,27 @@ export function FormWorkbench({
     setMessage("");
   }
 
-  const payloadData = useCallback((): FormData => {
-    if (form.template_code !== DAILY_EXPENSE_TEMPLATE_CODE) return data;
-    const totalValue = dailyExpenseTotal(data).toFixed(2);
-    const withTotals = { ...data, subtotal: totalValue, total: totalValue };
-    return normalizeDailyExpenseItems(withTotals as Record<string, unknown>) as FormData;
-  }, [data, form.template_code]);
+  const payloadDataFrom = useCallback(
+    (source: FormData): FormData => {
+      if (form.template_code !== DAILY_EXPENSE_TEMPLATE_CODE) return source;
+      const totalValue = dailyExpenseTotal(source).toFixed(2);
+      const withTotals = { ...source, subtotal: totalValue, total: totalValue };
+      return normalizeDailyExpenseItems(withTotals as Record<string, unknown>) as FormData;
+    },
+    [form.template_code],
+  );
+
+  const payloadData = useCallback(
+    (): FormData => payloadDataFrom(dataRef.current),
+    [payloadDataFrom],
+  );
 
   const persistDraft = useCallback(
     async (options?: { silent?: boolean; successMessage?: string }) => {
       if (!editable || busy) return;
       const nextData = payloadData();
-      const nextJson = JSON.stringify(nextData);
-      if (nextJson === lastSavedJson.current && !dailyExpenseNeedsSave) return;
+      const snapshotJson = JSON.stringify(nextData);
+      if (snapshotJson === lastSavedJson.current && !dailyExpenseNeedsSave) return;
 
       if (persistInFlight.current) {
         persistQueued.current = true;
@@ -164,12 +174,14 @@ export function FormWorkbench({
         });
         setRevision(updated.revision);
         revisionRef.current = updated.revision;
-        if (updated.data && typeof updated.data === "object") {
+        const stillEditing =
+          JSON.stringify(payloadDataFrom(dataRef.current)) !== snapshotJson;
+        if (!stillEditing && updated.data && typeof updated.data === "object") {
           const merged = updated.data as FormData;
           setData(merged);
           lastSavedJson.current = JSON.stringify(merged);
-        } else {
-          lastSavedJson.current = nextJson;
+        } else if (!stillEditing) {
+          lastSavedJson.current = snapshotJson;
         }
         clearLocalFormDraft(form.id);
         setSessionAttention(false);

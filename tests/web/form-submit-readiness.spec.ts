@@ -1,5 +1,9 @@
 import { parseFormSchema } from "../../apps/web/src/lib/forms-schema";
-import { formIsReadyToSubmit, formSubmitGaps } from "../../apps/web/src/lib/form-submit-readiness";
+import {
+  dailyExpenseMarkPaidGaps,
+  formIsReadyToSubmit,
+  formSubmitGaps,
+} from "../../apps/web/src/lib/form-submit-readiness";
 import {
   formAccessChips,
   formAccessKind,
@@ -95,6 +99,20 @@ describe("form owner labels", () => {
         canApprove: false,
       }),
     ).toBe("edit");
+  });
+
+  it("requires vendor before mark paid in per-line mode", () => {
+    const gaps = dailyExpenseMarkPaidGaps(
+      { vendorMode: "per_line", items: [] },
+      {
+        description: "Rice",
+        quantity: "2",
+        unitPrice: "10",
+        transactionNumber: "TX1",
+      },
+      0,
+    );
+    expect(gaps.some((g) => g.includes("vendor"))).toBe(true);
   });
 
   it("adds You approved and Shared with you markers", () => {

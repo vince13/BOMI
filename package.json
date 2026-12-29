@@ -122,6 +122,7 @@
     "db:apply-forms-0029": "node scripts/database/apply-forms-0029-vendors.mjs",
     "db:apply-forms-0081": "node scripts/database/apply-forms-0081-vendor-banking.mjs",
     "db:apply-forms-0083": "node scripts/database/apply-forms-0083-purchase-date-edit.mjs",
+    "db:apply-forms-0084": "node scripts/database/apply-forms-0084-paid-unlock.mjs",
     "test:intelligence-disposable": "node scripts/database/run-intelligence-sources-disposable.mjs"
   },
   "devDependencies": {
