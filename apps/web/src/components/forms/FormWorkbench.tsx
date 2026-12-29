@@ -48,6 +48,27 @@ async function request(path: string, method: "PATCH" | "POST", body: unknown): P
   return payload;
 }
 
+async function fetchFormRow(formId: string): Promise<FormRow> {
+  const response = await fetch(`/api/bomi/forms/${formId}`, {
+    credentials: "same-origin",
+    headers: { "x-bomi-request": "1" },
+  });
+  const payload = (await response.json()) as FormRow & ApiError;
+  if (!response.ok) {
+    throw new FormRequestError(payload.message ?? "The form could not be loaded.", payload.code);
+  }
+  return payload;
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+const FORM_CONFLICT_HELP =
+  "The server already has a newer save (usually from auto-save or another tab). This is not a field clash — we synced your screen. Submit again.";
+
 function bootstrapData(form: FormRow): { data: FormData; recovered: boolean } {
   const server =
     typeof form.data === "object" && form.data !== null ? (form.data as FormData) : {};
@@ -110,6 +131,14 @@ export function FormWorkbench({
 
   revisionRef.current = revision;
 
+  const applyServerForm = useCallback((latest: FormRow, serverData: FormData) => {
+    setRevision(latest.revision);
+    revisionRef.current = latest.revision;
+    setData(serverData);
+    lastSavedJson.current = JSON.stringify(serverData);
+    clearLocalFormDraft(form.id);
+  }, [form.id]);
+
   const editable =
     canSubmit && (form.status === "draft" || form.status === "clarification_required");
   const reviewable =
@@ -147,6 +176,54 @@ export function FormWorkbench({
     [payloadDataFrom],
   );
 
+  const syncAfterRevisionConflict = useCallback(
+    async (attemptedData?: FormData): Promise<{ canRetry: boolean; revision: number }> => {
+      const latest = await fetchFormRow(form.id);
+      const serverData =
+        typeof latest.data === "object" && latest.data !== null
+          ? (latest.data as FormData)
+          : {};
+      const localPayload = payloadDataFrom(attemptedData ?? dataRef.current);
+      const attemptedJson = JSON.stringify(localPayload);
+      const serverJson = JSON.stringify(payloadDataFrom(serverData));
+      if (attemptedJson === serverJson) {
+        setRevision(latest.revision);
+        revisionRef.current = latest.revision;
+        lastSavedJson.current = serverJson;
+        clearLocalFormDraft(form.id);
+        setAutoSaveState("saved");
+        return { canRetry: true, revision: latest.revision };
+      }
+      applyServerForm(latest, serverData);
+      return { canRetry: false, revision: latest.revision };
+    },
+    [applyServerForm, form.id, payloadDataFrom],
+  );
+
+  const patchDraft = useCallback(
+    async (nextData: FormData): Promise<FormRow> => {
+      const totals = deriveTotals(schema, nextData);
+      try {
+        return await request(`/api/bomi/forms/${form.id}`, "PATCH", {
+          expectedRevision: revisionRef.current,
+          data: nextData,
+          ...(Object.keys(totals).length > 0 ? { totals } : {}),
+        });
+      } catch (cause) {
+        const err = cause instanceof FormRequestError ? cause : null;
+        if (err?.code !== "form_conflict") throw cause;
+        const { canRetry } = await syncAfterRevisionConflict(nextData);
+        if (!canRetry) throw cause;
+        return request(`/api/bomi/forms/${form.id}`, "PATCH", {
+          expectedRevision: revisionRef.current,
+          data: nextData,
+          ...(Object.keys(totals).length > 0 ? { totals } : {}),
+        });
+      }
+    },
+    [form.id, schema, syncAfterRevisionConflict],
+  );
+
   const persistDraft = useCallback(
     async (options?: { silent?: boolean; successMessage?: string }) => {
       if (!editable || busy) return;
@@ -166,12 +243,7 @@ export function FormWorkbench({
       }
 
       try {
-        const totals = deriveTotals(schema, nextData);
-        const updated = await request(`/api/bomi/forms/${form.id}`, "PATCH", {
-          expectedRevision: revisionRef.current,
-          data: nextData,
-          ...(Object.keys(totals).length > 0 ? { totals } : {}),
-        });
+        const updated = await patchDraft(nextData);
         setRevision(updated.revision);
         revisionRef.current = updated.revision;
         const stillEditing =
@@ -212,6 +284,14 @@ export function FormWorkbench({
           } else {
             setError(text);
           }
+        } else if (code === "form_conflict") {
+          const text = FORM_CONFLICT_HELP;
+          if (options?.silent) {
+            setAutoSaveState("error");
+            setError(text);
+          } else {
+            setError(text);
+          }
         } else if (options?.silent) {
           setAutoSaveState("error");
           setError(err?.message ?? "Automatic save failed. Your draft is backed up on this device.");
@@ -227,8 +307,24 @@ export function FormWorkbench({
         }
       }
     },
-    [editable, busy, payloadData, dailyExpenseNeedsSave, schema, form.id, form.updated_at, router],
+    [
+      editable,
+      busy,
+      payloadData,
+      dailyExpenseNeedsSave,
+      form.id,
+      form.updated_at,
+      router,
+      patchDraft,
+    ],
   );
+
+  const waitForPersistIdle = useCallback(async () => {
+    for (let attempt = 0; attempt < 240; attempt += 1) {
+      if (!persistInFlight.current && !persistQueued.current) return;
+      await delay(50);
+    }
+  }, []);
 
   const scheduleAutosave = useCallback(
     (immediate = false) => {
@@ -279,6 +375,23 @@ export function FormWorkbench({
     setMessage("Restored unsaved work from this device. Saving will sync it to the server.");
   }, [boot.recovered]);
 
+  useEffect(() => {
+    if (dirty) return;
+    if (form.revision !== revisionRef.current) {
+      setRevision(form.revision);
+      revisionRef.current = form.revision;
+    }
+    const server =
+      typeof form.data === "object" && form.data !== null ? (form.data as FormData) : null;
+    if (server) {
+      const serverJson = JSON.stringify(server);
+      if (serverJson !== lastSavedJson.current) {
+        setData(server);
+        lastSavedJson.current = serverJson;
+      }
+    }
+  }, [dirty, form.data, form.revision]);
+
   function announceSuccess(success: string) {
     toast.success(success);
     setMessage(success);
@@ -291,7 +404,7 @@ export function FormWorkbench({
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  async function run(action: () => Promise<FormRow>, success: string) {
+  async function runAction(action: () => Promise<FormRow>, success: string) {
     reset();
     setBusy(true);
     try {
@@ -308,7 +421,22 @@ export function FormWorkbench({
       router.refresh();
     } catch (cause) {
       const err = cause instanceof FormRequestError ? cause : null;
-      announceFailure(err?.message ?? "The request was refused.");
+      if (err?.code === "form_conflict") {
+        try {
+          const { canRetry } = await syncAfterRevisionConflict();
+          if (canRetry) {
+            announceFailure(FORM_CONFLICT_HELP);
+          } else {
+            announceFailure(
+              "The server has different saved data than this screen. We loaded the latest saved copy — review it, then submit again.",
+            );
+          }
+        } catch {
+          announceFailure(err.message ?? FORM_CONFLICT_HELP);
+        }
+      } else {
+        announceFailure(err?.message ?? "The request was refused.");
+      }
       if (err?.code === "session_expired" || err?.code === "unauthenticated") {
         setSessionAttention(true);
       }
@@ -327,16 +455,14 @@ export function FormWorkbench({
       setError("Fill every required field before submitting.");
       return;
     }
-    void run(async () => {
+    void (async () => {
+      await waitForPersistIdle();
+      await runAction(async () => {
+      const nextData = payloadData();
+      const snapshotJson = JSON.stringify(nextData);
       let nextRevision = revisionRef.current;
-      if (needsPersist) {
-        const nextData = payloadData();
-        const totals = deriveTotals(schema, nextData);
-        const saved = await request(`/api/bomi/forms/${form.id}`, "PATCH", {
-          expectedRevision: revisionRef.current,
-          data: nextData,
-          ...(Object.keys(totals).length > 0 ? { totals } : {}),
-        });
+      if (snapshotJson !== lastSavedJson.current || dailyExpenseNeedsSave) {
+        const saved = await patchDraft(nextData);
         nextRevision = saved.revision;
         setRevision(saved.revision);
         revisionRef.current = saved.revision;
@@ -345,10 +471,21 @@ export function FormWorkbench({
         );
         clearLocalFormDraft(form.id);
       }
-      return request(`/api/bomi/forms/${form.id}/submit`, "POST", {
-        expectedRevision: nextRevision,
-      });
-    }, "Submitted for approval. The form is locked until a reviewer decides.");
+      try {
+        return await request(`/api/bomi/forms/${form.id}/submit`, "POST", {
+          expectedRevision: nextRevision,
+        });
+      } catch (cause) {
+        const err = cause instanceof FormRequestError ? cause : null;
+        if (err?.code !== "form_conflict") throw cause;
+        const { canRetry, revision: synced } = await syncAfterRevisionConflict(nextData);
+        if (!canRetry) throw cause;
+        return request(`/api/bomi/forms/${form.id}/submit`, "POST", {
+          expectedRevision: synced,
+        });
+      }
+      }, "Submitted for approval. The form is locked until a reviewer decides.");
+    })();
   }
 
   function review(decision: "approve" | "reject" | "request-clarification") {
@@ -357,7 +494,7 @@ export function FormWorkbench({
       setError("A reason is required to reject or request clarification.");
       return;
     }
-    void run(
+    void runAction(
       () =>
         request(`/api/bomi/forms/${form.id}/${decision}`, "POST", {
           expectedRevision: revisionRef.current,
@@ -373,7 +510,7 @@ export function FormWorkbench({
       setError("A reason is required to void a form.");
       return;
     }
-    void run(
+    void runAction(
       () =>
         request(`/api/bomi/forms/${form.id}/void`, "POST", {
           expectedRevision: revisionRef.current,

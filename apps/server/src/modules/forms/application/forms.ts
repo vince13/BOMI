@@ -758,7 +758,11 @@ export async function updateDraft(
       params,
     );
     if (!r.rows[0])
-      throw new ApiException(409, "form_conflict", "Form revision conflict; reload and retry.");
+      throw new ApiException(
+        409,
+        "form_conflict",
+        "This form was saved again since your last sync (often auto-save). Reload or submit again; there is no field-level clash.",
+      );
     const [enriched] = await attachCreatorProfiles(client, [r.rows[0]]);
     return enriched ?? r.rows[0];
   } catch (error) {
@@ -801,7 +805,11 @@ export async function submitForm(
       [id, input.expectedRevision, actor],
     );
     if (!r.rows[0])
-      throw new ApiException(409, "form_conflict", "Form revision conflict; reload and retry.");
+      throw new ApiException(
+        409,
+        "form_conflict",
+        "This form was saved again since your last sync (often auto-save). Reload or submit again; there is no field-level clash.",
+      );
     const [enriched] = await attachCreatorProfiles(client, [r.rows[0]]);
     return enriched ?? r.rows[0];
   } catch (error) {
