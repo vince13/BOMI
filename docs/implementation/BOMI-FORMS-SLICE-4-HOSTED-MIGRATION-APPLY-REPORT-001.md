@@ -1,6 +1,6 @@
 # BOMI Forms Slice 4 — hosted and local migration apply report
 
-**Date:** 2025-12-29 (UTC)  
+**Date:** 2026-12-29 (UTC)  
 **Scope:** Database provisioning for Procurement PO tables and Forms canonical posting lifecycle (`0085`, `0086`). Reconciliation for adjacent migrations `0079`–`0084` on hosted Supabase.  
 **Not in scope:** Production release acceptance, application deploy, supplier/vendor register unification.
 
@@ -25,7 +25,7 @@ BOMI does **not** maintain a hosted PostgreSQL migration ledger table for applic
 | Target | Connection role | Notes |
 |--------|-----------------|-------|
 | **Hosted Supabase (staging)** | `DATABASE_ADMIN_URL` in `.env.local` (pooler, project `wadhuazwjgyvdcfceunu`) | API staging uses `DATABASE_URL_APP` on same project |
-| **Local dev `bomi`** | `postgresql://postgres:postgres@127.0.0.1:54329/bomi` | Had **partial** `0085`; repaired 2025-12-29 |
+| **Local dev `bomi`** | `postgresql://postgres:postgres@127.0.0.1:54329/bomi` | Had **partial** `0085`; repaired 2026-12-29 |
 
 ---
 
@@ -33,7 +33,7 @@ BOMI does **not** maintain a hosted PostgreSQL migration ledger table for applic
 
 Gate for hosted apply scripts: `HOSTED_EXECUTION_APPROVED=1` + `DATABASE_ADMIN_URL`.
 
-| Migration | Hosted SQL executed on 2025-12-29? | Local `bomi` SQL executed? | Apply / verify tooling |
+| Migration | Hosted SQL executed on 2026-12-29? | Local `bomi` SQL executed? | Apply / verify tooling |
 |-----------|-----------------------------------|----------------------------|-------------------------|
 | **0079** | **Yes — re-executed** during operator probe (`apply-ai-0079-hosted.mjs` has no verify-only mode; script always applies) | No | `scripts/database/apply-ai-0079-hosted.mjs` |
 | **0080** | **Yes — applied** (schema was missing `0080` functions before session) | No | `apply-ai-0080-hosted.mjs` |
@@ -54,14 +54,14 @@ Scripts `apply-ai-0079-hosted.mjs`, `apply-ai-0080-hosted.mjs`, and `apply-ai-00
 
 | Migration | Register status after this report |
 |-----------|-----------------------------------|
-| 0079 | Applied (prior); **SQL re-executed** 2025-12-29 — verify §5 |
-| 0080 | **Applied** 2025-12-29 (first apply this session) |
+| 0079 | Applied (prior); **SQL re-executed** 2026-12-29 — verify §5 |
+| 0080 | **Applied** 2026-12-29 (first apply this session) |
 | 0081 | Applied 2025-12-28 (unchanged) |
-| 0082 | **Applied** 2025-12-29 |
-| 0083 | Applied (pre-existing on hosted; verify-only 2025-12-29) |
-| 0084 | Applied (pre-existing on hosted; verify-only 2025-12-29) |
-| 0085 | **Applied** 2025-12-29 — `forms_0085_verify_ok` |
-| 0086 | **Applied** 2025-12-29 — `forms_0086_verify_ok` |
+| 0082 | **Applied** 2026-12-29 |
+| 0083 | Applied (pre-existing on hosted; verify-only 2026-12-29) |
+| 0084 | Applied (pre-existing on hosted; verify-only 2026-12-29) |
+| 0085 | **Applied** 2026-12-29 — `forms_0085_verify_ok` |
+| 0086 | **Applied** 2026-12-29 — `forms_0086_verify_ok` |
 
 Local `bomi`: `0085` + `0086` applied and verified; prior partial state documented in `BOMI-FORMS-SLICE-4-RELEASE-READINESS-001.md` §5 (superseded for repair outcome by this report).
 
@@ -69,7 +69,7 @@ Local `bomi`: `0085` + `0086` applied and verified; prior partial state document
 
 ## 5. Independent schema verification (hosted, read-only)
 
-Executed 2025-12-29T22:49:00Z against `DATABASE_ADMIN_URL` (no DDL):
+Executed 2026-12-29T22:49:00Z against `DATABASE_ADMIN_URL` (no DDL):
 
 ```json
 {
@@ -106,13 +106,13 @@ Successful migration verification is **not** production or staging **release acc
 
 ---
 
-## 7. Verification exercise (2025-12-29, post-apply)
+## 7. Verification exercise (2026-12-29, post-apply)
 
 | Step | Result |
 |------|--------|
 | Commit `apply-forms-0086-posting-in-progress.mjs` + evidence | **Done** — `43d3fbe` |
 | `pnpm test:forms-slice4-verification` | **PASS** — `slice4_verification_ok` (disposable Postgres @ 54348; HTTP + Playwright + regression) |
-| Local API + `bomi` @ 54329 HTTP integration | **Blocked (config)** — see §8 |
+| Local API + `bomi` @ 54329 HTTP integration | **PASS** — `pnpm test:gate-a-local` → `gate_a_local_ok` (2026-12-29) |
 | Hosted staging deploy of `2b64910` | **Not executed** — requires explicit deployment approval |
 | Hosted staging Procurement / Forms E2E | **Outstanding** — after deploy |
 
@@ -120,20 +120,17 @@ Disposable verification proves application code against a greenfield `0085`/`008
 
 ---
 
-## 8. Local API against `54329` — configuration note
+## 8. Local API against `54329` — configuration (Gate A)
 
-`.env.local` defines **two** `DATABASE_URL_APP` entries: line 72 (local `bomi_app@127.0.0.1:54329`) and line 90 (hosted pooler). Load order leaves the **hosted** value active for Nest.
+**Root causes (resolved in gitignored `.env.local`, not committed):**
 
-To exercise the repaired local database:
+1. **Duplicate `DATABASE_URL_APP`** — hosted pooler entry overrode local routing. Hosted value moved to commented `DATABASE_URL_APP_HOSTED_STAGING`; active `DATABASE_URL_APP` targets `127.0.0.1:54329`.
+2. **Wrong role** — `.env.example` showed `bomi_app`; on this baseline `bomi_app` is **NOLOGIN**. Request pools must use **`bomi_login`** (then `SET ROLE bomi_app` in `authorised-session.ts`).
+3. **Password** — `change-me` was invalid. Local `bomi_login` has a **non-empty** password (consistent with disposable / fallback seed on the shared Docker instance). Resolved via `BOMI_LOCAL_LOGIN_PASSWORD` in `.env.local` only; no `ALTER ROLE` performed.
 
-1. Point the running API at local app + admin URLs (e.g. temporary override or env file split).
-2. Ensure `bomi_app` password matches the connection string (a probe with `change-me` returned `28P01` on this machine).
-3. Restart API on `PORT=4000`, then smoke:
-   - `GET /api/v1/operational/procurement/purchase-order-documents`
-   - `GET /api/v1/operational/procurement/purchase-order-document-lines` (with and without `purchaseOrderId`)
-   - Supplier / inventory picker endpoints under operational read
+**Tooling:** `scripts/database/probe-local-app-database.mjs`, `scripts/database/gate-a-local-verification.mjs` (probe + canonical posting HTTP spec against `DATABASE_ADMIN_URL_LOCAL`).
 
-Until those steps succeed, treat **schema verify** as done and **local application verify** as open.
+**Gate A exit:** `gate_a_local_ok` + Nest on `PORT=4000` smoke of `/procurement` and PO line APIs (with / without `purchaseOrderId`).
 
 ---
 

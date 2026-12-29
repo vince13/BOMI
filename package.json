@@ -65,6 +65,8 @@
     "test:forms-scope-daily": "node scripts/database/forms-scope-daily-disposable-test.mjs",
     "test:forms-canonical-posting": "node scripts/database/forms-canonical-posting-disposable-test.mjs",
     "test:forms-slice4-verification": "node scripts/database/run-forms-canonical-posting-verification.mjs",
+    "test:gate-a-local": "node scripts/database/gate-a-local-verification.mjs",
+    "db:probe-local-app": "node scripts/database/probe-local-app-database.mjs",
     "test:storefront-disposable": "node scripts/database/storefront-commerce-disposable-test.mjs",
     "test:storefront-notifications-e2e": "PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:storefront-notifications",
     "db:apply-storefront-commerce": "node scripts/database/apply-storefront-commerce-migrations.mjs",

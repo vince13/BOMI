@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2025-12-29T22:49:00.639Z",
+  "capturedAt": "2026-12-29T22:49:00.639Z",
   "target": "hosted_supabase_DATABASE_ADMIN_URL",
   "method": "read_only_pg_catalog_and_information_schema",
   "migrations": {

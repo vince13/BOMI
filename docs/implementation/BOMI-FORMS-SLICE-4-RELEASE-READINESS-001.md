@@ -14,8 +14,8 @@
 | Implementation + integrated verification | **Ready** — `pnpm test:forms-slice4-verification` → `slice4_verification_ok` on HEAD (re-run 2026-12-29T21:29:43Z) |
 | Evidence vs code | **Ready** after correcting recovery commit id in report/JSON (`4e60608`; was stale `cb3616b` from amend) |
 | Git push contents | **Ready** — 51 files, ~4.2k lines; **no** `DSams Oven & Table/` or `zList` in commits (untracked only) |
-| Local `bomi` @ 54329 | **Repaired 2025-12-29** — full `0085` + `0086` applied and verified (see `BOMI-FORMS-SLICE-4-HOSTED-MIGRATION-APPLY-REPORT-001.md`) |
-| Hosted `0085` / `0086` | **Applied and verified 2025-12-29** on Supabase staging (`DATABASE_ADMIN_URL`); **not** production; deploy of app `2b64910` still separate |
+| Local `bomi` @ 54329 | **Repaired 2026-12-29** — full `0085` + `0086` applied and verified (see `BOMI-FORMS-SLICE-4-HOSTED-MIGRATION-APPLY-REPORT-001.md`) |
+| Hosted `0085` / `0086` | **Applied and verified 2026-12-29** on Supabase staging (`DATABASE_ADMIN_URL`); **not** production; deploy of app `2b64910` still separate |
 
 **Recommendation:** **Approve push** of commit range below after optional tiny doc-only commit for evidence hash (if not folded into `4e60608` amend). **Do not** conflate push with hosted migration.
 
