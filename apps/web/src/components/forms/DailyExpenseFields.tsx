@@ -258,7 +258,7 @@ export function DailyExpenseFields({
     onChange((prev) => {
       const items = lineRows(prev, "items").map((current, rowIndex) => {
         if (rowIndex !== index) return current;
-        const unlocked = { ...current, paid: false };
+        const unlocked: Record<string, unknown> = { ...current, paid: false };
         delete unlocked.paidAt;
         return unlocked;
       });
