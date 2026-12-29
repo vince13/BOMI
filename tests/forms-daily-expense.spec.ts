@@ -9,6 +9,7 @@ import {
 } from "../apps/web/src/lib/forms-schema";
 import {
   dailyExpenseDateQuerySchema,
+  dailyExpenseRowIsPaid,
   expenseVendorCreateSchema,
   formMemberShareSchema,
 } from "../packages/validation/src/forms";
@@ -78,9 +79,11 @@ describe("daily expense helpers", () => {
     expect(expenseVendorMode({ vendorMode: "per_line" })).toBe("per_line");
   });
 
-  it("treats only paid=true as locked", () => {
+  it("treats paid flag, strings, and paidAt as locked", () => {
     expect(isDailyExpenseRowPaid({ paid: true })).toBe(true);
     expect(isDailyExpenseRowPaid({ paid: "true" })).toBe(true);
+    expect(isDailyExpenseRowPaid({ paidAt: "2026-12-01T12:00:00.000Z" })).toBe(true);
+    expect(dailyExpenseRowIsPaid({ paidAt: "2026-12-01T12:00:00.000Z" })).toBe(true);
     expect(isDailyExpenseRowPaid({ paid: false })).toBe(false);
     expect(isDailyExpenseRowPaid({})).toBe(false);
     expect(DAILY_EXPENSE_DEFAULT_COLUMNS.at(-1)?.key).toBe("paid");

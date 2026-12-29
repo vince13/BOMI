@@ -1,4 +1,5 @@
 import { DAILY_EXPENSE_DESCRIPTION_MAX_WORDS, wordCount } from "./form-display";
+import { dailyExpenseRowIsPaid } from "@bomi/validation";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
   dailyExpenseTotal,
@@ -56,7 +57,7 @@ function dailyExpenseGaps(data: FormData): string[] {
       if (!filled(item.vendorAddress)) gaps.push(`${label}: vendor address`);
       if (!filled(item.vendorPhone)) gaps.push(`${label}: vendor phone`);
     }
-    if (item.paid === true || item.paid === "true") {
+    if (dailyExpenseRowIsPaid(item as Record<string, unknown>)) {
       if (!filled(item.transactionNumber)) gaps.push(`${label}: transaction number`);
     }
   });

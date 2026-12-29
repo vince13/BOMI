@@ -33,6 +33,7 @@
   "dependencies": {
     "@bomi/design-system": "workspace:*",
     "@bomi/ui": "workspace:*",
+    "@bomi/validation": "workspace:*",
     "next": "15.5.29",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

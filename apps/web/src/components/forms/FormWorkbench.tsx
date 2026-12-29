@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { normalizeDailyExpenseItems } from "@bomi/validation";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
   dailyExpenseTotal,
@@ -132,7 +133,8 @@ export function FormWorkbench({
   const payloadData = useCallback((): FormData => {
     if (form.template_code !== DAILY_EXPENSE_TEMPLATE_CODE) return data;
     const totalValue = dailyExpenseTotal(data).toFixed(2);
-    return { ...data, subtotal: totalValue, total: totalValue };
+    const withTotals = { ...data, subtotal: totalValue, total: totalValue };
+    return normalizeDailyExpenseItems(withTotals as Record<string, unknown>) as FormData;
   }, [data, form.template_code]);
 
   const persistDraft = useCallback(

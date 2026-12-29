@@ -13,6 +13,8 @@ import type {
   FormSubmitInput,
   FormVoidInput,
   FormEvidenceAttachInput,
+  dailyExpenseRowIsPaid,
+  normalizeDailyExpenseItems,
 } from "@bomi/validation";
 
 export interface FormRow {
@@ -406,7 +408,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 function paidDailyRow(row: Record<string, unknown>): boolean {
-  return row.paid === true || row.paid === "true";
+  return dailyExpenseRowIsPaid(row);
 }
 
 function dailyDescriptionWordCount(description: string): number {
@@ -620,7 +622,7 @@ export async function updateDraft(
         );
       }
     }
-    draftData = merged;
+    draftData = normalizeDailyExpenseItems(merged);
   }
   try {
     const sets = ["data = $3::jsonb"];

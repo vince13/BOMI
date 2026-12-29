@@ -1,5 +1,6 @@
 import {
   dailyExpenseColumns,
+  dailyExpenseRowPaidDisplay,
   DAILY_EXPENSE_TEMPLATE_CODE,
   isLineItems,
   lineRows,
@@ -140,9 +141,7 @@ export function FormDocument({
                         ).map((column) => (
                           <td key={column.key} className="px-2 py-2 align-top">
                             {column.key === "paid"
-                              ? row.paid === true || row.paid === "true"
-                                ? "Paid (locked)"
-                                : "Unpaid"
+                              ? dailyExpenseRowPaidDisplay(row)
                               : cellText(column, row[column.key], currency)}
                           </td>
                         ))}

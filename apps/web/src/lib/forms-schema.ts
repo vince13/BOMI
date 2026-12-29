@@ -1,3 +1,5 @@
+import { dailyExpenseRowIsPaid, dailyExpenseRowPaidLabel } from "@bomi/validation";
+
 export type FormFieldType =
   "text" | "textarea" | "date" | "number" | "money" | "select" | "signature";
 
@@ -257,7 +259,11 @@ export function dailyExpenseTotal(data: FormData): number {
 }
 
 export function isDailyExpenseRowPaid(row: FormData): boolean {
-  return row.paid === true || row.paid === "true";
+  return dailyExpenseRowIsPaid(row as Record<string, unknown>);
+}
+
+export function dailyExpenseRowPaidDisplay(row: FormData): string {
+  return dailyExpenseRowPaidLabel(row as Record<string, unknown>);
 }
 
 export function formDecisionLabel(form: {

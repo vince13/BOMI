@@ -125,6 +125,9 @@ importers:
       '@bomi/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@bomi/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       next:
         specifier: 15.5.29
         version: 15.5.29(patch_hash=3bf1e37cdd85d3c7e3e1445aa34811f3a276844921fd86a5e37ca2236217c99a)(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
