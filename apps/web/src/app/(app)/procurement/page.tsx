@@ -41,6 +41,8 @@ export default async function ProcurementWorkspace() {
     items,
     invoices,
     orderStatus,
+    poDocuments,
+    poDocumentLines,
   ] = await Promise.all([
     listNodes(),
     listPermissions(),
@@ -52,6 +54,8 @@ export default async function ProcurementWorkspace() {
     apiGet<JsonRecord[]>("/api/v1/operational/inventory/items"),
     apiGet<JsonRecord[]>("/api/v1/operational/finance/invoices"),
     apiGet<JsonRecord[]>("/api/v1/operational/procurement/purchase-order-status"),
+    apiGet<JsonRecord[]>("/api/v1/operational/procurement/purchase-order-documents"),
+    apiGet<JsonRecord[]>("/api/v1/operational/procurement/purchase-order-document-lines"),
   ]);
   const p = ps.ok ? ps.data : [];
   const itemOpts = items.ok ? inventoryItemsToOptions(items.data) : [];
@@ -135,6 +139,41 @@ export default async function ProcurementWorkspace() {
         })),
       }
     : orderStatus;
+
+  const poDocumentsDisplay = poDocuments.ok
+    ? {
+        ok: true as const,
+        data: poDocuments.data.map((row) => {
+          const number =
+            typeof row.document_number === "string" && row.document_number.trim()
+              ? row.document_number.trim()
+              : "–";
+          const supplier =
+            typeof row.supplier_name === "string" ? row.supplier_name : "–";
+          const formId =
+            typeof row.source_form_instance_id === "string"
+              ? row.source_form_instance_id
+              : null;
+          return {
+            ...row,
+            po_label: number !== "–" ? `${number} · ${supplier}` : supplier,
+            origin_label: formId ? "Approved form" : "Direct procurement",
+            form_path: formId ? `/forms/${formId}` : "",
+            fulfillment_status: fulfillmentLabel(row.fulfillment_status),
+          };
+        }),
+      }
+    : poDocuments;
+
+  const poLinesDisplay = poDocumentLines.ok
+    ? {
+        ok: true as const,
+        data: poDocumentLines.data.map((row) => ({
+          ...row,
+          fulfillment_status: fulfillmentLabel(row.fulfillment_status),
+        })),
+      }
+    : poDocumentLines;
 
   const receiveConfirm =
     "Receiving posts stock for the full purchase order quantity. You cannot receive the same order twice.";
@@ -316,8 +355,39 @@ export default async function ProcurementWorkspace() {
       />
       <ContentSection title="Order pipeline">
         <DataPanel
-          title="Purchase orders (status)"
-          description="Every open and completed order with item, supplier, quantity, and whether goods have been received."
+          title="Purchase order documents"
+          description="Multi-line purchase orders (including forms-approved POs) with supplier, totals, and receipt progress. Legacy single-item orders remain in the list below."
+          className="mt-0"
+          result={poDocumentsDisplay}
+          columns={[
+            "po_label",
+            "line_count",
+            "total",
+            "currency",
+            "fulfillment_status",
+            "origin_label",
+            "created_at",
+          ]}
+          empty="No multi-line purchase orders yet. Approve a purchase order form or wait for a future direct multi-line workflow."
+        />
+        <DataPanel
+          title="Purchase order lines"
+          description="Line detail for posted multi-line purchase orders in your scope."
+          className="mt-0"
+          result={poLinesDisplay}
+          columns={[
+            "document_number",
+            "line_number",
+            "item_name",
+            "description",
+            "quantity",
+            "fulfillment_status",
+          ]}
+          empty="No purchase order lines are visible yet."
+        />
+        <DataPanel
+          title="Fulfilment orders (status)"
+          description="Each legacy fulfilment row tied to one stock item — used for goods receipt until fully consolidated under document headers."
           className="mt-0"
           result={orderStatusDisplay}
           columns={["item_name", "supplier_name", "quantity", "fulfillment_status", "created_at"]}

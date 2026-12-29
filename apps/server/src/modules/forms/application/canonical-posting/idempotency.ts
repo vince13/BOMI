@@ -23,18 +23,32 @@ export async function beginPostingAttempt(
           SET status = 'in_progress', error_message = NULL, completed_at = NULL, created_at = now()
         WHERE tenant_id = bomi.current_tenant_id()
           AND instance_id = $1::uuid
-          AND idempotency_key = $2`,
+          AND idempotency_key = $2
+          AND status = 'failed'`,
       [instanceId, POSTING_IDEMPOTENCY_KEY],
     );
     return "proceed";
   }
 
-  await client.query(
+  const inserted = await client.query<{ status: string }>(
     `INSERT INTO form_posting_attempts (tenant_id, instance_id, idempotency_key, status, created_by)
-     VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'in_progress', bomi.current_user_account_id())`,
+     VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'in_progress', bomi.current_user_account_id())
+     ON CONFLICT (tenant_id, instance_id, idempotency_key) DO NOTHING
+     RETURNING status`,
     [instanceId, POSTING_IDEMPOTENCY_KEY],
   );
-  return "proceed";
+  if (inserted.rows[0]?.status === "in_progress") return "proceed";
+  const raced = await client.query<{ status: string }>(
+    `SELECT status FROM form_posting_attempts
+      WHERE tenant_id = bomi.current_tenant_id()
+        AND instance_id = $1::uuid
+        AND idempotency_key = $2`,
+    [instanceId, POSTING_IDEMPOTENCY_KEY],
+  );
+  const status = raced.rows[0]?.status;
+  if (status === "succeeded") return "already_succeeded";
+  if (status === "in_progress") return "in_progress";
+  return "in_progress";
 }
 
 export async function completePostingAttempt(

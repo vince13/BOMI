@@ -37,9 +37,16 @@ export async function postCanonicalForm(
   if (!formRequiresCanonicalPosting(form.template_code)) {
     throw new ApiException(400, "form_posting_validation", "This form does not use canonical posting.");
   }
-  if (!["approved_pending_posting", "posting_failed"].includes(form.status)) {
+  if (!["approved_pending_posting", "posting_failed", "posting_in_progress"].includes(form.status)) {
     throw new ApiException(409, "form_posting_state", "Form is not ready for posting.");
   }
+
+  await client.query(
+    `SELECT id FROM form_instances
+      WHERE id = $1::uuid AND tenant_id = bomi.current_tenant_id()
+      FOR UPDATE`,
+    [form.id],
+  );
 
   const gate = await beginPostingAttempt(client, form.id);
   if (gate === "already_succeeded") {
@@ -51,13 +58,21 @@ export async function postCanonicalForm(
 
   await client.query(
     `UPDATE form_instances
-        SET posting_attempted_at = now(), posting_error = NULL
-      WHERE id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+        SET status = 'posting_in_progress', posting_attempted_at = now(), posting_error = NULL
+      WHERE id = $1::uuid AND tenant_id = bomi.current_tenant_id()
+        AND status IN ('approved_pending_posting', 'posting_failed')`,
     [form.id],
   );
 
   try {
-    await dispatchPosting(client, form);
+    await client.query("SAVEPOINT canonical_posting");
+    try {
+      await dispatchPosting(client, form);
+      await client.query("RELEASE SAVEPOINT canonical_posting");
+    } catch (dispatchError) {
+      await client.query("ROLLBACK TO SAVEPOINT canonical_posting");
+      throw dispatchError;
+    }
     await completePostingAttempt(client, form.id, { ok: true });
     return markPosted(client, form.id, null);
   } catch (cause) {

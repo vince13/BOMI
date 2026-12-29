@@ -18,5 +18,9 @@ describe("INV-OPS-01 operational read routes", () => {
     expect(paths["/api/v1/operational/inventory/operational-summary"]?.get).toBeDefined();
     expect(paths["/api/v1/operational/inventory/count-variances"]?.get).toBeDefined();
     expect(paths["/api/v1/operational/procurement/purchase-order-status"]?.get).toBeDefined();
+    expect(paths["/api/v1/operational/procurement/purchase-order-documents"]?.get).toBeDefined();
+    expect(
+      paths["/api/v1/operational/procurement/purchase-order-document-lines"]?.get,
+    ).toBeDefined();
   });
 });

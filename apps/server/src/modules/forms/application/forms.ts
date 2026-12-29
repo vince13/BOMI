@@ -952,7 +952,51 @@ export async function retryCanonicalPosting(
 
 export async function getFormDocumentLinks(client: SessionQueryClient, id: string) {
   await getForm(client, id);
-  return listDocumentLinksForForm(client, id);
+  const links = await listDocumentLinksForForm(client, id);
+  const enriched: Array<
+    (typeof links)[number] & { display_label?: string; source_form_id?: string | null }
+  > = [];
+  for (const link of links) {
+    const row: (typeof links)[number] & { display_label?: string; source_form_id?: string | null } =
+      { ...link };
+    if (link.entity_type === "procurement_purchase_order") {
+      const po = await client.query<{
+        document_number: string;
+        supplier_name: string;
+        source_form_instance_id: string | null;
+      }>(
+        `SELECT po.document_number, s.name AS supplier_name, po.source_form_instance_id
+           FROM procurement_purchase_orders po
+           INNER JOIN procurement_suppliers s
+             ON s.tenant_id = po.tenant_id AND s.id = po.supplier_id
+          WHERE po.tenant_id = bomi.current_tenant_id() AND po.id = $1::uuid`,
+        [link.entity_id],
+      );
+      const header = po.rows[0];
+      if (header) {
+        const number = header.document_number?.trim() || "Purchase order";
+        row.display_label = `${number} · ${header.supplier_name}`;
+        row.source_form_id = header.source_form_instance_id;
+      }
+    } else if (link.entity_type === "procurement_order") {
+      const order = await client.query<{ supplier_name: string; item_name: string }>(
+        `SELECT s.name AS supplier_name, i.name AS item_name
+           FROM procurement_orders o
+           INNER JOIN procurement_suppliers s ON s.tenant_id = o.tenant_id AND s.id = o.supplier_id
+           INNER JOIN inventory_items i ON i.tenant_id = o.tenant_id AND i.id = o.item_id
+          WHERE o.tenant_id = bomi.current_tenant_id() AND o.id = $1::uuid`,
+        [link.entity_id],
+      );
+      const line = order.rows[0];
+      if (line) row.display_label = `${line.supplier_name} · ${line.item_name}`;
+    } else if (link.entity_type === "procurement_receipt") {
+      row.display_label = "Goods receipt";
+    } else if (link.entity_type === "finance_invoice") {
+      row.display_label = "Finance invoice";
+    }
+    enriched.push(row);
+  }
+  return enriched;
 }
 
 export async function voidForm(

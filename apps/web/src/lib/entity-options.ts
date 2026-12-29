@@ -166,6 +166,29 @@ export function ordersToOptions(rows: JsonRecord[]): EntityOption[] {
   }));
 }
 
+export function procurementPurchaseOrdersToOptions(rows: JsonRecord[]): EntityOption[] {
+  return rows.map((row) => {
+    const number =
+      typeof row.document_number === "string" && row.document_number.trim()
+        ? row.document_number.trim()
+        : "";
+    const supplier =
+      typeof row.supplier_name === "string" && row.supplier_name.trim()
+        ? row.supplier_name.trim()
+        : "Supplier";
+    const label = number ? `${number} · ${supplier}` : `${supplier} purchase order`;
+    const lines = row.line_count != null ? `${row.line_count} lines` : undefined;
+    const status =
+      typeof row.fulfillment_status === "string" ? row.fulfillment_status : undefined;
+    return {
+      id: String(row.id),
+      label,
+      detail: [status, lines].filter(Boolean).join(" · ") || undefined,
+      disabled: status === "fully_received",
+    };
+  });
+}
+
 export function procurementOrdersToOptions(rows: JsonRecord[]): EntityOption[] {
   return rows.map((row) => {
     const ref = String(row.reference ?? row.description ?? "").trim();

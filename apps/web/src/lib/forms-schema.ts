@@ -314,6 +314,7 @@ export function statusLabel(status: string): string {
     under_review: "Under review",
     approved: "Approved",
     approved_pending_posting: "Approved — posting pending",
+    posting_in_progress: "Posting in progress",
     posted: "Posted to operations",
     posting_failed: "Posting failed",
     rejected: "Rejected",

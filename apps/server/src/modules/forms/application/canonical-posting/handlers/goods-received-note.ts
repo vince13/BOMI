@@ -42,6 +42,24 @@ export async function postGoodsReceivedNoteForm(
     );
   }
 
+  const poHeader = await client.query<{ scope_type: string; scope_id: string }>(
+    `SELECT scope_type, scope_id::text AS scope_id
+       FROM procurement_purchase_orders
+      WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+    [purchaseOrderId],
+  );
+  const header = poHeader.rows[0];
+  if (!header) {
+    throw new ApiException(400, "form_posting_validation", "Purchase order was not found.");
+  }
+  if (header.scope_type !== scopeType || header.scope_id !== scopeId) {
+    throw new ApiException(
+      403,
+      "scope_denied",
+      "Purchase order is outside this form's operational scope.",
+    );
+  }
+
   const orders = await client.query<{ fulfillment_order_id: string }>(
     `SELECT fulfillment_order_id
        FROM procurement_purchase_order_lines

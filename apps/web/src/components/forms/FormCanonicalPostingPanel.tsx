@@ -8,6 +8,8 @@ type DocumentLink = {
   entity_id: string;
   relation: string;
   created_at: string;
+  display_label?: string;
+  source_form_id?: string | null;
 };
 
 function linkLabel(entityType: string): string {
@@ -132,7 +134,7 @@ export function FormCanonicalPostingPanel({
           {links.map((link) => (
             <li key={`${link.entity_type}:${link.entity_id}`}>
               <Link href={linkHref(link.entity_type)} className="font-medium text-[var(--bomi-copper)] underline">
-                {linkLabel(link.entity_type)}
+                {link.display_label ?? linkLabel(link.entity_type)}
               </Link>
               <span className="text-[var(--bomi-text-muted)]"> · {link.relation.replaceAll("_", " ")}</span>
             </li>

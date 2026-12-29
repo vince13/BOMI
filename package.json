@@ -63,6 +63,7 @@
     "test:onboarding-wp04": "node scripts/database/run-onboarding-wp04-verification.mjs",
     "test:c-ux-04-disposable": "node scripts/database/run-c-ux-04-disposable.mjs",
     "test:forms-scope-daily": "node scripts/database/forms-scope-daily-disposable-test.mjs",
+    "test:forms-canonical-posting": "node scripts/database/forms-canonical-posting-disposable-test.mjs",
     "test:storefront-disposable": "node scripts/database/storefront-commerce-disposable-test.mjs",
     "test:storefront-notifications-e2e": "PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:storefront-notifications",
     "db:apply-storefront-commerce": "node scripts/database/apply-storefront-commerce-migrations.mjs",

@@ -220,6 +220,11 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
           Review is complete. Operational posting to procurement or finance has not finished yet.
         </Callout>
       ) : null}
+      {form.status === "posting_in_progress" ? (
+        <Callout tone="info" title="Posting in progress">
+          Canonical posting is running. Refresh if this state persists longer than expected.
+        </Callout>
+      ) : null}
       {form.status === "posted" ? (
         <Callout tone="success" title="Posted">
           This approved form has been posted to operations. Linked records appear below.

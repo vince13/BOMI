@@ -35,7 +35,9 @@ const schema = parseFormSchema({
 describe("form submit readiness", () => {
   it("lists missing required header and line fields", () => {
     const gaps = formSubmitGaps("purchase_order", schema, { items: [{}] });
-    expect(gaps).toEqual(expect.arrayContaining(["Supplier", "Order date", "Items row 1: Item"]));
+    expect(gaps).toEqual(
+      expect.arrayContaining(["Supplier (select from list)", "Order date", "Line 1: stock item"]),
+    );
     expect(formIsReadyToSubmit("purchase_order", schema, { items: [{}] })).toBe(false);
   });
 
@@ -82,14 +84,31 @@ describe("form submit readiness", () => {
     ).toBe(true);
   });
 
-  it("is ready when required fields and a line are filled", () => {
+  it("is ready when supplier, items, and header fields are filled", () => {
     expect(
       formIsReadyToSubmit("purchase_order", schema, {
-        supplier: "Market",
+        supplierId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         orderDate: "2026-12-20",
-        items: [{ description: "Rice" }],
+        items: [
+          {
+            itemId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            description: "Rice",
+            qty: "10",
+          },
+        ],
       }),
     ).toBe(true);
+  });
+
+  it("blocks purchase order submit without selected supplier and items", () => {
+    const gaps = formSubmitGaps("purchase_order", schema, {
+      supplier: "Free text only",
+      orderDate: "2026-12-20",
+      items: [{ description: "Rice", qty: "1" }],
+    });
+    expect(gaps).toEqual(
+      expect.arrayContaining(["Supplier (select from list)", "Line 1: stock item"]),
+    );
   });
 });
 

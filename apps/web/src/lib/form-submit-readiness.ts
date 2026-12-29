@@ -150,8 +150,63 @@ export function dailyExpenseMarkPaidGaps(
   return gaps;
 }
 
+function purchaseOrderGaps(data: FormData): string[] {
+  const gaps: string[] = [];
+  if (!filled(data.supplierId)) gaps.push("Supplier (select from list)");
+  const items = lineRows(data, "items");
+  if (items.length === 0) gaps.push("At least one order line");
+  items.forEach((row, index) => {
+    const label = `Line ${index + 1}`;
+    if (!filled(row.itemId)) gaps.push(`${label}: stock item`);
+    if (!filled(row.description)) gaps.push(`${label}: description`);
+    const qty = moneyValue(row.qty);
+    if (qty === null || qty <= 0) gaps.push(`${label}: quantity above zero`);
+  });
+  return gaps;
+}
+
+function goodsReceivedNoteGaps(data: FormData): string[] {
+  const gaps: string[] = [];
+  if (!filled(data.purchaseOrderId)) gaps.push("Purchase order (select from list)");
+  if (!filled(data.locationId)) gaps.push("Receive at location");
+  if (!filled(data.dateReceived)) gaps.push("Date received");
+  return gaps;
+}
+
 export function formSubmitGaps(templateCode: string, schema: FormSchema, data: FormData): string[] {
   if (templateCode === DAILY_EXPENSE_TEMPLATE_CODE) return dailyExpenseGaps(data);
+  if (templateCode === "purchase_order") {
+    const gaps = purchaseOrderGaps(data);
+    for (const section of schema.sections) {
+      if (isLineItems(section)) continue;
+      for (const field of section.fields ?? []) {
+        if (field.key === "supplier") continue;
+        if (field.required && !filled(data[field.key])) gaps.push(field.label);
+      }
+    }
+    return gaps;
+  }
+  if (templateCode === "goods_received_note") {
+    const gaps = goodsReceivedNoteGaps(data);
+    for (const section of schema.sections) {
+      if (isLineItems(section)) {
+        const rows = lineRows(data, section.key);
+        section.columns
+          .filter((c) => c.required)
+          .forEach((column) => {
+            rows.forEach((row, index) => {
+              if (!filled(row[column.key])) gaps.push(`${section.title} row ${index + 1}: ${column.label}`);
+            });
+          });
+        continue;
+      }
+      for (const field of section.fields ?? []) {
+        if (["poNumber", "supplier", "receivedAt"].includes(field.key)) continue;
+        if (field.required && !filled(data[field.key])) gaps.push(field.label);
+      }
+    }
+    return gaps;
+  }
 
   const gaps: string[] = [];
   for (const section of schema.sections) {

@@ -24,6 +24,8 @@ import { isServerSnapshotNewer } from "../../lib/form-workbench-sync";
 import { useToast } from "../ToastProvider";
 import { DailyExpenseFields } from "./DailyExpenseFields";
 import { FormFields } from "./FormFields";
+import { GoodsReceivedNoteFields } from "./GoodsReceivedNoteFields";
+import { PurchaseOrderFields } from "./PurchaseOrderFields";
 
 type ApiError = { message?: string; code?: string };
 
@@ -603,6 +605,22 @@ export function FormWorkbench({
               onChange={setData}
               vendors={vendors}
               onPersistHint={() => scheduleAutosave(true)}
+            />
+          ) : form.template_code === "purchase_order" ? (
+            <PurchaseOrderFields
+              schema={schema}
+              data={data}
+              onChange={setData}
+              scopeType={form.scope_type}
+              scopeId={form.scope_id ?? ""}
+            />
+          ) : form.template_code === "goods_received_note" ? (
+            <GoodsReceivedNoteFields
+              schema={schema}
+              data={data}
+              onChange={setData}
+              scopeType={form.scope_type}
+              scopeId={form.scope_id ?? ""}
             />
           ) : (
             <FormFields schema={schema} data={data} onChange={setData} />

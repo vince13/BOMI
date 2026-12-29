@@ -25,9 +25,17 @@ import {
   listInventoryItemInsights,
   listPurchaseOrderStatus,
 } from "../modules/inventory/application/operational-insights";
+import {
+  listProcurementPurchaseOrderDocumentLines,
+  listProcurementPurchaseOrderDocuments,
+} from "../modules/procurement/application/list-purchase-order-documents";
 import { ZodValidationPipe } from "./zod-validation.pipe";
+import { z } from "zod";
 
 const querySchema = operationalListQuerySchema;
+const purchaseOrderLinesQuerySchema = operationalListQuerySchema.and(
+  z.object({ purchaseOrderId: z.string().uuid() }),
+);
 type Query = OperationalListQuery;
 
 interface ReadRoute {
@@ -546,6 +554,36 @@ export class OperationalReadController {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "procurement.read", "procurement_permission_grants");
       return listPurchaseOrderStatus(client, query);
+    });
+  }
+
+  @Get("procurement/purchase-order-documents")
+  @ApiOkResponse({
+    description:
+      "Multi-line purchase order headers (including form-originated orders) with supplier and fulfilment summary.",
+  })
+  async purchaseOrderDocuments(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(querySchema)) query: Query,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await checkScope(client, query, "procurement.read", "procurement_permission_grants");
+      return listProcurementPurchaseOrderDocuments(client, query);
+    });
+  }
+
+  @Get("procurement/purchase-order-document-lines")
+  @ApiOkResponse({
+    description: "Lines for a multi-line purchase order document.",
+  })
+  async purchaseOrderDocumentLines(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(purchaseOrderLinesQuerySchema))
+    query: z.infer<typeof purchaseOrderLinesQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await checkScope(client, query, "procurement.read", "procurement_permission_grants");
+      return listProcurementPurchaseOrderDocumentLines(client, query, query.purchaseOrderId);
     });
   }
 
