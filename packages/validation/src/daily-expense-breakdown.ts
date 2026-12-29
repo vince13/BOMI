@@ -69,11 +69,8 @@ export function normalizeDailyExpenseParentRow(row: Record<string, unknown>): Re
   });
 
   if (normalizedChildren.length === 0) {
-    const rest = { ...next };
-    delete rest[DAILY_EXPENSE_BREAKDOWN_KEY];
-    delete rest.quantity;
-    delete rest.unitPrice;
-    return rest;
+    next[DAILY_EXPENSE_BREAKDOWN_KEY] = normalizedChildren;
+    return next;
   }
 
   const sum = dailyExpenseBreakdownSum({ ...next, [DAILY_EXPENSE_BREAKDOWN_KEY]: normalizedChildren });

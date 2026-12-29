@@ -20,6 +20,7 @@ import {
   readLocalFormDraft,
   writeLocalFormDraft,
 } from "../../lib/form-local-draft";
+import { isServerSnapshotNewer } from "../../lib/form-workbench-sync";
 import { useToast } from "../ToastProvider";
 import { DailyExpenseFields } from "./DailyExpenseFields";
 import { FormFields } from "./FormFields";
@@ -384,7 +385,7 @@ export function FormWorkbench({
   }, [boot.recovered]);
 
   useEffect(() => {
-    if (form.updated_at === lastServerUpdatedAtRef.current) return;
+    if (!isServerSnapshotNewer(form.updated_at, lastServerUpdatedAtRef.current)) return;
     lastServerUpdatedAtRef.current = form.updated_at;
     setRevision(form.revision);
     revisionRef.current = form.revision;

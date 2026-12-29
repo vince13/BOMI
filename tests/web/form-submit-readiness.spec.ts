@@ -39,6 +39,31 @@ describe("form submit readiness", () => {
     expect(formIsReadyToSubmit("purchase_order", schema, { items: [{}] })).toBe(false);
   });
 
+  it("allows draft with itemized scaffold but blocks submit until children exist", () => {
+    const draft = {
+      purchaseDate: "2026-12-20",
+      shopName: "Mile 12",
+      shopAddress: "Market road",
+      vendorPhone: "08010001000",
+      items: [{ id: "1", description: "Payment", breakdown: [], paid: false }],
+    };
+    const gaps = formSubmitGaps("daily_expense", schema, draft);
+    expect(gaps.some((g) => g.includes("itemized line"))).toBe(true);
+    expect(formIsReadyToSubmit("daily_expense", schema, draft)).toBe(false);
+    expect(
+      formIsReadyToSubmit("daily_expense", schema, {
+        ...draft,
+        items: [
+          {
+            id: "1",
+            breakdown: [{ description: "Rice", quantity: "2", unitPrice: "1500" }],
+            paid: false,
+          },
+        ],
+      }),
+    ).toBe(true);
+  });
+
   it("keeps a public daily expense incomplete until vendor and items are filled", () => {
     expect(
       formIsReadyToSubmit("daily_expense", schema, {
