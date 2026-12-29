@@ -6,17 +6,20 @@
   "exports": {
     ".": {
       "types": "./src/index.ts",
-      "node": "./dist/index.js",
+      "import": "./src/index.ts",
+      "require": "./dist/index.js",
       "default": "./src/index.ts"
     },
     "./daily-expense-row": {
       "types": "./src/daily-expense-row.ts",
-      "node": "./dist/daily-expense-row.js",
+      "import": "./src/daily-expense-row.ts",
+      "require": "./dist/daily-expense-row.js",
       "default": "./src/daily-expense-row.ts"
     },
     "./daily-expense-breakdown": {
       "types": "./src/daily-expense-breakdown.ts",
-      "node": "./dist/daily-expense-breakdown.js",
+      "import": "./src/daily-expense-breakdown.ts",
+      "require": "./dist/daily-expense-breakdown.js",
       "default": "./src/daily-expense-breakdown.ts"
     }
   },
