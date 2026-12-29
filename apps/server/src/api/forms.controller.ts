@@ -126,6 +126,31 @@ export class FormsController {
     return attachFormDirectoryLabels(rows);
   }
 
+  @Get(":id/document-links")
+  async documentLinks(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      forms.getFormDocumentLinks(client, id),
+    );
+  }
+
+  @Post(":id/post-canonical")
+  @HttpCode(200)
+  async postCanonical(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(formSubmitSchema.pick({ expectedRevision: true })))
+    body: { expectedRevision: number },
+  ) {
+    const updated = await this.runner.withSession(request, async ({ client }) => {
+      const form = await forms.getForm(client, id);
+      if (form.revision !== body.expectedRevision) {
+        throw new ApiException(409, "form_conflict", "Form revision conflict; reload and retry.");
+      }
+      return forms.retryCanonicalPosting(client, id);
+    });
+    return attachFormCreatorEmails(updated);
+  }
+
   @Get(":id/attachments")
   async attachments(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) =>

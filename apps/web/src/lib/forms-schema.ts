@@ -313,6 +313,9 @@ export function statusLabel(status: string): string {
     submitted: "Submitted",
     under_review: "Under review",
     approved: "Approved",
+    approved_pending_posting: "Approved — posting pending",
+    posted: "Posted to operations",
+    posting_failed: "Posting failed",
     rejected: "Rejected",
     clarification_required: "Clarification required",
     void: "Void",
@@ -321,10 +324,19 @@ export function statusLabel(status: string): string {
 }
 
 export function statusTone(status: string): "info" | "warn" | "success" {
-  if (status === "approved") return "success";
-  if (status === "rejected" || status === "void") return "warn";
+  if (status === "approved" || status === "posted") return "success";
+  if (status === "posting_failed" || status === "rejected" || status === "void") return "warn";
+  if (status === "approved_pending_posting") return "info";
   return "info";
 }
+
+export const CANONICAL_POSTING_TEMPLATE_CODES = new Set([
+  "purchase_order",
+  "goods_received_note",
+  "supplier_invoice_control",
+  "payment_voucher",
+  "petty_cash",
+]);
 
 export interface FormRow {
   id: string;

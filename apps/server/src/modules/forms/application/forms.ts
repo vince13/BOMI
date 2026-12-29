@@ -23,6 +23,9 @@ import {
   normalizeDailyExpenseItems,
   normalizeDailyExpenseParentRow,
 } from "@bomi/validation";
+import { formRequiresCanonicalPosting } from "./canonical-posting/constants";
+import { listDocumentLinksForForm } from "./canonical-posting/document-links";
+import { postCanonicalForm } from "./canonical-posting/post-canonical-form";
 
 export interface FormRow {
   id: string;
@@ -899,28 +902,57 @@ export async function reviewForm(
   });
   const status =
     input.decision === "approve"
-      ? "approved"
+      ? formRequiresCanonicalPosting(form.template_code)
+        ? "approved_pending_posting"
+        : "approved"
       : input.decision === "reject"
         ? "rejected"
         : "clarification_required";
+  const countsAsApproved = status === "approved" || status === "approved_pending_posting";
   try {
     const r = await client.query<FormRow>(
       `UPDATE form_instances
           SET status=$3, reviewed_by=$4::uuid, reviewed_at=now(), review_reason=$5,
-              approved_by = CASE WHEN $3='approved' THEN $4::uuid ELSE approved_by END,
-              approved_at = CASE WHEN $3='approved' THEN now() ELSE approved_at END
+              approved_by = CASE WHEN $6 THEN $4::uuid ELSE approved_by END,
+              approved_at = CASE WHEN $6 THEN now() ELSE approved_at END
         WHERE id=$1::uuid AND revision=$2 AND status IN ('submitted','under_review')
         RETURNING *`,
-      [id, input.expectedRevision, status, actor, input.reason ?? null],
+      [id, input.expectedRevision, status, actor, input.reason ?? null, countsAsApproved],
     );
     if (!r.rows[0])
       throw new ApiException(409, "form_conflict", "Form revision conflict; reload and retry.");
-    const [enriched] = await attachCreatorProfiles(client, [r.rows[0]]);
-    return enriched ?? r.rows[0];
+    let latest = r.rows[0];
+    if (latest.status === "approved_pending_posting") {
+      try {
+        latest = await postCanonicalForm(client, latest);
+      } catch {
+        latest = (await getForm(client, id)) as FormRow;
+      }
+    }
+    const [enriched] = await attachCreatorProfiles(client, [latest]);
+    return enriched ?? latest;
   } catch (error) {
     if (error instanceof ApiException) throw error;
     rethrowForm(error);
   }
+}
+
+export async function retryCanonicalPosting(
+  client: SessionQueryClient,
+  id: string,
+): Promise<FormRow> {
+  const form = await getForm(client, id);
+  if (!["approved_pending_posting", "posting_failed"].includes(form.status)) {
+    throw new ApiException(409, "form_posting_state", "This form is not awaiting canonical posting.");
+  }
+  const updated = await postCanonicalForm(client, form);
+  const [enriched] = await attachCreatorProfiles(client, [updated]);
+  return enriched ?? updated;
+}
+
+export async function getFormDocumentLinks(client: SessionQueryClient, id: string) {
+  await getForm(client, id);
+  return listDocumentLinksForForm(client, id);
 }
 
 export async function voidForm(

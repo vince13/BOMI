@@ -167,7 +167,7 @@ Existing operational grants are tenant-wide (`workflow.submit` / `workflow.appro
 1. Migration + RLS + template seed (PO, GRN, supplier invoice, payment voucher, petty cash).
 2. Service + API + public token route.
 3. PWA: list, detail, fill, print, share.
-4. Canonical linkage (procurement/finance) after approval.
+4. Canonical linkage (procurement/finance) after approval — **in progress (0085, local)** — posting framework, multi-line `procurement_purchase_orders`, lifecycle `approved_pending_posting` / `posted` / `posting_failed`, PO/GRN/supplier-invoice handlers; payment voucher & petty cash deferred.
 5. Employment agreement template.
 6. Tests + hosted preflight.
 

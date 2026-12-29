@@ -7,6 +7,7 @@ import { FormDocument } from "../../../../components/forms/FormDocument";
 import { FormMemberShare } from "../../../../components/forms/FormMemberShare";
 import { FormOwnerCard } from "../../../../components/forms/FormOwnerCard";
 import { FormEvidenceSection } from "../../../../components/forms/FormEvidenceSection";
+import { FormCanonicalPostingPanel } from "../../../../components/forms/FormCanonicalPostingPanel";
 import { FormWorkbench } from "../../../../components/forms/FormWorkbench";
 import { PageHeader } from "../../../../components/PageHeader";
 import { SurfaceCard } from "../../../../components/SurfaceCard";
@@ -214,6 +215,22 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
           This form is the retained source document. It cannot be edited.
         </Callout>
       ) : null}
+      {form.status === "approved_pending_posting" ? (
+        <Callout tone="info" title="Approved — posting pending">
+          Review is complete. Operational posting to procurement or finance has not finished yet.
+        </Callout>
+      ) : null}
+      {form.status === "posted" ? (
+        <Callout tone="success" title="Posted">
+          This approved form has been posted to operations. Linked records appear below.
+        </Callout>
+      ) : null}
+      {form.status === "posting_failed" ? (
+        <Callout tone="warn" title="Posting failed">
+          Review was recorded, but operational posting did not complete. Someone with the required
+          procurement or finance permission can retry posting below.
+        </Callout>
+      ) : null}
       {form.status === "void" ? (
         <Callout tone="warn" title="Void">
           This form is void and kept for audit only. It no longer counts toward operations.
@@ -283,6 +300,18 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
           </p>
         ) : null}
       </SurfaceCard>
+
+      <div className="mt-6">
+        <FormCanonicalPostingPanel
+          formId={form.id}
+          status={form.status}
+          postingError={
+            typeof form.posting_error === "string" ? form.posting_error : null
+          }
+          revision={form.revision}
+          templateCode={form.template_code}
+        />
+      </div>
 
       {!template ? (
         <div className="mt-6">
