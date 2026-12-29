@@ -47,6 +47,9 @@ export const SCHEDULE_CADENCE_OPTIONS = [
 ] as const;
 
 export function governanceInfrastructureUnavailableMessage(code: string): string | null {
+  if (code === "database_schema_not_provisioned") {
+    return "Required database tables or functions are missing. Apply the migrations named in the panel message (0085/0086 for purchase orders, 0075/0076 for AI governance).";
+  }
   if (code === "ai_governance_not_provisioned") {
     return "AI governance tables are not provisioned on this database yet. An operator must apply migrations 0075, 0076 and policy 039 (see docs/implementation/ai-platform-governance/11-deployment-rollback-and-activation.md). Until then, provider connections and task runs from migration 0074 may still work, but checks, budgets, schedules and usage summaries cannot load.";
   }

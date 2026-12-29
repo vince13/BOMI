@@ -55,9 +55,14 @@ export async function listProcurementPurchaseOrderDocuments(
 export async function listProcurementPurchaseOrderDocumentLines(
   client: SessionQueryClient,
   query: OperationalListQuery,
-  purchaseOrderId: string,
+  purchaseOrderId?: string,
 ): Promise<Record<string, unknown>[]> {
-  const params: unknown[] = [purchaseOrderId];
+  const params: unknown[] = [];
+  let poFilter = "";
+  if (purchaseOrderId) {
+    params.push(purchaseOrderId);
+    poFilter = ` AND po.id = $${params.length}::uuid`;
+  }
   const scope = scopeSql(query, params, "po.scope_type", "po.scope_id");
   const limitIndex = params.length + 1;
   params.push(query.limit, query.offset);
@@ -82,8 +87,7 @@ export async function listProcurementPurchaseOrderDocumentLines(
          ON item.tenant_id = line.tenant_id AND item.id = line.item_id
        LEFT JOIN procurement_receipts receipt
          ON receipt.tenant_id = line.tenant_id AND receipt.order_id = line.fulfillment_order_id
-      WHERE line.tenant_id = bomi.current_tenant_id()
-        AND po.id = $1::uuid${scope}
+      WHERE line.tenant_id = bomi.current_tenant_id()${poFilter}${scope}
       ORDER BY line.line_number
       LIMIT $${limitIndex} OFFSET $${limitIndex + 1}`,
     params,

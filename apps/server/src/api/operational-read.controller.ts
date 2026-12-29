@@ -34,7 +34,7 @@ import { z } from "zod";
 
 const querySchema = operationalListQuerySchema;
 const purchaseOrderLinesQuerySchema = operationalListQuerySchema.and(
-  z.object({ purchaseOrderId: z.string().uuid() }),
+  z.object({ purchaseOrderId: z.string().uuid().optional() }),
 );
 type Query = OperationalListQuery;
 

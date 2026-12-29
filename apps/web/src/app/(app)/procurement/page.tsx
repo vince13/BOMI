@@ -76,7 +76,15 @@ export default async function ProcurementWorkspace() {
   const canProcurementWrite =
     canManageSuppliers || canRequest || canOrder || canReceive || canMatch;
 
+  const scopeLabels = new Map(
+    nodes.map((node) => [node.id, `${node.name} (${node.scopeType.replaceAll("_", " ")})`]),
+  );
   const supplierLabels = suppliers.ok ? labelMap(suppliers.data, "id", ["name"]) : new Map();
+  const suppliersDisplay = suppliers.ok
+    ? enrichRowLabels(suppliers.data, [
+        { sourceKey: "scope_id", targetKey: "scope_label", lookup: scopeLabels },
+      ])
+    : [];
   const itemLabels = items.ok ? labelMap(items.data, "id", ["name", "sku"]) : new Map();
   const reqLabels = requisitions.ok
     ? labelMap(requisitions.data, "id", ["description"])
@@ -158,7 +166,7 @@ export default async function ProcurementWorkspace() {
             ...row,
             po_label: number !== "–" ? `${number} · ${supplier}` : supplier,
             origin_label: formId ? "Approved form" : "Direct procurement",
-            form_path: formId ? `/forms/${formId}` : "",
+            form_path: formId ? `/forms/${formId}` : "–",
             fulfillment_status: fulfillmentLabel(row.fulfillment_status),
           };
         }),
@@ -323,8 +331,8 @@ export default async function ProcurementWorkspace() {
   );
 
   const supplierDescription = canManageSuppliers
-    ? "Vendors you buy from. Click Add supplier (top right), enter their trading name, choose scope, then submit — they appear in this list and in purchase order forms."
-    : "Vendors you buy from. To add new suppliers you need supplier-management permission; ask an administrator in Access & permissions.";
+    ? "Procurement suppliers used on purchase order forms and legacy single-item orders. They are separate from daily expense vendors on Forms (expense vendor register). Add matching trading names here when you need the same counterparty on POs."
+    : "Procurement suppliers for purchase orders. Daily expense vendors on Forms are a separate register and are not listed here unless also added as procurement suppliers.";
 
   return (
     <main>
@@ -353,6 +361,16 @@ export default async function ProcurementWorkspace() {
         locationOptions={locOpts}
         canManageInventory={manageInventory}
       />
+      {!poDocuments.ok && poDocuments.code === "database_schema_not_provisioned" ? (
+        <Callout tone="warn" title="Purchase order documents need database migrations">
+          <p className="text-sm">
+            Multi-line purchase order tables are not on this database yet. An operator must apply
+            migrations <code className="text-xs">0085</code> and <code className="text-xs">0086</code>{" "}
+            (forms canonical posting) before headers and lines can load. This is unrelated to AI
+            governance migrations.
+          </p>
+        </Callout>
+      ) : null}
       <ContentSection title="Order pipeline">
         <DataPanel
           title="Purchase order documents"
@@ -366,6 +384,7 @@ export default async function ProcurementWorkspace() {
             "currency",
             "fulfillment_status",
             "origin_label",
+            "form_path",
             "created_at",
           ]}
           empty="No multi-line purchase orders yet. Approve a purchase order form or wait for a future direct multi-line workflow."
@@ -394,6 +413,14 @@ export default async function ProcurementWorkspace() {
           empty="No purchase orders yet."
         />
       </ContentSection>
+      <Callout tone="info" title="Suppliers vs daily expense vendors">
+        <p className="text-sm">
+          <strong>Procurement suppliers</strong> (this page) power purchase order forms and operational
+          buying. <strong>Daily expense vendors</strong> are created on daily expense forms or via
+          Forms → vendor helpers; they share names only — there is no automatic sync. To use a vendor on
+          both, register them in each place or match names manually.
+        </p>
+      </Callout>
       <ContentSection title="Procurement records">
         <DataPanel
           title="Suppliers"
@@ -404,8 +431,8 @@ export default async function ProcurementWorkspace() {
               ? { ...formButton, label: "Add supplier", form: supplierForm }
               : undefined
           }
-          result={suppliers}
-          columns={["name", "scope_type", "created_at"]}
+          result={suppliers.ok ? { ok: true as const, data: suppliersDisplay } : suppliers}
+          columns={["name", "scope_label", "created_at"]}
         />
         <DataPanel
           title="Requisitions"

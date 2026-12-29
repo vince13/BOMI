@@ -52,13 +52,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
         return;
       }
       if (exception.code === "42P01" || exception.code === "42883") {
-        response.status(503).json(
-          errorBody(
-            "ai_governance_not_provisioned",
-            "AI governance database objects are not provisioned in this environment. An operator must apply migrations 0075 and 0076 and policy 039 before these panels can load.",
-            503,
-          ),
-        );
+        response.status(503).json(schemaNotProvisionedBody());
         return;
       }
       response
@@ -83,6 +77,10 @@ export class ApiExceptionFilter implements ExceptionFilter {
       response
         .status(400)
         .json(errorBody("validation_failed", "Request is not valid for the current records.", 400));
+      return;
+    }
+    if (pgCode === "42P01" || pgCode === "42883") {
+      response.status(503).json(schemaNotProvisionedBody());
       return;
     }
 
@@ -127,4 +125,12 @@ function errorBody(
   status: number,
 ): { code: string; message: string; status: number } {
   return { code, message, status };
+}
+
+function schemaNotProvisionedBody(): { code: string; message: string; status: number } {
+  return errorBody(
+    "database_schema_not_provisioned",
+    "Required database tables or functions are missing in this environment. Apply pending migrations before this panel can load (for purchase order documents: 0085 and 0086; for AI governance panels: 0075, 0076, and policy 039).",
+    503,
+  );
 }
