@@ -6,6 +6,8 @@
 
 **Gate B is not satisfied by HTTP 200 on list endpoints alone.** It must prove the operational chain, safety properties, and linkage to source forms.
 
+**Execution (2026-12-29):** `HOSTED_EXECUTION_APPROVED=1 pnpm test:gate-b-hosted` → `gate_b_hosted_ok`. Evidence: `BOMI-FORMS-SLICE-4-GATE-B-VERIFICATION-RESULTS.json`. Render live at `c47d5a8` (includes `2b64910`). Full HTTP chain on hosted Postgres passed via `forms-canonical-posting-http-database.spec.ts`; remote list APIs 200 without/with tenant scope. **Follow-up:** optional PWA `/procurement` walkthrough; investigate harness `purchaseOrderId` filtered query (400).
+
 ---
 
 ## 1. Deploy gate

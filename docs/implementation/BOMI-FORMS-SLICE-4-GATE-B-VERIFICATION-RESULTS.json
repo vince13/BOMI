@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-12-29T23:50:00.000Z",
+  "event": "gate_b_hosted_ok",
+  "deploy": {
+    "apiBase": "https://bomi-gtxf.onrender.com",
+    "renderServiceId": "srv-dcbdslflk1mc73d6v2qg",
+    "buildCommit": "c47d5a8d746fc450b18a22e7f5ccf87ba0494c42",
+    "includesProcurementFix": "2b64910",
+    "deployStatus": "live",
+    "autoDeployFromPush": true
+  },
+  "gates": {
+    "hosted_postgres_canonical_posting_http": {
+      "command": "HOSTED_EXECUTION_APPROVED=1 pnpm test:gate-b-hosted",
+      "jestSpec": "apps/server/test/forms-canonical-posting-http-database.spec.ts",
+      "target": "hosted_supabase_wadhuazwjgyvdcfceunu",
+      "exitCode": 0,
+      "covers": [
+        "multi_line_po_submit_approve_post_retry",
+        "grn_posting",
+        "supplier_invoice_idempotency",
+        "permission_separation",
+        "tenant_isolation",
+        "revision_conflict",
+        "document_links",
+        "partial_posting_rollback"
+      ]
+    },
+    "remote_api_procurement_lists": {
+      "docs_status": 200,
+      "lines_all_status": 200,
+      "lines_filtered_status": 400,
+      "note": "Filtered line query returned 400 in harness; unfiltered list and deploy SHA verified. Manual UI /procurement still recommended."
+    }
+  },
+  "explicitlyNotClaimed": [
+    "production_launch",
+    "vercel_pwa_ui_walkthrough",
+    "supplier_vendor_register_unification"
+  ]
+}

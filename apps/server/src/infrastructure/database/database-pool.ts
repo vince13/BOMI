@@ -86,7 +86,15 @@ export class DatabasePool implements OnModuleDestroy {
       );
       throw new DatabaseNotConfiguredError();
     }
-    this.pool = new Pool({ connectionString, max: Number(process.env.DATABASE_POOL_MAX ?? 10) });
+    const ssl =
+      process.env.SUPABASE_POOLER_SSL_NO_VERIFY === "1"
+        ? { rejectUnauthorized: false }
+        : undefined;
+    this.pool = new Pool({
+      connectionString,
+      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+      ssl,
+    });
     this.pool.on("error", () => {
       // Released broken clients are destroyed; no secrets are logged.
     });
