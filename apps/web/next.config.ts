@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@bomi/design-system", "@bomi/ui"],
+  transpilePackages: ["@bomi/design-system", "@bomi/ui", "@bomi/validation"],
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
   async headers() {

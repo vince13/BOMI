@@ -1,4 +1,7 @@
-import { dailyExpenseRowIsPaid, dailyExpenseRowPaidLabel } from "@bomi/validation";
+import {
+  dailyExpenseRowIsPaid,
+  dailyExpenseRowPaidLabel,
+} from "@bomi/validation/daily-expense-row";
 
 export type FormFieldType =
   "text" | "textarea" | "date" | "number" | "money" | "select" | "signature";

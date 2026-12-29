@@ -9,10 +9,10 @@ import {
 } from "../apps/web/src/lib/forms-schema";
 import {
   dailyExpenseDateQuerySchema,
-  dailyExpenseRowIsPaid,
   expenseVendorCreateSchema,
   formMemberShareSchema,
 } from "../packages/validation/src/forms";
+import { dailyExpenseRowIsPaid } from "../packages/validation/src/daily-expense-row";
 
 const supplier = "11111111-1111-4111-8111-111111111111";
 const reviewer = "22222222-2222-4222-8222-222222222222";

@@ -1,5 +1,5 @@
 import { DAILY_EXPENSE_DESCRIPTION_MAX_WORDS, wordCount } from "./form-display";
-import { dailyExpenseRowIsPaid } from "@bomi/validation";
+import { dailyExpenseRowIsPaid } from "@bomi/validation/daily-expense-row";
 import {
   DAILY_EXPENSE_TEMPLATE_CODE,
   dailyExpenseTotal,
