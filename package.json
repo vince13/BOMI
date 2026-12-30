@@ -139,6 +139,8 @@
     "db:verify-forms-0089": "FORMS_0089_VERIFY_ONLY=1 node scripts/database/apply-forms-0089-procurement-supplier-archive.mjs",
     "db:apply-forms-0090": "node scripts/database/apply-forms-0090-procurement-supplier-register-write.mjs",
     "db:verify-forms-0090": "FORMS_0090_VERIFY_ONLY=1 node scripts/database/apply-forms-0090-procurement-supplier-register-write.mjs",
+    "db:apply-forms-0091": "node scripts/database/apply-forms-0091-procurement-supplier-update-rls.mjs",
+    "db:verify-forms-0091": "FORMS_0091_VERIFY_ONLY=1 node scripts/database/apply-forms-0091-procurement-supplier-update-rls.mjs",
     "db:verify-forms-0087": "FORMS_0087_VERIFY_ONLY=1 node scripts/database/apply-forms-0087-expense-vendor-promotion.mjs",
     "test:intelligence-disposable": "node scripts/database/run-intelligence-sources-disposable.mjs"
   },

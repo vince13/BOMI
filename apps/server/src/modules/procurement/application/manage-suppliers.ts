@@ -11,7 +11,11 @@ async function withProcurementSupplierRegisterMutation<T>(
   try {
     return await run();
   } finally {
-    await client.query(`SELECT set_config($1, '', true)`, [PROCUREMENT_SUPPLIER_REGISTER_GUC]);
+    try {
+      await client.query(`SELECT set_config($1, '', true)`, [PROCUREMENT_SUPPLIER_REGISTER_GUC]);
+    } catch {
+      // Transaction may already be aborted; rollback clears the GUC.
+    }
   }
 }
 

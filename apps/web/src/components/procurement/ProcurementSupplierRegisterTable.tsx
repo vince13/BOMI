@@ -63,6 +63,8 @@ export function ProcurementSupplierRegisterTable({
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  const rawById = useMemo(() => new Map(rows.map((row) => [String(row.id ?? ""), row])), [rows]);
+
   const display = useMemo(
     () =>
       rows.map((row) => {
@@ -94,11 +96,14 @@ export function ProcurementSupplierRegisterTable({
       className={className}
       create={archivedView ? undefined : create}
       viewToggle={<ProcurementSupplierViewToggle archivedView={archivedView} />}
-      rowDetail={(row) => <SupplierDetailPanel row={row} />}
+      rowDetail={(row) => (
+        <SupplierDetailPanel row={rawById.get(String(row.id ?? "")) ?? row} />
+      )}
       rowActions={
         canManage
           ? (row) => {
               const id = String(row.id ?? "");
+              const source = rawById.get(id) ?? row;
               const editing = editingId === id;
               return (
                 <div className="flex min-w-[12rem] flex-col gap-2">
@@ -119,7 +124,7 @@ export function ProcurementSupplierRegisterTable({
                         method="PATCH"
                         scope={false}
                         nodes={nodes}
-                        fields={procurementSupplierEditFields(row)}
+                        fields={procurementSupplierEditFields(source)}
                         uniqueNames={[
                           {
                             field: "name",

@@ -51,4 +51,5 @@ export const FORMS_SCHEMA_FILES = [
   "database/migrations/0088_procurement_supplier_contact_details.sql",
   "database/migrations/0089_procurement_supplier_archive.sql",
   "database/migrations/0090_procurement_supplier_register_supply_write.sql",
+  "database/migrations/0091_procurement_supplier_update_rls.sql",
 ];

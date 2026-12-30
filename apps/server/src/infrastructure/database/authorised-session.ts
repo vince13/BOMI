@@ -13,8 +13,11 @@ export interface SessionQueryClient {
 }
 
 export class AuthorisedSessionError extends Error {
-  constructor(readonly code?: string) {
-    super("Authorised session failed");
+  constructor(
+    readonly code?: string,
+    message?: string,
+  ) {
+    super(message?.trim() || "Authorised session failed");
     this.name = "AuthorisedSessionError";
   }
 }
@@ -114,7 +117,7 @@ export async function openAuthorisedSession<T>(
     if (error instanceof ApiException) {
       throw error;
     }
-    throw new AuthorisedSessionError(databaseErrorCode(error));
+    throw new AuthorisedSessionError(databaseErrorCode(error), databaseErrorMessage(error));
   } finally {
     await clearConnection(client);
   }
@@ -126,7 +129,7 @@ async function clearConnection(client: SessionQueryClient): Promise<void> {
     await client.query("SELECT set_config('bomi.tenant_id', $1, false)", [""]);
     await client.query("RESET ROLE");
   } catch {
-    throw new AuthorisedSessionError();
+    // Connection may still be aborted; pool will discard when destroy is set.
   }
 }
 
@@ -134,6 +137,14 @@ function databaseErrorCode(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null && "code" in error) {
     const code = (error as { code?: unknown }).code;
     return typeof code === "string" ? code : undefined;
+  }
+  return undefined;
+}
+
+function databaseErrorMessage(error: unknown): string | undefined {
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+    return typeof message === "string" ? message : undefined;
   }
   return undefined;
 }
