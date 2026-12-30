@@ -19,8 +19,8 @@ A one-off shop on an expense is not automatically a formal supplier. Promotion i
 1. User saves or selects an **active** expense vendor on a private Daily Expense form (not on public share links without persistence).
 2. If the user has `procurement.manage_suppliers` for at least one node, they can open **Register as a Procurement supplier**.
 3. They choose **Procurement scope** (business, location, etc.) within their grants and confirm.
-4. Server creates a **new** `procurement_suppliers` row, sets `expense_vendors.linked_procurement_supplier_id` plus scope columns, and leaves the vendor row intact.
-5. The supplier appears in Procurement supplier pickers for that scope.
+4. Server creates a **new** `procurement_suppliers` row, sets `expense_vendors.linked_procurement_supplier_id` plus scope columns, and leaves the vendor row intact. **Name, address, phone, account number, and bank** are copied from the expense vendor when present; **email is not copied** (optional on procurement suppliers only).
+5. The supplier appears in Procurement supplier pickers for that scope. Contact fields can be edited on **Procurement → Suppliers** without affecting the expense vendor register.
 
 ## API
 
@@ -31,6 +31,8 @@ A one-off shop on an expense is not automatically a formal supplier. Promotion i
 - Name collision at scope: `409 procurement_supplier_name_conflict` (does not attach to an existing supplier)
 
 ## Schema
+
+Migration `0088_procurement_supplier_contact_details.sql` adds optional `address`, `phone`, `email`, `account_number`, and `bank` on `procurement_suppliers` (apply before deploying API that inserts those columns).
 
 Migration `0087_expense_vendor_procurement_promotion.sql`:
 

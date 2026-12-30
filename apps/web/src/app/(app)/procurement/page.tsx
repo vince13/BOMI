@@ -12,6 +12,9 @@ import {
 import { enrichRowLabels, labelMap } from "../../../lib/display-rows";
 import { DataPanel } from "../../../components/DataPanel";
 import { ApiForm } from "../../../components/ApiForm";
+import { ProcurementSupplierRegisterTable } from "../../../components/procurement/ProcurementSupplierRegisterTable";
+import { procurementSupplierContactFields } from "../../../components/procurement/procurement-supplier-fields";
+import type { ScopedNameEntry } from "../../../lib/api-form-validation";
 import { PageHeader } from "../../../components/PageHeader";
 import { ModuleIntelligencePanel } from "../../../components/intelligence/ModuleIntelligencePanel";
 import { ContentSection } from "../../../components/ContentSection";
@@ -80,6 +83,13 @@ export default async function ProcurementWorkspace() {
     nodes.map((node) => [node.id, `${node.name} (${node.scopeType.replaceAll("_", " ")})`]),
   );
   const supplierLabels = suppliers.ok ? labelMap(suppliers.data, "id", ["name"]) : new Map();
+  const supplierNameEntries: readonly ScopedNameEntry[] = suppliers.ok
+    ? suppliers.data.map((row) => ({
+        value: String(row.name ?? ""),
+        scopeType: String(row.scope_type ?? ""),
+        scopeId: String(row.scope_id ?? ""),
+      }))
+    : [];
   const suppliersDisplay = suppliers.ok
     ? enrichRowLabels(suppliers.data, [
         { sourceKey: "scope_id", targetKey: "scope_label", lookup: scopeLabels },
@@ -191,17 +201,11 @@ export default async function ProcurementWorkspace() {
   const supplierForm = (
     <ApiForm
       title="New supplier"
-      description="Register a vendor before you place purchase orders. The supplier is saved for the scope you pick below."
+      description="Register a supplier for purchase orders at the scope you choose. Contact and bank fields are optional. Names must be unique per scope — duplicate names are blocked before save."
       endpoint="/api/bomi/business-control/procurement/suppliers"
       nodes={nodes}
-      fields={[
-        {
-          name: "name",
-          label: "Supplier name",
-          required: true,
-          placeholder: "Trading name, e.g. Fresh Farms Ltd",
-        },
-      ]}
+      fields={procurementSupplierContactFields}
+      uniqueNames={[{ field: "name", existing: supplierNameEntries }]}
       submitLabel="Add supplier"
       testId="form-Add supplier"
     />
@@ -331,8 +335,8 @@ export default async function ProcurementWorkspace() {
   );
 
   const supplierDescription = canManageSuppliers
-    ? "Procurement suppliers used on purchase order forms and legacy single-item orders. They are separate from daily expense vendors on Forms (expense vendor register). Add matching trading names here when you need the same counterparty on POs."
-    : "Procurement suppliers for purchase orders. Daily expense vendors on Forms are a separate register and are not listed here unless also added as procurement suppliers.";
+    ? "Suppliers for purchase orders at each organisation scope. Phone, email, address, and bank details are optional. Names must be unique per scope. You can also promote a saved daily expense vendor to copy contact details once."
+    : "Procurement suppliers for purchase orders. Daily expense vendors on Forms are a separate register.";
 
   return (
     <main>
@@ -415,24 +419,28 @@ export default async function ProcurementWorkspace() {
       </ContentSection>
       <Callout tone="info" title="Suppliers vs daily expense vendors">
         <p className="text-sm">
-          <strong>Procurement suppliers</strong> (this page) power purchase order forms and operational
-          buying. <strong>Daily expense vendors</strong> are created on daily expense forms or via
-          Forms → vendor helpers; they share names only — there is no automatic sync. To use a vendor on
-          both, register them in each place or match names manually.
+          <strong>Procurement suppliers</strong> (this page) power purchase orders.{" "}
+          <strong>Daily expense vendors</strong> live on Forms. Registers stay separate, but you can{" "}
+          <strong>Register as a Procurement supplier</strong> on a saved expense vendor to copy name and
+          contact details once. After that, edit each register independently.
         </p>
       </Callout>
       <ContentSection title="Procurement records">
-        <DataPanel
+        <ProcurementSupplierRegisterTable
           title="Suppliers"
           description={supplierDescription}
           className="mt-0"
+          rows={suppliersDisplay}
+          nodes={nodes}
+          canManage={canManageSuppliers}
+          supplierNameEntries={supplierNameEntries}
+          empty="No suppliers yet."
+          testId="table-Suppliers"
           create={
             canManageSuppliers
               ? { ...formButton, label: "Add supplier", form: supplierForm }
               : undefined
           }
-          result={suppliers.ok ? { ok: true as const, data: suppliersDisplay } : suppliers}
-          columns={["name", "scope_label", "created_at"]}
         />
         <DataPanel
           title="Requisitions"

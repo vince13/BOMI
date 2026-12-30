@@ -1,0 +1,12 @@
+{
+  "event": "forms_0088_applied",
+  "migration_id": "0088",
+  "migration_file": "0088_procurement_supplier_contact_details.sql",
+  "applied_at": "2026-12-30",
+  "verify": {
+    "event": "forms_0088_verify_ok",
+    "columns": ["account_number", "address", "bank", "email", "phone"]
+  },
+  "staging_project_ref": "wadhuazwjgyvdcfceunu",
+  "note": "Apply before API deploy that inserts procurement_suppliers contact columns."
+}

@@ -7,7 +7,6 @@ import {
   DAILY_EXPENSE_TEMPLATE_CODE,
   dailyExpenseTotal,
   deriveTotals,
-  moneyValue,
   normalizeDailyExpenseItems,
   type ExpenseVendor,
   type FormData,
@@ -118,6 +117,22 @@ export function FormWorkbench({
   const [data, setData] = useState<FormData>(boot.data);
   const dataRef = useRef(data);
   dataRef.current = data;
+
+  const payloadDataFrom = useCallback(
+    (source: FormData): FormData => {
+      if (form.template_code !== DAILY_EXPENSE_TEMPLATE_CODE) return source;
+      const totalValue = dailyExpenseTotal(source).toFixed(2);
+      const withTotals = { ...source, subtotal: totalValue, total: totalValue };
+      return normalizeDailyExpenseItems(withTotals as Record<string, unknown>) as FormData;
+    },
+    [form.template_code],
+  );
+
+  const persistSnapshotJson = useCallback(
+    (source: FormData) => JSON.stringify(payloadDataFrom(source)),
+    [payloadDataFrom],
+  );
+
   const [revision, setRevision] = useState(form.revision);
   const [reason, setReason] = useState("");
   const [voidReason, setVoidReason] = useState("");
@@ -129,23 +144,30 @@ export function FormWorkbench({
   const [sessionAttention, setSessionAttention] = useState(false);
   const [lastAutoSavedAt, setLastAutoSavedAt] = useState<number | null>(null);
 
-  const lastSavedJson = useRef(JSON.stringify(boot.data));
+  const lastSavedJson = useRef<string | null>(null);
   const revisionRef = useRef(revision);
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const persistInFlight = useRef(false);
   const persistQueued = useRef(false);
   const lastServerUpdatedAtRef = useRef(form.updated_at);
 
+  if (lastSavedJson.current === null) {
+    lastSavedJson.current = persistSnapshotJson(boot.data);
+  }
+
   revisionRef.current = revision;
 
-  const applyServerForm = useCallback((latest: FormRow, serverData: FormData) => {
-    setRevision(latest.revision);
-    revisionRef.current = latest.revision;
-    if (latest.updated_at) lastServerUpdatedAtRef.current = latest.updated_at;
-    setData(serverData);
-    lastSavedJson.current = JSON.stringify(serverData);
-    clearLocalFormDraft(form.id);
-  }, [form.id]);
+  const applyServerForm = useCallback(
+    (latest: FormRow, serverData: FormData) => {
+      setRevision(latest.revision);
+      revisionRef.current = latest.revision;
+      if (latest.updated_at) lastServerUpdatedAtRef.current = latest.updated_at;
+      setData(serverData);
+      lastSavedJson.current = persistSnapshotJson(serverData);
+      clearLocalFormDraft(form.id);
+    },
+    [form.id, persistSnapshotJson],
+  );
 
   const editable =
     canSubmit && (form.status === "draft" || form.status === "clarification_required");
@@ -153,31 +175,15 @@ export function FormWorkbench({
     canApprove && !isCreator && ["submitted", "under_review"].includes(form.status);
   const submitGaps = editable ? formSubmitGaps(form.template_code, schema, data) : [];
   const submitReady = submitGaps.length === 0;
-  const dirty = JSON.stringify(data) !== lastSavedJson.current;
-  const savedData =
-    typeof form.data === "object" && form.data !== null ? (form.data as FormData) : {};
-  const recordedDailyTotal = moneyValue(savedData.total);
-  const dailyExpenseNeedsSave =
-    form.template_code === DAILY_EXPENSE_TEMPLATE_CODE &&
-    (recordedDailyTotal === null || Math.abs(recordedDailyTotal - dailyExpenseTotal(data)) > 0.005);
+  const dirty = persistSnapshotJson(data) !== lastSavedJson.current;
   const shareable = canSubmit && ["draft", "clarification_required"].includes(form.status);
   const voidable = canApprove && form.status !== "void";
-  const needsPersist = dirty || dailyExpenseNeedsSave;
+  const needsPersist = dirty;
 
   function reset() {
     setError("");
     setMessage("");
   }
-
-  const payloadDataFrom = useCallback(
-    (source: FormData): FormData => {
-      if (form.template_code !== DAILY_EXPENSE_TEMPLATE_CODE) return source;
-      const totalValue = dailyExpenseTotal(source).toFixed(2);
-      const withTotals = { ...source, subtotal: totalValue, total: totalValue };
-      return normalizeDailyExpenseItems(withTotals as Record<string, unknown>) as FormData;
-    },
-    [form.template_code],
-  );
 
   const payloadData = useCallback(
     (): FormData => payloadDataFrom(dataRef.current),
@@ -240,7 +246,7 @@ export function FormWorkbench({
       if (!editable || busy) return;
       const nextData = payloadData();
       const snapshotJson = JSON.stringify(nextData);
-      if (snapshotJson === lastSavedJson.current && !dailyExpenseNeedsSave) return;
+      if (snapshotJson === lastSavedJson.current) return;
 
       if (persistInFlight.current) {
         persistQueued.current = true;
@@ -262,11 +268,13 @@ export function FormWorkbench({
         }
         const stillEditing =
           JSON.stringify(payloadDataFrom(dataRef.current)) !== snapshotJson;
-        if (!stillEditing && updated.data && typeof updated.data === "object") {
+        if (stillEditing) {
+          lastSavedJson.current = snapshotJson;
+        } else if (updated.data && typeof updated.data === "object") {
           const merged = updated.data as FormData;
           setData(merged);
-          lastSavedJson.current = JSON.stringify(merged);
-        } else if (!stillEditing) {
+          lastSavedJson.current = persistSnapshotJson(merged);
+        } else {
           lastSavedJson.current = snapshotJson;
         }
         clearLocalFormDraft(form.id);
@@ -325,8 +333,8 @@ export function FormWorkbench({
       editable,
       busy,
       payloadData,
-      dailyExpenseNeedsSave,
       form.id,
+      persistSnapshotJson,
       form.updated_at,
       router,
       patchDraft,
@@ -399,7 +407,7 @@ export function FormWorkbench({
       typeof form.data === "object" && form.data !== null ? (form.data as FormData) : null;
     if (server) {
       setData(server);
-      lastSavedJson.current = JSON.stringify(server);
+      lastSavedJson.current = persistSnapshotJson(server);
     }
   }, [dirty, form.data, form.revision, form.updated_at]);
 
@@ -425,7 +433,7 @@ export function FormWorkbench({
       if (updated.data && typeof updated.data === "object") {
         const merged = updated.data as FormData;
         setData(merged);
-        lastSavedJson.current = JSON.stringify(merged);
+        lastSavedJson.current = persistSnapshotJson(merged);
       }
       clearLocalFormDraft(form.id);
       announceSuccess(success);
@@ -472,13 +480,13 @@ export function FormWorkbench({
       const nextData = payloadData();
       const snapshotJson = JSON.stringify(nextData);
       let nextRevision = revisionRef.current;
-      if (snapshotJson !== lastSavedJson.current || dailyExpenseNeedsSave) {
+      if (snapshotJson !== lastSavedJson.current) {
         const saved = await patchDraft(nextData);
         nextRevision = saved.revision;
         setRevision(saved.revision);
         revisionRef.current = saved.revision;
-        lastSavedJson.current = JSON.stringify(
-          saved.data && typeof saved.data === "object" ? saved.data : nextData,
+        lastSavedJson.current = persistSnapshotJson(
+          saved.data && typeof saved.data === "object" ? (saved.data as FormData) : nextData,
         );
         clearLocalFormDraft(form.id);
       }

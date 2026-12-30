@@ -133,6 +133,8 @@
     "db:apply-forms-0085": "node scripts/database/apply-forms-0085-canonical-posting.mjs",
     "db:verify-forms-0085": "FORMS_0085_VERIFY_ONLY=1 node scripts/database/apply-forms-0085-canonical-posting.mjs",
     "db:apply-forms-0087": "node scripts/database/apply-forms-0087-expense-vendor-promotion.mjs",
+    "db:apply-forms-0088": "node scripts/database/apply-forms-0088-procurement-supplier-contact.mjs",
+    "db:verify-forms-0088": "FORMS_0088_VERIFY_ONLY=1 node scripts/database/apply-forms-0088-procurement-supplier-contact.mjs",
     "db:verify-forms-0087": "FORMS_0087_VERIFY_ONLY=1 node scripts/database/apply-forms-0087-expense-vendor-promotion.mjs",
     "test:intelligence-disposable": "node scripts/database/run-intelligence-sources-disposable.mjs"
   },

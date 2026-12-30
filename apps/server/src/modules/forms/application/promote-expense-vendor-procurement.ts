@@ -38,11 +38,16 @@ export async function promoteExpenseVendorToProcurementSupplier(
     id: string;
     name: string;
     status: string;
+    address: string | null;
+    phone: string | null;
+    account_number: string | null;
+    bank: string | null;
     linked_procurement_supplier_id: string | null;
     promoted_procurement_scope_type: string | null;
     promoted_procurement_scope_id: string | null;
   }>(
-    `SELECT id, name, status, linked_procurement_supplier_id,
+    `SELECT id, name, status, address, phone, account_number, bank,
+            linked_procurement_supplier_id,
             promoted_procurement_scope_type, promoted_procurement_scope_id
        FROM expense_vendors
       WHERE id = $1::uuid AND tenant_id = bomi.current_tenant_id()
@@ -86,11 +91,19 @@ export async function promoteExpenseVendorToProcurementSupplier(
     );
     let supplierId: string;
     try {
+      const address = vendor.address?.trim() || null;
+      const phone = vendor.phone?.trim() || null;
+      const accountNumber = vendor.account_number?.trim() || null;
+      const bank = vendor.bank?.trim() || null;
       const inserted = await client.query<{ id: string; name: string }>(
-        `INSERT INTO procurement_suppliers (tenant_id, name, scope_type, scope_id, owner_user_account_id)
-         VALUES (bomi.current_tenant_id(), $1, $2, $3::uuid, bomi.current_user_account_id())
+        `INSERT INTO procurement_suppliers (
+           tenant_id, name, address, phone, email, account_number, bank,
+           scope_type, scope_id, owner_user_account_id
+         ) VALUES (
+           bomi.current_tenant_id(), $1, $2, $3, NULL, $4, $5, $6, $7::uuid, bomi.current_user_account_id()
+         )
          RETURNING id, name`,
-        [name, input.scopeType, input.scopeId],
+        [name, address, phone, accountNumber, bank, input.scopeType, input.scopeId],
       );
       const row = inserted.rows[0];
       if (!row?.id) {

@@ -17,6 +17,7 @@ import {
   procurementOrderSchema,
   procurementRequisitionSchema,
   procurementSupplierSchema,
+  procurementSupplierUpdateSchema,
   stockMovementSchema,
 } from "@bomi/validation";
 import { z } from "zod";
@@ -37,6 +38,10 @@ import {
   recordGoodsReceipt,
   recordStockMovement,
 } from "../modules/procurement/application/record-supply";
+import {
+  normalizeSupplierContactInput,
+  updateProcurementSupplier,
+} from "../modules/procurement/application/manage-suppliers";
 import {
   archiveInventoryItem,
   archiveInventoryLocation,
@@ -167,11 +172,52 @@ export class BusinessControlController {
         scopeType: body.scopeType,
         scopeId: body.scopeId,
       });
+      const contact = normalizeSupplierContactInput(body);
       return insert(
         client,
-        `INSERT INTO procurement_suppliers (tenant_id, name, scope_type, scope_id, owner_user_account_id) VALUES (bomi.current_tenant_id(), $1, $2, $3::uuid, bomi.current_user_account_id())`,
-        [body.name, body.scopeType, body.scopeId],
+        `INSERT INTO procurement_suppliers (
+           tenant_id, name, address, phone, email, account_number, bank,
+           scope_type, scope_id, owner_user_account_id
+         ) VALUES (
+           bomi.current_tenant_id(), $1, $2, $3, $4, $5, $6, $7, $8::uuid, bomi.current_user_account_id()
+         )`,
+        [
+          body.name,
+          contact.address,
+          contact.phone,
+          contact.email,
+          contact.account_number,
+          contact.bank,
+          body.scopeType,
+          body.scopeId,
+        ],
       );
+    });
+  }
+
+  @Patch("procurement/suppliers/:id")
+  async patchProcurementSupplier(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(procurementSupplierUpdateSchema))
+    body: z.infer<typeof procurementSupplierUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text
+           FROM procurement_suppliers
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Supplier was not found.");
+      await requirePermission(client, {
+        table: "procurement_permission_grants",
+        permissionCode: "procurement.manage_suppliers",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return updateProcurementSupplier(client, id, body);
     });
   }
 

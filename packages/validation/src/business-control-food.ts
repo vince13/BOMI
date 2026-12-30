@@ -67,7 +67,45 @@ export const procurementInvoiceMatchSchema = z
     ...scope,
   })
   .strict();
-export const procurementSupplierSchema = z.object({ name, ...scope }).strict();
+const optionalSupplierLine = (max: number) =>
+  z.union([z.string().trim().min(1).max(max), z.literal("")]).optional();
+
+const optionalSupplierEmail = z
+  .union([z.string().trim().email().max(200), z.literal("")])
+  .optional();
+
+export const procurementSupplierSchema = z
+  .object({
+    name,
+    address: optionalSupplierLine(1000),
+    phone: optionalSupplierLine(50),
+    email: optionalSupplierEmail,
+    accountNumber: optionalSupplierLine(100),
+    bank: optionalSupplierLine(200),
+    ...scope,
+  })
+  .strict();
+
+export const procurementSupplierUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    address: z.union([z.string().trim().min(1).max(1000), z.literal(""), z.null()]).optional(),
+    phone: z.union([z.string().trim().min(1).max(50), z.literal(""), z.null()]).optional(),
+    email: z.union([z.string().trim().email().max(200), z.literal(""), z.null()]).optional(),
+    accountNumber: z.union([z.string().trim().min(1).max(100), z.literal(""), z.null()]).optional(),
+    bank: z.union([z.string().trim().min(1).max(200), z.literal(""), z.null()]).optional(),
+  })
+  .strict()
+  .refine(
+    (body) =>
+      body.name !== undefined ||
+      body.address !== undefined ||
+      body.phone !== undefined ||
+      body.email !== undefined ||
+      body.accountNumber !== undefined ||
+      body.bank !== undefined,
+    { message: "Provide at least one field to update." },
+  );
 export const procurementRequisitionSchema = z
   .object({ itemId: uuid, quantity: positiveAmount, description: name, ...scope })
   .strict();

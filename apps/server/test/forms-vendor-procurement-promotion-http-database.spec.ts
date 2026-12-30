@@ -187,11 +187,13 @@ dbDescribe("Forms vendor → procurement supplier promotion (disposable PostgreS
     expect(row?.linkedProcurementSupplierId).toBe(promoted.body.procurementSupplierId);
 
     const suppliers = await api("get", "/api/v1/operational/procurement/suppliers", authPromoter()).expect(200);
-    expect(
-      (suppliers.body as Array<{ id: string }>).some(
-        (item) => item.id === promoted.body.procurementSupplierId,
-      ),
-    ).toBe(true);
+    const supplierRow = (suppliers.body as Array<Record<string, unknown>>).find(
+      (item) => item.id === promoted.body.procurementSupplierId,
+    );
+    expect(supplierRow).toBeDefined();
+    expect(supplierRow?.phone).toBe("08010000001");
+    expect(supplierRow?.address).toBe("1 Market Road");
+    expect(supplierRow?.email ?? null).toBeNull();
   });
 
   it("does not create duplicate suppliers on repeat promotion", async () => {
