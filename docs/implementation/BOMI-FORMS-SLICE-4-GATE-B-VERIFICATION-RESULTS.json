@@ -1,13 +1,40 @@
 {
-  "capturedAt": "2026-12-29T23:50:00.000Z",
+  "capturedAt": "2026-12-30T01:38:00.000Z",
   "event": "gate_b_hosted_ok",
   "deploy": {
     "apiBase": "https://bomi-gtxf.onrender.com",
     "renderServiceId": "srv-dcbdslflk1mc73d6v2qg",
-    "buildCommit": "c47d5a8d746fc450b18a22e7f5ccf87ba0494c42",
+    "buildCommit": "e07063bc490437fcf6982f8c19cdbec6a5145252",
+    "originMainAtVerification": "e07063bc490437fcf6982f8c19cdbec6a5145252",
+    "harnessFixCommit": "28092c8e5a8c74f951b9418f48be77d36d77dc58",
     "includesProcurementFix": "2b64910",
+    "includesPoLineQueryFix": "e07063b",
     "deployStatus": "live",
     "autoDeployFromPush": true
+  },
+  "rootCause": {
+    "classification": "test_harness_defect",
+    "applicationDefect": false,
+    "summary": "Hosted Gate B reuses persistent Supabase staging data. Later scenarios granted procurement.request/order to the reviewer via additive INSERTs; seed never revoked them. On reruns the first scenario auto-posted successfully under the reviewer's session and returned posted.",
+    "fix": "Tag harness grants with owner_user_account_id = slice-4 submitter fixture; revoke only harness-owned procurement.request/order on the reviewer before each test; legacy self-owned reviewer grants cleaned once in seed."
+  },
+  "grantCleanupSafety": {
+    "reviewerActor": "22222222-2222-4222-8222-222222222222",
+    "tenantFixture": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "businessScope": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab",
+    "harnessGrantOwner": "11111111-1111-4111-8111-111111111111",
+    "codesRemoved": ["procurement.request", "procurement.order"],
+    "preservesOtherOwnerGrants": true,
+    "beforeGateRun": {
+      "harness_owned_approver_posting": 0,
+      "other_owned_approver_posting": 0,
+      "poster_procurement_order": 1
+    },
+    "afterGateRun": {
+      "harness_owned_approver_posting": 0,
+      "other_owned_approver_posting": 0,
+      "poster_procurement_order": 1
+    }
   },
   "gates": {
     "hosted_postgres_canonical_posting_http": {
@@ -15,35 +42,41 @@
       "jestSpec": "apps/server/test/forms-canonical-posting-http-database.spec.ts",
       "target": "hosted_supabase_wadhuazwjgyvdcfceunu",
       "exitCode": 0,
-      "covers": [
-        "multi_line_po_submit_approve_post_retry",
-        "grn_posting",
-        "supplier_invoice_idempotency",
-        "permission_separation",
-        "tenant_isolation",
-        "revision_conflict",
-        "document_links",
-        "partial_posting_rollback"
-      ]
+      "testsPassed": 6,
+      "testsTotal": 6
     },
     "remote_api_procurement_lists": {
       "docs_status": 200,
       "lines_all_status": 200,
-      "lines_filtered_status": 400,
-      "root_cause": "operationalListQuerySchema.strict().and(purchaseOrderId) rejected purchaseOrderId key",
-      "fix": "purchaseOrderLinesQuerySchema via operationalListQueryBase.extend({ purchaseOrderId })",
-      "fix_deployed": false
+      "lines_filtered_status": 200,
+      "fix_deployed": true
     },
     "hosted_pwa_procurement": {
       "command": "PLAYWRIGHT_CHROME=chrome pnpm test:gate-b-hosted-pwa",
       "passed": 3,
+      "total": 3,
       "session_mode": "slice4_jwt_default",
-      "note": "BOMI_CUSTOMER_TEST_* lacks procurement.read on rehearsal tenant; use BOMI_GATE_B_PWA_CUSTOMER=1 only for login smoke"
+      "againstBuildCommit": "e07063bc490437fcf6982f8c19cdbec6a5145252"
+    },
+    "unit_po_line_query_schema": {
+      "command": "pnpm exec jest apps/server/test/purchase-order-lines-query-schema.spec.ts",
+      "exitCode": 0,
+      "testsPassed": 3
     }
   },
+  "verifiedBehaviour": [
+    "approval_without_posting_permission_then_retry_post_canonical",
+    "permission_separation_tenant_isolation_idempotency",
+    "partial_posting_rollback_bad_item",
+    "revision_conflict_concurrent_post",
+    "supplier_invoice_idempotent_retry",
+    "filtered_and_unfiltered_po_line_list_http_200"
+  ],
   "explicitlyNotClaimed": [
     "production_launch",
-    "vercel_pwa_ui_walkthrough",
-    "supplier_vendor_register_unification"
+    "production_sign_off",
+    "customer_rehearsal_tenant_procurement_without_procurement_read",
+    "supplier_vendor_register_unification",
+    "full_manual_production_customer_po_grn_invoice_chain"
   ]
 }

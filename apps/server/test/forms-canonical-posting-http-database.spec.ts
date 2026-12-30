@@ -30,6 +30,9 @@ const issuer = process.env.SUPABASE_JWT_ISSUER ?? "https://project-ref.supabase.
 const audience = process.env.SUPABASE_JWT_AUDIENCE ?? "authenticated";
 const scope = { scopeType: "business" as const, scopeId: business };
 
+/** All grants inserted by this spec are owned by the submitter fixture (not the grantee). */
+const slice4HarnessGrantOwner = userSubmitter;
+
 function token(subject: string): string {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
   const body = Buffer.from(
@@ -43,6 +46,59 @@ const authSubmitter = () => `Bearer ${token(subjectSubmitter)}`;
 const authApprover = () => `Bearer ${token(subjectApprover)}`;
 const authPoster = () => `Bearer ${token(subjectPoster)}`;
 const authOtherTenant = () => `Bearer ${token(subjectOtherTenant)}`;
+
+/**
+ * Remove only procurement posting grants provisioned by this harness for the slice-4 reviewer.
+ * Scoped to: slice-4 tenant, single actor, business scope, active status, harness owner id,
+ * and permission codes procurement.request | procurement.order.
+ */
+async function revokeHarnessProcurementPostingGrants(
+  admin: Client,
+  actorId: string,
+  scopeType: string,
+  scopeId: string,
+): Promise<number> {
+  const r = await admin.query(
+    `DELETE FROM procurement_permission_grants AS g
+      USING permissions AS perm
+     WHERE g.permission_id = perm.id
+       AND g.tenant_id = $1::uuid
+       AND g.actor_user_account_id = $2::uuid
+       AND g.scope_type = $3
+       AND g.scope_id = $4::uuid
+       AND g.status = 'active'
+       AND g.owner_user_account_id = $5::uuid
+       AND perm.code IN ('procurement.request', 'procurement.order')`,
+    [tenant, actorId, scopeType, scopeId, slice4HarnessGrantOwner],
+  );
+  return r.rowCount ?? 0;
+}
+
+/**
+ * One-time cleanup for grants created before harness-owner tagging (owner equalled actor).
+ * Same tenant / actor / scope / codes as above; does not touch grants owned by other accounts.
+ */
+async function revokeLegacySelfOwnedProcurementPostingGrants(
+  admin: Client,
+  actorId: string,
+  scopeType: string,
+  scopeId: string,
+): Promise<number> {
+  const r = await admin.query(
+    `DELETE FROM procurement_permission_grants AS g
+      USING permissions AS perm
+     WHERE g.permission_id = perm.id
+       AND g.tenant_id = $1::uuid
+       AND g.actor_user_account_id = $2::uuid
+       AND g.owner_user_account_id = $2::uuid
+       AND g.scope_type = $3
+       AND g.scope_id = $4::uuid
+       AND g.status = 'active'
+       AND perm.code IN ('procurement.request', 'procurement.order')`,
+    [tenant, actorId, scopeType, scopeId],
+  );
+  return r.rowCount ?? 0;
+}
 
 async function grantCodes(
   admin: Client,
@@ -58,7 +114,7 @@ async function grantCodes(
     for (const code of codes) {
       await admin.query(
         `INSERT INTO ${table} (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
-         SELECT $1, $2, perm.id, $3, $4::uuid, 'active', $2
+         SELECT $1, $2, perm.id, $3, $4::uuid, 'active', $6::uuid
          FROM permissions AS perm
          WHERE perm.code = $5
            AND NOT EXISTS (
@@ -66,7 +122,7 @@ async function grantCodes(
              WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = perm.id
                AND g.scope_type = $3 AND g.scope_id IS NOT DISTINCT FROM $4::uuid AND g.status = 'active'
            )`,
-        [tenant, actorId, scopeType, scopeId, code],
+        [tenant, actorId, scopeType, scopeId, code, slice4HarnessGrantOwner],
       );
     }
     await admin.query("COMMIT");
@@ -149,6 +205,7 @@ async function seed(admin: Client): Promise<void> {
        VALUES ($1, $2, 'Main store', 'business', $3, $4) ON CONFLICT DO NOTHING`,
       [tenant, locationId, business, userSubmitter],
     );
+    await revokeLegacySelfOwnedProcurementPostingGrants(admin, userApprover, "business", business);
     await grantCodes(admin, "workflow_permission_grants", userSubmitter, ["workflow.submit"], "business", business);
     await grantCodes(
       admin,
@@ -192,6 +249,7 @@ async function seed(admin: Client): Promise<void> {
       "business",
       business,
     );
+    await revokeHarnessProcurementPostingGrants(admin, userApprover, "business", business);
     await grantCodes(admin, "inventory_permission_grants", userPoster, ["inventory.read"], "business", business);
     await admin.query("SET LOCAL session_replication_role = DEFAULT");
     await admin.query("COMMIT");
@@ -222,6 +280,10 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
     await app?.close().catch(() => undefined);
     await admin?.end().catch(() => undefined);
     process.env = oldEnv;
+  });
+
+  beforeEach(async () => {
+    await revokeHarnessProcurementPostingGrants(admin, userApprover, "business", business);
   });
 
   function api(
@@ -269,6 +331,20 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
       expectedRevision: patched.body.revision,
     }).expect(200);
     expect(submitted.body.status).toBe("submitted");
+
+    const postingPerms = await admin.query<{ code: string }>(
+      `SELECT perm.code
+         FROM procurement_permission_grants AS g
+         JOIN permissions AS perm ON perm.id = g.permission_id
+        WHERE g.tenant_id = $1::uuid
+          AND g.actor_user_account_id = $2::uuid
+          AND g.scope_type = 'business'
+          AND g.scope_id = $3::uuid
+          AND g.status = 'active'
+          AND perm.code IN ('procurement.request', 'procurement.order')`,
+      [tenant, userApprover, business],
+    );
+    expect(postingPerms.rows).toHaveLength(0);
 
     const approved = await api("post", `/api/v1/forms/${formId}/approve`, authApprover(), {
       expectedRevision: submitted.body.revision,
