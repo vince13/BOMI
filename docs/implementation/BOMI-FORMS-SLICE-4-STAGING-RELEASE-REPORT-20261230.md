@@ -71,16 +71,53 @@ Vendor promotion UI: **18 PNGs** (desktop/tablet/mobile) from local integrated g
 
 Logs: `BOMI-GATE-B-HOSTED-POST-RELEASE-20261230.log`, `BOMI-GATE-VENDOR-PROMOTION-HOSTED-POST-RELEASE-20261230.log`, `BOMI-GATE-B-HOSTED-PWA-POST-RELEASE-20261230.log`.
 
-## 6. Staging acceptance
+## 6. Formal release decision
 
-**Achieved** for authorised scope: migration 0087 on staging DB, application at **f8d49f7** on Render, Gate B + vendor promotion hosted HTTP + Gate B PWA green.
+**STAGING ACCEPTED** (owner assessment, 30 Dec 2026)  
+**PRODUCTION NOT AUTHORISED**
 
-## 7. Outstanding risks / limitations
+Release mandate complete — do not reopen implementation or rerun the full integrated suite for ceremony.
 
-- `pnpm test:forms-scope-daily` — known pre-existing failure (not blocking this release).
-- Vercel deployment SHA not read from API in this run; functional PWA gates passed.
-- Production deploy, production DB, and production env — **not touched**.
+### Accepted staging baseline (frozen)
 
-## 8. Rollback pointer
+| Pin | Value |
+|-----|--------|
+| Application | `f8d49f7` |
+| Post-deploy evidence | `70d37b1` |
+| Hosted staging schema | `0087` applied and `forms_0087_verify_ok` |
+| Production | unchanged — separate approval required |
+
+### Release gate summary
+
+| Gate | Result | Status |
+|------|--------|--------|
+| Migration 0087 | `forms_0087_verify_ok` | Accepted |
+| Release commit | `f8d49f7` | Accepted |
+| Render deployment | `buildCommit` match, health OK | Accepted |
+| Canonical posting | 6/6 hosted | Accepted |
+| Vendor promotion | 10/10 hosted | Accepted |
+| Procurement PWA | 3/3 Gate B | Accepted |
+| Repo exclusions | D Sams / `zList` excluded | Accepted |
+| Production boundary | no prod changes | Confirmed |
+
+## 7. Tracked follow-ups (do not block staging baseline)
+
+| Item | Note |
+|------|------|
+| `pnpm test:forms-scope-daily` | Pre-existing failure — track in a **separate** mandate; do not mark resolved here |
+| Vercel deployed commit SHA | PWA behaviour verified; independent SHA confirmation still open |
+| Hosted vendor-promotion browser | HTTP hosted gate + **local** Playwright/screenshots; no post-deploy hosted vendor PNGs |
+| Pre-push integrated suite | `slice4_verification_ok` from recorded run; not rerun after release prep |
+
+## 8. What this release establishes
+
+1. Explicit one-way promotion: expense vendor → procurement supplier (registers stay separate).
+2. Link fields protected at validation, service, and database layers.
+3. Concurrent promotion: one supplier, one link, idempotent retries.
+4. Procurement supplier creation does not create expense vendors.
+5. Canonical posting and permission split verified on hosted staging.
+6. Staging app runs against migrated 0087 schema.
+
+## 9. Rollback pointer
 
 See `BOMI-FORMS-0087-HOSTED-APPLY-001.md` — no column drop after promotions; prefer forward migration + app rollback to compatible commit.
