@@ -1,0 +1,13 @@
+
+> bomi-platform@ test:gate-vendor-promotion-hosted /Users/newgen/Desktop/BOMI
+> node scripts/database/gate-vendor-promotion-hosted-verification.mjs
+
+{
+  "event": "gate_vendor_promotion_hosted_ok",
+  "deploy": {
+    "ok": true,
+    "status": 200,
+    "apiBase": "https://bomi-gtxf.onrender.com"
+  },
+  "http_integration_exit": 0
+}

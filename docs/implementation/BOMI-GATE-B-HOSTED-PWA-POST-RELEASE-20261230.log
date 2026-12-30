@@ -1,0 +1,14 @@
+
+> bomi-platform@ test:gate-b-hosted-pwa /Users/newgen/Desktop/BOMI
+> pnpm --filter @bomi/web exec playwright test --config playwright.forms-slice4-gate-b-hosted.config.ts
+
+
+Running 3 tests using 1 worker
+
+(node:16945) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/forms-slice4-gate-b-hosted-pwa.spec.ts:83:3 › Gate B hosted procurement workspace › procurement PO documents and lines panels without schema error (24.8s)
+  ✓  2 [desktop] › tests/forms-slice4-gate-b-hosted-pwa.spec.ts:101:3 › Gate B hosted procurement workspace › supplier remote picker on create purchase order form (14.3s)
+  ✓  3 [desktop] › tests/forms-slice4-gate-b-hosted-pwa.spec.ts:115:3 › Gate B hosted procurement workspace › forms navigation reachable after procurement (14.1s)
+
+  3 passed (1.3m)

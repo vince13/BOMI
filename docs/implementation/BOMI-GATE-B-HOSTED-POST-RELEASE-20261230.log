@@ -1,0 +1,19 @@
+
+> bomi-platform@ test:gate-b-hosted /Users/newgen/Desktop/BOMI
+> node scripts/database/gate-b-hosted-verification.mjs
+
+{
+  "event": "gate_b_hosted_ok",
+  "deploy": {
+    "ok": true,
+    "buildCommit": "f8d49f7b678c6ad8c75de8cc29e1de85b1a26c86",
+    "apiBase": "https://bomi-gtxf.onrender.com"
+  },
+  "http_integration_exit": 0,
+  "remote_procurement": {
+    "docs_status": 200,
+    "lines_all_status": 200,
+    "lines_filtered_status": 200,
+    "ok": true
+  }
+}
