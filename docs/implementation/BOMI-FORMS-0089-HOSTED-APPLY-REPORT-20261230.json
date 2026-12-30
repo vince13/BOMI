@@ -1,0 +1,11 @@
+{
+  "event": "forms_0089_applied",
+  "migration_id": "0089",
+  "migration_file": "0089_procurement_supplier_archive.sql",
+  "applied_at": "2026-12-30",
+  "verify": {
+    "event": "forms_0089_verify_ok",
+    "columns": ["archived_at", "archived_by"]
+  },
+  "staging_project_ref": "wadhuazwjgyvdcfceunu"
+}

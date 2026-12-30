@@ -49,4 +49,5 @@ export const FORMS_SCHEMA_FILES = [
   "database/migrations/0086_forms_posting_in_progress.sql",
   "database/migrations/0087_expense_vendor_procurement_promotion.sql",
   "database/migrations/0088_procurement_supplier_contact_details.sql",
+  "database/migrations/0089_procurement_supplier_archive.sql",
 ];

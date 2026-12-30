@@ -437,6 +437,40 @@ dbDescribe("Forms vendor → procurement supplier promotion (disposable PostgreS
     expect(retry.body.procurementSupplierId).toBe(first.body.procurementSupplierId);
   });
 
+  it("archives and restores procurement suppliers", async () => {
+    const created = await api("post", "/api/v1/business-control/procurement/suppliers", authPromoter(), {
+      name: `Archive test ${Date.now()}`,
+      scopeType: "business",
+      scopeId: business,
+      ...procurementSupplierDetails,
+    }).expect(201);
+    const id = (created.body as { id: string }).id;
+
+    await api(
+      "post",
+      `/api/v1/business-control/procurement/suppliers/${id}/archive`,
+      authPromoter(),
+    ).expect(200);
+
+    const active = await api("get", "/api/v1/operational/procurement/suppliers", authPromoter()).expect(
+      200,
+    );
+    expect((active.body as Array<{ id: string }>).some((row) => row.id === id)).toBe(false);
+
+    const archived = await api(
+      "get",
+      "/api/v1/operational/procurement/suppliers?archived=true",
+      authPromoter(),
+    ).expect(200);
+    expect((archived.body as Array<{ id: string }>).some((row) => row.id === id)).toBe(true);
+
+    await api(
+      "post",
+      `/api/v1/business-control/procurement/suppliers/${id}/unarchive`,
+      authPromoter(),
+    ).expect(200);
+  });
+
   it("does not create expense vendors when suppliers are created in Procurement", async () => {
     const before = await admin.query<{ count: string }>(
       `SELECT count(*)::text AS count FROM expense_vendors WHERE tenant_id = $1::uuid`,

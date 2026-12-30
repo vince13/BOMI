@@ -39,8 +39,10 @@ import {
   recordStockMovement,
 } from "../modules/procurement/application/record-supply";
 import {
+  archiveProcurementSupplier,
   assertRequiredProcurementSupplierContact,
   normalizeSupplierContactInput,
+  unarchiveProcurementSupplier,
   updateProcurementSupplier,
 } from "../modules/procurement/application/manage-suppliers";
 import {
@@ -220,6 +222,48 @@ export class BusinessControlController {
         scopeId: row.scope_id,
       });
       return updateProcurementSupplier(client, id, body);
+    });
+  }
+
+  @Post("procurement/suppliers/:id/archive")
+  @HttpCode(200)
+  async archiveProcurementSupplierRoute(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text FROM procurement_suppliers
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Supplier was not found.");
+      await requirePermission(client, {
+        table: "procurement_permission_grants",
+        permissionCode: "procurement.manage_suppliers",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return archiveProcurementSupplier(client, id);
+    });
+  }
+
+  @Post("procurement/suppliers/:id/unarchive")
+  @HttpCode(200)
+  async unarchiveProcurementSupplierRoute(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scope = await client.query<{ scope_type: string; scope_id: string }>(
+        `SELECT scope_type, scope_id::text FROM procurement_suppliers
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+        [id],
+      );
+      const row = scope.rows[0];
+      if (!row) throw new ApiException(404, "not_found", "Supplier was not found.");
+      await requirePermission(client, {
+        table: "procurement_permission_grants",
+        permissionCode: "procurement.manage_suppliers",
+        scopeType: row.scope_type as PermissionScopeType,
+        scopeId: row.scope_id,
+      });
+      return unarchiveProcurementSupplier(client, id);
     });
   }
 

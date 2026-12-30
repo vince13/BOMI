@@ -104,6 +104,7 @@ const routes: readonly ReadRoute[] = [
     grantTable: "procurement_permission_grants",
     order: "created_at, id",
     searchColumns: ["name"],
+    supportsArchive: true,
   },
   {
     path: "procurement/requisitions",

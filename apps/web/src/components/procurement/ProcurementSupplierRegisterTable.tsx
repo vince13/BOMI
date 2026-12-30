@@ -7,6 +7,34 @@ import type { NodeChoice } from "../../lib/organisation.server";
 import { ApiForm } from "../ApiForm";
 import type { ScopedNameEntry } from "../../lib/api-form-validation";
 import { procurementSupplierEditFields } from "./procurement-supplier-fields";
+import { ProcurementSupplierArchiveButton } from "./ProcurementSupplierArchiveButton";
+import { ProcurementSupplierViewToggle } from "./ProcurementSupplierViewToggle";
+
+function detailValue(value: unknown): string {
+  if (value == null || String(value).trim() === "") return "–";
+  return String(value);
+}
+
+function SupplierDetailPanel({ row }: { row: JsonRecord }) {
+  const fields: { label: string; value: string }[] = [
+    { label: "Address", value: detailValue(row.address) },
+    { label: "Email", value: detailValue(row.email) },
+    { label: "Account number", value: detailValue(row.account_number) },
+    { label: "Bank", value: detailValue(row.bank) },
+  ];
+  return (
+    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      {fields.map((field) => (
+        <div key={field.label}>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]">
+            {field.label}
+          </dt>
+          <dd className="mt-1 whitespace-pre-wrap text-[var(--bomi-text)]">{field.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export function ProcurementSupplierRegisterTable({
   title,
@@ -14,6 +42,7 @@ export function ProcurementSupplierRegisterTable({
   rows,
   nodes,
   canManage,
+  archivedView,
   supplierNameEntries = [],
   create,
   empty,
@@ -25,6 +54,7 @@ export function ProcurementSupplierRegisterTable({
   rows: JsonRecord[];
   nodes: readonly NodeChoice[];
   canManage: boolean;
+  archivedView: boolean;
   supplierNameEntries?: readonly ScopedNameEntry[];
   create?: { label: string; form: ReactNode };
   empty: string;
@@ -36,14 +66,11 @@ export function ProcurementSupplierRegisterTable({
   const display = useMemo(
     () =>
       rows.map((row) => {
-        const dash = (value: unknown) => (value == null || String(value).trim() === "" ? "–" : String(value));
+        const dash = (value: unknown) =>
+          value == null || String(value).trim() === "" ? "–" : String(value);
         return {
           ...row,
           phone: dash(row.phone),
-          email: dash(row.email),
-          address: dash(row.address),
-          account_number: dash(row.account_number),
-          bank: dash(row.bank),
         };
       }),
     [rows],
@@ -52,11 +79,8 @@ export function ProcurementSupplierRegisterTable({
   const columns: DataColumn[] = [
     { key: "name" },
     { key: "phone", label: "Phone" },
-    { key: "address", label: "Address" },
-    { key: "account_number", label: "Account" },
-    { key: "bank", label: "Bank" },
-    { key: "email", label: "Email" },
     { key: "scope_label", label: "Scope" },
+    { key: "created_at", label: "Added", format: "datetime" },
   ];
 
   return (
@@ -68,7 +92,9 @@ export function ProcurementSupplierRegisterTable({
       empty={empty}
       testId={testId}
       className={className}
-      create={create}
+      create={archivedView ? undefined : create}
+      viewToggle={<ProcurementSupplierViewToggle archivedView={archivedView} />}
+      rowDetail={(row) => <SupplierDetailPanel row={row} />}
       rowActions={
         canManage
           ? (row) => {
@@ -76,7 +102,7 @@ export function ProcurementSupplierRegisterTable({
               const editing = editingId === id;
               return (
                 <div className="flex min-w-[12rem] flex-col gap-2">
-                  {!editing ? (
+                  {!archivedView && !editing ? (
                     <button
                       type="button"
                       className="text-left text-sm font-semibold text-[var(--bomi-copper)]"
@@ -84,7 +110,8 @@ export function ProcurementSupplierRegisterTable({
                     >
                       Edit supplier
                     </button>
-                  ) : (
+                  ) : null}
+                  {editing ? (
                     <div className="rounded-md border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-3">
                       <ApiForm
                         title="Edit supplier"
@@ -119,7 +146,12 @@ export function ProcurementSupplierRegisterTable({
                         Cancel
                       </button>
                     </div>
-                  )}
+                  ) : null}
+                  <ProcurementSupplierArchiveButton
+                    supplierId={id}
+                    archived={archivedView}
+                    canManage={canManage}
+                  />
                 </div>
               );
             }

@@ -32,11 +32,23 @@ function fulfillmentLabel(status: unknown): string {
   return value || "–";
 }
 
-export default async function ProcurementWorkspace() {
+function suppliersArchivedQuery(archived: boolean) {
+  return archived ? "?archived=true" : "";
+}
+
+export default async function ProcurementWorkspace({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const suppliersArchivedView = sp.suppliers === "archive";
+
   const [
     nodes,
     ps,
     suppliers,
+    suppliersRegister,
     requisitions,
     orders,
     receipts,
@@ -50,6 +62,9 @@ export default async function ProcurementWorkspace() {
     listNodes(),
     listPermissions(),
     apiGet<JsonRecord[]>("/api/v1/operational/procurement/suppliers"),
+    apiGet<JsonRecord[]>(
+      `/api/v1/operational/procurement/suppliers${suppliersArchivedQuery(suppliersArchivedView)}`,
+    ),
     apiGet<JsonRecord[]>("/api/v1/operational/procurement/requisitions"),
     apiGet<JsonRecord[]>("/api/v1/operational/procurement/orders"),
     apiGet<JsonRecord[]>("/api/v1/operational/procurement/receipts"),
@@ -90,8 +105,8 @@ export default async function ProcurementWorkspace() {
         scopeId: String(row.scope_id ?? ""),
       }))
     : [];
-  const suppliersDisplay = suppliers.ok
-    ? enrichRowLabels(suppliers.data, [
+  const suppliersDisplay = suppliersRegister.ok
+    ? enrichRowLabels(suppliersRegister.data, [
         { sourceKey: "scope_id", targetKey: "scope_label", lookup: scopeLabels },
       ])
     : [];
@@ -335,7 +350,7 @@ export default async function ProcurementWorkspace() {
   );
 
   const supplierDescription = canManageSuppliers
-    ? "Suppliers for purchase orders at each organisation scope. Phone, address, account number, and bank are required; email is optional. Names must be unique per scope. Promoting an expense vendor copies those details when they are complete on the vendor."
+    ? "Suppliers for purchase orders at each organisation scope. Expand a row for address and banking. Archive suppliers you no longer use — they stay on past orders but disappear from pickers."
     : "Procurement suppliers for purchase orders. Daily expense vendors on Forms are a separate register.";
 
   return (
@@ -433,8 +448,11 @@ export default async function ProcurementWorkspace() {
           rows={suppliersDisplay}
           nodes={nodes}
           canManage={canManageSuppliers}
+          archivedView={suppliersArchivedView}
           supplierNameEntries={supplierNameEntries}
-          empty="No suppliers yet."
+          empty={
+            suppliersArchivedView ? "No archived suppliers." : "No suppliers yet."
+          }
           testId="table-Suppliers"
           create={
             canManageSuppliers

@@ -47,11 +47,69 @@ export function assertRequiredProcurementSupplierContact(contact: NormalizedSupp
   );
 }
 
+async function loadSupplierScope(client: SessionQueryClient, supplierId: string) {
+  const row = await client.query<{
+    scope_type: string;
+    scope_id: string;
+    archived_at: string | null;
+  }>(
+    `SELECT scope_type, scope_id::text, archived_at::text
+       FROM procurement_suppliers
+      WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+    [supplierId],
+  );
+  if (row.rowCount === 0) {
+    throw new ApiException(404, "not_found", "Supplier was not found.");
+  }
+  return row.rows[0]!;
+}
+
+export async function archiveProcurementSupplier(client: SessionQueryClient, supplierId: string) {
+  const current = await loadSupplierScope(client, supplierId);
+  if (current.archived_at) return { id: supplierId, archived: true, replayed: true };
+  await client.query(
+    `UPDATE procurement_suppliers
+        SET archived_at = now(), archived_by = bomi.current_user_account_id()
+      WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NULL`,
+    [supplierId],
+  );
+  return { id: supplierId, archived: true };
+}
+
+export async function unarchiveProcurementSupplier(client: SessionQueryClient, supplierId: string) {
+  const current = await loadSupplierScope(client, supplierId);
+  if (!current.archived_at) return { id: supplierId, archived: false, replayed: true };
+  try {
+    await client.query(
+      `UPDATE procurement_suppliers
+          SET archived_at = NULL, archived_by = NULL
+        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NOT NULL`,
+      [supplierId],
+    );
+  } catch (error: unknown) {
+    const code = (error as { code?: string }).code;
+    if (code === "23505") {
+      throw new ApiException(
+        409,
+        "procurement_supplier_name_conflict",
+        "An active supplier already uses this name at this scope. Rename or archive the other supplier first.",
+      );
+    }
+    throw error;
+  }
+  return { id: supplierId, archived: false };
+}
+
 export async function updateProcurementSupplier(
   client: SessionQueryClient,
   supplierId: string,
   patch: { name?: string } & ProcurementSupplierContactInput,
 ) {
+  const scoped = await loadSupplierScope(client, supplierId);
+  if (scoped.archived_at) {
+    throw new ApiException(400, "validation_failed", "Restore the supplier from archive before editing.");
+  }
+
   const sets: string[] = [];
   const values: unknown[] = [supplierId];
   let idx = 2;

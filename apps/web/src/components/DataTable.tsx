@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
 import type { ApiResult } from "../lib/api.server";
 import type { JsonRecord } from "../lib/records";
 import { columnLabel } from "../lib/column-labels";
@@ -28,6 +28,7 @@ export function DataTable({
   create,
   rowActions,
   viewToggle,
+  rowDetail,
 }: {
   title: string;
   description?: string;
@@ -40,10 +41,13 @@ export function DataTable({
   create?: { label: string; form: ReactNode; variant?: "icon" | "text" };
   rowActions?: (row: JsonRecord) => ReactNode;
   viewToggle?: ReactNode;
+  /** When set, adds an expand control and a detail row beneath each record. */
+  rowDetail?: (row: JsonRecord) => ReactNode;
 }) {
   const createPanelId = useId();
   const timeDisplay = useBusinessTimeDisplay();
   const [createOpen, setCreateOpen] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const normalized: DataColumn[] = columns.map((c) =>
     typeof c === "string" ? { key: c, label: columnLabel(c) } : c,
   );
@@ -157,6 +161,14 @@ export function DataTable({
               <caption className="sr-only">{title}</caption>
               <thead>
                 <tr className="bg-[color-mix(in_srgb,var(--bomi-paper)_50%,var(--bomi-surface-raised))]">
+                  {rowDetail ? (
+                    <th
+                      scope="col"
+                      className="w-10 border-b border-[var(--bomi-border)] px-2 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--bomi-text-muted)]"
+                    >
+                      <span className="sr-only">Expand</span>
+                    </th>
+                  ) : null}
                   {normalized.map((col) => (
                     <th
                       key={col.key}
@@ -177,23 +189,50 @@ export function DataTable({
                 </tr>
               </thead>
               <tbody>
-                {slice.map((row, index) => (
-                  <tr
-                    key={String(row.id ?? `${title}-${safePage}-${index}`)}
-                    className="border-b border-[var(--bomi-border)] last:border-0 even:bg-[color-mix(in_srgb,var(--bomi-paper)_35%,transparent)]"
-                  >
-                    {normalized.map((col) => (
-                      <td key={col.key} className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
-                        {cell(col, row[col.key])}
-                      </td>
-                    ))}
-                    {rowActions ? (
-                      <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
-                        {rowActions(row)}
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
+                {slice.map((row, index) => {
+                  const rowId = String(row.id ?? `${title}-${safePage}-${index}`);
+                  const expanded = expandedId === rowId;
+                  const colSpan =
+                    normalized.length + (rowActions ? 1 : 0) + (rowDetail ? 1 : 0);
+                  return (
+                    <Fragment key={rowId}>
+                      <tr
+                        className="border-b border-[var(--bomi-border)] even:bg-[color-mix(in_srgb,var(--bomi-paper)_35%,transparent)]"
+                      >
+                        {rowDetail ? (
+                          <td className="px-2 py-2.5 align-top">
+                            <button
+                              type="button"
+                              className="bomi-focus-ring rounded p-1 text-[var(--bomi-copper)]"
+                              aria-expanded={expanded}
+                              aria-label={expanded ? "Hide supplier details" : "Show supplier details"}
+                              onClick={() => setExpandedId(expanded ? null : rowId)}
+                            >
+                              {expanded ? "▼" : "▶"}
+                            </button>
+                          </td>
+                        ) : null}
+                        {normalized.map((col) => (
+                          <td key={col.key} className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                            {cell(col, row[col.key])}
+                          </td>
+                        ))}
+                        {rowActions ? (
+                          <td className="px-3 py-2.5 align-top text-[var(--bomi-text)]">
+                            {rowActions(row)}
+                          </td>
+                        ) : null}
+                      </tr>
+                      {rowDetail && expanded ? (
+                        <tr key={`${rowId}-detail`} className="border-b border-[var(--bomi-border)]">
+                          <td colSpan={colSpan} className="bg-[var(--bomi-surface)] px-3 py-3">
+                            {rowDetail(row)}
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
