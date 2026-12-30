@@ -18,6 +18,11 @@ import {
 } from "../modules/organisation/application/require-permission";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import { ApiException } from "./api-exception";
+import {
+  assertEvidenceObjectReadable,
+  getEvidenceObjectForActor,
+  listEvidenceObjectsForActor,
+} from "../modules/evidence/application/evidence-access";
 
 @ApiTags("evidence")
 @ApiBearerAuth()
@@ -36,28 +41,16 @@ export class EvidenceController {
 
   @Get("objects")
   async listObjects(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (
-          await client.query(
-            "SELECT id, tenant_id, storage_provider, bucket, object_key, checksum_sha256, byte_size, content_type, created_by, created_at, scope_type, scope_id FROM evidence_objects ORDER BY created_at, id",
-          )
-        ).rows,
+    return this.runner.withSession(request, async ({ client }) =>
+      listEvidenceObjectsForActor(client),
     );
   }
 
   @Get("objects/:id")
   async getObject(@Req() request: RequestLike, @Param("id") id: string) {
-    return this.runner.withSession(request, async ({ client }) => {
-      const result = await client.query(
-        "SELECT id, tenant_id, storage_provider, bucket, object_key, checksum_sha256, byte_size, content_type, created_by, created_at, scope_type, scope_id FROM evidence_objects WHERE id = $1::uuid",
-        [id],
-      );
-      if (!result.rows[0])
-        throw new ApiException(403, "evidence_access_not_granted", "Permission is not granted.");
-      return result.rows[0];
-    });
+    return this.runner.withSession(request, async ({ client }) =>
+      getEvidenceObjectForActor(client, id),
+    );
   }
 
   @Post("upload-intents")
@@ -115,10 +108,7 @@ export class EvidenceController {
   @Get("objects/:id/form-links")
   async listFormLinks(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) => {
-      const exists = await client.query("SELECT 1 FROM evidence_objects WHERE id = $1::uuid", [id]);
-      if (!exists.rows[0]) {
-        throw new ApiException(403, "evidence_access_not_granted", "Permission is not granted.");
-      }
+      await assertEvidenceObjectReadable(client, id);
       return (
         await client.query(
           `SELECT link.id,
@@ -142,16 +132,18 @@ export class EvidenceController {
 
   @Get("objects/:id/annotations")
   async listAnnotations(@Req() request: RequestLike, @Param("id") id: string) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (
-          await client.query(
-            "SELECT * FROM evidence_annotations WHERE evidence_object_id = $1::uuid ORDER BY created_at, id",
-            [id],
-          )
-        ).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      await assertEvidenceObjectReadable(client, id);
+      return (
+        await client.query(
+          `SELECT * FROM evidence_annotations
+            WHERE evidence_object_id = $1::uuid
+              AND tenant_id = bomi.current_tenant_id()
+            ORDER BY created_at, id`,
+          [id],
+        )
+      ).rows;
+    });
   }
 
   @Post("objects/:id/annotations")
@@ -163,18 +155,12 @@ export class EvidenceController {
     body: z.infer<typeof evidenceAnnotationCreateSchema>,
   ) {
     return this.runner.withSession(request, async ({ client }) => {
-      const original = await client.query<{ scope_type: PermissionScopeType; scope_id: string }>(
-        "SELECT scope_type, scope_id FROM evidence_objects WHERE id = $1::uuid",
-        [id],
-      );
-      const node = original.rows[0];
-      if (!node)
-        throw new ApiException(403, "evidence_access_not_granted", "Permission is not granted.");
+      const node = await assertEvidenceObjectReadable(client, id);
       await requirePermission(client, {
         table: "evidence_permission_grants",
         permissionCode: "evidence.annotate",
-        scopeType: node.scope_type,
-        scopeId: node.scope_id,
+        scopeType: node.scopeType,
+        scopeId: node.scopeId,
       });
       const result = await client.query<{ id: string }>(
         "INSERT INTO evidence_annotations (tenant_id, evidence_object_id, note) SELECT bomi.current_tenant_id(), $1::uuid, $2 RETURNING id",

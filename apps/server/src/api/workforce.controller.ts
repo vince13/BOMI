@@ -33,6 +33,7 @@ import {
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
 import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
+import { operatingBusinessListSql } from "../modules/organisation/application/operating-business-list-filter";
 import { updateWorkforceMember } from "../modules/workforce/application/update-workforce-member";
 import { recordWorkforceAudit } from "../modules/workforce/application/record-workforce-audit";
 import { rethrowWorkforceDbError } from "../modules/workforce/application/workforce-db-error";
@@ -376,11 +377,20 @@ export class WorkforceController {
 
   @Get("members")
   async listMembers(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (await client.query("SELECT * FROM workforce_members ORDER BY created_at, id")).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const params: unknown[] = [];
+      const scopeFilter = await operatingBusinessListSql(client, params, {
+        typeColumn: "scope_type",
+        idColumn: "scope_id",
+      });
+      const scopeSql = scopeFilter ? ` AND ${scopeFilter}` : "";
+      return (
+        await client.query(
+          `SELECT * FROM workforce_members WHERE tenant_id = bomi.current_tenant_id()${scopeSql} ORDER BY created_at, id`,
+          params,
+        )
+      ).rows;
+    });
   }
 
   @Patch("members/:id")
@@ -430,11 +440,20 @@ export class WorkforceController {
 
   @Get("employments")
   async listEmployments(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (await client.query("SELECT * FROM employments ORDER BY created_at, id")).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const params: unknown[] = [];
+      const scopeFilter = await operatingBusinessListSql(client, params, {
+        typeColumn: "scope_type",
+        idColumn: "scope_id",
+      });
+      const scopeSql = scopeFilter ? ` AND ${scopeFilter}` : "";
+      return (
+        await client.query(
+          `SELECT * FROM employments WHERE tenant_id = bomi.current_tenant_id()${scopeSql} ORDER BY created_at, id`,
+          params,
+        )
+      ).rows;
+    });
   }
 
   @Post("employments")

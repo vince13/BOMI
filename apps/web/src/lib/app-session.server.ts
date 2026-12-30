@@ -10,9 +10,19 @@ export interface AppFrameSessionSummary {
   displayName: string | null;
 }
 
+export type OperatingContextSummary = {
+  tenantId: string;
+  tenantLegalName: string;
+  businessId: string;
+  businessName: string;
+  arrangement: "model_a" | "model_b";
+};
+
 export async function loadAppFrameContext(): Promise<{
   session: AppFrameSessionSummary | null;
   tenantLabel: string;
+  operatingContexts: OperatingContextSummary[];
+  operatingBusinessId: string | null;
   permissions: EffectivePermission[];
   permissionsAvailable: boolean;
   timeDisplay: BusinessTimeDisplay;
@@ -22,6 +32,8 @@ export async function loadAppFrameContext(): Promise<{
     return {
       session: null,
       tenantLabel: "Not signed in",
+      operatingContexts: [],
+      operatingBusinessId: null,
       permissions: [],
       permissionsAvailable: false,
       timeDisplay: BUSINESS_TIME_DISPLAY,
@@ -38,6 +50,8 @@ export async function loadAppFrameContext(): Promise<{
     return {
       session: null,
       tenantLabel: "Session expired",
+      operatingContexts: [],
+      operatingBusinessId: null,
       permissions: [],
       permissionsAvailable: false,
       timeDisplay: BUSINESS_TIME_DISPLAY,
@@ -69,14 +83,24 @@ export async function loadAppFrameContext(): Promise<{
       tenantLabel = String(row.legal_name ?? row.name ?? tenantLabel);
     }
   }
+  const operatingContextsRes = await requestBackend<OperatingContextSummary[]>(
+    local.token,
+    undefined,
+    "/api/v1/auth/operating-contexts",
+    { method: "GET" },
+  );
+  const operatingContexts = operatingContextsRes.ok ? operatingContextsRes.data : [];
+  const operatingBusinessId = local.operatingBusinessId ?? null;
   const effective = await requestBackend<EffectivePermission[]>(
     local.token,
     local.tenantId,
     "/api/v1/operational/effective-permissions",
-    { method: "GET" },
+    { method: "GET", operatingBusinessId: operatingBusinessId ?? undefined },
   );
   const claims = readTokenClaims(local.token);
   return {
+    operatingContexts,
+    operatingBusinessId,
     session: {
       tenantId: verified.data.tenantId,
       userAccountId: verified.data.userAccountId,

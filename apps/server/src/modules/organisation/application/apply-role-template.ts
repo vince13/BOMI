@@ -129,15 +129,29 @@ export async function applyRoleTemplateGrants(
       businessScopeId,
       input.anchorBusinessScopeId ?? null,
     );
-    const created = await insertIdempotentGrant(
-      client,
-      table,
-      input.actorUserAccountId,
-      code,
-      scopeType,
-      scopeId,
-      ownerUserAccountId,
-    );
+    let created = false;
+    try {
+      created = await insertIdempotentGrant(
+        client,
+        table,
+        input.actorUserAccountId,
+        code,
+        scopeType,
+        scopeId,
+        ownerUserAccountId,
+      );
+    } catch (error) {
+      const pgCode =
+        typeof error === "object" && error !== null && "code" in error
+          ? String((error as { code?: unknown }).code)
+          : "unknown";
+      const message = error instanceof Error ? error.message : "grant insert failed";
+      throw new ApiException(
+        400,
+        "role_template_grant_failed",
+        `${input.templateId}/${code}: ${message} (${pgCode})`,
+      );
+    }
     if (created) inserted += 1;
     else skipped += 1;
   }

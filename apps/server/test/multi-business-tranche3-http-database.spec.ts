@@ -1,0 +1,452 @@
+/**
+ * Multi-business Tranche 3 — Model A E2E, Forms/Workforce operating filters, worker GUC (disposable DB).
+ */
+import { createHmac } from "node:crypto";
+import type { INestApplication } from "@nestjs/common";
+import { Client } from "pg";
+import request from "supertest";
+import { createServer } from "../src/main";
+import {
+  runJobWithWorkerOperatingContext,
+  WORKER_PAYLOAD_ACTOR_USER_ACCOUNT_ID,
+  WORKER_PAYLOAD_OPERATING_BUSINESS_ID,
+} from "../src/infrastructure/workers/worker-operating-context";
+import type { JobEnvelope } from "../src/infrastructure/queue/job-queue.port";
+
+const enabled = Boolean(process.env.DATABASE_URL_APP && process.env.DATABASE_ADMIN_URL);
+const describeDb = enabled ? describe : describe.skip;
+
+const tenant = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c101";
+const businessA = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1a1";
+const businessB = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1b2";
+const user = "c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c001";
+const bootstrapUser = "c5c5c5c5-c5c5-4c5c-8c5c-c5c5c5c5c501";
+const reviewerUser = "c6c6c6c6-c6c6-4c6c-8c6c-c6c6c6c6c601";
+const subject = "d0d0d0d0-d0d0-4d0d-8d0d-d0d0d0d0d001";
+const reviewerSubject = "f6f6f6f6-f6f6-4f6f-8f6f-f6f6f6f6f601";
+const itemA = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1a2";
+const itemB = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1b5";
+const formA = "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1a1";
+const formB = "f2f2f2f2-f2f2-4f2f-8f2f-f2f2f2f2f2b2";
+const wfMemberA = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1";
+const wfMemberB = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";
+const secret = process.env.SUPABASE_JWT_SECRET ?? "multi-business-tranche3-secret";
+const issuer = process.env.SUPABASE_JWT_ISSUER ?? "https://project-ref.supabase.co/auth/v1";
+const audience = process.env.SUPABASE_JWT_AUDIENCE ?? "authenticated";
+
+function token(sub: string): string {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const body = Buffer.from(
+    JSON.stringify({ sub, iss: issuer, aud: audience, exp: 4_000_000_000 }),
+  ).toString("base64url");
+  const signature = createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${signature}`;
+}
+
+const auth = () => `Bearer ${token(subject)}`;
+const reviewerAuth = () => `Bearer ${token(reviewerSubject)}`;
+
+describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
+  let app: INestApplication;
+  let admin: Client;
+  let appClient: Client;
+  const oldEnv = { ...process.env };
+
+  jest.setTimeout(120_000);
+
+  beforeAll(async () => {
+    admin = new Client({ connectionString: process.env.DATABASE_ADMIN_URL });
+    appClient = new Client({ connectionString: process.env.DATABASE_URL_APP });
+    await admin.connect();
+    await appClient.connect();
+    await seed();
+    process.env.SUPABASE_JWT_SECRET = secret;
+    process.env.SUPABASE_JWT_ISSUER = issuer;
+    process.env.SUPABASE_JWT_AUDIENCE = audience;
+    app = await createServer();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close().catch(() => undefined);
+    await admin?.end().catch(() => undefined);
+    await appClient?.end().catch(() => undefined);
+    process.env = oldEnv;
+  });
+
+  async function seed() {
+    await admin.query("BEGIN");
+    await admin.query("SET session_replication_role = replica");
+    const legal = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1aa";
+    await admin.query(
+      `INSERT INTO tenants (id, legal_name, status) VALUES ($1, 'Group Co', 'active') ON CONFLICT DO NOTHING`,
+      [tenant],
+    );
+    await admin.query(
+      `INSERT INTO user_accounts (id, supabase_user_id, status) VALUES ($1, $2, 'active'), ($3, $4, 'active'), ($5, $6, 'active') ON CONFLICT DO NOTHING`,
+      [
+        user,
+        subject,
+        bootstrapUser,
+        "e5e5e5e5-e5e5-4e5e-8e5e-e5e5e5e5e501",
+        reviewerUser,
+        reviewerSubject,
+      ],
+    );
+    await admin.query(
+      `INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES ($1, $2, 'active'), ($1, $3, 'active'), ($1, $4, 'active') ON CONFLICT DO NOTHING`,
+      [tenant, user, bootstrapUser, reviewerUser],
+    );
+    await admin.query(
+      `INSERT INTO legal_entities (id, tenant_id, name, status, owner_user_account_id)
+       VALUES ($1, $2, 'Group LE', 'active', $3) ON CONFLICT DO NOTHING`,
+      [legal, tenant, user],
+    );
+    await admin.query(
+      `INSERT INTO businesses (id, tenant_id, legal_entity_id, name, status, owner_user_account_id)
+       VALUES ($1, $2, $4, 'Business A', 'active', $3), ($5, $2, $4, 'Business B', 'active', $3) ON CONFLICT DO NOTHING`,
+      [businessA, tenant, user, legal, businessB],
+    );
+    await admin.query(
+      `INSERT INTO inventory_items (id, tenant_id, name, scope_type, scope_id, owner_user_account_id)
+       VALUES ($1, $2, 'Item A', 'business', $3, $4), ($5, $2, 'Item B', 'business', $6, $4) ON CONFLICT DO NOTHING`,
+      [itemA, tenant, businessA, user, itemB, businessB],
+    );
+    async function grantAccessTenant(code: string) {
+      const perm = await admin.query(`SELECT id FROM permissions WHERE code = $1`, [code]);
+      const permId = perm.rows[0]?.id;
+      if (!permId) return;
+      await admin.query(
+        `INSERT INTO access_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id, provisioned_by)
+         SELECT $1, $2, $3, 'tenant', NULL, 'active', $2, 'provisioning'
+         WHERE NOT EXISTS (
+           SELECT 1 FROM access_permission_grants AS g
+            WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = $3
+              AND g.scope_type = 'tenant' AND g.scope_id IS NULL AND g.status = 'active'
+         )`,
+        [tenant, user, permId],
+      );
+    }
+    async function grantWorkflowTenant(code: string) {
+      const perm = await admin.query(`SELECT id FROM permissions WHERE code = $1`, [code]);
+      const permId = perm.rows[0]?.id;
+      if (!permId) return;
+      await admin.query(
+        `INSERT INTO workflow_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+         SELECT $1, $2, $3, 'tenant', NULL, 'active', $2
+         WHERE NOT EXISTS (
+           SELECT 1 FROM workflow_permission_grants AS g
+            WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = $3
+              AND g.scope_type = 'tenant' AND g.scope_id IS NULL AND g.status = 'active'
+         )`,
+        [tenant, user, permId],
+      );
+    }
+    async function grantModuleTenant(table: string, code: string) {
+      const perm = await admin.query(`SELECT id FROM permissions WHERE code = $1`, [code]);
+      const permId = perm.rows[0]?.id;
+      if (!permId) return;
+      for (const businessId of [businessA, businessB]) {
+        await admin.query(
+          `INSERT INTO ${table} (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+           VALUES ($1, $2, $3, 'business', $4, 'active', $2) ON CONFLICT DO NOTHING`,
+          [tenant, user, permId, businessId],
+        );
+      }
+    }
+    await grantAccessTenant("shared.initiate_business_activation");
+    await grantAccessTenant("access.manage_grants");
+    await grantWorkflowTenant("workflow.submit");
+    const wfApprove = await admin.query(`SELECT id FROM permissions WHERE code = 'workflow.approve'`);
+    const wfApproveId = wfApprove.rows[0]?.id;
+    if (wfApproveId) {
+      await admin.query(
+        `INSERT INTO workflow_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+         VALUES ($1, $2, $3, 'tenant', NULL, 'active', $2) ON CONFLICT DO NOTHING`,
+        [tenant, reviewerUser, wfApproveId],
+      );
+    }
+    const manageGrants = await admin.query(`SELECT id FROM permissions WHERE code = 'access.manage_grants'`);
+    const manageGrantsId = manageGrants.rows[0]?.id;
+    if (manageGrantsId) {
+      await admin.query(
+        `INSERT INTO access_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id, provisioned_by)
+         SELECT $1, $2, $3, 'tenant', NULL, 'active', $2, 'provisioning'
+         WHERE NOT EXISTS (
+           SELECT 1 FROM access_permission_grants AS g
+            WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = $3
+              AND g.scope_type = 'tenant' AND g.scope_id IS NULL AND g.status = 'active'
+         )`,
+        [tenant, reviewerUser, manageGrantsId],
+      );
+    }
+    await grantModuleTenant("forms_permission_grants", "forms.read");
+    await grantModuleTenant("workforce_permission_grants", "workforce.read");
+    const invPerm = await admin.query(`SELECT id FROM permissions WHERE code = 'inventory.read'`);
+    const invId = invPerm.rows[0]?.id;
+    if (invId) {
+      await admin.query(
+        `INSERT INTO inventory_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+         VALUES ($1, $2, $3, 'business', $4, 'active', $2), ($1, $2, $3, 'business', $5, 'active', $2) ON CONFLICT DO NOTHING`,
+        [tenant, user, invId, businessA, businessB],
+      );
+    }
+    const tpl = await admin.query<{ id: string; version: number }>(
+      `SELECT id, version FROM form_templates WHERE code = 'daily_expense' AND status = 'active' LIMIT 1`,
+    );
+    const templateId = tpl.rows[0]?.id;
+    const templateVersion = tpl.rows[0]?.version ?? 1;
+    if (templateId) {
+      await admin.query(
+        `INSERT INTO form_instances (
+           id, tenant_id, template_id, template_code, template_version, scope_type, scope_id, status, revision,
+           data, channel, created_by
+         ) VALUES
+           ($1, $2, $7, 'daily_expense', $8, 'business', $3, 'draft', 1, '{}', 'internal', $4),
+           ($5, $2, $7, 'daily_expense', $8, 'business', $6, 'draft', 1, '{}', 'internal', $4)
+         ON CONFLICT DO NOTHING`,
+        [formA, tenant, businessA, user, formB, businessB, templateId, templateVersion],
+      );
+    }
+    await admin.query(
+      `INSERT INTO workforce_members (
+         id, tenant_id, legal_name, status, scope_type, scope_id, owner_user_account_id
+       ) VALUES
+         ($1, $2, 'Member A', 'active', 'business', $3, $4),
+         ($5, $2, 'Member B', 'active', 'business', $6, $4)
+       ON CONFLICT DO NOTHING`,
+      [wfMemberA, tenant, businessA, user, wfMemberB, businessB],
+    );
+    await admin.query("SET session_replication_role = origin");
+    const managePerm = await admin.query(`SELECT id FROM permissions WHERE code = 'access.manage_grants'`);
+    const managePermId = managePerm.rows[0]?.id;
+    if (managePermId) {
+      await admin.query("SET session_replication_role = replica");
+      for (const actorId of [user, reviewerUser]) {
+        await admin.query(
+          `INSERT INTO access_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id, provisioned_by)
+           VALUES ($1, $2, $3, 'tenant', NULL, 'active', $2, 'provisioning')
+           ON CONFLICT DO NOTHING`,
+          [tenant, actorId, managePermId],
+        );
+      }
+      await admin.query("SET session_replication_role = origin");
+    }
+    await admin.query("COMMIT");
+  }
+
+  it("Gate A — Model A activation links onboarding activate → active request + operating context", async () => {
+    const created = await request(app.getHttpServer())
+      .post("/api/v1/business-activations")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .send({ arrangement: "model_a" })
+      .expect(201);
+    const activationId = String(created.body.id);
+    await request(app.getHttpServer())
+      .post(`/api/v1/business-activations/${activationId}/confirm-owner`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .expect(200);
+    const draft = {
+      business: { legalName: "Model A Bakery Ltd", operatingName: "Model A Bakery" },
+      proposedLocation: { name: "Court Area" },
+      activation: {
+        bootstrapAdminUserAccountId: bootstrapUser,
+        industryModules: ["food_and_beverage"],
+      },
+    };
+    const onboarding = await request(app.getHttpServer())
+      .post("/api/v1/onboarding")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .send({ scopeType: "tenant", draftContent: draft })
+      .expect(201);
+    const sessionId = String(onboarding.body.id);
+    await request(app.getHttpServer())
+      .post(`/api/v1/business-activations/${activationId}/link-onboarding`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .send({ onboardingSessionId: sessionId })
+      .expect(200);
+    const rev = Number(onboarding.body.revision);
+    const submitted = await request(app.getHttpServer())
+      .post(`/api/v1/onboarding/${sessionId}/submit`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .send({ expectedRevision: rev })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/api/v1/onboarding/${sessionId}/approve`)
+      .set("authorization", reviewerAuth())
+      .set("x-tenant-id", tenant)
+      .send({ revisionId: submitted.body.revisionId })
+      .expect(201);
+    const sessionAfter = await request(app.getHttpServer())
+      .get(`/api/v1/onboarding/${sessionId}`)
+      .set("authorization", reviewerAuth())
+      .set("x-tenant-id", tenant)
+      .expect(200);
+    const activated = await request(app.getHttpServer())
+      .post(`/api/v1/onboarding/${sessionId}/activate`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .send({ expectedRevision: Number(sessionAfter.body.revision) })
+      .expect(200);
+    const newBusinessId = String(activated.body.businessId);
+    const activationRow = await admin.query<{ status: string }>(
+      `SELECT status FROM business_activation_requests WHERE id = $1`,
+      [activationId],
+    );
+    expect(activationRow.rows[0]?.status).toBe("active");
+    const contexts = await request(app.getHttpServer())
+      .get("/api/v1/auth/operating-contexts")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .expect(200);
+    const ctx = contexts.body as Array<{ businessId: string }>;
+    expect(ctx.some((r) => r.businessId === newBusinessId)).toBe(true);
+    const stock = await request(app.getHttpServer())
+      .get("/api/v1/operational/inventory/item-insights")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", newBusinessId)
+      .expect(200);
+    expect((stock.body as unknown[]).every((r) => (r as { item_id?: string }).item_id !== itemA)).toBe(
+      true,
+    );
+    const audit = await admin.query<{ action: string; actor_user_account_id: string }>(
+      `SELECT action, actor_user_account_id::text
+         FROM audit_events
+        WHERE object_id = $1::uuid AND action = 'business_activation_owner_confirmed'`,
+      [activationId],
+    );
+    expect(audit.rows[0]?.actor_user_account_id).toBe(user);
+  });
+
+  it("Gate A (deny) — activate without initiate or manage_grants is forbidden", async () => {
+    const deniedUser = "c7c7c7c7-c7c7-4c7c-8c7c-c7c7c7c7c701";
+    const deniedSubject = "e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e701";
+    await admin.query(
+      `INSERT INTO user_accounts (id, supabase_user_id, status) VALUES ($1, $2, 'active') ON CONFLICT DO NOTHING`,
+      [deniedUser, deniedSubject],
+    );
+    await admin.query(
+      `INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES ($1, $2, 'active') ON CONFLICT DO NOTHING`,
+      [tenant, deniedUser],
+    );
+    const draft = {
+      business: { legalName: "Denied Co", operatingName: "Denied" },
+      proposedLocation: { name: "X" },
+      activation: { bootstrapAdminUserAccountId: bootstrapUser },
+    };
+    const onboarding = await request(app.getHttpServer())
+      .post("/api/v1/onboarding")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .send({ scopeType: "tenant", draftContent: draft })
+      .expect(201);
+    const sessionId = String(onboarding.body.id);
+    await request(app.getHttpServer())
+      .post(`/api/v1/onboarding/${sessionId}/submit`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .send({ expectedRevision: Number(onboarding.body.revision) })
+      .expect(201);
+    const sessionAfter = await request(app.getHttpServer())
+      .get(`/api/v1/onboarding/${sessionId}`)
+      .set("authorization", reviewerAuth())
+      .set("x-tenant-id", tenant)
+      .expect(200);
+    await request(app.getHttpServer())
+      .post(`/api/v1/onboarding/${sessionId}/activate`)
+      .set("authorization", `Bearer ${token(deniedSubject)}`)
+      .set("x-tenant-id", tenant)
+      .send({ expectedRevision: Number(sessionAfter.body.revision) })
+      .expect(403);
+  });
+
+  it("Gate C — Forms list respects operating business context", async () => {
+    const asA = await request(app.getHttpServer())
+      .get("/api/v1/forms")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(200);
+    const idsA = (asA.body as Array<{ id: string }>).map((r) => r.id);
+    expect(idsA).toContain(formA);
+    expect(idsA).not.toContain(formB);
+  });
+
+  it("Gate D — Workforce members list respects operating business context", async () => {
+    const asB = await request(app.getHttpServer())
+      .get("/api/v1/workforce/members")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .expect(200);
+    const ids = (asB.body as Array<{ id: string }>).map((r) => r.id);
+    expect(ids).toContain(wfMemberB);
+    expect(ids).not.toContain(wfMemberA);
+  });
+
+  it("Gate B — Worker job restores and clears operating GUC without inheriting next job", async () => {
+    const jobA: JobEnvelope = {
+      id: "11111111-1111-4111-8111-111111111111",
+      tenantId: tenant,
+      kind: "probe",
+      attempt: 1,
+      enqueuedAt: new Date().toISOString(),
+      payload: {
+        [WORKER_PAYLOAD_OPERATING_BUSINESS_ID]: businessA,
+        [WORKER_PAYLOAD_ACTOR_USER_ACCOUNT_ID]: user,
+      },
+    };
+    const jobB: JobEnvelope = {
+      id: "22222222-2222-4222-8222-222222222222",
+      tenantId: tenant,
+      kind: "probe",
+      attempt: 1,
+      enqueuedAt: new Date().toISOString(),
+      payload: {
+        [WORKER_PAYLOAD_OPERATING_BUSINESS_ID]: businessB,
+        [WORKER_PAYLOAD_ACTOR_USER_ACCOUNT_ID]: user,
+      },
+    };
+    let capturedA = "";
+    let capturedB = "";
+    await admin.query("BEGIN");
+    await admin.query(`SET LOCAL ROLE bomi_app`);
+    try {
+      await runJobWithWorkerOperatingContext(admin, jobA, async () => {
+        const g = await admin.query<{ v: string }>(
+          `SELECT NULLIF(current_setting('bomi.operating_business_id', true), '') AS v`,
+        );
+        capturedA = g.rows[0]?.v ?? "";
+        const items = await admin.query<{ id: string }>(
+          `SELECT id FROM inventory_items
+            WHERE tenant_id = bomi.current_tenant_id()
+              AND bomi.scope_within_operating_business(scope_type, scope_id)`,
+        );
+        expect(items.rows.map((r) => r.id)).toContain(itemA);
+        expect(items.rows.map((r) => r.id)).not.toContain(itemB);
+      });
+      const between = await admin.query<{ v: string }>(
+        `SELECT NULLIF(current_setting('bomi.operating_business_id', true), '') AS v`,
+      );
+      expect(between.rows[0]?.v ?? "").toBe("");
+      await runJobWithWorkerOperatingContext(admin, jobB, async () => {
+        const g = await admin.query<{ v: string }>(
+          `SELECT NULLIF(current_setting('bomi.operating_business_id', true), '') AS v`,
+        );
+        capturedB = g.rows[0]?.v ?? "";
+      });
+      await admin.query("ROLLBACK");
+    } catch (error) {
+      await admin.query("ROLLBACK");
+      throw error;
+    }
+    expect(capturedA).toBe(businessA);
+    expect(capturedB).toBe(businessB);
+  });
+});

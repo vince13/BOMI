@@ -214,7 +214,7 @@ export function WebsitePolicyPublishForm({
   const selectedHistory = history.filter((entry) => entry.key === policyKey).slice(-5).reverse();
   const publishedForKey = publishedLive[policyKey];
   const publishedMatchesForm = policyFormMatchesPublished(publishedForKey, { title, body, version });
-  const canPublishUpdate = Boolean(publishedForKey) ? !publishedMatchesForm : true;
+  const canPublishUpdate = publishedForKey ? !publishedMatchesForm : true;
 
   async function onPublishSubmit(event: FormEvent) {
     event.preventDefault();

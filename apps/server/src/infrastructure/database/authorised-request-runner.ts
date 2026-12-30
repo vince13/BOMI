@@ -2,8 +2,10 @@ import { Injectable } from "@nestjs/common";
 import type { TenantAccessFailure, TenantAccessFailureReason } from "@bomi/contracts";
 import { ApiException, DatabaseNotConfiguredError } from "../../api/api-exception";
 import {
+  listAuthorisedOperatingContexts,
   listAuthorisedTenants,
   openAuthorisedSession,
+  type AuthorisedOperatingContextSummary,
   type AuthorisedTenantSummary,
   type AuthorisedWorkContext,
   type SessionQueryClient,
@@ -16,6 +18,7 @@ const TENANT_FAILURES = new Set<TenantAccessFailureReason>([
   "no_active_membership",
   "tenant_not_authorised",
   "tenant_selection_required",
+  "operating_business_not_authorised",
   "identity_not_configured",
   "membership_lookup_not_configured",
   "request_role_not_permitted",
@@ -43,6 +46,7 @@ export class AuthorisedRequestRunner {
         {
           authorizationHeader: headerValue(request.headers["authorization"]),
           requestedTenantId: requestedTenantId(request),
+          requestedOperatingBusinessId: requestedOperatingBusinessId(request),
           jwt: jwtSettings(),
         },
         work,
@@ -51,6 +55,35 @@ export class AuthorisedRequestRunner {
         throw mapTenantFailure(result);
       }
       return result;
+    } catch (error) {
+      destroy = true;
+      if (error instanceof ApiException) {
+        throw error;
+      }
+      if (error instanceof DatabaseNotConfiguredError) {
+        throw new ApiException(503, "database_not_configured", "Database is not configured.");
+      }
+      throw error;
+    } finally {
+      connection?.release(destroy);
+    }
+  }
+
+  async listOperatingContexts(
+    request: RequestLike,
+  ): Promise<readonly AuthorisedOperatingContextSummary[]> {
+    let connection: Awaited<ReturnType<DatabasePool["acquire"]>> | null = null;
+    let destroy = false;
+    try {
+      connection = await this.database.acquire();
+      const result = await listAuthorisedOperatingContexts(connection.client, {
+        authorizationHeader: headerValue(request.headers["authorization"]),
+        jwt: jwtSettings(),
+      });
+      if (!result.ok) {
+        throw mapTenantFailure(result);
+      }
+      return result.contexts;
     } catch (error) {
       destroy = true;
       if (error instanceof ApiException) {
@@ -112,6 +145,18 @@ function requestedTenantId(request: RequestLike): string | null {
   return null;
 }
 
+function requestedOperatingBusinessId(request: RequestLike): string | null {
+  const header = headerValue(request.headers["x-operating-business-id"]);
+  if (header?.trim()) {
+    return header.trim();
+  }
+  const query = request.query?.operatingBusinessId;
+  if (typeof query === "string" && query.trim()) {
+    return query.trim();
+  }
+  return null;
+}
+
 function jwtSettings() {
   return {
     secret: process.env.SUPABASE_JWT_SECRET,
@@ -158,6 +203,13 @@ function mapTenantFailure(failure: TenantAccessFailure): ApiException {
   }
   if (failure.reason === "tenant_not_authorised") {
     return new ApiException(403, "tenant_not_authorised", "The selected tenant is not authorised.");
+  }
+  if (failure.reason === "operating_business_not_authorised") {
+    return new ApiException(
+      403,
+      "operating_business_not_authorised",
+      "The selected business is not authorised for this session.",
+    );
   }
   return new ApiException(403, failure.reason, "The request role is not permitted.");
 }

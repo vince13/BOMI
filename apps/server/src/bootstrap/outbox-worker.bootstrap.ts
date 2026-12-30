@@ -2,6 +2,8 @@ import type { INestApplication } from "@nestjs/common";
 import { Client } from "pg";
 import { PostgresOutboxJobQueue } from "../infrastructure/queue/postgres-outbox-job-queue";
 import { OutboxJobWorker } from "../infrastructure/workers/outbox-job-worker";
+import { runJobWithWorkerOperatingContext } from "../infrastructure/workers/worker-operating-context";
+import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
 import { structuredLog } from "../infrastructure/observability/structured-log";
 
 const POLL_MS = Number(process.env.BOMI_WORKER_POLL_MS ?? 5_000);
@@ -36,10 +38,26 @@ export function startOutboxWorkerIfConfigured(app: INestApplication): void {
       return;
     }
     const queue = new PostgresOutboxJobQueue(client);
-    const worker = new OutboxJobWorker(queue, {
-      "evidence.confirm": async () => undefined,
-      "health.ping": async () => undefined,
-    });
+    const dbClient = client as unknown as SessionQueryClient;
+    const worker = new OutboxJobWorker(
+      queue,
+      {
+        "evidence.confirm": async () => undefined,
+        "health.ping": async () => undefined,
+      },
+      async (job, run) => {
+        const payload = job.payload ?? {};
+        const legacySystem =
+          (job.kind === "health.ping" || job.kind === "evidence.confirm") &&
+          payload.operatingBusinessId == null &&
+          payload.systemScope !== true;
+        if (legacySystem) {
+          await run();
+          return;
+        }
+        await runJobWithWorkerOperatingContext(dbClient, job, run);
+      },
+    );
     structuredLog("info", "worker.outbox_started", { poll_ms: POLL_MS });
     timer = setInterval(() => {
       if (shuttingDown) return;

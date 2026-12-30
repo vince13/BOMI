@@ -30,6 +30,7 @@ export interface AuthorisedWorkContext {
 export interface AuthorisedSessionInput {
   authorizationHeader: string | undefined;
   requestedTenantId?: string | null;
+  requestedOperatingBusinessId?: string | null;
   jwt: {
     secret: string | undefined;
     issuer: string | undefined;
@@ -105,6 +106,21 @@ export async function openAuthorisedSession<T>(
     }
     await client.query("SELECT set_config('bomi.tenant_id', $1, false)", [""]);
     await client.query("SELECT set_config('bomi.tenant_id', $1, true)", [decision.tenantId]);
+    await client.query("SELECT set_config('bomi.operating_business_id', $1, false)", [""]);
+    const operatingBusinessId = readOperatingBusinessId(input.requestedOperatingBusinessId);
+    if (operatingBusinessId) {
+      const allowed = await client.query<{ ok: boolean }>(
+        `SELECT bomi.actor_may_operate_business($1::uuid) AS ok`,
+        [operatingBusinessId],
+      );
+      if (!allowed.rows[0]?.ok) {
+        await client.query("ROLLBACK");
+        return { ok: false, reason: "operating_business_not_authorised" };
+      }
+      await client.query("SELECT set_config('bomi.operating_business_id', $1, true)", [
+        operatingBusinessId,
+      ]);
+    }
     const result = await work({ authority: decision, client });
     await client.query("COMMIT");
     return result;
@@ -123,10 +139,19 @@ export async function openAuthorisedSession<T>(
   }
 }
 
+function readOperatingBusinessId(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed || !ACCOUNT_ID.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
 async function clearConnection(client: SessionQueryClient): Promise<void> {
   try {
     await client.query("SELECT set_config('bomi.user_account_id', $1, false)", [""]);
     await client.query("SELECT set_config('bomi.tenant_id', $1, false)", [""]);
+    await client.query("SELECT set_config('bomi.operating_business_id', $1, false)", [""]);
     await client.query("RESET ROLE");
   } catch {
     // Connection may still be aborted; pool will discard when destroy is set.
@@ -173,9 +198,93 @@ export type AuthorisedTenantListResult =
  * read. The same session-user safety check and actor mapping are used; tenant
  * selection remains explicit in openAuthorisedSession for every protected call.
  */
+export type AuthorisedOperatingContextSummary = {
+  tenantId: string;
+  tenantLegalName: string;
+  businessId: string;
+  businessName: string;
+  arrangement: "model_a" | "model_b";
+  isBusinessOwner: boolean;
+};
+
+export type AuthorisedOperatingContextListResult =
+  | { ok: true; contexts: readonly AuthorisedOperatingContextSummary[] }
+  | TenantAccessFailure;
+
+export async function listAuthorisedOperatingContexts(
+  client: SessionQueryClient,
+  input: Omit<AuthorisedSessionInput, "requestedTenantId" | "requestedOperatingBusinessId">,
+): Promise<AuthorisedOperatingContextListResult> {
+  const settings = readSupabaseJwtSettings(input.jwt);
+  if (!settings) {
+    return { ok: false, reason: "identity_not_configured" };
+  }
+  const token = readBearerToken(input.authorizationHeader);
+  if (!token) {
+    return { ok: false, reason: "unauthenticated" };
+  }
+  const verified = await verifySupabaseAccessToken(token, settings);
+  if (!verified) {
+    return { ok: false, reason: "unauthenticated" };
+  }
+
+  const role = await client.query<{ rolsuper: boolean; rolbypassrls: boolean }>(
+    "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = session_user",
+  );
+  const sessionRole = role.rows[0];
+  if (!sessionRole || sessionRole.rolsuper !== false || sessionRole.rolbypassrls !== false) {
+    return { ok: false, reason: "request_role_not_permitted" };
+  }
+
+  await client.query("BEGIN");
+  try {
+    await client.query("SET LOCAL ROLE bomi_app");
+    const mapped = await client.query<{ id: string | null }>(
+      "SELECT bomi.user_account_for_subject($1::uuid) AS id",
+      [verified.subject],
+    );
+    const userAccountId = mapped.rows[0]?.id ?? null;
+    if (!userAccountId || !ACCOUNT_ID.test(userAccountId)) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "account_not_provisioned" };
+    }
+    const rows = await client.query<{
+      tenant_id: string;
+      tenant_legal_name: string;
+      business_id: string;
+      business_name: string;
+      arrangement: string;
+      is_business_owner: boolean;
+    }>(
+      `SELECT tenant_id, tenant_legal_name, business_id, business_name, arrangement, is_business_owner
+         FROM bomi.authorised_operating_contexts($1::uuid)`,
+      [userAccountId],
+    );
+    const contexts = rows.rows.map((row) => ({
+      tenantId: row.tenant_id,
+      tenantLegalName: row.tenant_legal_name,
+      businessId: row.business_id,
+      businessName: row.business_name,
+      arrangement: row.arrangement === "model_a" ? ("model_a" as const) : ("model_b" as const),
+      isBusinessOwner: row.is_business_owner,
+    }));
+    await client.query("COMMIT");
+    return { ok: true, contexts };
+  } catch {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // The transaction may already be aborted.
+    }
+    throw new AuthorisedSessionError();
+  } finally {
+    await clearConnection(client);
+  }
+}
+
 export async function listAuthorisedTenants(
   client: SessionQueryClient,
-  input: Omit<AuthorisedSessionInput, "requestedTenantId">,
+  input: Omit<AuthorisedSessionInput, "requestedTenantId" | "requestedOperatingBusinessId">,
 ): Promise<AuthorisedTenantListResult> {
   const settings = readSupabaseJwtSettings(input.jwt);
   if (!settings) {

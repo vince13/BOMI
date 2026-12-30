@@ -1,8 +1,12 @@
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { ApiException } from "../../../api/api-exception";
-import { requirePermission } from "../../organisation/application/require-permission";
+import {
+  permissionGranted,
+  requirePermission,
+} from "../../organisation/application/require-permission";
 import type { OnboardingActivateInput } from "@bomi/validation";
 import { applyRoleTemplateGrants } from "../../organisation/application/apply-role-template";
+import { completeModelAActivationAfterOnboarding } from "../../organisation/application/business-activation";
 import { rethrowOnboarding } from "./onboarding";
 
 export interface ActivationOutcome {
@@ -19,7 +23,16 @@ export interface ActivationOutcome {
 
 type DraftBusiness = { legalName?: string; operatingName?: string };
 type DraftLocation = { name?: string };
-type DraftActivation = { bootstrapAdminUserAccountId?: string };
+type DraftActivation = {
+  bootstrapAdminUserAccountId?: string;
+  industryModules?: string[];
+};
+
+const ALLOWED_INDUSTRY_MODULES = new Set([
+  "food_and_beverage",
+  "hospitality",
+  "construction",
+]);
 
 function readDraftStrings(draft: Record<string, unknown>) {
   const business = (draft.business ?? {}) as DraftBusiness;
@@ -29,6 +42,32 @@ function readDraftStrings(draft: Record<string, unknown>) {
   const operatingName = String(business.operatingName ?? "").trim() || legalName;
   const locationName = String(proposedLocation.name ?? "").trim();
   return { legalName, operatingName, locationName, activation };
+}
+
+function resolveIndustryModules(draft: Record<string, unknown>): string[] {
+  const activation = (draft.activation ?? {}) as DraftActivation;
+  const raw = Array.isArray(activation.industryModules) ? activation.industryModules : [];
+  const codes = raw
+    .map((value) => String(value).trim())
+    .filter((code) => ALLOWED_INDUSTRY_MODULES.has(code));
+  if (codes.length > 0) {
+    return [...new Set(codes)];
+  }
+  return ["food_and_beverage"];
+}
+
+function businessAdminTemplatesForModules(moduleCodes: readonly string[]): string[] {
+  const templates: string[] = [];
+  if (moduleCodes.includes("food_and_beverage")) {
+    templates.push("business_fb_operations_admin");
+  }
+  if (moduleCodes.includes("construction")) {
+    templates.push("business_construction_operations_admin");
+  }
+  if (moduleCodes.includes("hospitality")) {
+    templates.push("business_hospitality_read");
+  }
+  return templates;
 }
 
 async function insertModuleActivation(
@@ -72,16 +111,47 @@ async function recordReference(
   );
 }
 
+async function assertMayActivateOnboarding(
+  client: SessionQueryClient,
+  sessionId: string,
+): Promise<void> {
+  const mayManageGrants = await permissionGranted(client, {
+    permissionCode: "access.manage_grants",
+    scopeType: "tenant",
+    scopeId: null,
+  });
+  if (mayManageGrants) {
+    return;
+  }
+  const modelAOwnerActivate = await client.query<{ ok: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+         FROM business_activation_requests AS r
+        WHERE r.onboarding_session_id = $1::uuid
+          AND r.host_tenant_id = bomi.current_tenant_id()
+          AND r.arrangement = 'model_a'
+          AND r.initiator_user_account_id = bomi.current_user_account_id()
+          AND r.owner_confirmed_at IS NOT NULL
+     ) AS ok`,
+    [sessionId],
+  );
+  if (modelAOwnerActivate.rows[0]?.ok === true) {
+    await requirePermission(client, {
+      permissionCode: "shared.initiate_business_activation",
+      scopeType: "tenant",
+      scopeId: null,
+    });
+    return;
+  }
+  throw new ApiException(403, "permission_denied", "Permission is not granted.");
+}
+
 export async function activateOnboardingSession(
   client: SessionQueryClient,
   sessionId: string,
   input: OnboardingActivateInput,
 ): Promise<ActivationOutcome> {
-  await requirePermission(client, {
-    permissionCode: "access.manage_grants",
-    scopeType: "tenant",
-    scopeId: null,
-  });
+  await assertMayActivateOnboarding(client, sessionId);
 
   const existing = await client.query<{
     legal_entity_id: string;
@@ -98,6 +168,7 @@ export async function activateOnboardingSession(
   );
   if (existing.rows[0]) {
     const row = existing.rows[0];
+    await completeModelAActivationAfterOnboarding(client, sessionId);
     return {
       sessionId,
       status: "activated",
@@ -150,6 +221,7 @@ export async function activateOnboardingSession(
   }
 
   const draft = session.draft_content ?? {};
+  const moduleCodes = resolveIndustryModules(draft);
   const { legalName, operatingName, locationName, activation } = readDraftStrings(draft);
   if (!legalName) {
     throw new ApiException(400, "onboarding_validation", "draft.business.legalName is required to activate.");
@@ -228,40 +300,54 @@ export async function activateOnboardingSession(
     );
     const locationId = loc.rows[0]!.id;
 
-    await insertModuleActivation(client, "food_and_beverage", businessId, recordOwner);
+    for (const moduleCode of moduleCodes) {
+      await insertModuleActivation(client, moduleCode, businessId, recordOwner);
+    }
     await client.query("SELECT set_config('bomi.onboarding_activation', '1', true)");
     await client.query("SELECT set_config('bomi.onboarding_activation_subject', $1, true)", [
       bootstrapActor,
     ]);
+    await client.query("SAVEPOINT onboarding_bootstrap_grants");
     try {
-    await applyRoleTemplateGrants(
-      client,
-      {
-        templateId: "tenant_bootstrap_admin",
-        actorUserAccountId: bootstrapActor,
-        scopeType: "tenant",
-        scopeId: null,
-        anchorBusinessScopeId: businessId,
-      },
-      activator,
-    );
-    await applyRoleTemplateGrants(
-      client,
-      {
-        templateId: "business_fb_operations_admin",
-        actorUserAccountId: bootstrapActor,
-        scopeType: "business",
-        scopeId: businessId,
-      },
-      activator,
-    );
-    } finally {
+      await applyRoleTemplateGrants(
+        client,
+        {
+          templateId: "tenant_bootstrap_admin",
+          actorUserAccountId: bootstrapActor,
+          scopeType: "tenant",
+          scopeId: null,
+          anchorBusinessScopeId: businessId,
+        },
+        activator,
+      );
+      for (const templateId of businessAdminTemplatesForModules(moduleCodes)) {
+        await applyRoleTemplateGrants(
+          client,
+          {
+            templateId,
+            actorUserAccountId: bootstrapActor,
+            scopeType: "business",
+            scopeId: businessId,
+          },
+          activator,
+        );
+      }
+      await client.query("RELEASE SAVEPOINT onboarding_bootstrap_grants");
+    } catch (grantError) {
+      await client.query("ROLLBACK TO SAVEPOINT onboarding_bootstrap_grants");
       try {
         await client.query("SELECT set_config('bomi.onboarding_activation', '', true)");
         await client.query("SELECT set_config('bomi.onboarding_activation_subject', '', true)");
       } catch {
-        // Transaction may already be aborted; preserve the original error.
+        // ignore
       }
+      throw grantError;
+    }
+    try {
+      await client.query("SELECT set_config('bomi.onboarding_activation', '', true)");
+      await client.query("SELECT set_config('bomi.onboarding_activation_subject', '', true)");
+    } catch {
+      // ignore
     }
 
     for (const [type, refId] of [
@@ -309,6 +395,8 @@ export async function activateOnboardingSession(
     if (!updated.rows[0]) {
       throw new ApiException(409, "onboarding_conflict", "Activation status transition failed.");
     }
+
+    await completeModelAActivationAfterOnboarding(client, sessionId);
 
     return {
       sessionId,

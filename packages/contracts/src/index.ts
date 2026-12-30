@@ -19,9 +19,21 @@ export type TenantAccessFailureReason =
   | "no_active_membership"
   | "tenant_not_authorised"
   | "tenant_selection_required"
+  | "operating_business_not_authorised"
   | "identity_not_configured"
   | "membership_lookup_not_configured"
   | "request_role_not_permitted";
+
+export type OperatingArrangement = "model_a" | "model_b";
+
+export interface OperatingContextSummary {
+  tenantId: string;
+  tenantLegalName: string;
+  businessId: string;
+  businessName: string;
+  arrangement: OperatingArrangement;
+  isBusinessOwner: boolean;
+}
 
 export interface TenantAccessFailure {
   ok: false;

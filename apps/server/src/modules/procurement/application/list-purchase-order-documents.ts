@@ -5,9 +5,10 @@ import { scopeSql } from "../../../api/operational-list-query";
 export async function listProcurementPurchaseOrderDocuments(
   client: SessionQueryClient,
   query: OperationalListQuery,
+  operatingBusinessId?: string | null,
 ): Promise<Record<string, unknown>[]> {
   const params: unknown[] = [];
-  const scope = scopeSql(query, params, "po.scope_type", "po.scope_id");
+  const scope = scopeSql(query, params, "po.scope_type", "po.scope_id", operatingBusinessId);
   let search = "";
   if (query.q?.trim()) {
     const pattern = `%${query.q.trim().replace(/[%_\\]/g, "\\$&")}%`;
@@ -56,6 +57,7 @@ export async function listProcurementPurchaseOrderDocumentLines(
   client: SessionQueryClient,
   query: OperationalListQuery,
   purchaseOrderId?: string,
+  operatingBusinessId?: string | null,
 ): Promise<Record<string, unknown>[]> {
   const params: unknown[] = [];
   let poFilter = "";
@@ -63,7 +65,7 @@ export async function listProcurementPurchaseOrderDocumentLines(
     params.push(purchaseOrderId);
     poFilter = ` AND po.id = $${params.length}::uuid`;
   }
-  const scope = scopeSql(query, params, "po.scope_type", "po.scope_id");
+  const scope = scopeSql(query, params, "po.scope_type", "po.scope_id", operatingBusinessId);
   const limitIndex = params.length + 1;
   params.push(query.limit, query.offset);
   const result = await client.query(

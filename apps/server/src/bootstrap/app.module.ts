@@ -6,6 +6,7 @@ import { BusinessControlController } from "../api/business-control.controller";
 import { CommerceController } from "../api/commerce.controller";
 import { CommercePaymentWebhookController } from "../api/commerce-payment-webhook.controller";
 import { AuthController } from "../api/auth.controller";
+import { BusinessActivationController } from "../api/business-activation.controller";
 import { EvidenceController } from "../api/evidence.controller";
 import { FoodAndBeverageController } from "../api/food-and-beverage.controller";
 import { FormsController } from "../api/forms.controller";
@@ -41,6 +42,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
   controllers: [
     HealthController,
     AuthController,
+    BusinessActivationController,
     OrganisationController,
     OperationalReadController,
     ReportingOperationalController,

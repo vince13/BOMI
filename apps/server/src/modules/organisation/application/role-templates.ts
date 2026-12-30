@@ -97,6 +97,26 @@ const BUSINESS_FB_SERVICE_CODES = [
   "food_and_beverage.record_return",
 ] as const;
 
+/** Construction C1–C3 operational bootstrap (not C4–C12 deferred capabilities). */
+export const BUSINESS_CONSTRUCTION_OPERATIONS_ADMIN_CODES = [
+  "construction.read",
+  "construction.manage_projects",
+  "construction.manage_sites",
+  "construction.manage_scope",
+  "construction.manage_schedule",
+  "construction.record_progress",
+  "construction.verify_progress",
+  "construction.record_delay",
+  "workflow.read",
+  "workflow.submit",
+  "workforce.read",
+  "evidence.read",
+  "evidence.capture",
+  "reporting.read",
+] as const;
+
+const BUSINESS_HOSPITALITY_READ_CODES = ["hospitality.read", "reporting.read"] as const;
+
 export const ROLE_TEMPLATES: readonly RoleTemplateDefinition[] = [
   {
     id: "tenant_bootstrap_admin",
@@ -156,6 +176,21 @@ export const ROLE_TEMPLATES: readonly RoleTemplateDefinition[] = [
     description: "Review exceptions recorded by a different actor.",
     scopeKind: "business",
     permissionCodes: BUSINESS_PILOT_EXCEPTION_REVIEWER_CODES,
+  },
+  {
+    id: "business_construction_operations_admin",
+    label: "Construction operations administrator",
+    description:
+      "Construction C1–C3 project, site, scope, schedule, and progress duties at one business. Does not include deferred C4–C12 product depth.",
+    scopeKind: "business",
+    permissionCodes: BUSINESS_CONSTRUCTION_OPERATIONS_ADMIN_CODES,
+  },
+  {
+    id: "business_hospitality_read",
+    label: "Hospitality read access",
+    description: "Read hospitality records at one business where the module is active.",
+    scopeKind: "business",
+    permissionCodes: BUSINESS_HOSPITALITY_READ_CODES,
   },
 ] as const;
 

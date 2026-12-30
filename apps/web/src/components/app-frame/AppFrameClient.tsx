@@ -8,6 +8,10 @@ import { canAccessPath, filterNavGroups } from "../../lib/nav-access";
 import type { NavGroup } from "./nav-config";
 import type { AppFrameSession } from "./AppFrame";
 import { BomiBrand } from "../brand/BomiBrand";
+import {
+  BusinessContextSwitcher,
+  type OperatingContextOption,
+} from "./BusinessContextSwitcher";
 
 export interface FramePermission {
   code: string;
@@ -21,6 +25,8 @@ export function AppFrameClient({
   navGroups,
   session,
   tenantLabel,
+  operatingContexts = [],
+  operatingBusinessId = null,
   permissions = [],
   permissionsAvailable = false,
 }: {
@@ -28,6 +34,8 @@ export function AppFrameClient({
   navGroups: NavGroup[];
   session: AppFrameSession | null;
   tenantLabel: string;
+  operatingContexts?: readonly OperatingContextOption[];
+  operatingBusinessId?: string | null;
   permissions?: readonly FramePermission[];
   permissionsAvailable?: boolean;
 }) {
@@ -156,15 +164,22 @@ export function AppFrameClient({
                   </svg>
                   Menu
                 </button>
-                <div className="text-sm">
-                  <span className="text-[var(--bomi-text-muted)]">Organisation</span>
-                  <p
-                    className="font-medium"
-                    title={session?.tenantId}
-                    data-testid="session-tenant-label"
-                  >
-                    {tenantLabel}
-                  </p>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-4">
+                  <BusinessContextSwitcher
+                    contexts={operatingContexts}
+                    activeTenantId={session?.tenantId ?? null}
+                    activeBusinessId={operatingBusinessId}
+                  />
+                  <div className="hidden text-sm md:block">
+                    <span className="text-[var(--bomi-text-muted)]">Tenant</span>
+                    <p
+                      className="font-medium"
+                      title={session?.tenantId}
+                      data-testid="session-tenant-label"
+                    >
+                      {tenantLabel}
+                    </p>
+                  </div>
                 </div>
               </div>
               <div className="flex items-center gap-3 text-sm">
@@ -220,6 +235,17 @@ export function AppFrameClient({
                           </p>
                         </div>
                         <div className="py-1">
+                          {canAccessPath("/businesses/add", permissions, permissionsAvailable) ? (
+                            <Link
+                              href="/businesses/add"
+                              role="menuitem"
+                              onClick={() => setProfileOpen(false)}
+                              className="block px-4 py-2 text-sm no-underline hover:bg-[var(--bomi-surface)]"
+                              data-testid="profile-add-business"
+                            >
+                              Add a business
+                            </Link>
+                          ) : null}
                           <Link
                             href="/account"
                             role="menuitem"

@@ -73,6 +73,11 @@ export const MODULE_ACCESS: ReadonlyArray<{
     anyOf: ["access.manage_grants", "shared.manage_organisation"],
     tenantScope: true,
   },
+  {
+    prefix: "/businesses/add",
+    anyOf: ["shared.initiate_business_activation"],
+    tenantScope: true,
+  },
 ];
 
 export function permissionCodeSet(

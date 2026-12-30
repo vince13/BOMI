@@ -1,6 +1,7 @@
 import { AppFrameClient } from "./AppFrameClient";
 import { NAV_GROUPS } from "./nav-config";
 import type { EffectivePermission } from "../../lib/organisation.server";
+import type { OperatingContextSummary } from "../../lib/app-session.server";
 
 export interface AppFrameSession {
   tenantId: string;
@@ -13,12 +14,16 @@ export function AppFrame({
   children,
   session,
   tenantLabel,
+  operatingContexts = [],
+  operatingBusinessId = null,
   permissions = [],
   permissionsAvailable = false,
 }: {
   children: React.ReactNode;
   session: AppFrameSession | null;
   tenantLabel?: string;
+  operatingContexts?: readonly OperatingContextSummary[];
+  operatingBusinessId?: string | null;
   permissions?: readonly EffectivePermission[];
   permissionsAvailable?: boolean;
 }) {
@@ -28,6 +33,8 @@ export function AppFrame({
       navGroups={NAV_GROUPS}
       session={session}
       tenantLabel={tenant}
+      operatingContexts={operatingContexts}
+      operatingBusinessId={operatingBusinessId}
       permissions={permissions}
       permissionsAvailable={permissionsAvailable}
     >

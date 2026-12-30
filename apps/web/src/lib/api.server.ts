@@ -12,14 +12,17 @@ export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
       code: "unauthenticated",
       message: "Sign in to view this workspace.",
     };
-  return requestBackend<T>(session.token, session.tenantId, path, { method: "GET" });
+  return requestBackend<T>(session.token, session.tenantId, path, {
+    method: "GET",
+    operatingBusinessId: session.operatingBusinessId,
+  });
 }
 
 export async function requestBackend<T>(
   token: string | null,
   tenantId: string | undefined,
   path: string,
-  init: { method: string; body?: unknown } = { method: "GET" },
+  init: { method: string; body?: unknown; operatingBusinessId?: string } = { method: "GET" },
 ): Promise<ApiResult<T>> {
   const base = process.env.BOMI_API_URL ?? "http://127.0.0.1:4000";
   let url: URL;
@@ -31,6 +34,7 @@ export async function requestBackend<T>(
   const headers = new Headers({ accept: "application/json" });
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (tenantId) headers.set("x-tenant-id", tenantId);
+  if (init.operatingBusinessId) headers.set("x-operating-business-id", init.operatingBusinessId);
   const options: RequestInit = {
     method: init.method,
     headers,

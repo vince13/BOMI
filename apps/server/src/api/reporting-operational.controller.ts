@@ -17,6 +17,10 @@ import {
   type PermissionGrantTable,
   type PermissionScopeType,
 } from "../modules/organisation/application/require-permission";
+import {
+  assertActorMayViewGroupReporting,
+  assertScopeWithinOperatingBusiness,
+} from "../modules/organisation/application/operating-context-enforcement";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 
 const periodScopeSchema = z
@@ -28,6 +32,13 @@ const periodScopeSchema = z
   })
   .strict();
 type PeriodScope = z.infer<typeof periodScopeSchema>;
+
+const groupPeriodSchema = z
+  .object({
+    periodStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    periodEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  })
+  .strict();
 
 type MetricResult =
   | { status: "ok"; value: number | string }
@@ -112,6 +123,65 @@ export class ReportingOperationalController {
       } catch (error) {
         throw reportingRefusal(error);
       }
+    });
+  }
+
+  @Get("group-operational-summary")
+  @ApiOkResponse({
+    description:
+      "Tenant-scoped group KPIs across businesses the actor may read. Requires shared.view_group_reporting.",
+  })
+  async groupOperationalSummary(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(groupPeriodSchema)) query: z.infer<typeof groupPeriodSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) => {
+      await assertActorMayViewGroupReporting(client);
+      const businesses = await client.query<{ id: string; name: string }>(
+        `SELECT b.id, b.name
+           FROM businesses AS b
+          WHERE b.tenant_id = bomi.current_tenant_id() AND b.status = 'active'
+          ORDER BY b.name`,
+      );
+      const included: string[] = [];
+      const metrics: Record<string, MetricResult> = {};
+      let invoiceTotal = 0;
+      for (const business of businesses.rows) {
+        const scope = { scopeType: "business" as const, scopeId: business.id, ...query };
+        if (
+          !(await actorHasPermission(
+            client,
+            "finance_permission_grants",
+            "finance.read",
+            "business",
+            business.id,
+          ))
+        ) {
+          continue;
+        }
+        included.push(business.name);
+        const part = await metricSum(
+          client,
+          scope,
+          "finance.read",
+          "finance_permission_grants",
+          "finance_invoices",
+          "amount",
+          periodCreatedSql("finance_invoices"),
+        );
+        if (part.status === "ok" && typeof part.value === "string") {
+          invoiceTotal += Number(part.value);
+        }
+      }
+      metrics.groupInvoiceAmountTotal = { status: "ok", value: String(invoiceTotal) };
+      return {
+        scope: "tenant_group",
+        tenantId: (await client.query(`SELECT bomi.current_tenant_id()::text AS id`)).rows[0]?.id,
+        businessesIncluded: included,
+        periodStart: query.periodStart,
+        periodEnd: query.periodEnd,
+        metrics,
+      };
     });
   }
 
@@ -364,6 +434,7 @@ async function requireReportingScope(client: SessionQueryClient, query: PeriodSc
     scopeType: query.scopeType,
     scopeId: query.scopeId,
   });
+  await assertScopeWithinOperatingBusiness(client, query.scopeType, query.scopeId);
 }
 
 function periodCreatedSql(table: string): string {

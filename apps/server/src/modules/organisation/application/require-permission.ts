@@ -1,6 +1,7 @@
 import type { OrganisationNodeType } from "@bomi/contracts";
 import { ApiException } from "../../../api/api-exception";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
+import { assertScopeWithinOperatingBusiness } from "./operating-context-enforcement";
 
 export type PermissionScopeType = "tenant" | OrganisationNodeType;
 export type PermissionGrantTable =
@@ -70,6 +71,9 @@ export async function requirePermission(
   );
   if (result.rows[0]?.allowed !== true) {
     throw new ApiException(403, "permission_denied", "Permission is not granted.");
+  }
+  if (requirement.scopeType !== "tenant") {
+    await assertScopeWithinOperatingBusiness(client, requirement.scopeType, requirement.scopeId);
   }
 }
 

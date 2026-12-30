@@ -5,9 +5,16 @@ import { scopeSql } from "../../../api/operational-list-query";
 export async function listPurchaseOrderStatus(
   client: SessionQueryClient,
   query: OperationalListQuery,
+  operatingBusinessId?: string | null,
 ): Promise<Record<string, unknown>[]> {
   const params: unknown[] = [];
-  const scope = scopeSql(query, params, "purchase_order.scope_type", "purchase_order.scope_id");
+  const scope = scopeSql(
+    query,
+    params,
+    "purchase_order.scope_type",
+    "purchase_order.scope_id",
+    operatingBusinessId,
+  );
   const limitIndex = params.length + 1;
   params.push(query.limit, query.offset);
   const result = await client.query(
@@ -44,9 +51,16 @@ export async function listPurchaseOrderStatus(
 export async function listInventoryCountVariances(
   client: SessionQueryClient,
   query: OperationalListQuery,
+  operatingBusinessId?: string | null,
 ): Promise<Record<string, unknown>[]> {
   const params: unknown[] = [];
-  const scope = scopeSql(query, params, "stock_count.scope_type", "stock_count.scope_id");
+  const scope = scopeSql(
+    query,
+    params,
+    "stock_count.scope_type",
+    "stock_count.scope_id",
+    operatingBusinessId,
+  );
   const limitIndex = params.length + 1;
   params.push(query.limit, query.offset);
   const result = await client.query(
@@ -77,9 +91,16 @@ export async function listInventoryCountVariances(
 export async function listInventoryItemInsights(
   client: SessionQueryClient,
   query: OperationalListQuery,
+  operatingBusinessId?: string | null,
 ): Promise<Record<string, unknown>[]> {
   const params: unknown[] = [];
-  const scope = scopeSql(query, params, "item.scope_type", "item.scope_id");
+  const scope = scopeSql(
+    query,
+    params,
+    "item.scope_type",
+    "item.scope_id",
+    operatingBusinessId,
+  );
   const limitIndex = params.length + 1;
   params.push(query.limit, query.offset);
   const result = await client.query(
@@ -133,9 +154,16 @@ export async function listInventoryItemInsights(
 export async function inventoryOperationalSummary(
   client: SessionQueryClient,
   query: OperationalListQuery,
+  operatingBusinessId?: string | null,
 ): Promise<Record<string, unknown>> {
   const params: unknown[] = [];
-  const scope = scopeSql(query, params, "item.scope_type", "item.scope_id");
+  const scope = scopeSql(
+    query,
+    params,
+    "item.scope_type",
+    "item.scope_id",
+    operatingBusinessId,
+  );
   const summary = await client.query<{
     stock_item_count: string;
     location_count: string;

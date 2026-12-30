@@ -4,8 +4,15 @@ import { loadAppFrameContext } from "../../lib/app-session.server";
 import { TimeZoneProvider } from "../../components/TimeZoneProvider";
 
 export default async function OperationalLayout({ children }: { children: React.ReactNode }) {
-  const { session, tenantLabel, permissions, permissionsAvailable, timeDisplay } =
-    await loadAppFrameContext();
+  const {
+    session,
+    tenantLabel,
+    operatingContexts,
+    operatingBusinessId,
+    permissions,
+    permissionsAvailable,
+    timeDisplay,
+  } = await loadAppFrameContext();
   if (!session) {
     redirect("/login?reason=session");
   }
@@ -14,6 +21,8 @@ export default async function OperationalLayout({ children }: { children: React.
       <AppFrame
         session={session}
         tenantLabel={tenantLabel}
+        operatingContexts={operatingContexts}
+        operatingBusinessId={operatingBusinessId}
         permissions={permissions}
         permissionsAvailable={permissionsAvailable}
       >

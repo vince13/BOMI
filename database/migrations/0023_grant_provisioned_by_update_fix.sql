@@ -14,6 +14,7 @@ DECLARE
   admin_scope_type text;
   admin_scope_id uuid;
   subject_id uuid;
+  owner_id uuid;
   root_may_appoint boolean := false;
 BEGIN
   IF TG_TABLE_NAME = 'access_permission_grants' THEN
@@ -58,10 +59,12 @@ BEGIN
     admin_scope_type := NEW.scope_type;
     admin_scope_id := NEW.scope_id;
     subject_id := NEW.actor_user_account_id;
+    owner_id := NEW.owner_user_account_id;
   ELSIF TG_TABLE_NAME = 'module_access_grants' THEN
     admin_scope_type := NEW.scope_type;
     admin_scope_id := NEW.scope_id;
     subject_id := NEW.actor_user_account_id;
+    owner_id := NEW.owner_user_account_id;
   ELSIF TG_TABLE_NAME = 'roles' OR TG_TABLE_NAME = 'role_permissions' THEN
     admin_scope_type := 'tenant';
     admin_scope_id := NULL;
@@ -94,6 +97,37 @@ BEGIN
       RETURN NEW;
     END IF;
     RAISE EXCEPTION 'grant administration is not granted' USING ERRCODE = '42501';
+  END IF;
+
+  IF TG_TABLE_NAME IN ('inventory_permission_grants', 'workforce_permission_grants') THEN
+    SELECT permission.code INTO permission_code
+    FROM public.permissions AS permission
+    WHERE permission.id = NEW.permission_id;
+    IF permission_code IN ('inventory.read', 'workforce.read')
+       AND admin_scope_type = 'business'
+       AND admin_scope_id IS NOT NULL
+       AND pg_catalog.current_setting('bomi.model_a_starter_grants', true) <> ''
+       AND pg_catalog.current_setting('bomi.model_a_starter_grants', true) = admin_scope_id::text
+       AND subject_id = bomi.current_user_account_id()
+       AND owner_id = bomi.current_user_account_id()
+       AND EXISTS (
+         SELECT 1
+           FROM public.access_permission_grants AS g
+           JOIN public.permissions AS p ON p.id = g.permission_id
+          WHERE g.tenant_id = bomi.current_tenant_id()
+            AND g.actor_user_account_id = bomi.current_user_account_id()
+            AND g.status = 'active'
+            AND g.scope_type = 'tenant'
+            AND g.scope_id IS NULL
+            AND p.code = 'shared.initiate_business_activation'
+       )
+    THEN
+      RETURN NEW;
+    END IF;
+  END IF;
+
+  IF bomi.onboarding_activation_grant_allowed(admin_scope_type, admin_scope_id, subject_id, owner_id) THEN
+    RETURN NEW;
   END IF;
 
   IF NOT bomi.grant_write_allowed(admin_scope_type, admin_scope_id, subject_id, root_may_appoint) THEN

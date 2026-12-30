@@ -23,12 +23,16 @@ export class AuthController {
   async session(@Req() request: RequestLike): Promise<{
     userAccountId: string;
     tenantId: string;
+    operatingBusinessId: string | null;
     displayName: string | null;
     displayTimeZone: string;
     displayTimeZoneLabel: string;
   }> {
     return this.runner.withSession(request, async ({ authority, client }) => {
       const userAccountId = await currentUserAccountId(client);
+      const operating = await client.query<{ operating_business_id: string | null }>(
+        `SELECT NULLIF(btrim(current_setting('bomi.operating_business_id', true)), '')::uuid AS operating_business_id`,
+      );
       let displayTimeZone = "Africa/Lagos";
       let displayTimeZoneLabel = "Nigeria";
       try {
@@ -66,11 +70,21 @@ export class AuthController {
       return {
         userAccountId,
         tenantId: authority.tenantId,
+        operatingBusinessId: operating.rows[0]?.operating_business_id ?? null,
         displayName,
         displayTimeZone,
         displayTimeZoneLabel,
       };
     });
+  }
+
+  @Get("auth/operating-contexts")
+  @ApiOkResponse({
+    description:
+      "Businesses the actor may operate, across all active tenant memberships, without selecting a tenant.",
+  })
+  async operatingContexts(@Req() request: RequestLike) {
+    return this.runner.listOperatingContexts(request);
   }
 
   @Get("tenants")

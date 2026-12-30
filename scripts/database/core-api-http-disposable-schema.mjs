@@ -33,6 +33,7 @@ export const CORE_API_HTTP_SCHEMA_FILES = [
   "database/migrations/0027_invitation_resend_audit.sql",
   "database/migrations/0028_forms_scope_sharing_daily_expense.sql",
   "database/migrations/0029_daily_expense_vendors_and_dates.sql",
+  "database/migrations/0068_inventory_archive_and_sku.sql",
   "database/migrations/0030_storefront_commerce_foundation.sql",
   "database/roles/002_bomi_login.sql",
   "database/policies/001_rls_tenant_isolation.sql",
@@ -67,4 +68,7 @@ export const CORE_API_HTTP_SCHEMA_FILES = [
   "database/migrations/0055_form_public_daily_expense.sql",
   "database/migrations/0081_expense_vendor_banking_and_payment_reference.sql",
   "database/migrations/0056_form_share_active_staff.sql",
+  "database/migrations/0092_multi_business_operating_context.sql",
+  "database/migrations/0093_multi_business_scope_and_provisioning.sql",
+  "database/migrations/0094_model_a_activation_grant_reconciliation.sql",
 ];

@@ -1,5 +1,6 @@
 export const ACCESS_COOKIE = "bomi_access_token";
 export const TENANT_COOKIE = "bomi_tenant_id";
+export const OPERATING_BUSINESS_COOKIE = "bomi_operating_business_id";
 export const REFRESH_COOKIE = "bomi_refresh_token";
 
 /** Read a JWT expiry without verifying it (the API still verifies every request). */

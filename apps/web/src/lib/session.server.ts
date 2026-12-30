@@ -1,10 +1,21 @@
 import { cookies } from "next/headers";
-import { ACCESS_COOKIE, TENANT_COOKIE, REFRESH_COOKIE } from "./session-tokens";
+import {
+  ACCESS_COOKIE,
+  TENANT_COOKIE,
+  OPERATING_BUSINESS_COOKIE,
+  REFRESH_COOKIE,
+} from "./session-tokens";
 
-export { ACCESS_COOKIE, TENANT_COOKIE, REFRESH_COOKIE } from "./session-tokens";
+export {
+  ACCESS_COOKIE,
+  TENANT_COOKIE,
+  OPERATING_BUSINESS_COOKIE,
+  REFRESH_COOKIE,
+} from "./session-tokens";
 export interface LocalSession {
   token: string;
   tenantId: string;
+  operatingBusinessId?: string;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,7 +24,10 @@ export async function readLocalSession(): Promise<LocalSession | null> {
   const token = jar.get(ACCESS_COOKIE)?.value;
   const tenantId = jar.get(TENANT_COOKIE)?.value;
   if (!token || !tenantId || !UUID.test(tenantId)) return null;
-  return { token, tenantId };
+  const operatingRaw = jar.get(OPERATING_BUSINESS_COOKIE)?.value;
+  const operatingBusinessId =
+    operatingRaw && UUID.test(operatingRaw) ? operatingRaw : undefined;
+  return { token, tenantId, operatingBusinessId };
 }
 
 export function sessionCookieOptions(maxAge = 8 * 60 * 60) {

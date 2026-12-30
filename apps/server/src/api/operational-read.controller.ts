@@ -5,6 +5,7 @@ import {
   archiveVisibilitySql,
   operationalListQuerySchema,
   purchaseOrderLinesQuerySchema,
+  readOperatingBusinessIdForLists,
   scopeSql,
   searchSql,
   type OperationalListQuery,
@@ -509,7 +510,8 @@ export class OperationalReadController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "inventory.read", "inventory_permission_grants");
-      return listInventoryItemInsights(client, query);
+      const operatingBusinessId = await readOperatingBusinessIdForLists(client);
+      return listInventoryItemInsights(client, query, operatingBusinessId);
     });
   }
 
@@ -524,7 +526,8 @@ export class OperationalReadController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "inventory.read", "inventory_permission_grants");
-      return inventoryOperationalSummary(client, query);
+      const operatingBusinessId = await readOperatingBusinessIdForLists(client);
+      return inventoryOperationalSummary(client, query, operatingBusinessId);
     });
   }
 
@@ -538,7 +541,8 @@ export class OperationalReadController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "inventory.read", "inventory_permission_grants");
-      return listInventoryCountVariances(client, query);
+      const operatingBusinessId = await readOperatingBusinessIdForLists(client);
+      return listInventoryCountVariances(client, query, operatingBusinessId);
     });
   }
 
@@ -552,7 +556,8 @@ export class OperationalReadController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "procurement.read", "procurement_permission_grants");
-      return listPurchaseOrderStatus(client, query);
+      const operatingBusinessId = await readOperatingBusinessIdForLists(client);
+      return listPurchaseOrderStatus(client, query, operatingBusinessId);
     });
   }
 
@@ -567,7 +572,8 @@ export class OperationalReadController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "procurement.read", "procurement_permission_grants");
-      return listProcurementPurchaseOrderDocuments(client, query);
+      const operatingBusinessId = await readOperatingBusinessIdForLists(client);
+      return listProcurementPurchaseOrderDocuments(client, query, operatingBusinessId);
     });
   }
 
@@ -582,7 +588,13 @@ export class OperationalReadController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "procurement.read", "procurement_permission_grants");
-      return listProcurementPurchaseOrderDocumentLines(client, query, query.purchaseOrderId);
+      const operatingBusinessId = await readOperatingBusinessIdForLists(client);
+      return listProcurementPurchaseOrderDocumentLines(
+        client,
+        query,
+        query.purchaseOrderId,
+        operatingBusinessId,
+      );
     });
   }
 
@@ -596,8 +608,9 @@ export class OperationalReadController {
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "inventory.read", "inventory_permission_grants");
+      const operatingBusinessId = await readOperatingBusinessIdForLists(client);
       const params: unknown[] = [];
-      const scope = scopeSql(query, params, "item.scope_type", "item.scope_id");
+      const scope = scopeSql(query, params, "item.scope_type", "item.scope_id", operatingBusinessId);
       const limitIndex = params.length + 1;
       params.push(query.limit, query.offset);
       const result = await client.query(
@@ -678,8 +691,15 @@ for (const route of routes) {
     const runner = (this as unknown as { runner: AuthorisedRequestRunner }).runner;
     return runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, route.permission, route.grantTable);
+      const operatingBusinessId = await readOperatingBusinessIdForLists(client);
       const params: unknown[] = [];
-      const scope = scopeSql(query, params, `${route.table}.scope_type`, `${route.table}.scope_id`);
+      const scope = scopeSql(
+        query,
+        params,
+        `${route.table}.scope_type`,
+        `${route.table}.scope_id`,
+        operatingBusinessId,
+      );
       const search = searchSql(query, params, route.table, route.searchColumns ?? []);
       const archive =
         route.supportsArchive === true ? archiveVisibilitySql(query, route.table) : "";
@@ -716,6 +736,19 @@ async function checkScope(
       permissionCode,
       scopeType: query.scopeType as PermissionScopeType,
       scopeId: query.scopeId,
+    });
+    return;
+  }
+  const operating = await client.query<{ id: string | null }>(
+    `SELECT NULLIF(btrim(current_setting('bomi.operating_business_id', true)), '')::uuid AS id`,
+  );
+  const businessId = operating.rows[0]?.id;
+  if (businessId) {
+    await requirePermission(client, {
+      table,
+      permissionCode,
+      scopeType: "business",
+      scopeId: businessId,
     });
   }
 }

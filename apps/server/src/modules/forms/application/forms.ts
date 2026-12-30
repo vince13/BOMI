@@ -23,6 +23,7 @@ import {
   normalizeDailyExpenseItems,
   normalizeDailyExpenseParentRow,
 } from "@bomi/validation";
+import { operatingBusinessListSql } from "../../organisation/application/operating-business-list-filter";
 import { formRequiresCanonicalPosting } from "./canonical-posting/constants";
 import { listDocumentLinksForForm } from "./canonical-posting/document-links";
 import { postCanonicalForm } from "./canonical-posting/post-canonical-form";
@@ -624,13 +625,14 @@ export async function listForms(
     params.push(filters.status);
     where.push(`status = $${params.length}`);
   }
-  if (filters.scopeType) {
-    params.push(filters.scopeType);
-    where.push(`scope_type = $${params.length}`);
-  }
-  if (filters.scopeId) {
-    params.push(filters.scopeId);
-    where.push(`scope_id = $${params.length}::uuid`);
+  const scopeFilter = await operatingBusinessListSql(client, params, {
+    explicitScopeType: filters.scopeType,
+    explicitScopeId: filters.scopeId,
+    typeColumn: "scope_type",
+    idColumn: "scope_id",
+  });
+  if (scopeFilter) {
+    where.push(scopeFilter);
   }
   if (filters.templateCode) {
     params.push(filters.templateCode);

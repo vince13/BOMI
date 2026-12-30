@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { apiGet, type ApiResult } from "../../lib/api.server";
+import { readLocalSession } from "../../lib/session.server";
 import { listNodesDetailed, listPermissions } from "../../lib/organisation.server";
 import { DataTable } from "../../components/DataTable";
 import { Unavailable } from "../../components/DataPanel";
@@ -50,6 +51,7 @@ const QUICK_LINKS = [
 ] as const;
 
 export default async function DashboardPage() {
+  const localSession = await readLocalSession();
   const [session, nodes, permissions, modules] = await Promise.all([
     apiGet<{ userAccountId: string; tenantId: string }>("/api/v1/auth/session"),
     listNodesDetailed(),
@@ -68,7 +70,13 @@ export default async function DashboardPage() {
     canEvidence ? apiGet<JsonRecord[]>("/api/v1/audit/events") : Promise.resolve(null),
     canEvidence ? apiGet<JsonRecord[]>("/api/v1/evidence/objects") : Promise.resolve(null),
   ]);
-  const business = nodes.nodes.find((node) => node.scopeType === "business");
+  const preferredBusinessId = localSession?.operatingBusinessId;
+  const business =
+    (preferredBusinessId
+      ? nodes.nodes.find(
+          (node) => node.scopeType === "business" && node.id === preferredBusinessId,
+        )
+      : undefined) ?? nodes.nodes.find((node) => node.scopeType === "business");
   const periodEnd = new Date().toISOString().slice(0, 10);
   const periodStart = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
   const summary =

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SessionQueryClient } from "../infrastructure/database/authorised-session";
 
 const scopePairRefine = {
   message: "scope pair required" as const,
@@ -49,10 +50,22 @@ export function scopeSql(
   params: unknown[],
   typeColumn: string,
   idColumn: string,
+  operatingBusinessId?: string | null,
 ): string {
-  if (!query.scopeType || !query.scopeId) return "";
-  params.push(query.scopeType, query.scopeId);
+  const scopeType = query.scopeType ?? (operatingBusinessId ? "business" : undefined);
+  const scopeId = query.scopeId ?? operatingBusinessId ?? undefined;
+  if (!scopeType || !scopeId) return "";
+  params.push(scopeType, scopeId);
   return ` AND ${typeColumn} = $${params.length - 1} AND ${idColumn} = $${params.length}::uuid`;
+}
+
+export async function readOperatingBusinessIdForLists(
+  client: SessionQueryClient,
+): Promise<string | null> {
+  const result = await client.query<{ id: string | null }>(
+    `SELECT NULLIF(btrim(current_setting('bomi.operating_business_id', true)), '')::uuid AS id`,
+  );
+  return result.rows[0]?.id ?? null;
 }
 
 /** Safe ILIKE search across allow-listed text columns on one table alias. */

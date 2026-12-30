@@ -33,5 +33,9 @@ export async function activeSessionWithRefresh(): Promise<LocalSession | null> {
   );
   jar.set(REFRESH_COOKIE, refreshed.refreshToken, sessionCookieOptions(REFRESH_MAX_AGE));
 
-  return { token: refreshed.accessToken, tenantId: session.tenantId };
+  return {
+    token: refreshed.accessToken,
+    tenantId: session.tenantId,
+    operatingBusinessId: session.operatingBusinessId,
+  };
 }

@@ -3,6 +3,11 @@ import { structuredLog } from "../observability/structured-log";
 
 export type JobHandler = (job: JobEnvelope) => Promise<void>;
 
+export type JobContextRunner = (
+  job: JobEnvelope,
+  run: () => Promise<void>,
+) => Promise<void>;
+
 const MAX_ATTEMPTS = 5;
 
 /**
@@ -13,6 +18,7 @@ export class OutboxJobWorker {
   constructor(
     private readonly queue: JobQueuePort,
     private readonly handlers: Record<string, JobHandler>,
+    private readonly contextRunner?: JobContextRunner,
   ) {}
 
   async processOne(): Promise<"idle" | "ok" | "retry" | "dead"> {
@@ -24,7 +30,14 @@ export class OutboxJobWorker {
       return "dead";
     }
     try {
-      await handler(job);
+      const runHandler = async () => {
+        await handler(job);
+      };
+      if (this.contextRunner) {
+        await this.contextRunner(job, runHandler);
+      } else {
+        await runHandler();
+      }
       if (this.queue.acknowledge) {
         await this.queue.acknowledge(job.id);
       }
