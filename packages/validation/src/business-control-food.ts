@@ -67,8 +67,7 @@ export const procurementInvoiceMatchSchema = z
     ...scope,
   })
   .strict();
-const optionalSupplierLine = (max: number) =>
-  z.union([z.string().trim().min(1).max(max), z.literal("")]).optional();
+const requiredSupplierLine = (max: number) => z.string().trim().min(1).max(max);
 
 const optionalSupplierEmail = z
   .union([z.string().trim().email().max(200), z.literal("")])
@@ -77,23 +76,26 @@ const optionalSupplierEmail = z
 export const procurementSupplierSchema = z
   .object({
     name,
-    address: optionalSupplierLine(1000),
-    phone: optionalSupplierLine(50),
+    address: requiredSupplierLine(1000),
+    phone: requiredSupplierLine(50),
     email: optionalSupplierEmail,
-    accountNumber: optionalSupplierLine(100),
-    bank: optionalSupplierLine(200),
+    accountNumber: requiredSupplierLine(100),
+    bank: requiredSupplierLine(200),
     ...scope,
   })
   .strict();
 
+const requiredSupplierPatchLine = (max: number) =>
+  z.union([requiredSupplierLine(max), z.literal("")]).optional();
+
 export const procurementSupplierUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(200).optional(),
-    address: z.union([z.string().trim().min(1).max(1000), z.literal(""), z.null()]).optional(),
-    phone: z.union([z.string().trim().min(1).max(50), z.literal(""), z.null()]).optional(),
+    address: requiredSupplierPatchLine(1000),
+    phone: requiredSupplierPatchLine(50),
     email: z.union([z.string().trim().email().max(200), z.literal(""), z.null()]).optional(),
-    accountNumber: z.union([z.string().trim().min(1).max(100), z.literal(""), z.null()]).optional(),
-    bank: z.union([z.string().trim().min(1).max(200), z.literal(""), z.null()]).optional(),
+    accountNumber: requiredSupplierPatchLine(100),
+    bank: requiredSupplierPatchLine(200),
   })
   .strict()
   .refine(

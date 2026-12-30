@@ -84,6 +84,25 @@ export async function promoteExpenseVendorToProcurementSupplier(
     throw new ApiException(400, "form_validation", "Vendor name is required for promotion.");
   }
 
+  const promotionContact = {
+    address: vendor.address?.trim() || null,
+    phone: vendor.phone?.trim() || null,
+    account_number: vendor.account_number?.trim() || null,
+    bank: vendor.bank?.trim() || null,
+  };
+  const missing: string[] = [];
+  if (!promotionContact.address) missing.push("address");
+  if (!promotionContact.phone) missing.push("phone");
+  if (!promotionContact.account_number) missing.push("account number");
+  if (!promotionContact.bank) missing.push("bank");
+  if (missing.length > 0) {
+    throw new ApiException(
+      409,
+      "expense_vendor_incomplete_for_procurement",
+      `Add ${missing.join(", ")} on the expense vendor before registering as a procurement supplier. Email is optional on procurement only.`,
+    );
+  }
+
   await client.query("BEGIN");
   try {
     await client.query(
@@ -91,10 +110,10 @@ export async function promoteExpenseVendorToProcurementSupplier(
     );
     let supplierId: string;
     try {
-      const address = vendor.address?.trim() || null;
-      const phone = vendor.phone?.trim() || null;
-      const accountNumber = vendor.account_number?.trim() || null;
-      const bank = vendor.bank?.trim() || null;
+      const address = promotionContact.address;
+      const phone = promotionContact.phone;
+      const accountNumber = promotionContact.account_number;
+      const bank = promotionContact.bank;
       const inserted = await client.query<{ id: string; name: string }>(
         `INSERT INTO procurement_suppliers (
            tenant_id, name, address, phone, email, account_number, bank,

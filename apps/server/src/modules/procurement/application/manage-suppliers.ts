@@ -9,13 +9,15 @@ export type ProcurementSupplierContactInput = {
   bank?: string | null;
 };
 
-export function normalizeSupplierContactInput(input: ProcurementSupplierContactInput): {
+export type NormalizedSupplierContact = {
   address: string | null;
   phone: string | null;
   email: string | null;
   account_number: string | null;
   bank: string | null;
-} {
+};
+
+export function normalizeSupplierContactInput(input: ProcurementSupplierContactInput): NormalizedSupplierContact {
   const trim = (value: string | null | undefined) => {
     if (value === undefined || value === null) return null;
     const t = value.trim();
@@ -29,6 +31,20 @@ export function normalizeSupplierContactInput(input: ProcurementSupplierContactI
     account_number: trim(input.accountNumber),
     bank: trim(input.bank),
   };
+}
+
+export function assertRequiredProcurementSupplierContact(contact: NormalizedSupplierContact): void {
+  const missing: string[] = [];
+  if (!contact.address) missing.push("address");
+  if (!contact.phone) missing.push("phone");
+  if (!contact.account_number) missing.push("account number");
+  if (!contact.bank) missing.push("bank");
+  if (missing.length === 0) return;
+  throw new ApiException(
+    400,
+    "validation_failed",
+    `Required supplier details missing: ${missing.join(", ")}. Email is optional.`,
+  );
 }
 
 export async function updateProcurementSupplier(
@@ -75,6 +91,38 @@ export async function updateProcurementSupplier(
   if (sets.length === 0) {
     throw new ApiException(400, "validation_failed", "No fields to update.");
   }
+
+  const current = await client.query<NormalizedSupplierContact>(
+    `SELECT address, phone, email, account_number, bank
+       FROM procurement_suppliers
+      WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid`,
+    [supplierId],
+  );
+  const row = current.rows[0];
+  if (!row) {
+    throw new ApiException(404, "not_found", "Supplier was not found.");
+  }
+
+  const merged: NormalizedSupplierContact = {
+    address: patch.address !== undefined ? contact.address : row.address,
+    phone: patch.phone !== undefined ? contact.phone : row.phone,
+    email: patch.email !== undefined ? contact.email : row.email,
+    account_number: patch.accountNumber !== undefined ? contact.account_number : row.account_number,
+    bank: patch.bank !== undefined ? contact.bank : row.bank,
+  };
+  if (
+    patch.address === "" ||
+    patch.phone === "" ||
+    patch.accountNumber === "" ||
+    patch.bank === ""
+  ) {
+    throw new ApiException(
+      400,
+      "validation_failed",
+      "Phone, address, account number, and bank cannot be cleared. Email is optional.",
+    );
+  }
+  assertRequiredProcurementSupplierContact(merged);
 
   try {
     const result = await client.query<{ id: string }>(

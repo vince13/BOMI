@@ -10,6 +10,7 @@ export const procurementSupplierContactFields: readonly Field[] = [
   {
     name: "phone",
     label: "Phone",
+    required: true,
     placeholder: "Contact number for orders and delivery",
   },
   {
@@ -22,17 +23,20 @@ export const procurementSupplierContactFields: readonly Field[] = [
     name: "address",
     label: "Address",
     type: "textarea",
+    required: true,
     placeholder: "Street, area, city",
   },
   {
     name: "accountNumber",
     label: "Account number",
-    placeholder: "For bank transfer (optional)",
+    required: true,
+    placeholder: "For bank transfer",
   },
   {
     name: "bank",
     label: "Bank",
-    placeholder: "Bank name (optional)",
+    required: true,
+    placeholder: "Bank name",
   },
 ];
 

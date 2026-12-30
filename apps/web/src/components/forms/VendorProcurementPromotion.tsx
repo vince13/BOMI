@@ -116,8 +116,8 @@ export function VendorProcurementPromotion({
       ) : (
         <div className="mt-2 space-y-2 rounded-md border border-[var(--bomi-border)] bg-[var(--bomi-surface)] p-2">
           <p className="text-[var(--bomi-text-muted)]">
-            Creates a separate procurement supplier for purchase orders. This does not change past
-            expenses and does not sync automatically afterward.
+            Copies name, phone, address, and banking from this vendor into Procurement (email stays
+            blank). Phone, address, account number, and bank must be filled on the vendor first.
           </p>
           <label className="block font-medium">
             Procurement scope

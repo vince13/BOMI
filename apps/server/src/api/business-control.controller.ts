@@ -39,6 +39,7 @@ import {
   recordStockMovement,
 } from "../modules/procurement/application/record-supply";
 import {
+  assertRequiredProcurementSupplierContact,
   normalizeSupplierContactInput,
   updateProcurementSupplier,
 } from "../modules/procurement/application/manage-suppliers";
@@ -173,6 +174,7 @@ export class BusinessControlController {
         scopeId: body.scopeId,
       });
       const contact = normalizeSupplierContactInput(body);
+      assertRequiredProcurementSupplierContact(contact);
       return insert(
         client,
         `INSERT INTO procurement_suppliers (

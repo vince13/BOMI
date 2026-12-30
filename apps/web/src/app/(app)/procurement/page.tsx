@@ -201,7 +201,7 @@ export default async function ProcurementWorkspace() {
   const supplierForm = (
     <ApiForm
       title="New supplier"
-      description="Register a supplier for purchase orders at the scope you choose. Contact and bank fields are optional. Names must be unique per scope — duplicate names are blocked before save."
+      description="Register a supplier for purchase orders at the scope you choose. Phone, address, account number, and bank are required; email is optional. Names must be unique per scope."
       endpoint="/api/bomi/business-control/procurement/suppliers"
       nodes={nodes}
       fields={procurementSupplierContactFields}
@@ -335,7 +335,7 @@ export default async function ProcurementWorkspace() {
   );
 
   const supplierDescription = canManageSuppliers
-    ? "Suppliers for purchase orders at each organisation scope. Phone, email, address, and bank details are optional. Names must be unique per scope. You can also promote a saved daily expense vendor to copy contact details once."
+    ? "Suppliers for purchase orders at each organisation scope. Phone, address, account number, and bank are required; email is optional. Names must be unique per scope. Promoting an expense vendor copies those details when they are complete on the vendor."
     : "Procurement suppliers for purchase orders. Daily expense vendors on Forms are a separate register.";
 
   return (

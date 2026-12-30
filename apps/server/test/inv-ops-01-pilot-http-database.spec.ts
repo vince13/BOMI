@@ -121,6 +121,10 @@ pilotDescribe("INV-OPS-01 pilot stock and procurement scenarios", () => {
     }).expect(201);
     await post("/api/v1/business-control/procurement/suppliers", {
       name: "Pilot supplier",
+      address: "Pilot yard",
+      phone: "08003334444",
+      accountNumber: "1111222233",
+      bank: "Pilot Bank",
       ...scope,
     }).expect(201);
     const supplierList = await get("/api/v1/operational/procurement/suppliers").expect(200);

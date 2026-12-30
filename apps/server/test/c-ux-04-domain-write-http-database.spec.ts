@@ -213,6 +213,10 @@ dbDescribe("C-UX-04 finance and procurement domain write (disposable PostgreSQL)
     }).expect(201);
     const supplier = await post("/api/v1/business-control/procurement/suppliers", {
       name: `C-UX-04 Supplier ${Date.now()}`,
+      address: "4 Warehouse Row",
+      phone: "08004445555",
+      accountNumber: "5544332211",
+      bank: "Ops Bank",
       ...scope,
     }).expect(201);
     const requisition = await post("/api/v1/business-control/procurement/requisitions", {

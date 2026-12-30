@@ -119,15 +119,22 @@ dbDescribe("IMPL-015 Business-Control and F&B HTTP APIs over disposable PostgreS
       ...scope,
     }).expect(201);
 
+    const supplierContact = {
+      address: "100 Supply Lane",
+      phone: "08001112222",
+      accountNumber: "9988776655",
+      bank: "Ledger Bank",
+    };
     await post("/api/v1/business-control/procurement/suppliers", {
       name: "Supplier",
+      ...supplierContact,
       ...scope,
     }).expect(201);
     const supplier = await request(app.getHttpServer())
       .post("/api/v1/business-control/procurement/suppliers")
       .set("authorization", authorizationA())
       .set("x-tenant-id", tenant)
-      .send({ name: "Supplier 2", ...scope })
+      .send({ name: "Supplier 2", ...supplierContact, ...scope })
       .expect(201);
     const requisition = await post("/api/v1/business-control/procurement/requisitions", {
       itemId: item.body.id,

@@ -34,6 +34,13 @@ const authPromoter = () => `Bearer ${token(subjectPromoter)}`;
 const authViewer = () => `Bearer ${token(subjectViewer)}`;
 const authOtherTenant = () => `Bearer ${token(subjectOtherTenant)}`;
 
+const procurementSupplierDetails = {
+  address: "1 Market Road",
+  phone: "08010000001",
+  accountNumber: "0123456789",
+  bank: "Example Bank",
+} as const;
+
 async function grantCodes(
   admin: Client,
   table: string,
@@ -160,6 +167,8 @@ dbDescribe("Forms vendor → procurement supplier promotion (disposable PostgreS
       name,
       address: "1 Market Road",
       phone: "08010000001",
+      accountNumber: "0123456789",
+      bank: "Example Bank",
     }).expect(201);
     return created.body as { id: string; name: string };
   }
@@ -193,7 +202,26 @@ dbDescribe("Forms vendor → procurement supplier promotion (disposable PostgreS
     expect(supplierRow).toBeDefined();
     expect(supplierRow?.phone).toBe("08010000001");
     expect(supplierRow?.address).toBe("1 Market Road");
+    expect(supplierRow?.account_number).toBe("0123456789");
+    expect(supplierRow?.bank).toBe("Example Bank");
     expect(supplierRow?.email ?? null).toBeNull();
+  });
+
+  it("rejects promotion when expense vendor is missing banking details", async () => {
+    const created = await api("post", "/api/v1/forms/vendors", authPromoter(), {
+      name: `Incomplete Shop ${Date.now()}`,
+      address: "2 Side Street",
+      phone: "08020000002",
+    }).expect(201);
+
+    const failed = await api(
+      "post",
+      `/api/v1/forms/vendors/${created.body.id}/promote-procurement-supplier`,
+      authPromoter(),
+      { scopeType: "business", scopeId: business, confirm: true },
+    ).expect(409);
+
+    expect(failed.body.code).toBe("expense_vendor_incomplete_for_procurement");
   });
 
   it("does not create duplicate suppliers on repeat promotion", async () => {
@@ -263,6 +291,7 @@ dbDescribe("Forms vendor → procurement supplier promotion (disposable PostgreS
       name: conflictName,
       scopeType: "business",
       scopeId: business,
+      ...procurementSupplierDetails,
     }).expect(201);
     const vendor = await createVendor(conflictName);
     const failed = await api(
@@ -419,6 +448,7 @@ dbDescribe("Forms vendor → procurement supplier promotion (disposable PostgreS
       name: `Procurement-only ${Date.now()}`,
       scopeType: "business",
       scopeId: business,
+      ...procurementSupplierDetails,
     }).expect(201);
 
     const after = await admin.query<{ count: string }>(

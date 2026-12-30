@@ -148,6 +148,10 @@ test("procurement supplier write through PWA proxy", async ({ page }) => {
   const form = page.getByTestId("form-Add supplier");
   await expect(form).toBeVisible();
   await form.getByLabel("Supplier name").fill("Pilot Mills Ltd");
+  await form.getByLabel("Phone", { exact: true }).fill("08005556666");
+  await form.getByLabel("Address", { exact: true }).fill("6 Mill Road");
+  await form.getByLabel("Account number", { exact: true }).fill("6677889900");
+  await form.getByLabel("Bank", { exact: true }).fill("Mill Bank");
   await form.getByRole("button", { name: "Add supplier", exact: true }).click();
   await expect(form.getByRole("button", { name: "Add supplier", exact: true })).toBeEnabled({
     timeout: 90_000,

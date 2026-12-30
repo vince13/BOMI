@@ -35,20 +35,28 @@ export function ProcurementSupplierRegisterTable({
 
   const display = useMemo(
     () =>
-      rows.map((row) => ({
-        ...row,
-        phone: row.phone ? String(row.phone) : "–",
-        email: row.email ? String(row.email) : "–",
-      })),
+      rows.map((row) => {
+        const dash = (value: unknown) => (value == null || String(value).trim() === "" ? "–" : String(value));
+        return {
+          ...row,
+          phone: dash(row.phone),
+          email: dash(row.email),
+          address: dash(row.address),
+          account_number: dash(row.account_number),
+          bank: dash(row.bank),
+        };
+      }),
     [rows],
   );
 
   const columns: DataColumn[] = [
     { key: "name" },
     { key: "phone", label: "Phone" },
+    { key: "address", label: "Address" },
+    { key: "account_number", label: "Account" },
+    { key: "bank", label: "Bank" },
     { key: "email", label: "Email" },
     { key: "scope_label", label: "Scope" },
-    { key: "created_at", format: "datetime" },
   ];
 
   return (
