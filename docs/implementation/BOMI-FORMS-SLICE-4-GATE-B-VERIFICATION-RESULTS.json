@@ -30,7 +30,15 @@
       "docs_status": 200,
       "lines_all_status": 200,
       "lines_filtered_status": 400,
-      "note": "Filtered line query returned 400 in harness; unfiltered list and deploy SHA verified. Manual UI /procurement still recommended."
+      "root_cause": "operationalListQuerySchema.strict().and(purchaseOrderId) rejected purchaseOrderId key",
+      "fix": "purchaseOrderLinesQuerySchema via operationalListQueryBase.extend({ purchaseOrderId })",
+      "fix_deployed": false
+    },
+    "hosted_pwa_procurement": {
+      "command": "PLAYWRIGHT_CHROME=chrome pnpm test:gate-b-hosted-pwa",
+      "passed": 3,
+      "session_mode": "slice4_jwt_default",
+      "note": "BOMI_CUSTOMER_TEST_* lacks procurement.read on rehearsal tenant; use BOMI_GATE_B_PWA_CUSTOMER=1 only for login smoke"
     }
   },
   "explicitlyNotClaimed": [

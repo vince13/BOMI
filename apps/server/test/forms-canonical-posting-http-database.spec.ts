@@ -324,6 +324,23 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
     ).expect(200);
     expect(docs.body.some((row: { id: string }) => row.id === poId)).toBe(true);
 
+    const linesAll = await api(
+      "get",
+      `/api/v1/operational/procurement/purchase-order-document-lines?scopeType=business&scopeId=${business}`,
+      authPoster(),
+    ).expect(200);
+    expect(linesAll.body.length).toBeGreaterThanOrEqual(2);
+
+    const linesFiltered = await api(
+      "get",
+      `/api/v1/operational/procurement/purchase-order-document-lines?scopeType=business&scopeId=${business}&purchaseOrderId=${poId}`,
+      authPoster(),
+    ).expect(200);
+    expect(linesFiltered.body.length).toBe(2);
+    expect(
+      linesFiltered.body.every((row: { purchase_order_id: string }) => row.purchase_order_id === poId),
+    ).toBe(true);
+
     const links = await api("get", `/api/v1/forms/${formId}/document-links`, authSubmitter()).expect(200);
     expect(links.body.some((l: { entity_type: string }) => l.entity_type === "procurement_purchase_order")).toBe(
       true,

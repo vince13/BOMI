@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const operationalListQuerySchema = z
+const scopePairRefine = {
+  message: "scope pair required" as const,
+  check: (value: { scopeType?: string; scopeId?: string }) =>
+    (value.scopeType === undefined) === (value.scopeId === undefined),
+};
+
+const operationalListQueryBase = z
   .object({
     scopeType: z.enum(["legal_entity", "business", "brand", "branch", "location"]).optional(),
     scopeId: z.string().uuid().optional(),
@@ -9,12 +15,21 @@ export const operationalListQuerySchema = z
     offset: z.coerce.number().int().min(0).default(0),
     archived: z.enum(["true", "false", "1", "0"]).optional(),
   })
-  .strict()
-  .refine((value) => (value.scopeType === undefined) === (value.scopeId === undefined), {
-    message: "scope pair required",
-  });
+  .strict();
+
+export const operationalListQuerySchema = operationalListQueryBase.refine(
+  scopePairRefine.check,
+  scopePairRefine,
+);
 
 export type OperationalListQuery = z.infer<typeof operationalListQuerySchema>;
+
+export const purchaseOrderLinesQuerySchema = operationalListQueryBase
+  .extend({ purchaseOrderId: z.string().uuid().optional() })
+  .strict()
+  .refine(scopePairRefine.check, scopePairRefine);
+
+export type PurchaseOrderLinesQuery = z.infer<typeof purchaseOrderLinesQuerySchema>;
 
 export function archivedOnly(query: OperationalListQuery): boolean {
   return query.archived === "true" || query.archived === "1";

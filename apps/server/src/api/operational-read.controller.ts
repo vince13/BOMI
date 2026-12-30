@@ -4,9 +4,11 @@ import { AuthGuard } from "../infrastructure/authentication/auth.guard";
 import {
   archiveVisibilitySql,
   operationalListQuerySchema,
+  purchaseOrderLinesQuerySchema,
   scopeSql,
   searchSql,
   type OperationalListQuery,
+  type PurchaseOrderLinesQuery,
 } from "./operational-list-query";
 import {
   AuthorisedRequestRunner,
@@ -30,12 +32,8 @@ import {
   listProcurementPurchaseOrderDocuments,
 } from "../modules/procurement/application/list-purchase-order-documents";
 import { ZodValidationPipe } from "./zod-validation.pipe";
-import { z } from "zod";
 
 const querySchema = operationalListQuerySchema;
-const purchaseOrderLinesQuerySchema = operationalListQuerySchema.and(
-  z.object({ purchaseOrderId: z.string().uuid().optional() }),
-);
 type Query = OperationalListQuery;
 
 interface ReadRoute {
@@ -579,7 +577,7 @@ export class OperationalReadController {
   async purchaseOrderDocumentLines(
     @Req() request: RequestLike,
     @Query(new ZodValidationPipe(purchaseOrderLinesQuerySchema))
-    query: z.infer<typeof purchaseOrderLinesQuerySchema>,
+    query: PurchaseOrderLinesQuery,
   ) {
     return this.runner.withSession(request, async ({ client }) => {
       await checkScope(client, query, "procurement.read", "procurement_permission_grants");

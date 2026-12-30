@@ -95,7 +95,10 @@ async function remoteProcurementSmoke(accessToken) {
     docs_status: docs.status,
     lines_all_status: lines.status,
     lines_filtered_status: linesFilteredStatus,
-    ok: docs.status === 200 && lines.status === 200,
+    ok:
+      docs.status === 200 &&
+      lines.status === 200 &&
+      (linesFilteredStatus === null || linesFilteredStatus === 200),
   };
 }
 

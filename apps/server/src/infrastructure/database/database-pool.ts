@@ -86,6 +86,8 @@ export class DatabasePool implements OnModuleDestroy {
       );
       throw new DatabaseNotConfiguredError();
     }
+    // Local-only escape hatch when the OS trust store cannot verify Supabase pooler TLS
+    // (e.g. gate-b verification from a laptop). Never set on Render/Vercel production.
     const ssl =
       process.env.SUPABASE_POOLER_SSL_NO_VERIFY === "1"
         ? { rejectUnauthorized: false }

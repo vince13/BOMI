@@ -67,6 +67,7 @@
     "test:forms-slice4-verification": "node scripts/database/run-forms-canonical-posting-verification.mjs",
     "test:gate-a-local": "node scripts/database/gate-a-local-verification.mjs",
     "test:gate-b-hosted": "node scripts/database/gate-b-hosted-verification.mjs",
+    "test:gate-b-hosted-pwa": "pnpm --filter @bomi/web exec playwright test --config playwright.forms-slice4-gate-b-hosted.config.ts",
     "db:probe-local-app": "node scripts/database/probe-local-app-database.mjs",
     "test:storefront-disposable": "node scripts/database/storefront-commerce-disposable-test.mjs",
     "test:storefront-notifications-e2e": "PLAYWRIGHT_CHROME=chrome pnpm --filter @bomi/web test:e2e:storefront-notifications",
