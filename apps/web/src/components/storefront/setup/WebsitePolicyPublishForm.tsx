@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../../ToastProvider";
 import {
   looksLikeUnfinishedPolicyNotes,
+  policyFormMatchesPublished,
   readPublishedWebsitePolicies,
   readWebsitePolicies,
   readWebsitePolicyHistory,
@@ -53,6 +54,7 @@ export function WebsitePolicyPublishForm({
   const router = useRouter();
   const toast = useToast();
   const saved = useMemo(() => readWebsitePolicies(publicConfig), [publicConfig]);
+  const publishedLive = useMemo(() => readPublishedWebsitePolicies(publicConfig), [publicConfig]);
   const history = useMemo(() => readWebsitePolicyHistory(publicConfig), [publicConfig]);
   const [policyKey, setPolicyKey] = useState<WebsitePolicyKey>("privacy");
   const selected = saved[policyKey] ?? emptyPolicy(policyKey);
@@ -98,6 +100,10 @@ export function WebsitePolicyPublishForm({
     }
     if (looksLikeUnfinishedPolicyNotes(nextBody)) {
       setError("Remove unfinished owner-question notes before saving this wording.");
+      return;
+    }
+    if (mode === "publish" && !canPublishUpdate) {
+      setError("This policy is already published. Edit the wording or version above, then publish again.");
       return;
     }
     if (mode === "publish" && !ownerConfirmed) {
@@ -206,6 +212,15 @@ export function WebsitePolicyPublishForm({
   }
 
   const selectedHistory = history.filter((entry) => entry.key === policyKey).slice(-5).reverse();
+  const publishedForKey = publishedLive[policyKey];
+  const publishedMatchesForm = policyFormMatchesPublished(publishedForKey, { title, body, version });
+  const canPublishUpdate = Boolean(publishedForKey) ? !publishedMatchesForm : true;
+
+  async function onPublishSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!canPublishUpdate) return;
+    await persist("publish");
+  }
 
   return (
     <section className="bs-card p-5 sm:p-6" id="website-policies">
@@ -338,29 +353,52 @@ export function WebsitePolicyPublishForm({
           </button>
         </div>
       </form>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void persist("publish");
-        }}
-        className="mt-5 grid gap-3 rounded-2xl border border-[#e7c99a] bg-[#fff7ea] p-4"
-      >
+      <form onSubmit={(event) => void onPublishSubmit(event)} className="mt-5 grid gap-3 rounded-2xl border border-[#e7c99a] bg-[#fff7ea] p-4">
         <p className="text-sm leading-relaxed text-[#7a4a12]">
-          Publishing is a separate owner action. Saving a review draft does not publish the policy
-          and does not activate a checkout consent version.
+          {publishedMatchesForm && publishedForKey
+            ? "This policy is live on the customer website with the wording shown above. To publish again, change the text or version number first, then approve and publish."
+            : "Publishing is a separate owner action. Saving a review draft does not publish the policy and does not activate a checkout consent version."}
         </p>
-        <label className="flex items-start gap-2 text-sm">
+        <label
+          className={`flex items-start gap-2 text-sm ${publishedMatchesForm && publishedForKey ? "opacity-60" : ""}`}
+        >
           <input
             type="checkbox"
             className="mt-1"
             checked={ownerConfirmed}
+            disabled={publishedMatchesForm && Boolean(publishedForKey)}
             onChange={(event) => setOwnerConfirmed(event.target.checked)}
           />
           <span>I am the owner and I approve this exact wording for publication.</span>
         </label>
-        <div className="flex justify-end">
-          <button type="submit" className="bs-btn bs-btn-primary" disabled={busy !== null}>
-            {busy === "publish" ? "Publishing…" : "Publish this policy"}
+        <div className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end">
+          {publishedMatchesForm && publishedForKey ? (
+            <p className="text-xs text-[#7a4a12] sm:mr-auto">
+              Published as version {publishedForKey.version || "1.0"} on the live site.
+            </p>
+          ) : null}
+          <button
+            type="submit"
+            className={
+              publishedMatchesForm && publishedForKey
+                ? "bs-btn bs-btn-light cursor-not-allowed opacity-60"
+                : "bs-btn bs-btn-primary"
+            }
+            disabled={busy !== null || (publishedMatchesForm && Boolean(publishedForKey))}
+            aria-disabled={publishedMatchesForm && Boolean(publishedForKey)}
+            title={
+              publishedMatchesForm && publishedForKey
+                ? "Change the policy text or version to publish an update."
+                : undefined
+            }
+          >
+            {busy === "publish"
+              ? "Publishing…"
+              : publishedMatchesForm && publishedForKey
+                ? "Edit this policy"
+                : publishedForKey
+                  ? "Publish update"
+                  : "Publish this policy"}
           </button>
         </div>
       </form>

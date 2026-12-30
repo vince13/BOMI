@@ -29,23 +29,52 @@ export async function createPolicyVersion(
         [input.businessId ?? null, input.policyType],
       );
     }
-    const result = await client.query<{ id: string }>(
-      `INSERT INTO commerce_policy_versions
-         (tenant_id, business_id, policy_type, version, effective_at, status, content_hash, document_url, created_by)
-       VALUES
-         (bomi.current_tenant_id(), $1::uuid, $2, $3, $4::timestamptz, $5, $6, $7, $8::uuid)
-       RETURNING id, business_id, policy_type, version, effective_at, status, content_hash, document_url, created_at`,
-      [
-        input.businessId ?? null,
-        input.policyType,
-        input.version,
-        input.effectiveAt,
-        input.status,
-        input.contentHash,
-        input.documentUrl,
-        actor,
-      ],
+    const existing = await client.query<{ id: string }>(
+      `SELECT id
+         FROM commerce_policy_versions
+        WHERE tenant_id = bomi.current_tenant_id()
+          AND business_id IS NOT DISTINCT FROM $1::uuid
+          AND policy_type = $2
+          AND version = $3
+        LIMIT 1`,
+      [input.businessId ?? null, input.policyType, input.version],
     );
+    const result =
+      existing.rows[0]?.id != null
+        ? await client.query<{ id: string }>(
+            `UPDATE commerce_policy_versions
+                SET effective_at = $1::timestamptz,
+                    status = $2,
+                    content_hash = $3,
+                    document_url = $4
+              WHERE tenant_id = bomi.current_tenant_id()
+                AND id = $5::uuid
+           RETURNING id, business_id, policy_type, version, effective_at, status, content_hash, document_url, created_at`,
+            [
+              input.effectiveAt,
+              input.status,
+              input.contentHash,
+              input.documentUrl,
+              existing.rows[0].id,
+            ],
+          )
+        : await client.query<{ id: string }>(
+            `INSERT INTO commerce_policy_versions
+               (tenant_id, business_id, policy_type, version, effective_at, status, content_hash, document_url, created_by)
+             VALUES
+               (bomi.current_tenant_id(), $1::uuid, $2, $3, $4::timestamptz, $5, $6, $7, $8::uuid)
+           RETURNING id, business_id, policy_type, version, effective_at, status, content_hash, document_url, created_at`,
+            [
+              input.businessId ?? null,
+              input.policyType,
+              input.version,
+              input.effectiveAt,
+              input.status,
+              input.contentHash,
+              input.documentUrl,
+              actor,
+            ],
+          );
     await recordAudit(client, {
       action: "commerce.policy_version_created",
       objectType: "commerce_policy_version",

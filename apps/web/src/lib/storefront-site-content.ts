@@ -110,6 +110,22 @@ export function looksLikeUnfinishedPolicyNotes(body: string): boolean {
   return /owner input required|draft structure only|awaiting business-owner approval/i.test(body);
 }
 
+/** True when the editor matches the policy already published on the storefront (no pending changes). */
+export function policyFormMatchesPublished(
+  published: SavedWebsitePolicy | undefined,
+  input: { title: string; body: string; version: string },
+): boolean {
+  if (!published || published.publicationStatus !== "published") return false;
+  const title = input.title.trim();
+  const body = input.body.trim();
+  const version = input.version.trim() || "1.0";
+  return (
+    published.title.trim() === title &&
+    published.body.trim() === body &&
+    (published.version.trim() || "1.0") === version
+  );
+}
+
 function parseSavedPolicy(value: unknown): SavedWebsitePolicy | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
