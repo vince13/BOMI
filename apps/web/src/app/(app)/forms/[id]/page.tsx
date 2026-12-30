@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { apiGet } from "../../../../lib/api.server";
 import { listNodes, listPermissions } from "../../../../lib/organisation.server";
+import { vendorProcurementPromotionScopes } from "../../../../lib/forms-vendor-promotion";
 import { Callout } from "../../../../components/Callout";
 import { ContentSection } from "../../../../components/ContentSection";
 import { FormDocument } from "../../../../components/forms/FormDocument";
@@ -117,6 +118,7 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
   const schema = parseFormSchema(template?.schema);
   const title = template?.title ?? form.template_code.replaceAll("_", " ");
   const p = permissions.ok ? permissions.data : [];
+  const promotionScopes = vendorProcurementPromotionScopes(p, nodes);
   const holds = (code: string) =>
     p.some(
       (permission) =>
@@ -345,6 +347,7 @@ export default async function FormDetailPage({ params }: { params: Promise<{ id:
               canApprove={canApprove}
               isCreator={isCreator}
               vendors={vendors.ok ? vendors.data : []}
+              promotionScopes={promotionScopes}
             />
           ) : null}
           {isCreator && members.ok && form.status !== "void" ? (

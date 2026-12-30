@@ -1073,6 +1073,32 @@ export async function shareForm(
   }
 }
 
+function mapExpenseVendorRow(row: {
+  id: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+  account_number: string | null;
+  bank: string | null;
+  linked_procurement_supplier_id?: string | null;
+  promoted_procurement_scope_type?: string | null;
+  promoted_procurement_scope_id?: string | null;
+  linked_supplier_name?: string | null;
+}) {
+  return {
+    id: row.id,
+    name: row.name,
+    address: row.address,
+    phone: row.phone,
+    accountNumber: row.account_number,
+    bank: row.bank,
+    linkedProcurementSupplierId: row.linked_procurement_supplier_id ?? null,
+    promotedProcurementScopeType: row.promoted_procurement_scope_type ?? null,
+    promotedProcurementScopeId: row.promoted_procurement_scope_id ?? null,
+    linkedSupplierName: row.linked_supplier_name ?? null,
+  };
+}
+
 export async function listExpenseVendors(client: SessionQueryClient) {
   const result = await client.query<{
     id: string;
@@ -1081,21 +1107,25 @@ export async function listExpenseVendors(client: SessionQueryClient) {
     phone: string | null;
     account_number: string | null;
     bank: string | null;
+    linked_procurement_supplier_id: string | null;
+    promoted_procurement_scope_type: string | null;
+    promoted_procurement_scope_id: string | null;
+    linked_supplier_name: string | null;
   }>(
-    `SELECT id, name, address, phone, account_number, bank
-       FROM expense_vendors
-      WHERE tenant_id = bomi.current_tenant_id()
-        AND status = 'active'
-      ORDER BY name, id`,
+    `SELECT vendor.id, vendor.name, vendor.address, vendor.phone, vendor.account_number, vendor.bank,
+            vendor.linked_procurement_supplier_id,
+            vendor.promoted_procurement_scope_type,
+            vendor.promoted_procurement_scope_id,
+            supplier.name AS linked_supplier_name
+       FROM expense_vendors AS vendor
+       LEFT JOIN procurement_suppliers AS supplier
+         ON supplier.tenant_id = vendor.tenant_id
+        AND supplier.id = vendor.linked_procurement_supplier_id
+      WHERE vendor.tenant_id = bomi.current_tenant_id()
+        AND vendor.status = 'active'
+      ORDER BY vendor.name, vendor.id`,
   );
-  return result.rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    address: row.address,
-    phone: row.phone,
-    accountNumber: row.account_number,
-    bank: row.bank,
-  }));
+  return result.rows.map((row) => mapExpenseVendorRow(row));
 }
 
 export async function saveExpenseVendor(
@@ -1110,6 +1140,9 @@ export async function saveExpenseVendor(
     phone: string | null;
     account_number: string | null;
     bank: string | null;
+    linked_procurement_supplier_id: string | null;
+    promoted_procurement_scope_type: string | null;
+    promoted_procurement_scope_id: string | null;
   }>(
     `INSERT INTO expense_vendors (tenant_id, name, address, phone, account_number, bank, status)
      VALUES (
@@ -1128,18 +1161,14 @@ export async function saveExpenseVendor(
            bank = COALESCE(EXCLUDED.bank, expense_vendors.bank),
            status = 'active',
            updated_at = now()
-     RETURNING id, name, address, phone, account_number, bank`,
+     RETURNING id, name, address, phone, account_number, bank,
+               linked_procurement_supplier_id,
+               promoted_procurement_scope_type,
+               promoted_procurement_scope_id`,
     [input.name, input.address, input.phone, input.accountNumber ?? "", input.bank ?? ""],
   );
   const row = result.rows[0];
-  return {
-    id: row.id,
-    name: row.name,
-    address: row.address,
-    phone: row.phone,
-    accountNumber: row.account_number,
-    bank: row.bank,
-  };
+  return mapExpenseVendorRow({ ...row, linked_supplier_name: null });
 }
 
 export async function findDailyExpenseForDate(client: SessionQueryClient, purchaseDate: string) {

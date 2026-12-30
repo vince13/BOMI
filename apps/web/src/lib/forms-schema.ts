@@ -208,7 +208,17 @@ export interface ExpenseVendor {
   phone: string | null;
   accountNumber: string | null;
   bank: string | null;
+  linkedProcurementSupplierId?: string | null;
+  promotedProcurementScopeType?: string | null;
+  promotedProcurementScopeId?: string | null;
+  linkedSupplierName?: string | null;
 }
+
+export type VendorProcurementPromotionScope = {
+  scopeType: string;
+  scopeId: string;
+  label: string;
+};
 
 export function expenseVendorMode(data: FormData): ExpenseVendorMode {
   return data.vendorMode === "per_line" ? "per_line" : "single";

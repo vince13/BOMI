@@ -22,6 +22,7 @@ import {
   type ExpenseVendor,
   type FormData,
   type FormSchema,
+  type VendorProcurementPromotionScope,
 } from "../../lib/forms-schema";
 import { DailyExpenseBreakdownPanel } from "./DailyExpenseBreakdownPanel";
 import {
@@ -72,6 +73,7 @@ export function DailyExpenseFields({
   allowMarkPaid = true,
   allowEditHeadings = true,
   onPersistHint,
+  promotionScopes = [],
 }: {
   schema: FormSchema;
   data: FormData;
@@ -83,6 +85,7 @@ export function DailyExpenseFields({
   allowEditHeadings?: boolean;
   /** Fired after a change that should be persisted soon (e.g. mark paid). */
   onPersistHint?: () => void;
+  promotionScopes?: readonly VendorProcurementPromotionScope[];
 }) {
   const columns = useMemo(() => dailyExpenseColumns(schema, data), [schema, data]);
   const [editingHeadings, setEditingHeadings] = useState(false);
@@ -617,6 +620,7 @@ export function DailyExpenseFields({
               disabled={disabled}
               persistEnabled={persistVendors}
               label="Vendor for this form *"
+              promotionScopes={promotionScopes}
             />
           </div>
         )}
@@ -787,6 +791,7 @@ export function DailyExpenseFields({
                             tableRow
                             hideSelectLabel
                             label="Vendor"
+                            promotionScopes={promotionScopes}
                           />
                         </td>
                       ) : null}
@@ -899,6 +904,7 @@ export function DailyExpenseFields({
                           persistEnabled={persistVendors}
                           compact
                           label="Vendor"
+                          promotionScopes={promotionScopes}
                         />
                       </div>
                     </div>

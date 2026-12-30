@@ -1,0 +1,87 @@
+{
+  "startedAt": "2026-12-30T10:15:21.624Z",
+  "migrations": [
+    "database/migrations/0001_tenant_foundation.sql",
+    "database/functions/001_tenant_access.sql",
+    "database/migrations/0002_organisation_hierarchy.sql",
+    "database/migrations/0003_evidence_audit_foundation.sql",
+    "database/migrations/0004_workforce.sql",
+    "database/migrations/0005_workflow.sql",
+    "database/migrations/0006_grant_administration.sql",
+    "database/migrations/0007_finance.sql",
+    "database/migrations/0008_procurement_inventory_assets.sql",
+    "database/migrations/0009_food_and_beverage.sql",
+    "database/migrations/0010_reporting_assurance.sql",
+    "database/migrations/0011_ai_intelligence.sql",
+    "database/migrations/0012_hospitality.sql",
+    "database/migrations/0013_construction.sql",
+    "database/migrations/0014_r9_hardening.sql",
+    "database/policies/001_rls_tenant_isolation.sql",
+    "database/policies/002_organisation_rls.sql",
+    "database/policies/003_evidence_audit_rls.sql",
+    "database/policies/004_workforce_rls.sql",
+    "database/policies/005_workflow_rls.sql",
+    "database/policies/006_grant_administration_rls.sql",
+    "database/policies/007_finance_rls.sql",
+    "database/policies/008_procurement_inventory_assets_rls.sql",
+    "database/policies/009_food_and_beverage_rls.sql",
+    "database/policies/010_reporting_assurance_rls.sql",
+    "database/policies/011_ai_intelligence_rls.sql",
+    "database/policies/012_hospitality_rls.sql",
+    "database/policies/013_construction_rls.sql",
+    "database/policies/014_r9_hardening_rls.sql",
+    "database/functions/002_subject_identity.sql",
+    "database/functions/003_authorised_tenant_labels.sql",
+    "database/roles/002_bomi_login.sql",
+    "database/migrations/0024_forms_foundation.sql",
+    "database/policies/024_forms_rls.sql",
+    "database/migrations/0025_membership_status_control.sql",
+    "database/migrations/0026_employment_role_template.sql",
+    "database/migrations/0027_invitation_resend_audit.sql",
+    "database/migrations/0028_forms_scope_sharing_daily_expense.sql",
+    "database/policies/025_forms_scope_sharing_rls.sql",
+    "database/migrations/0029_daily_expense_vendors_and_dates.sql",
+    "database/policies/026_expense_vendors_rls.sql",
+    "database/migrations/0054_form_creator_profiles.sql",
+    "database/migrations/0055_form_public_daily_expense.sql",
+    "database/migrations/0081_expense_vendor_banking_and_payment_reference.sql",
+    "database/migrations/0056_form_share_active_staff.sql",
+    "database/migrations/0085_forms_canonical_posting_procurement_po.sql",
+    "database/migrations/0086_forms_posting_in_progress.sql",
+    "database/migrations/0087_expense_vendor_procurement_promotion.sql"
+  ],
+  "disposableSql": {
+    "exitCode": 0,
+    "executed": true
+  },
+  "httpIntegration": {
+    "exitCode": 1,
+    "executed": false,
+    "mocked": false
+  },
+  "playwrightIntegrated": {
+    "exitCode": 1,
+    "executed": false,
+    "mocked": false,
+    "screenshotsDir": "/Users/newgen/Desktop/BOMI/docs/implementation/frontend-screenshots/forms-slice4",
+    "slice4ExitCode": 0
+  },
+  "regressionJest": {
+    "exitCode": 0,
+    "executed": true
+  },
+  "databaseBackend": "docker",
+  "vendorProcurementPromotionHttp": {
+    "exitCode": 0,
+    "executed": true,
+    "mocked": false
+  },
+  "playwrightVendorPromotion": {
+    "exitCode": 1,
+    "executed": false,
+    "mocked": false,
+    "screenshotsDir": "/Users/newgen/Desktop/BOMI/docs/implementation/frontend-screenshots/forms-vendor-promotion"
+  },
+  "durationMs": 1028019,
+  "finishedAt": "2026-12-30T10:32:29.643Z"
+}

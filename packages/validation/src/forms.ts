@@ -89,6 +89,14 @@ export const expenseVendorCreateSchema = z
   })
   .strict();
 
+export const expenseVendorPromoteProcurementSchema = z
+  .object({
+    scopeType: z.enum(["legal_entity", "business", "brand", "branch", "location"]),
+    scopeId: uuidSchema,
+    confirm: z.literal(true),
+  })
+  .strict();
+
 export const dailyExpenseDateQuerySchema = z
   .object({
     purchaseDate: z
@@ -116,6 +124,9 @@ export const formMemberShareSchema = z
 
 export type FormMemberShareInput = z.infer<typeof formMemberShareSchema>;
 export type ExpenseVendorCreateInput = z.infer<typeof expenseVendorCreateSchema>;
+export type ExpenseVendorPromoteProcurementInput = z.infer<
+  typeof expenseVendorPromoteProcurementSchema
+>;
 export type DailyExpenseDateQuery = z.infer<typeof dailyExpenseDateQuerySchema>;
 
 const optionalIsoDate = z

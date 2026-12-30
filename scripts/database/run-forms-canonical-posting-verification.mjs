@@ -21,6 +21,10 @@ const secret = "forms-slice4-disposable-secret";
 const issuer = "https://project-ref.supabase.co/auth/v1";
 const audience = "authenticated";
 const logDir = path.join(root, "docs/implementation/frontend-screenshots/forms-slice4");
+const vendorPromotionScreenshotDir = path.join(
+  root,
+  "docs/implementation/frontend-screenshots/forms-vendor-promotion",
+);
 const resultsPath = path.join(root, "docs/implementation/BOMI-FORMS-SLICE-4-VERIFICATION-RESULTS.json");
 
 const jestEnv = {
@@ -34,6 +38,7 @@ const jestEnv = {
 
 async function main() {
   mkdirSync(logDir, { recursive: true });
+  mkdirSync(vendorPromotionScreenshotDir, { recursive: true });
   const started = Date.now();
   const evidence = {
     startedAt: new Date().toISOString(),
@@ -87,6 +92,17 @@ async function main() {
     );
     evidence.httpIntegration = { exitCode: http.status ?? 1, executed: http.status === 0, mocked: false };
 
+    const vendorPromotion = spawnSync(
+      jestBin,
+      ["--runInBand", "apps/server/test/forms-vendor-procurement-promotion-http-database.spec.ts"],
+      { cwd: root, stdio: "inherit", env: { ...process.env, ...jestEnv } },
+    );
+    evidence.vendorProcurementPromotionHttp = {
+      exitCode: vendorPromotion.status ?? 1,
+      executed: vendorPromotion.status === 0,
+      mocked: false,
+    };
+
     const disposable = spawnSync(
       "node",
       ["scripts/database/forms-canonical-posting-disposable-test.mjs"],
@@ -115,6 +131,7 @@ async function main() {
     );
     evidence.regressionJest = { exitCode: regression.status ?? 1, executed: regression.status === 0 };
 
+    await seedVendorPromotionUiGrants(databaseAdminUrl);
     await runPlaywrightIntegrated(evidence);
   } finally {
     if (activeContainer) stopDisposablePostgres(activeContainer);
@@ -142,10 +159,48 @@ async function main() {
   const failed =
     !evidence.disposableSql?.executed ||
     !evidence.httpIntegration?.executed ||
+    !evidence.vendorProcurementPromotionHttp?.executed ||
     !evidence.regressionJest?.executed ||
-    (evidence.playwrightIntegrated?.executed === false);
+    evidence.playwrightIntegrated?.executed === false ||
+    evidence.playwrightVendorPromotion?.executed === false;
   process.exitCode = failed ? 1 : 0;
   console.log(JSON.stringify({ event: failed ? "slice4_verification_fail" : "slice4_verification_ok", evidence }));
+}
+
+async function seedVendorPromotionUiGrants(adminUrl) {
+  const slice4Tenant = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const slice4Business = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab";
+  const slice4Submitter = "11111111-1111-4111-8111-111111111111";
+  const { Client } = await import("pg");
+  const admin = new Client({ connectionString: adminUrl });
+  await admin.connect();
+  try {
+    await admin.query("BEGIN");
+    await admin.query("SET LOCAL session_replication_role = replica");
+    await admin.query(
+      `INSERT INTO procurement_permission_grants
+         (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+       SELECT $1, $2, perm.id, 'business', $3::uuid, 'active', $2
+         FROM permissions AS perm
+        WHERE perm.code IN ('procurement.manage_suppliers', 'procurement.read')
+          AND NOT EXISTS (
+            SELECT 1 FROM procurement_permission_grants AS g
+             WHERE g.tenant_id = $1
+               AND g.actor_user_account_id = $2
+               AND g.permission_id = perm.id
+               AND g.scope_type = 'business'
+               AND g.scope_id = $3::uuid
+               AND g.status = 'active'
+          )`,
+      [slice4Tenant, slice4Submitter, slice4Business],
+    );
+    await admin.query("COMMIT");
+  } catch (error) {
+    await admin.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    await admin.end();
+  }
 }
 
 async function waitForHttp(url, attempts = 40, delayMs = 500) {
@@ -219,6 +274,18 @@ async function runPlaywrightIntegrated(evidence) {
       runPw();
     }
     function runPw() {
+      const pwEnv = {
+        ...process.env,
+        PLAYWRIGHT_CHROME: process.env.PLAYWRIGHT_CHROME ?? "chrome",
+        FORMS_SLICE4_SCREENSHOT_DIR: logDir,
+        FORMS_VENDOR_PROMOTION_SCREENSHOT_DIR: vendorPromotionScreenshotDir,
+        SUPABASE_JWT_SECRET: secret,
+        FORMS_SLICE4_WEB_PORT: String(webPort),
+        FORMS_SLICE4_API_PORT: String(apiPort),
+        FORMS_VENDOR_PROMOTION_WEB_PORT: String(webPort),
+        FORMS_VENDOR_PROMOTION_API_PORT: String(apiPort),
+        FORMS_SLICE4_TENANT: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      };
       const pw = spawnSync(
         "pnpm",
         [
@@ -233,25 +300,36 @@ async function runPlaywrightIntegrated(evidence) {
           "--project=tablet",
           "--project=mobile",
         ],
-        {
-          cwd: root,
-          stdio: "inherit",
-          env: {
-            ...process.env,
-            PLAYWRIGHT_CHROME: process.env.PLAYWRIGHT_CHROME ?? "chrome",
-            FORMS_SLICE4_SCREENSHOT_DIR: logDir,
-            SUPABASE_JWT_SECRET: secret,
-            FORMS_SLICE4_WEB_PORT: String(webPort),
-            FORMS_SLICE4_API_PORT: String(apiPort),
-            FORMS_SLICE4_TENANT: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-          },
-        },
+        { cwd: root, stdio: "inherit", env: pwEnv },
+      );
+      const pwVendor = spawnSync(
+        "pnpm",
+        [
+          "--filter",
+          "@bomi/web",
+          "exec",
+          "playwright",
+          "test",
+          "-c",
+          "playwright.forms-vendor-promotion.config.ts",
+          "--project=desktop",
+          "--project=tablet",
+          "--project=mobile",
+        ],
+        { cwd: root, stdio: "inherit", env: pwEnv },
       );
       evidence.playwrightIntegrated = {
-        exitCode: pw.status ?? 1,
-        executed: pw.status === 0,
+        exitCode: (pw.status ?? 1) === 0 && (pwVendor.status ?? 1) === 0 ? 0 : 1,
+        executed: pw.status === 0 && pwVendor.status === 0,
         mocked: false,
         screenshotsDir: logDir,
+        slice4ExitCode: pw.status ?? 1,
+      };
+      evidence.playwrightVendorPromotion = {
+        exitCode: pwVendor.status ?? 1,
+        executed: pwVendor.status === 0,
+        mocked: false,
+        screenshotsDir: vendorPromotionScreenshotDir,
       };
       web?.kill("SIGTERM");
       server.kill("SIGTERM");

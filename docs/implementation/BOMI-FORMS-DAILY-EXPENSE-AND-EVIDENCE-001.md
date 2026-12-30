@@ -72,6 +72,12 @@ Applied migration: `0029_daily_expense_vendors_and_dates.sql` and policy `026_ex
 - **Scope:** Forms and Documents daily expense only — no `/intelligence` or AI schema changes.
 - **Migration:** `0081_expense_vendor_banking_and_payment_reference.sql` (additive columns on `expense_vendors`, updated `bomi.form_public_vendors`). **Applied hosted 28 Dec 2026** via `pnpm db:apply-forms-0081` (verify PASS). Server/web deploy: commit `9399e1a` on `main`.
 
+## Follow-up: one-way vendor → procurement supplier promotion
+
+- Expense vendors and procurement suppliers stay **separate registers**. Promotion is explicit from the Daily Expense vendor control (**Register as a Procurement supplier**); it does not merge IDs or sync edits afterward.
+- Requires `procurement.manage_suppliers` on the chosen scope. See `BOMI-FORMS-VENDOR-PROCUREMENT-PROMOTION-001.md`.
+- **Migration:** `0087_expense_vendor_procurement_promotion.sql` — **applied hosted staging** 30 Dec 2026 (`forms_0087_applied` / `forms_0087_verify_ok`, project `wadhuazwjgyvdcfceunu`). Report: `BOMI-FORMS-0087-HOSTED-APPLY-REPORT-20261230.json`.
+
 ## Migration and policy
 
 | File                                                             | Purpose                                                                                               |

@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   dailyExpenseDateQuerySchema,
   expenseVendorCreateSchema,
+  expenseVendorPromoteProcurementSchema,
   formDraftUpdateSchema,
   formInstanceCreateSchema,
   formListQuerySchema,
@@ -26,6 +27,7 @@ import {
   formEvidenceAttachSchema,
   type DailyExpenseDateQuery,
   type ExpenseVendorCreateInput,
+  type ExpenseVendorPromoteProcurementInput,
   type FormDraftUpdateInput,
   type FormInstanceCreateInput,
   type FormListQuery,
@@ -45,6 +47,7 @@ import {
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import { ApiException } from "./api-exception";
 import * as forms from "../modules/forms/application/forms";
+import { promoteExpenseVendorToProcurementSupplier } from "../modules/forms/application/promote-expense-vendor-procurement";
 import {
   attachFormCreatorEmails,
   attachFormDirectoryLabels,
@@ -78,6 +81,19 @@ export class FormsController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       forms.saveExpenseVendor(client, body),
+    );
+  }
+
+  @Post("vendors/:vendorId/promote-procurement-supplier")
+  @HttpCode(200)
+  async promoteVendorToProcurementSupplier(
+    @Req() request: RequestLike,
+    @Param("vendorId") vendorId: string,
+    @Body(new ZodValidationPipe(expenseVendorPromoteProcurementSchema))
+    body: ExpenseVendorPromoteProcurementInput,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      promoteExpenseVendorToProcurementSupplier(client, vendorId, body),
     );
   }
 

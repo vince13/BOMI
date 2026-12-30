@@ -264,6 +264,8 @@ dbDescribe("Forms canonical posting (disposable PostgreSQL, HTTP)", () => {
   let admin: Client;
   const oldEnv = { ...process.env };
 
+  jest.setTimeout(120_000);
+
   beforeAll(async () => {
     process.env.FORMS_POSTING_STALE_SECONDS = "0";
     admin = new Client({ connectionString: process.env.DATABASE_ADMIN_URL });

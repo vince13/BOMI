@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { ExpenseVendor } from "../../lib/forms-schema";
+import type { ExpenseVendor, VendorProcurementPromotionScope } from "../../lib/forms-schema";
+import { VendorProcurementPromotion } from "./VendorProcurementPromotion";
 
 export interface VendorValue {
   vendorId: string | null;
@@ -34,6 +35,7 @@ export function VendorControl({
   persistEnabled = true,
   hideSelectLabel = false,
   tableRow = false,
+  promotionScopes = [],
 }: {
   vendors: readonly ExpenseVendor[];
   value: VendorValue;
@@ -47,6 +49,7 @@ export function VendorControl({
   hideSelectLabel?: boolean;
   /** Tighter stack for desktop table cells. */
   tableRow?: boolean;
+  promotionScopes?: readonly VendorProcurementPromotionScope[];
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -115,6 +118,10 @@ export function VendorControl({
         phone: body.phone ?? null,
         accountNumber: body.accountNumber ?? null,
         bank: body.bank ?? null,
+        linkedProcurementSupplierId: body.linkedProcurementSupplierId ?? null,
+        promotedProcurementScopeType: body.promotedProcurementScopeType ?? null,
+        promotedProcurementScopeId: body.promotedProcurementScopeId ?? null,
+        linkedSupplierName: body.linkedSupplierName ?? null,
       };
       onVendorSaved(vendor);
       onChange({
@@ -133,9 +140,27 @@ export function VendorControl({
     }
   }
 
-  const fieldLabelClass = tableRow
-    ? "sr-only"
-    : "block text-xs font-medium text-[var(--bomi-text-muted)]";
+  const nameLabelVisible = compact && (tableRow || hideSelectLabel);
+  const fieldLabelClass = nameLabelVisible
+    ? "block text-xs font-medium text-[var(--bomi-text-muted)]"
+    : tableRow
+      ? "sr-only"
+      : "block text-xs font-medium text-[var(--bomi-text-muted)]";
+
+  const savedVendorRecord =
+    value.vendorId != null ? vendors.find((item) => item.id === value.vendorId) : undefined;
+
+  function handleVendorPromoted(updated: ExpenseVendor) {
+    onVendorSaved(updated);
+    onChange({
+      vendorId: updated.id,
+      name: updated.name,
+      address: updated.address ?? "",
+      phone: updated.phone ?? "",
+      accountNumber: updated.accountNumber ?? "",
+      bank: updated.bank ?? "",
+    });
+  }
 
   const nameField = (
     <label className={fieldLabelClass}>
@@ -267,6 +292,12 @@ export function VendorControl({
         </select>
       </label>
 
+      {compact && persistEnabled ? (
+        <p className="text-[0.65rem] leading-snug text-[var(--bomi-text-muted)]">
+          Choose a saved vendor or enter a new vendor name below.
+        </p>
+      ) : null}
+
       {compact ? (
         <div className="space-y-2">
           {nameField}
@@ -305,6 +336,14 @@ export function VendorControl({
           <span className="text-[0.65rem] text-[var(--bomi-text-muted)]">
             Saved vendor · selectable next time
           </span>
+        ) : null}
+        {persistEnabled && savedVendorRecord ? (
+          <VendorProcurementPromotion
+            vendor={savedVendorRecord}
+            promotionScopes={promotionScopes}
+            onPromoted={handleVendorPromoted}
+            disabled={disabled}
+          />
         ) : null}
         {message ? (
           <span role="status" className="text-[0.65rem] text-[var(--bomi-good)]">

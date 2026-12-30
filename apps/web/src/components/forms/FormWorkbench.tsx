@@ -13,6 +13,7 @@ import {
   type FormData,
   type FormRow,
   type FormSchema,
+  type VendorProcurementPromotionScope,
 } from "../../lib/forms-schema";
 import { formSubmitGaps } from "../../lib/form-submit-readiness";
 import {
@@ -101,6 +102,7 @@ export function FormWorkbench({
   canApprove,
   isCreator = false,
   vendors = [],
+  promotionScopes = [],
 }: {
   form: FormRow;
   schema: FormSchema;
@@ -108,6 +110,7 @@ export function FormWorkbench({
   canApprove: boolean;
   isCreator?: boolean;
   vendors?: readonly ExpenseVendor[];
+  promotionScopes?: readonly VendorProcurementPromotionScope[];
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -604,6 +607,7 @@ export function FormWorkbench({
               data={data}
               onChange={setData}
               vendors={vendors}
+              promotionScopes={promotionScopes}
               onPersistHint={() => scheduleAutosave(true)}
             />
           ) : form.template_code === "purchase_order" ? (

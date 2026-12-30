@@ -1,0 +1,34 @@
+{
+  "archivedAt": "2026-12-30T11:40:00Z",
+  "note": "Immutable snapshot of first combined slice4_verification_fail run (do not edit).",
+  "source": "BOMI-FORMS-VENDOR-PROMOTION-VERIFICATION-RESULTS.json + BOMI-FORMS-SLICE-4-VERIFICATION-RESULTS.json at 2026-12-30T10:32:29Z",
+  "promotionHttpIntegration": {
+    "spec": "apps/server/test/forms-vendor-procurement-promotion-http-database.spec.ts",
+    "tests": 10,
+    "executed": true,
+    "exitCode": 0
+  },
+  "slice4Verification": {
+    "event": "slice4_verification_fail",
+    "finishedAt": "2026-12-30T10:32:29.643Z",
+    "durationMs": 1028019,
+    "disposableSql": { "exitCode": 0, "executed": true },
+    "httpIntegration": { "exitCode": 1, "executed": false, "spec": "forms-canonical-posting-http-database.spec.ts" },
+    "vendorProcurementPromotionHttp": { "exitCode": 0, "executed": true },
+    "regressionJest": { "exitCode": 0, "executed": true },
+    "playwrightSlice4": { "slice4ExitCode": 0 },
+    "playwrightVendorPromotion": {
+      "exitCode": 1,
+      "passed": 7,
+      "failed": 2,
+      "failedTests": [
+        "compact per-line vendor entry shows new-name helper (desktop)",
+        "compact per-line vendor entry shows new-name helper (tablet)"
+      ],
+      "rootCause": "getByText(...).first() matched hidden duplicate helper in desktop table layout while mobile card copy was hidden"
+    }
+  },
+  "screenshotsDir": "docs/implementation/frontend-screenshots/forms-vendor-promotion",
+  "screenshotCount": 17,
+  "fullLog": "docs/implementation/BOMI-FORMS-VENDOR-PROMOTION-VERIFICATION-RUN.log"
+}

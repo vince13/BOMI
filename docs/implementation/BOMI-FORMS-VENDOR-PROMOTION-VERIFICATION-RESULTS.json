@@ -1,0 +1,40 @@
+{
+  "updatedAt": "2026-12-30T11:35:00Z",
+  "promotionHttpIntegration": {
+    "spec": "apps/server/test/forms-vendor-procurement-promotion-http-database.spec.ts",
+    "tests": 10,
+    "mocked": false,
+    "notes": "Includes promotion link forgery guards, concurrent dual-POST, idempotent retry."
+  },
+  "verificationHistory": [
+    {
+      "label": "initial_fail",
+      "archivedSnapshot": "BOMI-FORMS-VENDOR-PROMOTION-VERIFICATION-RESULTS-INITIAL-20261230T103229Z.json",
+      "event": "slice4_verification_fail",
+      "finishedAt": "2026-12-30T10:32:29.643Z",
+      "canonicalHttpExitCode": 1,
+      "vendorPlaywright": "7/9 (desktop+tablet per-line helper DOM duplicate)",
+      "log": "BOMI-FORMS-VENDOR-PROMOTION-VERIFICATION-RUN.log"
+    },
+    {
+      "label": "follow_up_ok",
+      "event": "slice4_verification_ok",
+      "finishedAt": "2026-12-30T11:32:14.151Z",
+      "durationMs": 321138,
+      "canonicalHttpExitCode": 0,
+      "vendorPromotionHttpExitCode": 0,
+      "vendorPlaywright": "9/9",
+      "independentVendorPlaywrightLog": "BOMI-FORMS-VENDOR-PROMOTION-PLAYWRIGHT-INDEPENDENT-20261230-RUN6.log",
+      "fullGateLog": "BOMI-FORMS-SLICE4-VERIFICATION-RUN-FOLLOWUP-20261230.log",
+      "report": "BOMI-FORMS-VENDOR-PROMOTION-VERIFICATION-REPORT-FOLLOWUP-20261230.md"
+    }
+  ],
+  "rootCauseSummary": {
+    "canonicalPostingHttp": "Jest 5s default timeout on long multi-line PO integration test; fixed with jest.setTimeout(120_000). Not an application regression.",
+    "vendorPlaywright": "Responsive duplicate DOM nodes + slow promotion UI without waitForResponse; fixed with layout-scoped locators and API response wait."
+  },
+  "screenshotsDir": "docs/implementation/frontend-screenshots/forms-vendor-promotion",
+  "screenshotCountAfterOk": 18,
+  "hostedApply0087": "not executed",
+  "gitPush": "not executed"
+}
