@@ -52,7 +52,7 @@ export function ProcurementSupplierArchiveButton({
         type="button"
         disabled={saving}
         onClick={toggle}
-        className="text-sm font-semibold text-[var(--bomi-copper)] disabled:opacity-60"
+        className="rounded-md border border-[var(--bomi-border)] bg-[var(--bomi-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--bomi-text-muted)] hover:border-[var(--bomi-copper)] hover:text-[var(--bomi-ink)] disabled:opacity-60"
       >
         {saving ? "…" : archived ? "Restore" : "Archive"}
       </button>

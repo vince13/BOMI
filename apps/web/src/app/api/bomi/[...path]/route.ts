@@ -116,6 +116,12 @@ async function proxy(
       (path[2] === "items" || path[2] === "locations")
     ) &&
     !(
+      root === "business-control" &&
+      path.length === 4 &&
+      path[1] === "procurement" &&
+      path[2] === "suppliers"
+    ) &&
+    !(
       root === "ai" &&
       path.length === 3 &&
       (path[1] === "provider-connections" || path[1] === "executable-models")

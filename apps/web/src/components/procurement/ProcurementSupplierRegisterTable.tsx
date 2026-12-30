@@ -105,7 +105,7 @@ export function ProcurementSupplierRegisterTable({
                   {!archivedView && !editing ? (
                     <button
                       type="button"
-                      className="text-left text-sm font-semibold text-[var(--bomi-copper)]"
+                      className="text-left text-sm font-semibold text-[var(--bomi-copper)] underline-offset-2 hover:underline"
                       onClick={() => setEditingId(id)}
                     >
                       Edit supplier

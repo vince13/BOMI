@@ -1,6 +1,20 @@
 import { ApiException } from "../../../api/api-exception";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 
+const PROCUREMENT_SUPPLIER_REGISTER_GUC = "bomi.procurement_supplier_register";
+
+async function withProcurementSupplierRegisterMutation<T>(
+  client: SessionQueryClient,
+  run: () => Promise<T>,
+): Promise<T> {
+  await client.query(`SELECT set_config($1, 'open', true)`, [PROCUREMENT_SUPPLIER_REGISTER_GUC]);
+  try {
+    return await run();
+  } finally {
+    await client.query(`SELECT set_config($1, '', true)`, [PROCUREMENT_SUPPLIER_REGISTER_GUC]);
+  }
+}
+
 export type ProcurementSupplierContactInput = {
   address?: string | null;
   phone?: string | null;
@@ -67,11 +81,13 @@ async function loadSupplierScope(client: SessionQueryClient, supplierId: string)
 export async function archiveProcurementSupplier(client: SessionQueryClient, supplierId: string) {
   const current = await loadSupplierScope(client, supplierId);
   if (current.archived_at) return { id: supplierId, archived: true, replayed: true };
-  await client.query(
-    `UPDATE procurement_suppliers
-        SET archived_at = now(), archived_by = bomi.current_user_account_id()
-      WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NULL`,
-    [supplierId],
+  await withProcurementSupplierRegisterMutation(client, () =>
+    client.query(
+      `UPDATE procurement_suppliers
+          SET archived_at = now(), archived_by = bomi.current_user_account_id()
+        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NULL`,
+      [supplierId],
+    ),
   );
   return { id: supplierId, archived: true };
 }
@@ -80,11 +96,13 @@ export async function unarchiveProcurementSupplier(client: SessionQueryClient, s
   const current = await loadSupplierScope(client, supplierId);
   if (!current.archived_at) return { id: supplierId, archived: false, replayed: true };
   try {
-    await client.query(
-      `UPDATE procurement_suppliers
-          SET archived_at = NULL, archived_by = NULL
-        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NOT NULL`,
-      [supplierId],
+    await withProcurementSupplierRegisterMutation(client, () =>
+      client.query(
+        `UPDATE procurement_suppliers
+            SET archived_at = NULL, archived_by = NULL
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid AND archived_at IS NOT NULL`,
+        [supplierId],
+      ),
     );
   } catch (error: unknown) {
     const code = (error as { code?: string }).code;
@@ -183,12 +201,14 @@ export async function updateProcurementSupplier(
   assertRequiredProcurementSupplierContact(merged);
 
   try {
-    const result = await client.query<{ id: string }>(
-      `UPDATE procurement_suppliers
-          SET ${sets.join(", ")}
-        WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid
-        RETURNING id`,
-      values,
+    const result = await withProcurementSupplierRegisterMutation(client, () =>
+      client.query<{ id: string }>(
+        `UPDATE procurement_suppliers
+            SET ${sets.join(", ")}
+          WHERE tenant_id = bomi.current_tenant_id() AND id = $1::uuid
+          RETURNING id`,
+        values,
+      ),
     );
     if (!result.rows[0]?.id) {
       throw new ApiException(404, "not_found", "Supplier was not found.");
