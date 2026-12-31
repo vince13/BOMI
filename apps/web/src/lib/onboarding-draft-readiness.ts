@@ -20,6 +20,16 @@ export function assessOnboardingDraft(draft: Record<string, unknown>): Onboardin
 
   const missingForActivate = [...missingForSubmit];
   if (!bootstrap) missingForActivate.push("Client admin → designated client administrator");
+  const industryRaw = Array.isArray(activation?.industryModules) ? activation.industryModules : [];
+  const industryModules = industryRaw
+    .map((value) => String(value).trim())
+    .filter(
+      (code) =>
+        code === "food_and_beverage" || code === "hospitality" || code === "construction",
+    );
+  if (industryModules.length === 0) {
+    missingForActivate.push("Review → at least one business activity (industry module)");
+  }
 
   return {
     canSubmitForReview: missingForSubmit.length === 0,

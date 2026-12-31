@@ -15,6 +15,10 @@ import { useToast } from "./ToastProvider";
 import { FormCard } from "./FormCard";
 import { PermissionPicker, type PermissionOption } from "./PermissionPicker";
 import { SearchPick } from "./SearchPick";
+import {
+  activeModulesForBusiness,
+  permissionEligibleForBusinessActivities,
+} from "../lib/module-eligibility";
 
 export function AccessGrantForm({
   userOptions,
@@ -22,12 +26,19 @@ export function AccessGrantForm({
   nodes,
   businessOptions,
   allowTenantScope,
+  moduleActivations = [],
 }: {
   userOptions: readonly EntityOption[];
   permissions: readonly PermissionOption[];
   nodes: readonly NodeChoice[];
   businessOptions: readonly EntityOption[];
   allowTenantScope: boolean;
+  moduleActivations?: readonly {
+    scope_type?: unknown;
+    scope_id?: unknown;
+    module_code?: unknown;
+    status?: unknown;
+  }[];
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -112,6 +123,15 @@ export function AccessGrantForm({
   }, [userId, scopeType, scopeId, permissions]);
 
   const scopedNodes = nodes.filter((node) => node.scopeType === scopeType);
+  const permissionsForPicker = useMemo(() => {
+    if (scopeType !== "business" || !scopeId) {
+      return permissions;
+    }
+    const active = activeModulesForBusiness(moduleActivations, scopeId);
+    return permissions.filter((permission) =>
+      permissionEligibleForBusinessActivities(permission.code, active, permission.dutyScope),
+    );
+  }, [moduleActivations, permissions, scopeId, scopeType]);
   const needsAnchor = useMemo(
     () =>
       scopeType === "tenant" &&
@@ -294,7 +314,7 @@ export function AccessGrantForm({
         </fieldset>
 
         <PermissionPicker
-          permissions={permissions}
+          permissions={permissionsForPicker}
           selected={selected}
           onChange={setSelected}
           scopeType={scopeType}

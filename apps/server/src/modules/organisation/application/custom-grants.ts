@@ -4,6 +4,7 @@ import { grantTableForPermissionCode } from "./permission-grant-table";
 import type { PermissionGrantTable, PermissionScopeType } from "./require-permission";
 import { requireAccessManageGrants } from "./require-permission";
 import { insertIdempotentGrant } from "./apply-role-template";
+import { assertPermissionsEligibleAtScope } from "./module-eligibility";
 
 export interface CustomGrantInput {
   actorUserAccountId: string;
@@ -147,6 +148,28 @@ export async function grantCustomPermissions(
       throw new ApiException(400, "scope_not_found", "Organisation scope was not found.");
     }
     await requireAccessManageGrants(client, scope.scopeType, scope.scopeId);
+  }
+
+  const dutyScopes = await client.query<{ code: string; duty_scope: string }>(
+    `SELECT code, duty_scope FROM permissions WHERE code = ANY($1::text[])`,
+    [plans.map((plan) => plan.code)],
+  );
+  const dutyScopeByCode = new Map(dutyScopes.rows.map((row) => [row.code, row.duty_scope]));
+  for (const scope of scopes.values()) {
+    const codesForScope = plans
+      .filter(
+        (plan) =>
+          plan.scopeType === scope.scopeType &&
+          (plan.scopeId ?? "") === (scope.scopeId ?? ""),
+      )
+      .map((plan) => plan.code);
+    await assertPermissionsEligibleAtScope(
+      client,
+      scope.scopeType,
+      scope.scopeId,
+      codesForScope,
+      dutyScopeByCode,
+    );
   }
 
   let inserted = 0;

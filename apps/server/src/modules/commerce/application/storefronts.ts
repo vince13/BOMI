@@ -32,6 +32,10 @@ import {
   recordAudit,
   requireCommercePermission,
 } from "./commerce-common";
+import {
+  assertCommerceBusinessMatchesOperating,
+  operatingBusinessIdColumnFilterSql,
+} from "./commerce-operating-context";
 
 interface StorefrontRow {
   [key: string]: unknown;
@@ -68,8 +72,15 @@ const STOREFRONT_SELECT = `
 `;
 
 export async function listStorefronts(client: SessionQueryClient): Promise<StorefrontSummary[]> {
+  const params: unknown[] = [];
+  const operatingFilter = await operatingBusinessIdColumnFilterSql(
+    client,
+    params,
+    "storefront.business_id",
+  );
   const result = await client.query<StorefrontRow>(
-    `${STOREFRONT_SELECT} ORDER BY storefront.name, storefront.id`,
+    `${STOREFRONT_SELECT} WHERE 1=1${operatingFilter} ORDER BY storefront.name, storefront.id`,
+    params,
   );
   return Promise.all(result.rows.map((row) => hydrateStorefront(client, row)));
 }
@@ -89,6 +100,7 @@ export async function createStorefront(
   client: SessionQueryClient,
   input: StorefrontCreateInput,
 ): Promise<StorefrontSummary> {
+  await assertCommerceBusinessMatchesOperating(client, input.businessId);
   await requireCommercePermission(client, "commerce.storefront.write", input.businessId);
   const business = await client.query<{ id: string }>(
     "SELECT id FROM businesses WHERE id = $1::uuid",
@@ -511,7 +523,11 @@ async function loadStorefrontRow(
     `${STOREFRONT_SELECT} WHERE storefront.id = $1::uuid`,
     [storefrontId],
   );
-  return result.rows[0] ?? null;
+  const row = result.rows[0] ?? null;
+  if (row) {
+    await assertCommerceBusinessMatchesOperating(client, row.business_id);
+  }
+  return row;
 }
 
 async function hydrateStorefront(

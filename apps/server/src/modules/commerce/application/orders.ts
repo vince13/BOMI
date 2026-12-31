@@ -48,6 +48,10 @@ import {
   requireCommercePermission,
 } from "./commerce-common";
 import {
+  assertCommerceBusinessMatchesOperating,
+  operatingBusinessIdColumnFilterSql,
+} from "./commerce-operating-context";
+import {
   COMMERCE_ORDER_PAYMENT_METHODS,
   FULFILMENT_ADVANCE_STATUSES,
   isCashOnDeliveryMethod,
@@ -544,6 +548,33 @@ export async function listOrders(
       `(public_reference ILIKE ${placeholder} OR contact_name ILIKE ${placeholder} OR COALESCE(contact_phone, '') ILIKE ${placeholder} OR COALESCE(contact_email, '') ILIKE ${placeholder})`,
     );
   }
+  const operatingBusinessFilter = await operatingBusinessIdColumnFilterSql(
+    client,
+    params,
+    "business_id",
+  );
+  if (operatingBusinessFilter) {
+    filters.push(operatingBusinessFilter.replace(/^ AND /, ""));
+  }
+  if (query.storefrontId && operatingBusinessFilter) {
+    const storefront = await client.query<{ business_id: string }>(
+      `SELECT business_id FROM commerce_storefronts WHERE id = $1::uuid AND tenant_id = bomi.current_tenant_id()`,
+      [query.storefrontId],
+    );
+    const storefrontBusinessId = storefront.rows[0]?.business_id;
+    const operating = params[params.length - 1];
+    if (
+      storefrontBusinessId &&
+      typeof operating === "string" &&
+      storefrontBusinessId !== operating
+    ) {
+      throw new ApiException(
+        403,
+        "operating_context_scope_mismatch",
+        "The selected storefront does not belong to the operating business.",
+      );
+    }
+  }
   params.push(query.limit);
   const limitParam = params.length;
   params.push(query.offset);
@@ -565,6 +596,7 @@ export async function getOrder(client: SessionQueryClient, orderId: string): Pro
   if (!order) {
     throw new ApiException(404, "order_not_found", "Order was not found.");
   }
+  await assertCommerceBusinessMatchesOperating(client, String(order.business_id));
   const view = await loadOrderView(client, order, false);
   const events = await loadOrderEvents(client, orderId);
   const [decorated] = await decorateOrders(client, [{ ...view, events }]);
@@ -581,6 +613,7 @@ export async function updateOrderStatus(
   if (!order) {
     throw new ApiException(404, "order_not_found", "Order was not found.");
   }
+  await assertCommerceBusinessMatchesOperating(client, String(order.business_id));
   await requireCommercePermission(client, "commerce.order.manage", order.business_id);
   await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
     `commerce-order:${orderId}`,
@@ -680,6 +713,7 @@ export async function assignOrder(
   if (!initialOrder) {
     throw new ApiException(404, "order_not_found", "Order was not found.");
   }
+  await assertCommerceBusinessMatchesOperating(client, String(initialOrder.business_id));
   await requireCommercePermission(client, "commerce.order.manage", initialOrder.business_id);
   await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
     `commerce-order:${orderId}`,

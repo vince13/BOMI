@@ -47,6 +47,7 @@ import {
   nodesWithinOperatingBusiness,
   readSessionOperatingBusinessId,
 } from "../../../../lib/operating-business-scope.server";
+import { eligibleIndustryModuleIds } from "../../../../lib/module-eligibility";
 
 export const dynamic = "force-dynamic";
 
@@ -189,6 +190,20 @@ export default async function ManagementAccessPage({
     .filter((node) => node.scopeType === "business")
     .map((node) => ({ id: node.id, label: node.name }));
 
+  const eligibleModuleIds =
+    operatingBusinessId && moduleActivations.ok
+      ? eligibleIndustryModuleIds(moduleActivations.data, operatingBusinessId)
+      : [];
+  const moduleGrantSelectOptions =
+    eligibleModuleIds.length > 0
+      ? eligibleModuleIds
+      : INDUSTRY_MODULE_OPTIONS.map((moduleOption) => moduleOption.id);
+  const defaultSourceModule = moduleGrantSelectOptions[0] ?? "food_and_beverage";
+  const defaultTargetModule =
+    moduleGrantSelectOptions.find((moduleId) => moduleId !== defaultSourceModule) ??
+    moduleGrantSelectOptions[0] ??
+    "hospitality";
+
   const canRevoke = hasManageGrantsAtTenant(perms);
   const showGrantAudit = hasAuditReadAtTenant(perms);
   const auditResult = showGrantAudit ? await apiGet<JsonRecord[]>("/api/v1/audit/events") : null;
@@ -310,11 +325,16 @@ export default async function ManagementAccessPage({
             nodes={grantNodes}
             businessOptions={grantBusinessOptions}
             allowTenantScope={canRevoke}
+            moduleActivations={moduleActivations.ok ? moduleActivations.data : []}
           />
         </div>
         <ApiForm
           title="Grant module access"
-          description="Both modules should be active at the chosen business."
+          description={
+            operatingBusinessId && eligibleModuleIds.length > 0
+              ? `Only modules registered for the operating business are listed (${eligibleModuleIds.length} active). Both must be active at the chosen scope.`
+              : "Both modules should be active at the chosen business."
+          }
           endpoint="/api/bomi/organisation/module-access-grants"
           nodes={businessNodes}
           scope
@@ -331,8 +351,8 @@ export default async function ManagementAccessPage({
               label: "Source module",
               required: true,
               type: "select",
-              options: INDUSTRY_MODULE_OPTIONS.map((m) => m.id),
-              defaultValue: "food_and_beverage",
+              options: moduleGrantSelectOptions,
+              defaultValue: defaultSourceModule,
               help: "The module whose records are being shared.",
             },
             {
@@ -340,8 +360,8 @@ export default async function ManagementAccessPage({
               label: "Target module",
               required: true,
               type: "select",
-              options: INDUSTRY_MODULE_OPTIONS.map((m) => m.id),
-              defaultValue: "hospitality",
+              options: moduleGrantSelectOptions,
+              defaultValue: defaultTargetModule,
               help: "Must differ from the source. Both modules must be active at the selected business.",
             },
             {

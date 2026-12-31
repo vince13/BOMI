@@ -24,6 +24,7 @@ import { loadOnboardingUserLabels } from "../../../../../lib/onboarding-user-lab
 import { listNodes, listPermissions } from "../../../../../lib/organisation.server";
 import { workflowActorLabel } from "../../../../../lib/workflow-directory-labels";
 import type { JsonRecord } from "../../../../../lib/records";
+import { OnboardingIndustryActivitiesForm } from "../../../../../components/onboarding/OnboardingIndustryActivitiesForm";
 
 export const dynamic = "force-dynamic";
 
@@ -289,6 +290,22 @@ export default async function OnboardingReviewPage({
         />
       </ContentSection>
 
+      <OnboardingIndustryActivitiesForm
+        sessionId={id}
+        expectedRevision={Number(row.revision ?? 1)}
+        baseDraft={draft}
+        editable={["draft", "in_progress", "saved", "clarification_required", "approved"].includes(
+          status,
+        )}
+        initialModules={
+          Array.isArray((draft.activation as Record<string, unknown> | undefined)?.industryModules)
+            ? (
+                (draft.activation as Record<string, unknown>).industryModules as unknown[]
+              ).map((value) => String(value))
+            : []
+        }
+      />
+
       <RecordPanel
         title="Decisions & activation"
         description="Review actions are separate from canonical activation."
@@ -314,7 +331,7 @@ export default async function OnboardingReviewPage({
         {status === "approved" && canActivate && readiness.canActivate ? (
           <ApiForm
             title="Activate business (canonical records)"
-            description="Creates legal entity, business, location chain, and F&B module. Grants and canonical org ownership go to the client administrator from the People step (not the activator)."
+            description="Creates legal entity, business, location chain, and the industry modules selected under Business activities. Grants and canonical org ownership go to the client administrator from the People step (not the activator)."
             endpoint={`/api/bomi/onboarding/${id}/activate`}
             scope={false}
             fields={[]}

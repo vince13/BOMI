@@ -39,6 +39,13 @@ const wp09TaskB = "b9b9b9b9-b9b9-4b9b-8b9b-b9b9b9b9b9b2";
 const wp09BizOnlyUser = "c7c7c7c7-c7c7-4c7c-8c7c-c7c7c7c7c701";
 const wp09BizOnlySubject = "e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e701";
 const wp09BizOnlyMember = "d7d7d7d7-d7d7-4d7d-8d7d-d7d7d7d7d701";
+const wp11SfA = "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1c101";
+const wp11SfB = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2c102";
+const wp11CustA = "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c103";
+const wp11CustB = "c4c4c4c4-c4c4-4c4c-8c4c-c4c4c4c4c104";
+const wp11OrderA = "d5d5d5d5-d5d5-4d5d-8d5d-d5d5d5d5d505";
+const wp11OrderB = "d6d6d6d6-d6d6-4d6d-8d6d-d6d6d6d6d606";
+const guestTokenHash = "a".repeat(64);
 const secret = process.env.SUPABASE_JWT_SECRET ?? "multi-business-tranche3-secret";
 const issuer = process.env.SUPABASE_JWT_ISSUER ?? "https://project-ref.supabase.co/auth/v1";
 const audience = process.env.SUPABASE_JWT_AUDIENCE ?? "authenticated";
@@ -303,6 +310,73 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
          '+1', 'City', '1y', 'Now', 'Hello', true, 'v1', now(), 'a8a8a8a8-fingerprint-wp08-seed-a8a8', 'business', $3
        ) ON CONFLICT DO NOTHING`,
       [wp08AppA, tenant, businessA, wp08OpeningA],
+    );
+    async function grantCommerceTenant(code: string) {
+      const perm = await admin.query(`SELECT id FROM permissions WHERE code = $1`, [code]);
+      const permId = perm.rows[0]?.id;
+      if (!permId) return;
+      await admin.query(
+        `INSERT INTO commerce_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+         SELECT $1, $2, $3, 'tenant', NULL, 'active', $2
+         WHERE NOT EXISTS (
+           SELECT 1 FROM commerce_permission_grants AS g
+            WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = $3
+              AND g.scope_type = 'tenant' AND g.status = 'active'
+         )`,
+        [tenant, user, permId],
+      );
+    }
+    await grantCommerceTenant("commerce.order.read");
+    await grantCommerceTenant("commerce.storefront.write");
+    await grantCommerceTenant("commerce.catalogue.read");
+    await admin.query(
+      `INSERT INTO industry_module_activations (tenant_id, module_code, scope_type, scope_id, status, owner_user_account_id)
+       VALUES ($1, 'food_and_beverage', 'business', $2, 'active', $3),
+              ($1, 'construction', 'business', $4, 'active', $3)
+       ON CONFLICT DO NOTHING`,
+      [tenant, businessA, user, businessB],
+    );
+    await admin.query(
+      `INSERT INTO commerce_storefronts (
+         id, tenant_id, business_id, name, slug, status, publication_state,
+         default_currency, time_zone, public_config, created_by
+       ) VALUES
+         ($1, $2, $3, 'WP11 Shop A', 'wp11-shop-a', 'active', 'draft', 'NGN', 'Africa/Lagos', '{}'::jsonb, $4),
+         ($5, $2, $6, 'WP11 Shop B', 'wp11-shop-b', 'active', 'draft', 'NGN', 'Africa/Lagos', '{}'::jsonb, $4)
+       ON CONFLICT DO NOTHING`,
+      [wp11SfA, tenant, businessA, user, wp11SfB, businessB],
+    );
+    await admin.query(
+      `INSERT INTO commerce_customers (id, tenant_id, business_id, full_name, phone, status)
+       VALUES ($1, $2, $3, 'WP11 Customer A', '+234801', 'guest'),
+              ($4, $2, $5, 'WP11 Customer B', '+234802', 'guest')
+       ON CONFLICT DO NOTHING`,
+      [wp11CustA, tenant, businessA, wp11CustB, businessB],
+    );
+    await admin.query(
+      `INSERT INTO commerce_orders (
+         id, tenant_id, storefront_id, business_id, customer_id, public_reference, status,
+         payment_status, payment_method, currency_code, subtotal_minor, delivery_fee_minor,
+         discount_minor, tax_minor, total_minor, fulfilment_method, contact_name,
+         guest_access_token_hash, guest_access_token_expires_at, request_fingerprint, placed_at
+       ) VALUES
+         ($1, $2, $3, $4, $5, 'ORD-WP11AAAAAA', 'pending', 'not_required', 'not_required', 'NGN',
+          1000, 0, 0, 0, 1000, 'collection', 'WP11 Order A', $6, now() + interval '7 days', 'fp-a', now()),
+         ($7, $2, $8, $9, $10, 'ORD-WP11BBBBBB', 'pending', 'not_required', 'not_required', 'NGN',
+          2000, 0, 0, 0, 2000, 'collection', 'WP11 Order B', $6, now() + interval '7 days', 'fp-b', now())
+       ON CONFLICT DO NOTHING`,
+      [
+        wp11OrderA,
+        tenant,
+        wp11SfA,
+        businessA,
+        wp11CustA,
+        guestTokenHash,
+        wp11OrderB,
+        wp11SfB,
+        businessB,
+        wp11CustB,
+      ],
     );
     await admin.query("SET session_replication_role = origin");
     const managePerm = await admin.query(`SELECT id FROM permissions WHERE code = 'access.manage_grants'`);
@@ -685,5 +759,58 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
         scopeId: businessB,
       })
       .expect(403);
+  });
+
+  it("WP11 — Commerce storefront list isolates operating business", async () => {
+    const asA = await request(app.getHttpServer())
+      .get("/api/v1/commerce/storefronts")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(200);
+    const sfIds = (asA.body as Array<{ id: string }>).map((row) => row.id);
+    expect(sfIds).toContain(wp11SfA);
+    expect(sfIds).not.toContain(wp11SfB);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/commerce/storefronts/${wp11SfB}`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(403);
+  });
+
+  it("WP11 — Commerce orders list isolates operating business", async () => {
+    const asB = await request(app.getHttpServer())
+      .get("/api/v1/commerce/orders")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .expect(200);
+    const refs = (asB.body as Array<{ publicReference: string }>).map((row) => row.publicReference);
+    expect(refs).toContain("ORD-WP11BBBBBB");
+    expect(refs).not.toContain("ORD-WP11AAAAAA");
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/commerce/orders/${wp11OrderA}`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .expect(403);
+  });
+
+  it("WP11 — Permission grants reject ineligible industry codes at business scope", async () => {
+    await request(app.getHttpServer())
+      .post("/api/v1/organisation/permission-grants")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .send({
+        actorUserAccountId: wp09BizOnlyUser,
+        permissionCodes: ["hospitality.read"],
+        scopeType: "business",
+        scopeId: businessB,
+      })
+      .expect(400);
   });
 });

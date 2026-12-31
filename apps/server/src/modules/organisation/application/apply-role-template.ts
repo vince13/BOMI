@@ -2,6 +2,7 @@ import type { SessionQueryClient } from "../../../infrastructure/database/author
 import { ApiException } from "../../../api/api-exception";
 import type { PermissionGrantTable, PermissionScopeType } from "./require-permission";
 import { grantTableForPermissionCode, resolveGrantScopeForCode } from "./permission-grant-table";
+import { assertPermissionsEligibleAtScope } from "./module-eligibility";
 import { getRoleTemplate } from "./role-templates";
 import { requireAccessManageGrants } from "./require-permission";
 
@@ -118,6 +119,14 @@ export async function applyRoleTemplateGrants(
   }
 
   const businessScopeId = template.scopeKind === "business" ? input.scopeId : null;
+  if (businessScopeId) {
+    await assertPermissionsEligibleAtScope(
+      client,
+      "business",
+      businessScopeId,
+      template.permissionCodes,
+    );
+  }
   let inserted = 0;
   let skipped = 0;
 

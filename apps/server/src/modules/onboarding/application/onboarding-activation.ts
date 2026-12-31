@@ -53,7 +53,11 @@ function resolveIndustryModules(draft: Record<string, unknown>): string[] {
   if (codes.length > 0) {
     return [...new Set(codes)];
   }
-  return ["food_and_beverage"];
+  throw new ApiException(
+    400,
+    "industry_modules_required",
+    "Select at least one business activity (industry module) before activation.",
+  );
 }
 
 function businessAdminTemplatesForModules(moduleCodes: readonly string[]): string[] {
