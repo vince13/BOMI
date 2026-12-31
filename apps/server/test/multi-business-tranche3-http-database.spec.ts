@@ -341,11 +341,17 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
          id, tenant_id, business_id, name, slug, status, publication_state,
          default_currency, time_zone, public_config, created_by
        ) VALUES
-         ($1, $2, $3, 'WP11 Shop A', 'wp11-shop-a', 'active', 'draft', 'NGN', 'Africa/Lagos', '{}'::jsonb, $4),
-         ($5, $2, $6, 'WP11 Shop B', 'wp11-shop-b', 'active', 'draft', 'NGN', 'Africa/Lagos', '{}'::jsonb, $4)
+         ($1, $2, $3, 'WP11 Shop A', 'wp11-shop-a', 'active', 'unpublished', 'NGN', 'Africa/Lagos', '{}'::jsonb, $4),
+         ($5, $2, $6, 'WP11 Shop B', 'wp11-shop-b', 'active', 'unpublished', 'NGN', 'Africa/Lagos', '{}'::jsonb, $4)
        ON CONFLICT DO NOTHING`,
       [wp11SfA, tenant, businessA, user, wp11SfB, businessB],
     );
+    await admin.query(`
+      ALTER TABLE commerce_orders
+        ADD COLUMN IF NOT EXISTS payment_method text NOT NULL DEFAULT 'not_required';
+      ALTER TABLE commerce_orders
+        ADD COLUMN IF NOT EXISTS assigned_user_account_id uuid REFERENCES user_accounts (id);
+    `);
     await admin.query(
       `INSERT INTO commerce_customers (id, tenant_id, business_id, full_name, phone, status)
        VALUES ($1, $2, $3, 'WP11 Customer A', '+234801', 'guest'),
@@ -357,13 +363,15 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
       `INSERT INTO commerce_orders (
          id, tenant_id, storefront_id, business_id, customer_id, public_reference, status,
          payment_status, payment_method, currency_code, subtotal_minor, delivery_fee_minor,
-         discount_minor, tax_minor, total_minor, fulfilment_method, contact_name,
+         discount_minor, tax_minor, total_minor, fulfilment_method, contact_name, contact_phone,
          guest_access_token_hash, guest_access_token_expires_at, request_fingerprint, placed_at
        ) VALUES
-         ($1, $2, $3, $4, $5, 'ORD-WP11AAAAAA', 'pending', 'not_required', 'not_required', 'NGN',
-          1000, 0, 0, 0, 1000, 'collection', 'WP11 Order A', $6, now() + interval '7 days', 'fp-a', now()),
-         ($7, $2, $8, $9, $10, 'ORD-WP11BBBBBB', 'pending', 'not_required', 'not_required', 'NGN',
-          2000, 0, 0, 0, 2000, 'collection', 'WP11 Order B', $6, now() + interval '7 days', 'fp-b', now())
+         ($1, $2, $3, $4, $5, 'ORD-A1A1A1A1A1', 'pending', 'not_required', 'not_required', 'NGN',
+          1000, 0, 0, 0, 1000, 'collection', 'WP11 Order A', '+234801000001', $6,
+          now() + interval '7 days', 'fp-a', now()),
+         ($7, $2, $8, $9, $10, 'ORD-B2B2B2B2B2', 'pending', 'not_required', 'not_required', 'NGN',
+          2000, 0, 0, 0, 2000, 'collection', 'WP11 Order B', '+234802000002', $6,
+          now() + interval '7 days', 'fp-b', now())
        ON CONFLICT DO NOTHING`,
       [
         wp11OrderA,
@@ -787,9 +795,11 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
       .set("x-tenant-id", tenant)
       .set("x-operating-business-id", businessB)
       .expect(200);
-    const refs = (asB.body as Array<{ publicReference: string }>).map((row) => row.publicReference);
-    expect(refs).toContain("ORD-WP11BBBBBB");
-    expect(refs).not.toContain("ORD-WP11AAAAAA");
+    const refs = (
+      asB.body as Array<{ reference?: string; publicReference?: string; public_reference?: string }>
+    ).map((row) => row.reference ?? row.publicReference ?? row.public_reference ?? "");
+    expect(refs).toContain("ORD-B2B2B2B2B2");
+    expect(refs).not.toContain("ORD-A1A1A1A1A1");
 
     await request(app.getHttpServer())
       .get(`/api/v1/commerce/orders/${wp11OrderA}`)
@@ -808,6 +818,54 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
       .send({
         actorUserAccountId: wp09BizOnlyUser,
         permissionCodes: ["hospitality.read"],
+        scopeType: "business",
+        scopeId: businessB,
+      })
+      .expect(400);
+  });
+
+  it("WP11 — BOMI_ENFORCE_MODULE_ELIGIBILITY=0 skips eligibility refusal", async () => {
+    const previous = process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY;
+    process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY = "0";
+    try {
+      const enforced = await request(app.getHttpServer())
+        .post("/api/v1/organisation/permission-grants")
+        .set("authorization", auth())
+        .set("x-tenant-id", tenant)
+        .set("x-operating-business-id", businessB)
+        .send({
+          actorUserAccountId: wp09BizOnlyUser,
+          permissionCodes: ["hospitality.read"],
+          scopeType: "business",
+          scopeId: businessB,
+        });
+      const body = enforced.body as { message?: string; code?: string };
+      expect(String(body.message ?? "")).not.toMatch(/not eligible/i);
+      expect(body.code).not.toBe("permission_not_eligible");
+    } finally {
+      if (previous === undefined) delete process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY;
+      else process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY = previous;
+    }
+  });
+
+  it("WP11 — Cross-business order status mutation denied under operating context", async () => {
+    await request(app.getHttpServer())
+      .post(`/api/v1/commerce/orders/${wp11OrderA}/status`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .send({ status: "confirmed", reason: "wp11-forged" })
+      .expect(403);
+  });
+
+  it("WP11 — Role template apply rejects ineligible codes at construction business", async () => {
+    await request(app.getHttpServer())
+      .post("/api/v1/organisation/role-templates/business_hospitality_read/apply")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .send({
+        actorUserAccountId: wp09BizOnlyUser,
         scopeType: "business",
         scopeId: businessB,
       })
