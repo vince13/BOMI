@@ -24,6 +24,7 @@ const tenantId = "b98b020f-3696-4309-bf8d-30870d0890fa";
 const businessDsams = "4f7342ef-3379-48dc-94df-ec7c6329c752";
 const businessAcme = "283da677-d491-4140-895e-de6eee730f46";
 const grantActorAccountId = "652180de-295c-4157-9c27-dcd343494a07";
+const stagingTestGrantId = "430131a7-7731-4dd7-a626-b46373afc39c";
 const wp11ImplPrefix = "5f7b2dc";
 const docTipPrefix = "406d788";
 const evidencePath = path.join(root, ".local/mb-wp11-staging-closure.json");
@@ -39,6 +40,7 @@ const report = {
   apiIsolation: [],
   browser: [],
   renderEnv: {},
+  stagingTestGrantRevocation: [],
   gates: {},
 };
 
@@ -223,14 +225,58 @@ if (!process.env.DATABASE_ADMIN_URL?.trim()) {
       await cleanupClient.end();
       const gid = grantRow.rows[0]?.id;
       if (gid) {
-        const rev = await apiCall("PATCH", token, businessAcme, `/api/v1/organisation/access-grants/${gid}`, {
-          status: "withdrawn",
-        });
+        const rev = await apiCall(
+          "PATCH",
+          token,
+          businessAcme,
+          `/api/v1/organisation/module-permission-grants/${gid}`,
+          { status: "revoked" },
+        );
         report.eligibility.push({ name: "cleanup_revoke_test_grant", grantId: gid, status: rev.status });
       } else if (eligible.body?.skipped > 0) {
         report.eligibility.push({ name: "cleanup", note: "grant already existed; no new row inserted" });
       }
     }
+
+    const readClient = new pg.Client(poolerPgClientOptions(process.env.DATABASE_ADMIN_URL));
+    await readClient.connect();
+    const verifyGrant = await readClient.query(
+      `SELECT id::text, status, actor_user_account_id::text FROM fb_permission_grants
+        WHERE id = $1::uuid AND tenant_id = $2::uuid`,
+      [stagingTestGrantId, tenantId],
+    );
+    report.stagingTestGrantRevocation.push({
+      name: "pre_revoke_row",
+      row: verifyGrant.rows[0] ?? null,
+    });
+    if (verifyGrant.rows[0]?.status === "active") {
+      const revokeTest = await apiCall(
+        "PATCH",
+        token,
+        businessAcme,
+        `/api/v1/organisation/module-permission-grants/${stagingTestGrantId}`,
+        { status: "revoked" },
+      );
+      report.stagingTestGrantRevocation.push({
+        name: "revoke_outstanding_test_grant",
+        status: revokeTest.status,
+        body: revokeTest.body,
+      });
+    } else {
+      report.stagingTestGrantRevocation.push({
+        name: "revoke_outstanding_test_grant",
+        skipped: "grant not active or missing",
+      });
+    }
+    const postGrant = await readClient.query(
+      `SELECT status FROM fb_permission_grants WHERE id = $1::uuid`,
+      [stagingTestGrantId],
+    );
+    await readClient.end();
+    report.stagingTestGrantRevocation.push({
+      name: "post_revoke_status",
+      status: postGrant.rows[0]?.status ?? null,
+    });
 
     const ineligibleAgain = await apiCall("POST", token, businessAcme, "/api/v1/organisation/permission-grants", {
       actorUserAccountId: grantSubjectId,
