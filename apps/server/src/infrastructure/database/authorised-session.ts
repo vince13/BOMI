@@ -133,7 +133,7 @@ export async function openAuthorisedSession<T>(
     if (error instanceof ApiException) {
       throw error;
     }
-    throw new AuthorisedSessionError(databaseErrorCode(error), databaseErrorMessage(error));
+    throw new AuthorisedSessionError(databaseErrorCode(error));
   } finally {
     await clearConnection(client);
   }
@@ -162,14 +162,6 @@ function databaseErrorCode(error: unknown): string | undefined {
   if (typeof error === "object" && error !== null && "code" in error) {
     const code = (error as { code?: unknown }).code;
     return typeof code === "string" ? code : undefined;
-  }
-  return undefined;
-}
-
-function databaseErrorMessage(error: unknown): string | undefined {
-  if (typeof error === "object" && error !== null && "message" in error) {
-    const message = (error as { message?: unknown }).message;
-    return typeof message === "string" ? message : undefined;
   }
   return undefined;
 }

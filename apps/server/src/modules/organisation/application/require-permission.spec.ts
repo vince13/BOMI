@@ -2,9 +2,15 @@ import { ApiException } from "../../../api/api-exception";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { requirePermission } from "./require-permission";
 
-function client(allowed: boolean): SessionQueryClient {
+function client(allowed: boolean, scopeWithinOperating = true): SessionQueryClient {
   return {
-    async query<Row extends Record<string, unknown>>() {
+    async query<Row extends Record<string, unknown>>(sql: string) {
+      if (sql.includes("scope_within_operating_business")) {
+        return { rows: [{ ok: scopeWithinOperating }] as unknown as Row[] };
+      }
+      if (sql.includes("bomi.operating_business_id")) {
+        return { rows: [{ id: null }] as unknown as Row[] };
+      }
       return { rows: [{ allowed }] as unknown as Row[] };
     },
   };

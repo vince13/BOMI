@@ -357,6 +357,17 @@ async function seedFixtures(client) {
     await grantAi(fx.reviewer, PERM.viewUsage, "business", fx.businessA);
     await grantAi(fx.restricted, PERM.aiRead, "business", fx.businessA);
 
+    const auditReadPermissionId = (
+      await client.query(`SELECT id FROM permissions WHERE code = 'audit.read' LIMIT 1`)
+    ).rows[0]?.id;
+    assert(auditReadPermissionId, "audit.read permission must exist in reviewed baseline");
+    await client.query(
+      `INSERT INTO evidence_permission_grants
+         (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+       VALUES ($1, $2, $3, 'tenant', NULL, 'active', $2)`,
+      [fx.tenantA, fx.admin, auditReadPermissionId],
+    );
+
     await client.query(
       `INSERT INTO inventory_permission_grants
          (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)

@@ -24,6 +24,12 @@ function fakeClient(input: {
       params: readonly unknown[] = [],
     ) => {
       calls.push({ sql, params });
+      if (sql.includes("scope_within_operating_business")) {
+        return { rows: [{ ok: true }] as unknown as Row[] };
+      }
+      if (sql.includes("bomi.operating_business_id")) {
+        return { rows: [{ id: null }] as unknown as Row[] };
+      }
       if (sql.includes("AS allowed")) {
         return {
           rows: [{ allowed: allowed.has(String(params[0] ?? "")) }] as unknown as Row[],
@@ -84,8 +90,9 @@ describe("reusable AI analysis task catalogue and context", () => {
         parameters: { periodDays: 30, maxRecords: 10 },
       }),
     ).rejects.toThrow("Permission is not granted");
-    expect(calls.every((call) => call.sql.includes("AS allowed"))).toBe(true);
-    expect(calls[0]?.params).toEqual(["commerce.catalogue.read", SCOPE.scopeType, SCOPE.scopeId]);
+    const permissionCalls = calls.filter((call) => call.sql.includes("AS allowed"));
+    expect(permissionCalls.length).toBeGreaterThanOrEqual(1);
+    expect(permissionCalls[0]?.params).toEqual(["commerce.catalogue.read", SCOPE.scopeType, SCOPE.scopeId]);
   });
 
   it("round-robins records across query types, deduplicates and keeps within maxRecords", async () => {
@@ -128,7 +135,12 @@ describe("reusable AI analysis task catalogue and context", () => {
     expect(String(itemRecord?.long).length).toBeLessThan(700);
     expect(context.records[2]?.record.secret).toBeUndefined();
 
-    const contextCalls = calls.filter((call) => !call.sql.includes("AS allowed"));
+    const contextCalls = calls.filter(
+      (call) =>
+        !call.sql.includes("AS allowed") &&
+        !call.sql.includes("scope_within_operating_business") &&
+        !call.sql.includes("operating_business_id"),
+    );
     expect(contextCalls).toHaveLength(4);
     expect(contextCalls[0]?.params).toEqual([SCOPE.scopeType, SCOPE.scopeId, 4]);
     expect(contextCalls[2]?.params).toEqual([SCOPE.scopeType, SCOPE.scopeId, 4, 14]);
