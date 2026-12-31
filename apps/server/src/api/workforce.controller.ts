@@ -55,13 +55,24 @@ import { ApiException } from "./api-exception";
 export class WorkforceController {
   constructor(private readonly runner: AuthorisedRequestRunner) {}
 
+  private async listScopedStructure(client: SessionQueryClient, table: string) {
+    const params: unknown[] = [];
+    const scopeFilter = await operatingBusinessListSql(client, params, {
+      typeColumn: "scope_type",
+      idColumn: "scope_id",
+    });
+    const scopeSql = scopeFilter ? ` AND ${scopeFilter}` : "";
+    return (
+      await client.query(
+        `SELECT * FROM ${table} WHERE tenant_id = bomi.current_tenant_id()${scopeSql} ORDER BY created_at, id`,
+        params,
+      )
+    ).rows;
+  }
+
   @Get("departments")
   async listDepartments(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (await client.query("SELECT * FROM departments ORDER BY created_at, id")).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => this.listScopedStructure(client, "departments"));
   }
 
   @Post("departments")
@@ -165,11 +176,7 @@ export class WorkforceController {
 
   @Get("teams")
   async listTeams(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (await client.query("SELECT * FROM teams ORDER BY created_at, id")).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => this.listScopedStructure(client, "teams"));
   }
 
   @Post("teams")
@@ -261,11 +268,7 @@ export class WorkforceController {
 
   @Get("positions")
   async listPositions(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (await client.query("SELECT * FROM positions ORDER BY created_at, id")).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => this.listScopedStructure(client, "positions"));
   }
 
   @Post("positions")
@@ -533,11 +536,7 @@ export class WorkforceController {
 
   @Get("assignments")
   async listAssignments(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (await client.query("SELECT * FROM assignments ORDER BY created_at, id")).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => this.listScopedStructure(client, "assignments"));
   }
 
   @Post("assignments")

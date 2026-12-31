@@ -13,6 +13,8 @@
 | Construction | Operational lists | `operational/construct/*` | GUC pattern | construction.read | Yes | D (seed) | D |
 | Forms | Lists | `GET /forms` | operatingBusinessListSql | — (list) | Yes | T3 Gate C | V-B |
 | Workforce | Member lists | `GET /workforce/members` | operatingBusinessListSql | workforce.read | Yes | T3 Gate D | V-B |
+| Workforce | Structure lists | `GET /workforce/departments`, `teams`, `positions`, `assignments` | operatingBusinessListSql | workforce.read | Yes | WP08 | V-B |
+| Recruitment | Lists / overview / detail | `GET /recruitment/*` | resolveRecruitmentBusinessFilter + assert | recruitment.read | Yes | WP08 | V-B |
 | Inventory | Lists / insights | operational inventory | GUC | inventory.read | Yes | T2 A,L; PWA header | V-B |
 | Procurement | PO lists | operational procurement | GUC | procurement.read | Yes | T2 F,L | V-B |
 | Access | Grants admin | access controllers | operating assert | access.* | Yes | T3 audit | V-B |

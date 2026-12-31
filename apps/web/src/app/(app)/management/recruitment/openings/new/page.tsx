@@ -4,13 +4,13 @@ import { PageHeader } from "../../../../../../components/PageHeader";
 import { RecruitmentOpeningEditor } from "../../../../../../components/recruitment/RecruitmentOpeningEditor";
 import {
   careersSiteBaseUrl,
-  defaultRecruitmentBusinessId,
+  recruitmentBusinessIdForSession,
 } from "../../../../../../lib/recruitment-business.server";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewRecruitmentOpeningPage() {
-  const businessId = await defaultRecruitmentBusinessId();
+  const businessId = await recruitmentBusinessIdForSession();
 
   return (
     <div className="space-y-8">

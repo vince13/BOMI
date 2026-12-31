@@ -16,6 +16,11 @@ import {
   requirePermission,
   type PermissionScopeType,
 } from "../../organisation/application/require-permission";
+import {
+  assertRecruitmentBusinessWithinOperatingContext,
+  resolveRecruitmentBusinessFilter,
+} from "./recruitment-operating-context";
+import { assertScopeWithinOperatingBusiness } from "../../organisation/application/operating-context-enforcement";
 import { onboardStaffMember } from "../../workforce/application/staff-onboarding";
 import {
   applicationFingerprint,
@@ -121,6 +126,7 @@ async function requireApplicationIntake(
 }
 
 export async function getRecruitmentSettings(client: SessionQueryClient, businessId: string) {
+  await assertRecruitmentBusinessWithinOperatingContext(client, businessId);
   await requireRecruitment(client, "recruitment.read", "business", businessId);
   const row = await loadBusinessSettingsRow(client, businessId);
   const publicIntake = await publicIntakeEnabled(client, businessId);
@@ -140,6 +146,7 @@ export async function updateRecruitmentSettings(
   client: SessionQueryClient,
   input: RecruitmentBusinessSettingsUpdateInput,
 ) {
+  await assertRecruitmentBusinessWithinOperatingContext(client, input.businessId);
   await requireRecruitment(client, "recruitment.manage", "business", input.businessId);
   if (envPublicIngressForcedOff() && input.publicIntakeEnabled === true) {
     throw new ApiException(
@@ -524,15 +531,16 @@ function publicationEventType(previous: string, next: string): string {
 }
 
 export async function listOpenings(client: SessionQueryClient, businessId?: string) {
-  if (businessId) {
-    await requireRecruitment(client, "recruitment.read", "business", businessId);
+  const filterBusinessId = await resolveRecruitmentBusinessFilter(client, businessId);
+  if (filterBusinessId) {
+    await requireRecruitment(client, "recruitment.read", "business", filterBusinessId);
   }
   const result = await client.query(
     `${OPENING_LIST_SELECT}
       WHERE opening.tenant_id = bomi.current_tenant_id()
         AND ($1::uuid IS NULL OR opening.business_id = $1::uuid)
       ORDER BY opening.created_at DESC, opening.id`,
-    [businessId ?? null],
+    [filterBusinessId ?? null],
   );
   return result.rows;
 }
@@ -546,11 +554,12 @@ export async function getOpening(client: SessionQueryClient, openingId: string) 
     [openingId],
   );
   const opening = result.rows[0] as
-    | { id: string; scope_type: string; scope_id: string }
+    | { id: string; business_id: string; scope_type: string; scope_id: string }
     | undefined;
   if (!opening) {
     throw new ApiException(404, "not_found", "Opening was not found.");
   }
+  await assertRecruitmentBusinessWithinOperatingContext(client, opening.business_id);
   await requireRecruitment(client, "recruitment.read", opening.scope_type, opening.scope_id);
   return opening;
 }
@@ -711,8 +720,9 @@ export async function updateOpening(
 }
 
 export async function recruitmentOverview(client: SessionQueryClient, businessId?: string) {
-  if (businessId) {
-    await requireRecruitment(client, "recruitment.read", "business", businessId);
+  const filterBusinessId = await resolveRecruitmentBusinessFilter(client, businessId);
+  if (filterBusinessId) {
+    await requireRecruitment(client, "recruitment.read", "business", filterBusinessId);
   }
   const [stages, archived] = await Promise.all([
     client.query<{ stage: string }>(
@@ -720,7 +730,7 @@ export async function recruitmentOverview(client: SessionQueryClient, businessId
         WHERE tenant_id = bomi.current_tenant_id()
           AND archived_at IS NULL
           AND ($1::uuid IS NULL OR business_id = $1::uuid)`,
-      [businessId ?? null],
+      [filterBusinessId ?? null],
     ),
     client.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count
@@ -728,7 +738,7 @@ export async function recruitmentOverview(client: SessionQueryClient, businessId
         WHERE tenant_id = bomi.current_tenant_id()
           AND archived_at IS NOT NULL
           AND ($1::uuid IS NULL OR business_id = $1::uuid)`,
-      [businessId ?? null],
+      [filterBusinessId ?? null],
     ),
   ]);
   return {
@@ -742,6 +752,11 @@ export async function listRecruitmentCollaborators(
   scopeType: string,
   scopeId: string,
 ) {
+  await assertScopeWithinOperatingBusiness(
+    client,
+    scopeType as PermissionScopeType,
+    scopeId,
+  );
   await requireRecruitment(client, "recruitment.read", scopeType, scopeId);
   const result = await client.query<{
     user_account_id: string;
@@ -793,8 +808,9 @@ export async function listApplications(
   businessId?: string,
   options?: { archived?: boolean },
 ) {
-  if (businessId) {
-    await requireRecruitment(client, "recruitment.read", "business", businessId);
+  const filterBusinessId = await resolveRecruitmentBusinessFilter(client, businessId);
+  if (filterBusinessId) {
+    await requireRecruitment(client, "recruitment.read", "business", filterBusinessId);
   }
   const archivedView = options?.archived === true;
   const result = await client.query(
@@ -841,7 +857,7 @@ export async function listApplications(
         CASE WHEN $2::boolean THEN application.archived_at END DESC NULLS LAST,
         application.submitted_at DESC,
         application.id`,
-    [businessId ?? null, archivedView],
+    [filterBusinessId ?? null, archivedView],
   );
   return result.rows;
 }
@@ -922,6 +938,7 @@ async function loadApplication(client: SessionQueryClient, applicationId: string
   if (!row) {
     throw new ApiException(404, "not_found", "Application was not found.");
   }
+  await assertRecruitmentBusinessWithinOperatingContext(client, row.business_id);
   await requireRecruitment(client, "recruitment.read", row.scope_type, row.scope_id);
   return row;
 }

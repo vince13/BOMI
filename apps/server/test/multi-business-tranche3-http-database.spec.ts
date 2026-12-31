@@ -30,6 +30,10 @@ const formA = "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1a1";
 const formB = "f2f2f2f2-f2f2-4f2f-8f2f-f2f2f2f2f2b2";
 const wfMemberA = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1";
 const wfMemberB = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";
+const wp08OpeningA = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1f1";
+const wp08AppA = "a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a2a2f2";
+const wp08DeptA = "d1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1f1";
+const wp08DeptB = "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2f2";
 const secret = process.env.SUPABASE_JWT_SECRET ?? "multi-business-tranche3-secret";
 const issuer = process.env.SUPABASE_JWT_ISSUER ?? "https://project-ref.supabase.co/auth/v1";
 const audience = process.env.SUPABASE_JWT_AUDIENCE ?? "authenticated";
@@ -216,6 +220,42 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
          ($5, $2, 'Member B', 'active', 'business', $6, $4)
        ON CONFLICT DO NOTHING`,
       [wfMemberA, tenant, businessA, user, wfMemberB, businessB],
+    );
+    await admin.query(
+      `INSERT INTO departments (id, tenant_id, name, status, scope_type, scope_id, owner_user_account_id)
+       VALUES ($1, $2, 'Dept A', 'active', 'business', $3, $4), ($5, $2, 'Dept B', 'active', 'business', $6, $4)
+       ON CONFLICT DO NOTHING`,
+      [wp08DeptA, tenant, businessA, user, wp08DeptB, businessB],
+    );
+    const recRead = await admin.query(`SELECT id FROM permissions WHERE code = 'recruitment.read'`);
+    const recReadId = recRead.rows[0]?.id;
+    if (recReadId) {
+      for (const businessId of [businessA, businessB]) {
+        await admin.query(
+          `INSERT INTO recruitment_permission_grants (
+             tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id
+           ) VALUES ($1, $2, $3, 'business', $4, 'active', $2) ON CONFLICT DO NOTHING`,
+          [tenant, user, recReadId, businessId],
+        );
+      }
+    }
+    await admin.query(
+      `INSERT INTO recruitment_openings (
+         id, tenant_id, business_id, slug, title, department_label, summary, status, scope_type, scope_id, created_by
+       ) VALUES ($1, $2, $3, 'wp08-barista', 'Barista', 'Kitchen', 'Role summary text here', 'published', 'business', $3, $4)
+       ON CONFLICT DO NOTHING`,
+      [wp08OpeningA, tenant, businessA, user],
+    );
+    await admin.query(
+      `INSERT INTO recruitment_applications (
+         id, tenant_id, business_id, opening_id, public_reference, stage, full_name, email, email_normalized,
+         phone, location, experience, availability, message, consent_recorded, privacy_notice_version,
+         consent_recorded_at, fingerprint, scope_type, scope_id
+       ) VALUES (
+         $1, $2, $3, $4, 'APP-0123456789AB', 'new', 'Seed Applicant', 'seed@example.com', 'seed@example.com',
+         '+1', 'City', '1y', 'Now', 'Hello', true, 'v1', now(), 'a8a8a8a8-fingerprint-wp08-seed-a8a8', 'business', $3
+       ) ON CONFLICT DO NOTHING`,
+      [wp08AppA, tenant, businessA, wp08OpeningA],
     );
     await admin.query("SET session_replication_role = origin");
     const managePerm = await admin.query(`SELECT id FROM permissions WHERE code = 'access.manage_grants'`);
@@ -448,5 +488,84 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
     }
     expect(capturedA).toBe(businessA);
     expect(capturedB).toBe(businessB);
+  });
+
+  it("WP08 — Recruitment lists isolate operating business (D Sams / Acme pattern)", async () => {
+    const asA = await request(app.getHttpServer())
+      .get("/api/v1/recruitment/applications")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(200);
+    const appIdsA = (asA.body as Array<{ id: string }>).map((r) => r.id);
+    expect(appIdsA).toContain(wp08AppA);
+
+    const asB = await request(app.getHttpServer())
+      .get("/api/v1/recruitment/applications")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .expect(200);
+    expect((asB.body as unknown[]).length).toBe(0);
+
+    const openingsA = await request(app.getHttpServer())
+      .get("/api/v1/recruitment/openings")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(200);
+    expect((openingsA.body as Array<{ id: string }>).some((r) => r.id === wp08OpeningA)).toBe(true);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/recruitment/openings/${wp08OpeningA}`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/recruitment/applications/${wp08AppA}`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get("/api/v1/recruitment/applications")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .query({ businessId: businessA })
+      .expect(403);
+  });
+
+  it("WP08 — Workforce structure lists isolate operating business", async () => {
+    const deptsB = await request(app.getHttpServer())
+      .get("/api/v1/workforce/departments")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .expect(200);
+    const deptIds = (deptsB.body as Array<{ id: string }>).map((r) => r.id);
+    expect(deptIds).toContain(wp08DeptB);
+    expect(deptIds).not.toContain(wp08DeptA);
+
+    const deptsA = await request(app.getHttpServer())
+      .get("/api/v1/workforce/departments")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(200);
+    expect((deptsA.body as Array<{ id: string }>).map((r) => r.id)).toContain(wp08DeptA);
+  });
+
+  it("WP08 — Tenant access grants remain listable with operating business set", async () => {
+    const grants = await request(app.getHttpServer())
+      .get("/api/v1/organisation/access-grants")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessB)
+      .expect(200);
+    expect((grants.body as unknown[]).length).toBeGreaterThan(0);
   });
 });

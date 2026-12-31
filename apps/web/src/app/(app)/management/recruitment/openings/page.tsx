@@ -7,14 +7,14 @@ import { RecruitmentCareersControls } from "../../../../../components/recruitmen
 import { RecruitmentOpeningStatusBadge } from "../../../../../components/recruitment/RecruitmentOpeningStatusBadge";
 import {
   careersSiteBaseUrl,
-  defaultRecruitmentBusinessId,
+  recruitmentBusinessIdForSession,
 } from "../../../../../lib/recruitment-business.server";
 import type { JsonRecord } from "../../../../../lib/records";
 
 export const dynamic = "force-dynamic";
 
 export default async function RecruitmentOpeningsPage() {
-  const businessId = await defaultRecruitmentBusinessId();
+  const businessId = await recruitmentBusinessIdForSession();
   const [openings, settings] = await Promise.all([
     apiGet<JsonRecord[]>("/api/v1/recruitment/openings"),
     businessId
