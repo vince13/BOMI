@@ -111,9 +111,12 @@ Expected: "ok"  Received: "retry"  (both OutboxJobWorker tests)
 |------|--------|
 | Feature commit | `77e57bca425f101cd1f2567b562415bf4a21744a` |
 | Follow-up commit | `3c3a146` (outbox worker GUC + fixtures; 47/47 regression log) |
-| `main` push | **Not authorized** — branch ahead of `origin/main` by 2 commits; use approved PR |
-| Render / Vercel | **Pending** push |
-| Owner browser acceptance (§11 mandate) | **Not performed by agent** — required on staging after deploy |
+| CI follow-ups | `de15e07`, `c0d6057`, `6a9c898` (foundation + disposable governance green) |
+| **`main` release SHA** | **`6a9c8984938bab771a7f0b9bc5c7e4c58600edd3`** (PR **#11** integrated via fast-forward push 2026-12-31) |
+| **Render API** (`bomi-gtxf.onrender.com`) | `GET /health/grant-routing` → `buildCommit` **`6a9c8984938bab771a7f0b9bc5c7e4c58600edd3`** (verified after deploy) |
+| **Vercel PWA** (`bomi-murex.vercel.app`) | Auto-deploy from `main` at `6a9c898`; confirm deployment SHA in Vercel dashboard if not wired to `RENDER_GIT_COMMIT` |
+| Owner browser acceptance | Run `node scripts/hosted/mb-wp09-staging-acceptance.mjs --browser` with hosted `.env.local` (unset local `DATABASE_*` overrides); evidence → `.local/mb-wp09-staging-acceptance.json` |
+| **Production** | **Not authorized** — staging acceptance first |
 
 ---
 
