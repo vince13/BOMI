@@ -13,7 +13,7 @@
 | `581fbc99505e57b515339ec73585d83cc9f20ee8` | MB-WP09 staging release docs (remote `main` tip before local MB-WP10/11) |
 | `8d8ed249b31754ef34dac5cc387ed3251a9905aa` | MB-WP10 investigation report |
 | `c756aa9e750c6d8d74c203d0fbd297f0658d210e` | MB-WP11 isolation + eligibility implementation |
-| `3cc0e88cc60ab72b0a1f71588c4df6dcd8dede43` | MB-WP11 disposable test fixes, acceptance matrix, hosted audit SQL |
+| `bd068db4f1a7aa68cab370ac2ea1667677980f6f` | MB-WP11 disposable test fixes, acceptance matrix, hosted audit SQL |
 
 **DSams / zList:** No paths under `DSams Oven & Table/` or `zList/` are included in commits `8d8ed24`, `c756aa9`, or the pending verification commit (verified via `git diff --name-only`).
 
