@@ -101,7 +101,7 @@ Expected: "ok"  Received: "retry"  (both OutboxJobWorker tests)
 | `pnpm test:multi-business-tranche3` | **47/47 pass** (incl. WP08 recruitment, WP09, Tranche 3.1 outbox) |
 | `pnpm --filter @bomi/server build` | Pass |
 | `pnpm --filter @bomi/web build` | Pass |
-| `pnpm test:multi-business-pwa` | **Not run** (requires staging Playwright credentials / live URL — owner browser §7) |
+| `pnpm test:multi-business-pwa` | **Blocked** — Chromium not installed in CI/agent env (`pnpm exec playwright install` required); uses mock HTTP backend, not staging |
 
 ---
 
@@ -110,8 +110,8 @@ Expected: "ok"  Received: "retry"  (both OutboxJobWorker tests)
 | Item | Status |
 |------|--------|
 | Feature commit | `77e57bca425f101cd1f2567b562415bf4a21744a` |
-| Follow-up commit | *(pending local commit for worker + fixtures)* |
-| `main` push | **Not authorized** — branch protection; release via approved PR |
+| Follow-up commit | `3c3a146` (outbox worker GUC + fixtures; 47/47 regression log) |
+| `main` push | **Not authorized** — branch ahead of `origin/main` by 2 commits; use approved PR |
 | Render / Vercel | **Pending** push |
 | Owner browser acceptance (§11 mandate) | **Not performed by agent** — required on staging after deploy |
 
