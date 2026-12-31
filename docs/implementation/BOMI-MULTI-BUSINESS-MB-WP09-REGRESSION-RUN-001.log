@@ -1,0 +1,46 @@
+
+> bomi-platform@ test:multi-business-tranche3 /Users/newgen/Desktop/BOMI
+> node scripts/database/run-multi-business-tranche3-http.mjs
+
+FAIL apps/server/test/multi-business-tranche31-outbox-worker.spec.ts (9.339 s)
+  ● Console
+
+    console.log
+      {"ts":"2026-12-31T02:04:15.168Z","level":"info","event":"worker.job_ok","service":"bomi-server","job_id":"e1e09054-6de5-478b-86a1-6e03de0bdc6a","kind":"test.scope_probe","tenant_id":"c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c101"}
+
+      at structuredLog (apps/server/src/infrastructure/observability/structured-log.ts:22:11)
+
+    console.log
+      {"ts":"2026-12-31T02:04:15.253Z","level":"info","event":"worker.job_ok","service":"bomi-server","job_id":"79727240-d8f8-43c9-ae9e-45f56c6e1776","kind":"test.scope_seq","tenant_id":"c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c101"}
+
+      at structuredLog (apps/server/src/infrastructure/observability/structured-log.ts:22:11)
+
+    console.log
+      {"ts":"2026-12-31T02:04:15.297Z","level":"info","event":"worker.job_ok","service":"bomi-server","job_id":"2a43ba99-da18-42fe-b53e-7ea6c05bff46","kind":"test.scope_seq","tenant_id":"c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c101"}
+
+      at structuredLog (apps/server/src/infrastructure/observability/structured-log.ts:22:11)
+
+  ● OutboxJobWorker operating context (Tranche 3.1) › isolates sequential jobs on one connection
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1b5"
+    Received string:    ""
+
+      124 |     expect(seen[1]).toContain(itemA);
+      125 |     expect(seen[1]).not.toContain(itemB);
+    > 126 |     expect(seen[3]).toContain(itemB);
+          |                     ^
+      127 |     expect(seen[3]).not.toContain(itemA);
+      128 |   });
+      129 | });
+
+      at Object.<anonymous> (apps/server/test/multi-business-tranche31-outbox-worker.spec.ts:126:21)
+
+
+Test Suites: 1 failed, 5 passed, 6 total
+Tests:       1 failed, 46 passed, 47 total
+Snapshots:   0 total
+Time:        19.499 s
+Ran all test suites matching apps/server/test/multi-business-tranche2-http-database.spec.ts|apps/server/test/multi-business-tranche2-audit-database.spec.ts|apps/server/test/multi-business-tranche3-http-database.spec.ts|apps/server/test/multi-business-tranche31-outbox-worker.spec.ts|apps/server/test/multi-business-tranche32-http-database.spec.ts|apps/server/test/multi-business-model-a-starter-grant-database.spec.ts.
+ ELIFECYCLE  Command failed with exit code 1.

@@ -10,16 +10,19 @@ import {
   WORKER_PAYLOAD_OPERATING_BUSINESS_ID,
 } from "../src/infrastructure/workers/worker-operating-context";
 import type { SessionQueryClient } from "../src/infrastructure/database/authorised-session";
+import {
+  assertWorkerActorMayOperateBusiness,
+  seedOutboxWorkerOperatingFixtures,
+  WORKER_FIXTURE_BUSINESS_A as businessA,
+  WORKER_FIXTURE_BUSINESS_B as businessB,
+  WORKER_FIXTURE_ITEM_A as itemA,
+  WORKER_FIXTURE_ITEM_B as itemB,
+  WORKER_FIXTURE_TENANT as tenant,
+  WORKER_FIXTURE_USER as user,
+} from "./multi-business-outbox-worker-fixtures";
 
 const enabled = Boolean(process.env.DATABASE_URL_APP && process.env.DATABASE_ADMIN_URL);
 const describeDb = enabled ? describe : describe.skip;
-
-const tenant = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c101";
-const businessA = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1a1";
-const businessB = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1b2";
-const user = "c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c001";
-const itemA = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1a2";
-const itemB = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1b5";
 
 describeDb("OutboxJobWorker operating context (Tranche 3.1)", () => {
   let admin: Client;
@@ -31,6 +34,9 @@ describeDb("OutboxJobWorker operating context (Tranche 3.1)", () => {
   beforeAll(async () => {
     admin = new Client({ connectionString: process.env.DATABASE_ADMIN_URL });
     await admin.connect();
+    await seedOutboxWorkerOperatingFixtures(admin);
+    await assertWorkerActorMayOperateBusiness(admin, businessA);
+    await assertWorkerActorMayOperateBusiness(admin, businessB);
     await admin.query(PostgresOutboxJobQueue.DDL);
     await admin.query("GRANT ALL ON TABLE bomi_job_outbox TO bomi_app");
   });

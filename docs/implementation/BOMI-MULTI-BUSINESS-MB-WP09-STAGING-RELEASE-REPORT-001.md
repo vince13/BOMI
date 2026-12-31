@@ -1,93 +1,123 @@
-# MB-WP09 — People & Administration operating-business isolation (Management, People, Access)
+# MB-WP09 — People & Administration operating-business isolation
 
 **Date (UTC):** 2026-12-31  
 **Baseline:** MB-WP08 (`ffcfe58`)  
-**Database migration:** **None** (application-layer enforcement + existing `bomi.scope_within_operating_business` GUC)
+**Database migration:** **None**
 
 ---
 
-## Root cause → intended model
+## 1. Root cause → intended model
 
 | Work package | Root cause | Enforcement | Intended visibility |
 |--------------|------------|-------------|---------------------|
-| **WP01 Tasks** | `GET /api/v1/workflow/tasks` listed all tenant tasks with no operating filter; count on Management hub uses same endpoint | `operatingBusinessListSql` on list; `assertScopeWithinOperatingBusiness` on `GET tasks/:id` | Submitted tasks and counts reflect active business only (RLS still requires `workflow.read` at row scope) |
-| **WP02 Invites** | `listNodes()` returned all businesses; invite form defaulted to `nodes[0]` (often first business in sort order, e.g. D Sams) | Hierarchy list APIs filter by operating GUC; PWA scopes invite nodes + `defaultScope` from session; `staff-onboarding` asserts operating scope | Business-level invite defaults to active business; sibling businesses not offered in ordinary business-level UI |
-| **WP03 Directory** | `directory/user-accounts` returned all active tenant members | `operatingBusinessDirectoryFilterSql` (workforce member or business-scoped grant within operating subtree) | Business-level access views list users with association to that business |
-| **WP04 Preview** | Client preview omitted operating header via `/api/bomi/*` | Proxy forwards `x-operating-business-id`; API asserts scope on `directory/effective-permissions` | Default preview business = active business; forged sibling `scopeId` → 403 |
-| **WP05 Audit** | All grant audit rows returned for tenant | `operatingBusinessGrantAuditFilterSql` on grant object types (tenant-wide grant events still visible) | Sibling business grant events hidden in active-business context |
-| **WP06 Grants / templates** | Unfiltered `listNodes()` / business dropdowns | Filtered hierarchy APIs + PWA `businessNodesForOperatingContext`; `requireAccessManageGrants` + `requirePermission` assert operating scope on mutations | Grant and role-template business selectors show active business only (tenant-wide grants unchanged where authorized) |
+| **WP01 Tasks** | `GET /api/v1/workflow/tasks` unfiltered | `operatingBusinessListSql`; `assertScopeWithinOperatingBusiness` on `GET tasks/:id` | Submitted tasks/count for active business only (RLS: `workflow.read`) |
+| **WP02 Invites** | Tenant-wide `listNodes()`; form defaulted to first node | Hierarchy APIs + GUC; PWA `defaultScope`; `staff-onboarding` assert | Business invite defaults to active business |
+| **WP03 Directory** | Full tenant directory | `operatingBusinessDirectoryFilterSql` | Users with workforce or business-scoped grant in operating subtree |
+| **WP04 Preview** | Proxy omitted operating header | Proxy forwards `x-operating-business-id`; API asserts scope on effective-permissions | Preview defaults to active business; forged sibling scope → 403 |
+| **WP05 Audit** | Unfiltered tenant audit | `operatingBusinessGrantAuditFilterSql` (grant object types; tenant-wide grant events kept) | Sibling business grant events hidden in operating context |
+| **WP06 Grants** | Unfiltered nodes in forms | Filtered hierarchy APIs + PWA scope helpers; `requireAccessManageGrants` operating assert | Business selectors show active business; tenant grants unchanged |
 
-**Tenant-wide administration preserved:** `access.manage_grants` and `audit.read` at tenant scope still work; grant lists include tenant-scoped rows when operating business is set; audit includes tenant-scoped grant events.
+**Tenant-wide administration:** Tenant-scoped grant rows and tenant-scoped grant audit events remain visible when operating business is set.
 
 ---
 
-## Before / after (D Sams vs Acme, same tenant)
+## 2. Outbox worker regression (Tranche 3.1) — original failures
+
+**Symptoms (45/47 before fix):**
+
+```
+worker.job_retry … reason: "Job operating business is not authorised for the worker actor context."
+Expected: "ok"  Received: "retry"  (both OutboxJobWorker tests)
+```
+
+**Investigation:**
+
+| Test | Failure |
+|------|---------|
+| `runs business-scoped handler via worker context runner` | `processOne()` → `retry` on first job |
+| `isolates sequential jobs on one connection` | Same on first `processOne()` |
+
+**Not flaky** — reproduced on every full-suite run with identical message.
+
+**Not caused by MB-WP09 product code paths** — WP09 did not change `worker-operating-context.ts` or outbox tests. Failures were exposed by the full disposable suite order and **incomplete prerequisites** for Tranche 3.1:
+
+1. Tranche 3.1 assumed Tranche 2/3 seed data but did not assert or repair **business ownership** / **`actor_may_operate_business`** before jobs ran. After earlier files, ownership/grants were not always sufficient for the worker actor on a **fresh admin connection**.
+2. Worker GUC setup did not mirror `authorised-session.ts` (no session-level clear before transaction-local `user_account_id` / `tenant_id`).
+3. After (1)+(2) fixed, second test failed on **inventory RLS**: fixture lacked `inventory.read` at **business B** for item-scoped rows (only business A + branch B had been inserted in the new fixture).
+
+**Corrections (follow-up commit):**
+
+- `worker-operating-context.ts` — clear/set GUC order aligned with API; parse JSON payload; legacy snake_case payload keys.
+- `multi-business-outbox-worker-fixtures.ts` — idempotent seed + `assertWorkerActorMayOperateBusiness`.
+- `multi-business-tranche31-outbox-worker.spec.ts` — call fixtures in `beforeAll`; full inventory grants for A and B.
+
+**Evidence:** `docs/implementation/BOMI-MULTI-BUSINESS-MB-WP09-REGRESSION-RUN-001.log` (final section: **47/47 pass**).
+
+---
+
+## 3. Before / after (D Sams vs Acme, same tenant)
 
 | Surface | D Sams active | Acme active |
 |---------|---------------|-------------|
-| Management submitted tasks | D Sams-scoped tasks visible | D Sams tasks absent |
-| People invite (Business) | D Sams default / options | Acme default; D Sams not in business selector |
-| Access user directory | Users tied to D Sams (+ business grants) | Users tied to Acme |
-| Effective permissions preview | Defaults to D Sams | Defaults to Acme; sibling scope denied server-side |
-| Grant audit (business-scoped) | D Sams events | Acme events (+ tenant-wide) |
+| Management submitted tasks | D Sams tasks | No D Sams tasks |
+| People invite (Business) | D Sams default | Acme default; no D Sams in business selector |
+| Access directory | D Sams-associated users | Acme-associated users |
+| Effective permissions | Defaults D Sams | Defaults Acme; sibling `scopeId` denied |
+| Grant audit (business) | D Sams scopes | Acme scopes (+ tenant-wide) |
 | Grant / role business dropdown | D Sams | Acme |
 
 ---
 
-## Changed artefacts
+## 4. Changed artefacts
 
-**Server**
+**Feature (`77e57bc`):** workflow, organisation, audit, staff-onboarding, PWA people/access, bomi proxy, `operating-hierarchy-list-filter.ts`, `operating-business-scope.server.ts`, Tranche 3 WP09 API tests.
 
-- `apps/server/src/api/workflow.controller.ts`
-- `apps/server/src/api/organisation.controller.ts` (businesses, brands, branches, locations, directory, access/module grant lists, effective permissions)
-- `apps/server/src/api/audit.controller.ts`
-- `apps/server/src/modules/organisation/application/operating-hierarchy-list-filter.ts` (new)
-- `apps/server/src/modules/organisation/application/require-permission.ts` (`requireAccessManageGrants` operating assert)
-- `apps/server/src/modules/workforce/application/staff-onboarding.ts`
+**Follow-up:** `worker-operating-context.ts`, outbox worker fixtures/tests, this report.
 
-**PWA**
-
-- `apps/web/src/lib/operating-business-scope.server.ts` (new)
-- `apps/web/src/app/(app)/management/people/page.tsx`
-- `apps/web/src/app/(app)/management/access/page.tsx`
-- `apps/web/src/components/InvitePersonForm.tsx`
-- `apps/web/src/components/EffectivePermissionsPreview.tsx`
-- `apps/web/src/app/api/bomi/[...path]/route.ts` (operating header on proxy)
-
-**Tests**
-
-- `apps/server/test/multi-business-tranche3-http-database.spec.ts` — WP09 workflow, directory, effective permissions, staff-onboarding (4 tests); WP08 access-grant assertion tightened
+**Key endpoints:** `GET /api/v1/workflow/tasks`, `GET /api/v1/organisation/businesses|brands|branches|locations`, `GET /api/v1/organisation/directory/user-accounts`, `GET /api/v1/organisation/directory/effective-permissions`, `GET /api/v1/organisation/access-grants`, `GET /api/v1/organisation/module-access-grants`, `GET /api/v1/audit/events`, `POST /api/v1/workforce/staff-onboarding`.
 
 ---
 
-## Verification
+## 5. Security review (implementation verified)
 
-| Suite | Result |
+| Area | Server enforcement |
+|------|-------------------|
+| Tasks | `operatingBusinessListSql` + detail assert; scope from `workflow_tasks.scope_type/id` |
+| Invites | Hierarchy list filters; `assertScopeWithinOperatingBusiness` on onboarding |
+| Directory | SQL association filter (workforce + business-scoped grants) |
+| Effective permissions | `assertScopeWithinOperatingBusiness` on query scope |
+| Audit | Grant object types filtered by payload scope; tenant grant events retained |
+| Grants | `requireAccessManageGrants` + operating assert; list filters for business-scoped rows |
+| Proxy | `session.operatingBusinessId` forwarded; API validates actor (not header alone) |
+
+**No historical task or audit rows modified.**
+
+---
+
+## 6. Regression results
+
+| Check | Result |
 |-------|--------|
-| `pnpm test:multi-business-tranche3` | **45/47 pass** (WP09 green; 2× Tranche 3.1 outbox worker flakes unrelated to WP09 — retry or investigate separately) |
-| Server / web build | Run at release |
-
-**Browser (WP09):** Owner staging pass — D Sams → Acme → D Sams without logout per mandate §11 (post-deploy).
-
----
-
-## Deployment
-
-| Surface | ID | SHA |
-|---------|-----|-----|
-| **Git** | *(filled at release)* | `main` |
-| **Render API** | *(filled at release)* | `/health/grant-routing` |
-| **Vercel PWA** | Auto-deploy `main` | Same commit window |
+| `pnpm test:multi-business-tranche3` | **47/47 pass** (incl. WP08 recruitment, WP09, Tranche 3.1 outbox) |
+| `pnpm --filter @bomi/server build` | Pass |
+| `pnpm --filter @bomi/web build` | Pass |
+| `pnpm test:multi-business-pwa` | **Not run** (requires staging Playwright credentials / live URL — owner browser §7) |
 
 ---
 
-## Data integrity
+## 7. Git / deployment / browser
 
-No historical rows modified. “Bake Bread” / D Sams task is valid if `workflow_tasks.scope_id` resolves to D Sams via `bomi.scope_business_id`; isolation is authorization, not relabelling.
+| Item | Status |
+|------|--------|
+| Feature commit | `77e57bca425f101cd1f2567b562415bf4a21744a` |
+| Follow-up commit | *(pending local commit for worker + fixtures)* |
+| `main` push | **Not authorized** — branch protection; release via approved PR |
+| Render / Vercel | **Pending** push |
+| Owner browser acceptance (§11 mandate) | **Not performed by agent** — required on staging after deploy |
 
 ---
 
-## Limitations
+## 8. Limitations
 
-- Pure tenant-scoped users (no business workforce row or business-scoped grant) do not appear in operating-business directory lists; tenant-wide identity workflows without operating selection remain the path for full tenant directory.
-- `AccessScopesOverview` still describes hierarchy nodes returned from filtered APIs (may show single business subtree when operating context is set).
+- Directory in operating context excludes users with only tenant-wide grants (no business workforce/grant association); full tenant directory remains without operating selection.
+- Browser acceptance and deployment SHA verification are owner/post-push steps.
