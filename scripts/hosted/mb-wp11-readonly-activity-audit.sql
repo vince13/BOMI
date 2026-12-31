@@ -21,7 +21,7 @@ SELECT a.module_code,
        a.scope_type,
        a.scope_id,
        a.status,
-       a.activated_at,
+       a.created_at,
        a.owner_user_account_id
   FROM industry_module_activations a
  WHERE a.tenant_id = :'tenant_id'::uuid
