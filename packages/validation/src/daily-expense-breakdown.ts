@@ -98,11 +98,6 @@ export type DailyExpenseBreakdownValidationIssue = {
   message: string;
 };
 
-function filled(value: unknown): boolean {
-  if (value === null || value === undefined) return false;
-  return String(value).trim() !== "";
-}
-
 export function validateDailyExpenseBreakdownChild(
   child: Record<string, unknown>,
   label: string,

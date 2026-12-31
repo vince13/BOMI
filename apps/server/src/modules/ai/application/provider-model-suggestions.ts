@@ -28,12 +28,6 @@ function normalizeNeedle(value: string): string {
   return value.trim().toLowerCase();
 }
 
-function matchesQuery(suggestion: ProviderModelSuggestion, needle: string): boolean {
-  if (!needle) return true;
-  const haystack = `${suggestion.id} ${suggestion.label} ${suggestion.detail ?? ""}`.toLowerCase();
-  return haystack.includes(needle);
-}
-
 function rankSuggestions(
   suggestions: ProviderModelSuggestion[],
   needle: string,

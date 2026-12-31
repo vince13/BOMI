@@ -12,12 +12,8 @@ import {
   AuthorisedRequestRunner,
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
-import {
-  requirePermission,
-  type PermissionScopeType,
-} from "../modules/organisation/application/require-permission";
+import { requirePermission } from "../modules/organisation/application/require-permission";
 import { ZodValidationPipe } from "./zod-validation.pipe";
-import { ApiException } from "./api-exception";
 import {
   assertEvidenceObjectReadable,
   getEvidenceObjectForActor,
