@@ -113,18 +113,60 @@ No `hospitality` or `construction` activation rows for either business. No `with
 
 ---
 
-## 6. Next steps (authorised separately)
+## 6. Owner release decision (2026-12-31)
 
-1. **Push/merge/deploy** WP11 tip to **staging** (Render + Vercel) — not done under this mandate.  
-2. Re-run:  
-   `unset DATABASE_URL DATABASE_URL_APP && SUPABASE_POOLER_SSL_NO_VERIFY=1 node scripts/hosted/mb-wp11-staging-audit-and-acceptance.mjs --browser`  
-3. Owner **manual** checklist §3 of `BOMI-MULTI-BUSINESS-MB-WP11-LOCAL-STAGING-ACCEPTANCE-001.md` on deployed staging.  
-4. Owner decision on **Acme `industry_module_activations` + F&B grants** (hosted DML only with explicit approval).  
-5. Optional: set **`STAGING_READONLY_URL`** and re-run `scripts/hosted/mb-wp11-readonly-activity-audit.sql` for audit-method compliance.
+**Production promotion: HOLD.** Local implementation **accepted**; staging acceptance and production promotion **not approved**.
+
+Two issues must **not** be conflated:
+
+| Track | Issue | Owner stance |
+|-------|--------|--------------|
+| **A — Data governance** | Acme has `food_and_beverage` active, **no** `construction`; F&B grants at business scope | **Material data-integrity finding.** Eligibility would enforce the **wrong** configuration until corrected. **No silent hosted fixes** — owner confirms intended activities and runs an **auditable, owner-controlled** correction process. |
+| **B — Staging release** | WP11 not deployed (`581fbc9` on Render); WP02 fails for that reason alone | Authorize **staging-only** deploy of reviewed baseline `5f7b2dc3e1573dfe630410b25d1e0327611b1786` (or reviewed descendant **without unrelated changes**); staging deploy is **not** production authorization. |
+
+| Area | Assessment |
+|------|------------|
+| Local implementation | **Accepted** |
+| Local regression / builds | **Passed** (prior evidence) |
+| Security / diff (WP03) | **Passed** |
+| Hosted activity audit (WP01) | **Completed** — exposed Acme mis-registration |
+| Staging behaviour | **Fails** — WP11 not deployed |
+| Browser acceptance | **Inconclusive** |
+| D Sams duplicate F&B grants | **Investigate separately** — do not expand MB-WP11 scope |
+| Further implementation tranche | **Not commissioned** — deploy, verify, data governance only |
+
+**Controls for follow-on mandates:**
+
+- **`BOMI_ENFORCE_MODULE_ELIGIBILITY`:** Verify **actual** Render env via authorized inspection; do not infer from code default alone.
+- **Onboarding browser tests:** No persistent staging businesses for test convenience; use disposable identities or an **explicitly approved** staging test procedure only.
+
+### Recommended execution sequence (owner)
+
+1. Resolve **Acme intended activity registration** (Construction) and authorized correction process.  
+2. Authorize **staging-only** MB-WP11 deploy (`5f7b2dc…` or reviewed descendant).  
+3. Verify deployed **Render** and **Vercel** commits match mandate.  
+4. Repeat **WP02** against deployed build.  
+5. Complete browser acceptance: Storefront, Orders, Access, Onboarding.  
+6. Test eligibility with **non-self** grant subject (construction / hospitality at Acme).  
+7. Reconcile remaining data-integrity findings.  
+8. Submit **final production-promotion** recommendation.
 
 ---
 
-## 7. Commits in scope (local, not pushed)
+## 7. Engineering runbook (post-authorization)
 
-`8d8ed24` → `c756aa9` → `bd068db` → `5f7b2dc` (implementation + local verification).  
-This document and `scripts/hosted/mb-wp11-staging-audit-and-acceptance.mjs` may be committed separately for runbook continuity.
+After staging deploy is authorized:
+
+```bash
+unset DATABASE_URL DATABASE_URL_APP
+SUPABASE_POOLER_SSL_NO_VERIFY=1 node scripts/hosted/mb-wp11-staging-audit-and-acceptance.mjs --browser
+```
+
+- Owner manual checklist: §3 of `BOMI-MULTI-BUSINESS-MB-WP11-LOCAL-STAGING-ACCEPTANCE-001.md`  
+- Optional audit compliance: `psql "$STAGING_READONLY_URL" -f scripts/hosted/mb-wp11-readonly-activity-audit.sql`
+
+---
+
+## 8. Commits in scope
+
+Implementation baseline: `8d8ed24` → `c756aa9` → `bd068db` → `5f7b2dc` (+ acceptance runner/doc commits on `main`, not necessarily pushed).
