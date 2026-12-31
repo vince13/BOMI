@@ -58,7 +58,11 @@
 
 ## Deployment
 
-Record after push: commit SHA, Render deploy ID, Vercel deployment ID, `/health/grant-routing` `buildCommit`.
+| Surface | ID | SHA |
+|---------|-----|-----|
+| **Git** | `ffcfe582c3657dc9731cf7236924127d1dbf3e92` | `main` pushed |
+| **Render API** | `dep-dcqq5qou01pc73er65hg` (live) | `ffcfe58…` via `/health/grant-routing` |
+| **Vercel PWA** | Auto-deploy on `main` (project `bomi`) | Same commit window as API |
 
 ---
 
