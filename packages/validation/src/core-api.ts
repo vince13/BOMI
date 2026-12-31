@@ -75,6 +75,12 @@ export const membershipStatusSchema = z
   })
   .strict();
 
+export const modulePermissionGrantRevokeSchema = z
+  .object({
+    status: z.literal("revoked"),
+  })
+  .strict();
+
 export const accessGrantStatusSchema = z
   .object({
     status: z.enum(["revoked"]),

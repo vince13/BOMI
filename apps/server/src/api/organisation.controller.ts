@@ -23,6 +23,7 @@ import {
   moduleActivationCreateSchema,
   moduleAccessGrantCreateSchema,
   membershipStatusSchema,
+  modulePermissionGrantRevokeSchema,
   permissionGrantBatchSchema,
   roleTemplateApplySchema,
   tenantMemberInviteSchema,
@@ -45,6 +46,10 @@ import {
   type DirectoryAccountRow,
 } from "../modules/organisation/application/directory-rows";
 import { grantCustomPermissions } from "../modules/organisation/application/custom-grants";
+import {
+  listModulePermissionGrantsForSession,
+  revokeModulePermissionGrant,
+} from "../modules/organisation/application/revoke-module-permission-grant";
 import { resendEligibility } from "../modules/organisation/application/invitation-resend";
 import { isGrantablePermissionCode } from "../modules/organisation/application/permission-grant-table";
 import {
@@ -651,6 +656,31 @@ export class OrganisationController {
         owner,
       );
     });
+  }
+
+  @Get("module-permission-grants")
+  @ApiOkResponse({ description: "Industry module permission grants (F&B, hospitality, construction)." })
+  async listModulePermissionGrants(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => {
+      const scopeFilter = await operatingBusinessGrantScopeFilterSql(
+        client,
+        "g.scope_type",
+        "g.scope_id",
+      );
+      return listModulePermissionGrantsForSession(client, scopeFilter);
+    });
+  }
+
+  @Patch("module-permission-grants/:id")
+  @HttpCode(200)
+  async revokeModulePermissionGrantEndpoint(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(modulePermissionGrantRevokeSchema))
+    body: z.infer<typeof modulePermissionGrantRevokeSchema>,
+  ) {
+    void body;
+    return this.runner.withSession(request, async ({ client }) => revokeModulePermissionGrant(client, id));
   }
 
   @Patch("access-grants/:id")

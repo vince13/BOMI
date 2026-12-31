@@ -100,7 +100,9 @@ async function proxy(
     !(root === "recruitment" && path[1] === "openings" && path.length === 3) &&
     !(
       root === "organisation" &&
-      (path[1] === "access-grants" || path[1] === "module-access-grants") &&
+      (path[1] === "access-grants" ||
+        path[1] === "module-access-grants" ||
+        path[1] === "module-permission-grants") &&
       path.length === 3
     ) &&
     !(

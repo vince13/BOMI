@@ -94,6 +94,7 @@ async function main() {
         "apps/server/test/multi-business-tranche31-outbox-worker.spec.ts",
         "apps/server/test/multi-business-tranche32-http-database.spec.ts",
         "apps/server/test/multi-business-model-a-starter-grant-database.spec.ts",
+  "apps/server/test/industry-permission-grant-revoke-http-database.spec.ts",
       ],
       {
         cwd: root,

@@ -66,6 +66,7 @@ export default async function ManagementAccessPage({
     catalogue,
     directory,
     accessGrants,
+    modulePermissionGrants,
     moduleGrants,
     moduleActivations,
     roleTemplates,
@@ -81,6 +82,7 @@ export default async function ManagementAccessPage({
     apiGet<JsonRecord[]>("/api/v1/organisation/permissions"),
     apiGet<JsonRecord[]>("/api/v1/organisation/directory/user-accounts"),
     apiGet<JsonRecord[]>("/api/v1/organisation/access-grants"),
+    apiGet<JsonRecord[]>("/api/v1/organisation/module-permission-grants"),
     apiGet<JsonRecord[]>("/api/v1/organisation/module-access-grants"),
     apiGet<JsonRecord[]>("/api/v1/organisation/module-activations"),
     apiGet<RoleTemplateSummary[]>("/api/v1/organisation/role-templates"),
@@ -107,6 +109,9 @@ export default async function ManagementAccessPage({
 
   const enrichedAccess: JsonRecord[] = accessGrants.ok
     ? enrichAccessGrants(accessGrants.data, permMap, userMap, userEmailMap, nodeMap)
+    : [];
+  const enrichedModulePermissions: JsonRecord[] = modulePermissionGrants.ok
+    ? enrichAccessGrants(modulePermissionGrants.data, permMap, userMap, userEmailMap, nodeMap)
     : [];
   const enrichedModule: JsonRecord[] = moduleGrants.ok
     ? enrichModuleAccessGrants(moduleGrants.data, userMap, nodeMap)
@@ -264,6 +269,24 @@ export default async function ManagementAccessPage({
           canRevoke={canRevoke}
           positionByUser={positionByUser}
           roleByUser={roleByUser}
+        />
+      </ContentSection>
+
+      <ContentSection
+        title="Module permission grants"
+        description="Industry-module permissions granted via Grant permissions (Food & beverage, Hospitality, Construction). Revoked grants stay on record but no longer authorize the user."
+      >
+        <AccessGrantsTable
+          result={
+            modulePermissionGrants.ok
+              ? { ok: true, data: enrichedModulePermissions }
+              : modulePermissionGrants
+          }
+          canRevoke={canRevoke}
+          positionByUser={positionByUser}
+          roleByUser={roleByUser}
+          revokeResource="module-permission"
+          emptyMessage="No module permission grants are visible for the selected operating context."
         />
       </ContentSection>
 

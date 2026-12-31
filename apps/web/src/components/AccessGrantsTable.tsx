@@ -14,11 +14,15 @@ export function AccessGrantsTable({
   canRevoke,
   positionByUser = {},
   roleByUser = {},
+  revokeResource = "access",
+  emptyMessage = "No access permission grants are visible yet. Grant one below.",
 }: {
   result: ApiResult<JsonRecord[]>;
   canRevoke: boolean;
   positionByUser?: Record<string, string>;
   roleByUser?: Record<string, string>;
+  revokeResource?: "access" | "module-permission";
+  emptyMessage?: string;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const data = result.ok ? result.data : [];
@@ -27,7 +31,7 @@ export function AccessGrantsTable({
   if (!result.ok) return <Unavailable result={result} />;
   if (data.length === 0) {
     return (
-      <GrantsTableShell empty="No access permission grants are visible yet. Grant one below." />
+      <GrantsTableShell empty={emptyMessage} />
     );
   }
 
@@ -132,7 +136,7 @@ export function AccessGrantsTable({
                       <td className="px-3 py-2">{String(row.status)}</td>
                       <td className="px-3 py-2">
                         {active && canRevoke ? (
-                          <GrantRevokeButton grantId={id} />
+                          <GrantRevokeButton grantId={id} resource={revokeResource} />
                         ) : (
                           <span className="text-[var(--bomi-text-muted)]">–</span>
                         )}
