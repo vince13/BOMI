@@ -34,6 +34,11 @@ const wp08OpeningA = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1f1";
 const wp08AppA = "a2a2a2a2-a2a2-4a2a-8a2a-a2a2a2a2a2f2";
 const wp08DeptA = "d1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1f1";
 const wp08DeptB = "d2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2f2";
+const wp09TaskA = "a9a9a9a9-a9a9-4a9a-8a9a-a9a9a9a9a9a1";
+const wp09TaskB = "b9b9b9b9-b9b9-4b9b-8b9b-b9b9b9b9b9b2";
+const wp09BizOnlyUser = "c7c7c7c7-c7c7-4c7c-8c7c-c7c7c7c7c701";
+const wp09BizOnlySubject = "e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e701";
+const wp09BizOnlyMember = "d7d7d7d7-d7d7-4d7d-8d7d-d7d7d7d7d701";
 const secret = process.env.SUPABASE_JWT_SECRET ?? "multi-business-tranche3-secret";
 const issuer = process.env.SUPABASE_JWT_ISSUER ?? "https://project-ref.supabase.co/auth/v1";
 const audience = process.env.SUPABASE_JWT_AUDIENCE ?? "authenticated";
@@ -87,7 +92,7 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
       [tenant],
     );
     await admin.query(
-      `INSERT INTO user_accounts (id, supabase_user_id, status) VALUES ($1, $2, 'active'), ($3, $4, 'active'), ($5, $6, 'active') ON CONFLICT DO NOTHING`,
+      `INSERT INTO user_accounts (id, supabase_user_id, status) VALUES ($1, $2, 'active'), ($3, $4, 'active'), ($5, $6, 'active'), ($7, $8, 'active') ON CONFLICT DO NOTHING`,
       [
         user,
         subject,
@@ -95,11 +100,13 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
         "e5e5e5e5-e5e5-4e5e-8e5e-e5e5e5e5e501",
         reviewerUser,
         reviewerSubject,
+        wp09BizOnlyUser,
+        wp09BizOnlySubject,
       ],
     );
     await admin.query(
-      `INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES ($1, $2, 'active'), ($1, $3, 'active'), ($1, $4, 'active') ON CONFLICT DO NOTHING`,
-      [tenant, user, bootstrapUser, reviewerUser],
+      `INSERT INTO tenant_memberships (tenant_id, user_account_id, status) VALUES ($1, $2, 'active'), ($1, $3, 'active'), ($1, $4, 'active'), ($1, $5, 'active') ON CONFLICT DO NOTHING`,
+      [tenant, user, bootstrapUser, reviewerUser, wp09BizOnlyUser],
     );
     await admin.query(
       `INSERT INTO legal_entities (id, tenant_id, name, status, owner_user_account_id)
@@ -160,7 +167,22 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
     }
     await grantAccessTenant("shared.initiate_business_activation");
     await grantAccessTenant("access.manage_grants");
+    const auditRead = await admin.query(`SELECT id FROM permissions WHERE code = 'audit.read'`);
+    if (auditRead.rows[0]?.id) {
+      await admin.query(
+        `INSERT INTO evidence_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+         SELECT $1, $2, $3, 'tenant', NULL, 'active', $2
+         WHERE NOT EXISTS (
+           SELECT 1 FROM evidence_permission_grants AS g
+            WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.permission_id = $3
+              AND g.scope_type = 'tenant' AND g.scope_id IS NULL AND g.status = 'active'
+         )`,
+        [tenant, user, auditRead.rows[0].id],
+      );
+    }
     await grantWorkflowTenant("workflow.submit");
+    await grantWorkflowTenant("workflow.read");
+    await grantModuleTenant("workflow_permission_grants", "workflow.read");
     const wfApprove = await admin.query(`SELECT id FROM permissions WHERE code = 'workflow.approve'`);
     const wfApproveId = wfApprove.rows[0]?.id;
     if (wfApproveId) {
@@ -186,6 +208,15 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
     }
     await grantModuleTenant("forms_permission_grants", "forms.read");
     await grantModuleTenant("workforce_permission_grants", "workforce.read");
+    const wfManage = await admin.query(`SELECT id FROM permissions WHERE code = 'workforce.manage_employment'`);
+    const wfManageId = wfManage.rows[0]?.id;
+    if (wfManageId) {
+      await admin.query(
+        `INSERT INTO workforce_permission_grants (tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id)
+         VALUES ($1, $2, $3, 'business', $4, 'active', $2) ON CONFLICT DO NOTHING`,
+        [tenant, user, wfManageId, businessB],
+      );
+    }
     const invPerm = await admin.query(`SELECT id FROM permissions WHERE code = 'inventory.read'`);
     const invId = invPerm.rows[0]?.id;
     if (invId) {
@@ -245,6 +276,22 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
        ) VALUES ($1, $2, $3, 'wp08-barista', 'Barista', 'Kitchen', 'Role summary text here', 'published', 'business', $3, $4)
        ON CONFLICT DO NOTHING`,
       [wp08OpeningA, tenant, businessA, user],
+    );
+    await admin.query(
+      `INSERT INTO workflow_tasks (
+         id, tenant_id, title, status, submitted_by, scope_type, scope_id, owner_user_account_id
+       ) VALUES
+         ($1, $2, 'Task A', 'submitted', $4, 'business', $3, $4),
+         ($5, $2, 'Task B', 'submitted', $4, 'business', $6, $4)
+       ON CONFLICT DO NOTHING`,
+      [wp09TaskA, tenant, businessA, user, wp09TaskB, businessB],
+    );
+    await admin.query(
+      `INSERT INTO workforce_members (
+         id, tenant_id, legal_name, status, scope_type, scope_id, owner_user_account_id, user_account_id
+       ) VALUES ($1, $2, 'Biz B only', 'active', 'business', $3, $4, $5)
+       ON CONFLICT DO NOTHING`,
+      [wp09BizOnlyMember, tenant, businessB, user, wp09BizOnlyUser],
     );
     await admin.query(
       `INSERT INTO recruitment_applications (
@@ -567,5 +614,76 @@ describeDb("Multi-business Tranche 3 (integrated disposable)", () => {
       .set("x-operating-business-id", businessB)
       .expect(200);
     expect((grants.body as unknown[]).length).toBeGreaterThan(0);
+    const scopes = (grants.body as Array<{ scope_type: string; scope_id: string | null }>).filter(
+      (row) => row.scope_type === "business" && row.scope_id,
+    );
+    expect(scopes.every((row) => row.scope_id === businessB)).toBe(true);
+  });
+
+  it("WP09 — Workflow task lists isolate operating business", async () => {
+    const asA = await request(app.getHttpServer())
+      .get("/api/v1/workflow/tasks")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(200);
+    const idsA = (asA.body as Array<{ id: string }>).map((r) => r.id);
+    expect(idsA).toContain(wp09TaskA);
+    expect(idsA).not.toContain(wp09TaskB);
+
+    await request(app.getHttpServer())
+      .get(`/api/v1/workflow/tasks/${wp09TaskB}`)
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(403);
+  });
+
+  it("WP09 — Organisation businesses and directory respect operating context", async () => {
+    const businesses = await request(app.getHttpServer())
+      .get("/api/v1/organisation/businesses")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(200);
+    expect((businesses.body as Array<{ id: string }>).map((r) => r.id)).toEqual([businessA]);
+
+    const directory = await request(app.getHttpServer())
+      .get("/api/v1/organisation/directory/user-accounts")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(200);
+    const directoryIds = (directory.body as Array<{ id: string }>).map((r) => r.id);
+    expect(directoryIds).not.toContain(wp09BizOnlyUser);
+  });
+
+  it("WP09 — Effective permissions preview rejects sibling business scope", async () => {
+    await request(app.getHttpServer())
+      .get("/api/v1/organisation/directory/effective-permissions")
+      .query({
+        actorUserAccountId: user,
+        scopeType: "business",
+        scopeId: businessB,
+      })
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .expect(403);
+  });
+
+  it("WP09 — Staff onboarding rejects sibling business scope under operating context", async () => {
+    await request(app.getHttpServer())
+      .post("/api/v1/workforce/staff-onboarding")
+      .set("authorization", auth())
+      .set("x-tenant-id", tenant)
+      .set("x-operating-business-id", businessA)
+      .send({
+        email: "forged-wp09@example.com",
+        legalName: "Forged Invite",
+        scopeType: "business",
+        scopeId: businessB,
+      })
+      .expect(403);
   });
 });

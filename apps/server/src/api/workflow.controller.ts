@@ -21,6 +21,8 @@ import {
   requirePermission,
   type PermissionScopeType,
 } from "../modules/organisation/application/require-permission";
+import { operatingBusinessListSql } from "../modules/organisation/application/operating-business-list-filter";
+import { assertScopeWithinOperatingBusiness } from "../modules/organisation/application/operating-context-enforcement";
 import { ZodValidationPipe } from "./zod-validation.pipe";
 import { ApiException } from "./api-exception";
 
@@ -33,19 +35,34 @@ export class WorkflowController {
 
   @Get("tasks")
   async listTasks(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (await client.query("SELECT * FROM workflow_tasks ORDER BY created_at, id")).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const params: unknown[] = [];
+      const scopeFilter = await operatingBusinessListSql(client, params, {
+        typeColumn: "scope_type",
+        idColumn: "scope_id",
+      });
+      const where = scopeFilter ? `WHERE ${scopeFilter}` : "";
+      return (
+        await client.query(
+          `SELECT * FROM workflow_tasks ${where} ORDER BY created_at, id`,
+          params,
+        )
+      ).rows;
+    });
   }
 
   @Get("tasks/:id")
   async getTask(@Req() request: RequestLike, @Param("id") id: string) {
     return this.runner.withSession(request, async ({ client }) => {
       const result = await client.query("SELECT * FROM workflow_tasks WHERE id = $1::uuid", [id]);
-      if (!result.rows[0])
+      const row = result.rows[0] as { scope_type: string; scope_id: string } | undefined;
+      if (!row)
         throw new ApiException(403, "permission_denied", "Permission is not granted.");
+      await assertScopeWithinOperatingBusiness(
+        client,
+        row.scope_type as PermissionScopeType,
+        row.scope_id,
+      );
       return result.rows[0];
     });
   }

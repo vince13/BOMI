@@ -35,6 +35,7 @@ export function InvitePersonForm({
   roleTemplates,
   permissions,
   structureNodes,
+  defaultScope,
 }: {
   nodes: readonly NodeChoice[];
   grantNodes: readonly NodeChoice[];
@@ -44,14 +45,22 @@ export function InvitePersonForm({
   roleTemplates: readonly RoleTemplateSummary[];
   permissions: readonly PermissionOption[];
   structureNodes: readonly NodeChoice[];
+  defaultScope?: { type: FormScopeType; id: string };
 }) {
   const router = useRouter();
   const toast = useToast();
   const [step, setStep] = useState<"configure" | "review">("configure");
   const [email, setEmail] = useState("");
   const [legalName, setLegalName] = useState("");
-  const [scopeType, setScopeType] = useState<FormScopeType>(nodes[0]?.scopeType ?? "business");
-  const [scopeId, setScopeId] = useState(nodes[0]?.id ?? "");
+  const initialScopeType =
+    defaultScope?.type ?? nodes.find((n) => n.scopeType === "business")?.scopeType ?? nodes[0]?.scopeType ?? "business";
+  const initialScopeId =
+    defaultScope?.id ??
+    nodes.find((n) => n.scopeType === initialScopeType)?.id ??
+    nodes[0]?.id ??
+    "";
+  const [scopeType, setScopeType] = useState<FormScopeType>(initialScopeType);
+  const [scopeId, setScopeId] = useState(initialScopeId);
   const [positionKey, setPositionKey] = useState("");
   const [customPosition, setCustomPosition] = useState("");
   const [positionResponsibility, setPositionResponsibility] = useState("");

@@ -17,7 +17,9 @@
 | Recruitment | Lists / overview / detail | `GET /recruitment/*` | resolveRecruitmentBusinessFilter + assert | recruitment.read | Yes | WP08 | V-B |
 | Inventory | Lists / insights | operational inventory | GUC | inventory.read | Yes | T2 A,L; PWA header | V-B |
 | Procurement | PO lists | operational procurement | GUC | procurement.read | Yes | T2 F,L | V-B |
-| Access | Grants admin | access controllers | operating assert | access.* | Yes | T3 audit | V-B |
+| Access | Grants admin | access controllers | operating assert + filtered lists | access.* | Yes | WP09 | V-B |
+| Workflow | Task lists | `GET /workflow/tasks` | operatingBusinessListSql | workflow.read (RLS) | Yes | WP09 | V-B |
+| Organisation | Directory / hierarchy lists | `organisation/*` | GUC filter on lists | varies | Yes | WP09 | V-B |
 | Reporting | Group aggregate | `group-operational-summary` | Tenant; per-business finance.read | shared.view_group_reporting | Yes | **V-G** T3.2 | V-G |
 | Commerce | Storefront orders | BFF / SQL | Tenant + storefront.business_id | commerce.* | Yes | NI operational-read | D |
 | Notifications | Email/SMS worker | notification-worker | **V-T** | Worker role | Yes | WP06 doc | D |

@@ -54,6 +54,12 @@ import {
 import { listEffectivePermissionGrants } from "../modules/organisation/application/list-effective-permission-grants";
 import { listRoleTemplateSummaries } from "../modules/organisation/application/role-templates";
 import {
+  operatingBusinessDirectoryFilterSql,
+  operatingBusinessGrantScopeFilterSql,
+  operatingBusinessRowFilter,
+} from "../modules/organisation/application/operating-hierarchy-list-filter";
+import { assertScopeWithinOperatingBusiness } from "../modules/organisation/application/operating-context-enforcement";
+import {
   requireAccessManageGrants,
   requirePermission,
 } from "../modules/organisation/application/require-permission";
@@ -108,15 +114,22 @@ export class OrganisationController {
 
   @Get("businesses")
   async listBusinesses(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (
-          await client.query(
-            "SELECT id, tenant_id, legal_entity_id, name, status, owner_user_account_id FROM businesses ORDER BY created_at, id",
-          )
-        ).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const params: unknown[] = [];
+      const filter = await operatingBusinessRowFilter(client, params, {
+        kind: "business_id",
+        column: "id",
+      });
+      return (
+        await client.query(
+          `SELECT id, tenant_id, legal_entity_id, name, status, owner_user_account_id
+             FROM businesses
+            WHERE tenant_id = bomi.current_tenant_id()${filter}
+            ORDER BY created_at, id`,
+          params,
+        )
+      ).rows;
+    });
   }
 
   @Post("businesses")
@@ -142,15 +155,22 @@ export class OrganisationController {
 
   @Get("brands")
   async listBrands(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (
-          await client.query(
-            "SELECT id, tenant_id, business_id, name, status, owner_user_account_id FROM brands ORDER BY created_at, id",
-          )
-        ).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const params: unknown[] = [];
+      const filter = await operatingBusinessRowFilter(client, params, {
+        kind: "business_id",
+        column: "business_id",
+      });
+      return (
+        await client.query(
+          `SELECT id, tenant_id, business_id, name, status, owner_user_account_id
+             FROM brands
+            WHERE tenant_id = bomi.current_tenant_id()${filter}
+            ORDER BY created_at, id`,
+          params,
+        )
+      ).rows;
+    });
   }
 
   @Post("brands")
@@ -176,15 +196,22 @@ export class OrganisationController {
 
   @Get("branches")
   async listBranches(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (
-          await client.query(
-            "SELECT id, tenant_id, business_id, brand_id, name, status, owner_user_account_id FROM branches ORDER BY created_at, id",
-          )
-        ).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const params: unknown[] = [];
+      const filter = await operatingBusinessRowFilter(client, params, {
+        kind: "business_id",
+        column: "business_id",
+      });
+      return (
+        await client.query(
+          `SELECT id, tenant_id, business_id, brand_id, name, status, owner_user_account_id
+             FROM branches
+            WHERE tenant_id = bomi.current_tenant_id()${filter}
+            ORDER BY created_at, id`,
+          params,
+        )
+      ).rows;
+    });
   }
 
   @Post("branches")
@@ -210,15 +237,23 @@ export class OrganisationController {
 
   @Get("locations")
   async listLocations(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (
-          await client.query(
-            "SELECT id, tenant_id, branch_id, name, status, owner_user_account_id FROM locations ORDER BY created_at, id",
-          )
-        ).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const params: unknown[] = [];
+      const filter = await operatingBusinessRowFilter(client, params, {
+        kind: "business_id",
+        column: "branches.business_id",
+      });
+      return (
+        await client.query(
+          `SELECT locations.id, locations.tenant_id, locations.branch_id, locations.name, locations.status, locations.owner_user_account_id
+             FROM locations
+             JOIN branches ON branches.id = locations.branch_id
+            WHERE locations.tenant_id = bomi.current_tenant_id()${filter}
+            ORDER BY locations.created_at, locations.id`,
+          params,
+        )
+      ).rows;
+    });
   }
 
   @Post("locations")
@@ -467,6 +502,7 @@ export class OrganisationController {
     const authUsers = await supabaseDirectoryUsers();
     return this.runner.withSession(request, async ({ client }) => {
       await requireMayProvisionTenantMembership(client);
+      const directoryScopeFilter = await operatingBusinessDirectoryFilterSql(client, []);
       const rows = (
         await client.query<DirectoryAccountRow>(
           `SELECT ua.id,
@@ -487,7 +523,7 @@ export class OrganisationController {
                 ORDER BY wm.created_at
                 LIMIT 1
              ) AS wm ON true
-            WHERE ua.status = 'active'
+            WHERE ua.status = 'active'${directoryScopeFilter}
             ORDER BY ua.id`,
         )
       ).rows;
@@ -529,6 +565,9 @@ export class OrganisationController {
       if (!scopeOk.rows[0]?.ok) {
         throw new ApiException(400, "scope_not_found", "Organisational scope was not found.");
       }
+      if (query.scopeType !== "tenant" && query.scopeId) {
+        await assertScopeWithinOperatingBusiness(client, query.scopeType, query.scopeId);
+      }
       return listEffectivePermissionGrants(client, {
         actorUserAccountId: query.actorUserAccountId,
         scopeType: query.scopeType,
@@ -539,15 +578,21 @@ export class OrganisationController {
 
   @Get("access-grants")
   async listAccessGrants(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (
-          await client.query(
-            "SELECT id, tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id FROM access_permission_grants ORDER BY created_at, id",
-          )
-        ).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const scopeFilter = await operatingBusinessGrantScopeFilterSql(
+        client,
+        "scope_type",
+        "scope_id",
+      );
+      return (
+        await client.query(
+          `SELECT id, tenant_id, actor_user_account_id, permission_id, scope_type, scope_id, status, owner_user_account_id
+             FROM access_permission_grants
+            WHERE tenant_id = bomi.current_tenant_id()${scopeFilter}
+            ORDER BY created_at, id`,
+        )
+      ).rows;
+    });
   }
 
   @Post("access-grants")
@@ -642,15 +687,21 @@ export class OrganisationController {
 
   @Get("module-access-grants")
   async listModuleAccessGrants(@Req() request: RequestLike) {
-    return this.runner.withSession(
-      request,
-      async ({ client }) =>
-        (
-          await client.query(
-            "SELECT id, tenant_id, actor_user_account_id, source_module, target_module, action, scope_type, scope_id, status, owner_user_account_id FROM module_access_grants ORDER BY created_at, id",
-          )
-        ).rows,
-    );
+    return this.runner.withSession(request, async ({ client }) => {
+      const scopeFilter = await operatingBusinessGrantScopeFilterSql(
+        client,
+        "scope_type",
+        "scope_id",
+      );
+      return (
+        await client.query(
+          `SELECT id, tenant_id, actor_user_account_id, source_module, target_module, action, scope_type, scope_id, status, owner_user_account_id
+             FROM module_access_grants
+            WHERE tenant_id = bomi.current_tenant_id()${scopeFilter}
+            ORDER BY created_at, id`,
+        )
+      ).rows;
+    });
   }
 
   @Post("module-access-grants")

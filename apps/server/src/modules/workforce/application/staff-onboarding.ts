@@ -10,6 +10,7 @@ import {
   grantCustomPermissions,
   planCustomGrants,
 } from "../../organisation/application/custom-grants";
+import { assertScopeWithinOperatingBusiness } from "../../organisation/application/operating-context-enforcement";
 import {
   requireAccessManageGrants,
   requirePermission,
@@ -49,6 +50,7 @@ export async function onboardStaffMember(
   permissionsApplied?: { inserted: number; skipped: number };
 }> {
   await requireManageEmploymentAtScope(client, input.scopeType, input.scopeId);
+  await assertScopeWithinOperatingBusiness(client, input.scopeType, input.scopeId);
 
   // Validate everything that can fail before sending the external invitation.
   if (input.positionId) {

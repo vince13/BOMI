@@ -42,6 +42,11 @@ import {
 import { can, listNodes, listPermissions } from "../../../../lib/organisation.server";
 import type { JsonRecord } from "../../../../lib/records";
 import Link from "next/link";
+import {
+  businessNodesForOperatingContext,
+  nodesWithinOperatingBusiness,
+  readSessionOperatingBusinessId,
+} from "../../../../lib/operating-business-scope.server";
 
 export const dynamic = "force-dynamic";
 
@@ -143,8 +148,15 @@ export default async function ManagementAccessPage({
       positionById.get(String(assignment.position_id)) ?? "Position recorded";
   }
 
-  const businessNodes = nodes.filter((node) => node.scopeType === "business");
-  const grantNodes = nodes.filter((node) => can(perms, "access.manage_grants", node));
+  const operatingBusinessId = await readSessionOperatingBusinessId();
+  const scopedHierarchyNodes = nodesWithinOperatingBusiness(nodes, operatingBusinessId);
+  const businessNodes = businessNodesForOperatingContext(
+    scopedHierarchyNodes.filter((node) => node.scopeType === "business"),
+    operatingBusinessId,
+  );
+  const grantNodes = scopedHierarchyNodes.filter((node) =>
+    can(perms, "access.manage_grants", node),
+  );
   const activeModulesAtBusiness = new Set(
     (moduleActivations.ok ? moduleActivations.data : [])
       .filter((row) => row.status === "active" && row.scope_type === "business")
@@ -269,7 +281,11 @@ export default async function ManagementAccessPage({
       </ContentSection>
 
       <ContentSection title="Effective permissions & audit">
-        <EffectivePermissionsPreview userOptions={userOptions} businessOptions={businessOptions} />
+        <EffectivePermissionsPreview
+          userOptions={userOptions}
+          businessOptions={businessOptions}
+          defaultBusinessId={operatingBusinessId}
+        />
         {showGrantAudit ? (
           <GrantAuditEventsTable
             result={{ ok: true, data: grantAuditRows.slice(0, 50) }}

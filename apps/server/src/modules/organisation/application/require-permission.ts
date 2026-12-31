@@ -164,4 +164,7 @@ export async function requireAccessManageGrants(
   if (result.rows[0]?.allowed !== true) {
     throw new ApiException(403, "permission_denied", "Permission is not granted.");
   }
+  if (scopeType !== "tenant" && scopeId) {
+    await assertScopeWithinOperatingBusiness(client, scopeType, scopeId);
+  }
 }

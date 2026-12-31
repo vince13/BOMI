@@ -152,7 +152,11 @@ async function proxy(
   }
   const inbound = new URL(request.url);
   const target = `/api/v1/${path.join("/")}${inbound.search}`;
-  const result = await requestBackend(token, session.tenantId, target, { method, body });
+  const result = await requestBackend(token, session.tenantId, target, {
+    method,
+    body,
+    operatingBusinessId: session.operatingBusinessId,
+  });
   return resultResponse(result);
 }
 function resultResponse(result: ApiResult<unknown>) {

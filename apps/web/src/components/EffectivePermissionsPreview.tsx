@@ -14,12 +14,18 @@ type PreviewRow = {
 export function EffectivePermissionsPreview({
   userOptions,
   businessOptions,
+  defaultBusinessId,
 }: {
   userOptions: readonly EntityOption[];
   businessOptions: readonly EntityOption[];
+  defaultBusinessId?: string | null;
 }) {
   const [userId, setUserId] = useState(userOptions[0]?.id ?? "");
-  const [businessId, setBusinessId] = useState(businessOptions[0]?.id ?? "");
+  const initialBusinessId =
+    defaultBusinessId && businessOptions.some((row) => row.id === defaultBusinessId)
+      ? defaultBusinessId
+      : businessOptions[0]?.id ?? "";
+  const [businessId, setBusinessId] = useState(initialBusinessId);
   const [rows, setRows] = useState<PreviewRow[] | null>(null);
   const [previewOpen, setPreviewOpen] = useState(true);
   const [error, setError] = useState("");

@@ -5,6 +5,7 @@ import {
   AuthorisedRequestRunner,
   type RequestLike,
 } from "../infrastructure/database/authorised-request-runner";
+import { operatingBusinessGrantAuditFilterSql } from "../modules/organisation/application/operating-hierarchy-list-filter";
 import { requirePermission } from "../modules/organisation/application/require-permission";
 
 @ApiTags("audit")
@@ -23,9 +24,12 @@ export class AuditController {
         scopeType: "tenant",
         scopeId: null,
       });
+      const grantScopeFilter = await operatingBusinessGrantAuditFilterSql(client);
       return (
         await client.query(
-          "SELECT * FROM audit_events WHERE tenant_id = $1::uuid ORDER BY occurred_at, id",
+          `SELECT * FROM audit_events
+            WHERE tenant_id = $1::uuid${grantScopeFilter}
+            ORDER BY occurred_at, id`,
           [authority.tenantId],
         )
       ).rows;

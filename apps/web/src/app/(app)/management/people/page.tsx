@@ -21,6 +21,10 @@ import {
   isActiveStaffMember,
 } from "../../../../lib/workforce-active";
 import Link from "next/link";
+import {
+  nodesWithinOperatingBusiness,
+  readSessionOperatingBusinessId,
+} from "../../../../lib/operating-business-scope.server";
 
 export const dynamic = "force-dynamic";
 
@@ -56,9 +60,20 @@ export default async function ManagementPeoplePage() {
   const canManageEmployment = canAny(perms, "workforce.manage_employment", nodes);
   const canProvision = mayProvisionTenantLogins(perms);
   const canAccessGrants = hasManageGrantsAtTenant(perms);
-  const inviteNodes = nodes.filter((node) => can(perms, "workforce.manage_employment", node));
-  const grantNodes = nodes.filter((node) => can(perms, "access.manage_grants", node));
-  const structureNodes = nodes.filter((node) => can(perms, "workforce.manage_structure", node));
+  const operatingBusinessId = await readSessionOperatingBusinessId();
+  const scopedNodes = nodesWithinOperatingBusiness(nodes, operatingBusinessId);
+  const inviteNodes = scopedNodes.filter((node) =>
+    can(perms, "workforce.manage_employment", node),
+  );
+  const grantNodes = scopedNodes.filter((node) => can(perms, "access.manage_grants", node));
+  const structureNodes = scopedNodes.filter((node) =>
+    can(perms, "workforce.manage_structure", node),
+  );
+  const defaultInviteScope =
+    operatingBusinessId &&
+    inviteNodes.some((node) => node.scopeType === "business" && node.id === operatingBusinessId)
+      ? { type: "business" as const, id: operatingBusinessId }
+      : undefined;
   const permissionOptions = catalogue.ok
     ? catalogue.data.map((row) => ({
         id: String(row.id),
@@ -210,6 +225,7 @@ export default async function ManagementPeoplePage() {
               roleTemplates={roleTemplates.ok ? roleTemplates.data : []}
               permissions={permissionOptions}
               structureNodes={structureNodes}
+              defaultScope={defaultInviteScope}
             />
           ) : (
             <p className="text-sm text-[var(--bomi-text-muted)]">
