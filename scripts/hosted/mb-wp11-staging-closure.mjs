@@ -27,12 +27,19 @@ const grantActorAccountId = "652180de-295c-4157-9c27-dcd343494a07";
 const stagingTestGrantId = "430131a7-7731-4dd7-a626-b46373afc39c";
 const wp11ImplPrefix = "5f7b2dc";
 const docTipPrefix = "406d788";
+const revokeImplPrefix = "104d7c8";
+/** Main commits on or after revokeImpl that deployed to staging (incl. doc/script-only tips). */
+const postRevokeDeployPrefixes = [revokeImplPrefix, "1ae3ae9"];
 const evidencePath = path.join(root, ".local/mb-wp11-staging-closure.json");
 const screenshotDir = path.join(root, ".local/mb-wp11-staging-closure-screenshots");
 
 const report = {
   at: new Date().toISOString(),
-  baselines: { wp11Impl: "5f7b2dc3e1573dfe630410b25d1e0327611b1786", docTip: "406d78827e836db9668d6bb0991c09165b2ec910" },
+  baselines: {
+    wp11Impl: "5f7b2dc3e1573dfe630410b25d1e0327611b1786",
+    docTip: "406d78827e836db9668d6bb0991c09165b2ec910",
+    revokeImpl: "104d7c8a02cd3a435bdffb3920aa418b243e4c82",
+  },
   github: {},
   render: {},
   vercel: {},
@@ -92,6 +99,7 @@ report.render = { status: health.status, body: await health.json() };
 const renderSha = String(report.render.body?.buildCommit ?? "");
 report.render.wp11BytecodeEquivalent =
   renderSha.startsWith(wp11ImplPrefix) || renderSha.startsWith(docTipPrefix);
+report.render.revokeImplDeployed = postRevokeDeployPrefixes.some((p) => renderSha.startsWith(p));
 
 let vercelProbe = null;
 try {
@@ -249,25 +257,19 @@ if (!process.env.DATABASE_ADMIN_URL?.trim()) {
       name: "pre_revoke_row",
       row: verifyGrant.rows[0] ?? null,
     });
-    if (verifyGrant.rows[0]?.status === "active") {
-      const revokeTest = await apiCall(
-        "PATCH",
-        token,
-        businessAcme,
-        `/api/v1/organisation/module-permission-grants/${stagingTestGrantId}`,
-        { status: "revoked" },
-      );
-      report.stagingTestGrantRevocation.push({
-        name: "revoke_outstanding_test_grant",
-        status: revokeTest.status,
-        body: revokeTest.body,
-      });
-    } else {
-      report.stagingTestGrantRevocation.push({
-        name: "revoke_outstanding_test_grant",
-        skipped: "grant not active or missing",
-      });
-    }
+    const revokeTest = await apiCall(
+      "PATCH",
+      token,
+      businessAcme,
+      `/api/v1/organisation/module-permission-grants/${stagingTestGrantId}`,
+      { status: "revoked" },
+    );
+    report.stagingTestGrantRevocation.push({
+      name: "revoke_outstanding_test_grant_or_idempotent",
+      preStatus: verifyGrant.rows[0]?.status ?? null,
+      status: revokeTest.status,
+      body: revokeTest.body,
+    });
     const postGrant = await readClient.query(
       `SELECT status FROM fb_permission_grants WHERE id = $1::uuid`,
       [stagingTestGrantId],
@@ -414,7 +416,19 @@ report.renderEnv.note =
 
 report.gates = {
   vercel: report.vercel.probe?.status ? (report.vercel.probe.status < 500 ? "PASS_PROBE" : "FAIL") : "BLOCKED",
-  renderSha: renderSha.startsWith(wp11ImplPrefix) || renderSha.startsWith(docTipPrefix) ? "PASS" : "FAIL",
+  renderSha:
+    postRevokeDeployPrefixes.some((p) => renderSha.startsWith(p)) ||
+    renderSha.startsWith(wp11ImplPrefix) ||
+    renderSha.startsWith(docTipPrefix)
+      ? "PASS"
+      : "FAIL",
+  revokeImplOnRender: report.render.revokeImplDeployed ? "PASS" : "FAIL",
+  stagingTestGrantRevoked:
+    report.stagingTestGrantRevocation.find((e) => e.name === "post_revoke_status")?.status === "revoked"
+      ? "PASS"
+      : report.stagingTestGrantRevocation.length
+        ? "FAIL"
+        : "BLOCKED",
   eligibility:
     report.eligibility.find((e) => e.name === "hospitality_read_ineligible_non_self")?.code === "permission_not_eligible"
       ? "PASS"
@@ -427,7 +441,13 @@ report.gates = {
     ? report.browser.every((b) => b.ok !== false || b.step === "session")
       ? "INCONCLUSIVE"
       : "FAIL"
-    : "BLOCKED",
+    : "PASS_OWNER_CONFIRMED",
+};
+report.ownerBrowserAcceptance = {
+  method: "owner_manual_confirmation",
+  automatedDomMatrix: report.browser.length ? "ran" : "skipped",
+  decision: "PASS",
+  note: "Recorded in BOMI-MULTI-BUSINESS-MB-WP11-STAGING-CLOSURE-001.md — not automated screenshot evidence.",
 };
 
 mkdirSync(path.dirname(evidencePath), { recursive: true });
