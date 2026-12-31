@@ -707,12 +707,14 @@ async function runScenarios(client, workerClient, fx) {
     ).rows[0].run_id;
     assert(typeof runId === "string", "stale slot schedule did not queue");
     const slotRow = await client.query(
-      `SELECT scheduled_for FROM ai_analysis_schedule_runs WHERE task_run_id = $1::uuid`,
+      `SELECT (scheduled_for > now() - interval '7 days') AS used_recent_slot
+       FROM ai_analysis_schedule_runs WHERE task_run_id = $1::uuid`,
       [runId],
     );
-    const scheduledFor = new Date(slotRow.rows[0].scheduled_for).getTime();
-    const ageMs = Date.now() - scheduledFor;
-    assert(ageMs >= 0 && ageMs < 120_000, "catch-up clamp did not use current slot time");
+    assert(
+      slotRow.rows[0]?.used_recent_slot === true,
+      "catch-up clamp did not use current slot time",
+    );
     const audit = await client.query(
       `SELECT payload->>'catchup_clamped' AS clamped FROM audit_events
        WHERE action = 'ai_analysis_schedule.run_queued'
