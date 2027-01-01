@@ -80,4 +80,5 @@ export const CORE_API_HTTP_SCHEMA_FILES = [
   "database/migrations/0092_multi_business_operating_context.sql",
   "database/migrations/0093_multi_business_scope_and_provisioning.sql",
   "database/migrations/0094_model_a_activation_grant_reconciliation.sql",
+  "database/migrations/0095_ci_03_module_activation_authorization.sql",
 ];

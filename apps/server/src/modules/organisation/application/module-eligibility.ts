@@ -39,7 +39,16 @@ export function industryModuleForDutyScope(dutyScope: string | null | undefined)
   return null;
 }
 
+/**
+ * Module eligibility enforcement is fail-closed in all non-test runtimes.
+ * `BOMI_ENFORCE_MODULE_ELIGIBILITY=0` is honoured only when `NODE_ENV === "test"`
+ * for controlled automated testing; production and staging cannot be weakened.
+ * Database-layer RLS/trigger helpers in migration 0095 remain fail-closed.
+ */
 export function moduleEligibilityEnforced(): boolean {
+  if (process.env.NODE_ENV !== "test") {
+    return true;
+  }
   return process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY !== "0";
 }
 
@@ -86,6 +95,44 @@ export async function activeIndustryModulesAtBusiness(
   return new Set(result.rows.map((row) => row.module_code));
 }
 
+/**
+ * Active industry modules governing a grant scope. Business and legal-entity scopes
+ * are exact; brand/branch/location scopes use the exact node or the owning business;
+ * tenant scope has no activation rows and therefore fails closed for module duties.
+ */
+export async function activeIndustryModulesAtScope(
+  client: SessionQueryClient,
+  scopeType: PermissionScopeType,
+  scopeId: string | null,
+): Promise<Set<string>> {
+  if (scopeType === "tenant" || !scopeId) {
+    return new Set();
+  }
+  if (scopeType === "business") {
+    return activeIndustryModulesAtBusiness(client, scopeId);
+  }
+  const result = await client.query<{ module_code: string }>(
+    `SELECT DISTINCT activation.module_code
+       FROM industry_module_activations AS activation
+      WHERE activation.tenant_id = bomi.current_tenant_id()
+        AND activation.status = 'active'
+        AND (
+          (activation.scope_type = $1 AND activation.scope_id = $2::uuid)
+          OR (
+            $1 IN ('brand', 'branch', 'location')
+            AND activation.scope_type = 'business'
+            AND activation.scope_id = bomi.scope_business_id(
+              bomi.current_tenant_id(),
+              $1,
+              $2::uuid
+            )
+          )
+        )`,
+    [scopeType, scopeId],
+  );
+  return new Set(result.rows.map((row) => row.module_code));
+}
+
 export async function assertPermissionsEligibleAtScope(
   client: SessionQueryClient,
   scopeType: PermissionScopeType,
@@ -93,13 +140,10 @@ export async function assertPermissionsEligibleAtScope(
   permissionCodes: readonly string[],
   dutyScopesByCode?: ReadonlyMap<string, string | null>,
 ): Promise<void> {
-  if (!moduleEligibilityEnforced()) {
+  if (!moduleEligibilityEnforced() || permissionCodes.length === 0) {
     return;
   }
-  if (scopeType !== "business" || !scopeId) {
-    return;
-  }
-  const active = await activeIndustryModulesAtBusiness(client, scopeId);
+  const active = await activeIndustryModulesAtScope(client, scopeType, scopeId);
   const ineligible: string[] = [];
   for (const code of permissionCodes) {
     const dutyScope = dutyScopesByCode?.get(code);

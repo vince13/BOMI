@@ -72,6 +72,7 @@ export async function operatingBusinessGrantScopeFilterSql(
 const GRANT_AUDIT_OBJECT_TYPES_SQL = `
   'access_permission_grants',
   'module_access_grants',
+  'industry_module_activations',
   'workforce_permission_grants',
   'workflow_permission_grants',
   'evidence_permission_grants',
@@ -101,7 +102,11 @@ export async function operatingBusinessGrantAuditFilterSql(
     OR (COALESCE(payload->>'scope_type', '') = 'tenant' AND NULLIF(payload->>'scope_id', '') IS NULL)
     OR bomi.scope_within_operating_business(
       COALESCE(NULLIF(payload->>'scope_type', ''), 'tenant'),
-      NULLIF(payload->>'scope_id', '')::uuid
+      CASE
+        WHEN payload->>'scope_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          THEN (payload->>'scope_id')::uuid
+        ELSE NULL
+      END
     )
   )`;
 }

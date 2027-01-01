@@ -4,7 +4,10 @@ export const SYSTEM_ACCOUNT_ID = "00000000-0000-4000-8000-000000000001";
 
 /** Permission families whose tables allow tenant-level grants. Workforce is anchored to a business. */
 export function permissionAllowedAtTenant(code: string): boolean {
-  return code === "audit.read" || /^(access|evidence|workflow|workforce)\./.test(code);
+  return (
+    code === "audit.read" ||
+    /^(access|evidence|workflow|commerce|workforce|recruitment)\./.test(code)
+  );
 }
 
 /** Never expose a raw account UUID in grant tables. */

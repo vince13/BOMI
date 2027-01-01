@@ -20,14 +20,28 @@ describe("module eligibility", () => {
     expect(permissionEligibleForActiveModules("workforce.read", active)).toBe(true);
   });
 
-  it("reads BOMI_ENFORCE_MODULE_ELIGIBILITY", () => {
-    const previous = process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY;
-    delete process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY;
-    expect(moduleEligibilityEnforced()).toBe(true);
-    process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY = "0";
-    expect(moduleEligibilityEnforced()).toBe(false);
-    if (previous === undefined) delete process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY;
-    else process.env.BOMI_ENFORCE_MODULE_ELIGIBILITY = previous;
+  it("reads BOMI_ENFORCE_MODULE_ELIGIBILITY only in NODE_ENV=test and stays fail-closed in production", () => {
+    const env = process.env as Record<string, string | undefined>;
+    const previousFlag = env.BOMI_ENFORCE_MODULE_ELIGIBILITY;
+    const previousEnv = env.NODE_ENV;
+    try {
+      env.NODE_ENV = "test";
+      delete env.BOMI_ENFORCE_MODULE_ELIGIBILITY;
+      expect(moduleEligibilityEnforced()).toBe(true);
+      env.BOMI_ENFORCE_MODULE_ELIGIBILITY = "0";
+      expect(moduleEligibilityEnforced()).toBe(false);
+
+      env.NODE_ENV = "production";
+      expect(moduleEligibilityEnforced()).toBe(true);
+
+      delete env.NODE_ENV;
+      expect(moduleEligibilityEnforced()).toBe(true);
+    } finally {
+      if (previousFlag === undefined) delete env.BOMI_ENFORCE_MODULE_ELIGIBILITY;
+      else env.BOMI_ENFORCE_MODULE_ELIGIBILITY = previousFlag;
+      if (previousEnv === undefined) delete env.NODE_ENV;
+      else env.NODE_ENV = previousEnv;
+    }
   });
 
   it("requires hospitality module for hospitality permissions", () => {

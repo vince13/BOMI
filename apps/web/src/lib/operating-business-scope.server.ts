@@ -36,6 +36,7 @@ export function nodesWithinOperatingBusiness(
   return nodes.filter((node) => {
     if (node.scopeType === "legal_entity") return false;
     if (node.scopeType === "business") return node.id === operatingBusinessId;
+    if (node.businessId) return node.businessId === operatingBusinessId;
     return true;
   });
 }

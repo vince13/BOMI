@@ -42,6 +42,27 @@ export const moduleActivationCreateSchema = z
   })
   .strict();
 
+export const moduleActivationStatusSchema = z
+  .object({
+    status: z.enum(["active", "withdrawn"]),
+  })
+  .strict();
+
+export const moduleActivationImpactPreviewQuerySchema = z
+  .object({
+    scopeType: scopeTypeSchema,
+    scopeId: uuidSchema.nullable().optional(),
+    withdrawModuleCode: industryModuleSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (value) => (value.scopeType === "tenant" ? value.scopeId == null : Boolean(value.scopeId)),
+    {
+      message: "scopeId must be null for tenant scope and required otherwise",
+      path: ["scopeId"],
+    },
+  );
+
 export const accessGrantCreateSchema = z
   .object({
     actorUserAccountId: uuidSchema,
@@ -50,7 +71,14 @@ export const accessGrantCreateSchema = z
     scopeId: uuidSchema.nullable(),
     // `status` is not accepted on create; grants are created active.
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) => (value.scopeType === "tenant" ? value.scopeId == null : Boolean(value.scopeId)),
+    {
+      message: "scopeId must be null for tenant scope and required otherwise",
+      path: ["scopeId"],
+    },
+  );
 
 export const permissionGrantBatchSchema = z
   .object({
@@ -120,7 +148,14 @@ export const roleTemplateApplySchema = z
     scopeId: uuidSchema.nullable(),
     anchorBusinessScopeId: uuidSchema.nullable().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) => (value.scopeType === "tenant" ? value.scopeId == null : Boolean(value.scopeId)),
+    {
+      message: "scopeId must be null for tenant scope and required otherwise",
+      path: ["scopeId"],
+    },
+  );
 
 export const tenantMemberInviteSchema = z
   .object({

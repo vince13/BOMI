@@ -2,6 +2,7 @@ import type { OrganisationNodeType } from "@bomi/contracts";
 import { ApiException } from "../../../api/api-exception";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { assertScopeWithinOperatingBusiness } from "./operating-context-enforcement";
+import { moduleEligibilityEnforced } from "./module-eligibility";
 
 export type PermissionScopeType = "tenant" | OrganisationNodeType;
 export type PermissionGrantTable =
@@ -46,6 +47,17 @@ export interface PermissionRequirement {
   scopeId: string | null;
 }
 
+function moduleEligibilitySql(enforced: boolean): string {
+  return enforced
+    ? ` AND bomi.permission_grant_eligible_at_scope(
+            permission.code,
+            permission.duty_scope,
+            access_grant.scope_type,
+            access_grant.scope_id
+          )`
+    : "";
+}
+
 /** Fail-closed API check. The database still enforces RLS and trigger checks. */
 export async function requirePermission(
   client: SessionQueryClient,
@@ -65,7 +77,7 @@ export async function requirePermission(
          AND permission.code = $1
          AND access_grant.scope_type = $2
          AND access_grant.scope_id IS NOT DISTINCT FROM $3::uuid
-         AND access_grant.status = 'active'
+         AND access_grant.status = 'active'${moduleEligibilitySql(moduleEligibilityEnforced())}
      ) AS allowed`,
     [requirement.permissionCode, requirement.scopeType, requirement.scopeId],
   );
@@ -93,7 +105,7 @@ export async function permissionGranted(
          AND permission.code = $1
          AND access_grant.scope_type = $2
          AND access_grant.scope_id IS NOT DISTINCT FROM $3::uuid
-         AND access_grant.status = 'active'
+         AND access_grant.status = 'active'${moduleEligibilitySql(moduleEligibilityEnforced())}
      ) AS allowed`,
     [requirement.permissionCode, requirement.scopeType, requirement.scopeId],
   );
@@ -149,7 +161,7 @@ export async function requireAccessManageGrants(
        WHERE access_grant.tenant_id = bomi.current_tenant_id()
          AND access_grant.actor_user_account_id = bomi.current_user_account_id()
          AND permission.code = 'access.manage_grants'
-         AND access_grant.status = 'active'
+         AND access_grant.status = 'active'${moduleEligibilitySql(moduleEligibilityEnforced())}
          AND (
            (access_grant.scope_type = $1 AND access_grant.scope_id IS NOT DISTINCT FROM $2::uuid)
            OR (
@@ -166,5 +178,46 @@ export async function requireAccessManageGrants(
   }
   if (scopeType !== "tenant" && scopeId) {
     await assertScopeWithinOperatingBusiness(client, scopeType, scopeId);
+  }
+}
+
+/** True when the caller holds active grant administration anywhere in this tenant. */
+export async function actorHasManageGrantsAnywhere(
+  client: SessionQueryClient,
+): Promise<boolean> {
+  const result = await client.query<{ allowed: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM access_permission_grants AS access_grant
+       JOIN permissions AS permission ON permission.id = access_grant.permission_id
+       WHERE access_grant.tenant_id = bomi.current_tenant_id()
+         AND access_grant.actor_user_account_id = bomi.current_user_account_id()
+         AND permission.code = 'access.manage_grants'
+         AND access_grant.status = 'active'${moduleEligibilitySql(moduleEligibilityEnforced())}
+         AND (
+           (access_grant.scope_type = 'tenant' AND access_grant.scope_id IS NULL)
+           OR (
+             access_grant.scope_type <> 'tenant'
+             AND access_grant.scope_id IS NOT NULL
+             AND (
+               NULLIF(btrim(current_setting('bomi.operating_business_id', true)), '') IS NULL
+               OR bomi.scope_within_operating_business(
+                 access_grant.scope_type,
+                 access_grant.scope_id
+               )
+             )
+           )
+         )
+     ) AS allowed`,
+  );
+  return result.rows[0]?.allowed === true;
+}
+
+/** Fail-closed read authorization for grant administration surfaces. */
+export async function requireAccessManageGrantsAnywhere(
+  client: SessionQueryClient,
+): Promise<void> {
+  if (!(await actorHasManageGrantsAnywhere(client))) {
+    throw new ApiException(403, "permission_denied", "Permission is not granted.");
   }
 }

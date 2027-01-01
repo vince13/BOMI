@@ -120,6 +120,12 @@ describeDb("Multi-business Tranche 3.2 (Finance, evidence, reporting)", () => {
               ($5, $2, 'r2', 'b', 'b/key', 'business', $6, $4) ON CONFLICT DO NOTHING`,
       [evidenceA, tenant, businessA, user, evidenceB, businessB],
     );
+    await admin.query(
+      `INSERT INTO industry_module_activations (tenant_id, module_code, scope_type, scope_id, status, owner_user_account_id)
+       VALUES ($1, 'hospitality', 'business', $2, 'active', $3),
+              ($1, 'construction', 'business', $2, 'active', $3) ON CONFLICT DO NOTHING`,
+      [tenant, businessA, user],
+    );
     const catA = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c1";
     const catB = "c1c1c1c1-c1c1-4c1c-8c1c-c1c1c1c1c1c2";
     await admin.query(

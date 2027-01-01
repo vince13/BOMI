@@ -1,4 +1,5 @@
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
+import { moduleEligibilityEnforced } from "./module-eligibility";
 
 const PERMISSION_GRANT_TABLES = [
   "access_permission_grants",
@@ -56,6 +57,15 @@ export async function listEffectivePermissionGrants(
     present.rows.some((row) => row.table_name === table),
   );
   if (tables.length === 0) return [];
+  const eligibilityClause = moduleEligibilityEnforced()
+    ? `
+          AND bomi.permission_grant_eligible_at_scope(
+            permission.code,
+            permission.duty_scope,
+            access_grant.scope_type,
+            access_grant.scope_id
+          )`
+    : "";
   const union = tables
     .map(
       (table) =>
@@ -64,7 +74,7 @@ export async function listEffectivePermissionGrants(
          JOIN permissions AS permission ON permission.id = access_grant.permission_id
         WHERE access_grant.tenant_id = bomi.current_tenant_id()
           AND access_grant.actor_user_account_id = $1::uuid
-          AND access_grant.status = 'active'${scopeClause}`,
+          AND access_grant.status = 'active'${eligibilityClause}${scopeClause}`,
     )
     .join(" UNION ALL ");
   const result = await client.query<EffectivePermissionGrantRow>(

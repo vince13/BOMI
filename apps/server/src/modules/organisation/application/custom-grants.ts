@@ -32,6 +32,7 @@ const TENANT_TABLES = new Set<PermissionGrantTable>([
   "access_permission_grants",
   "evidence_permission_grants",
   "workflow_permission_grants",
+  "commerce_permission_grants",
 ]);
 
 /**

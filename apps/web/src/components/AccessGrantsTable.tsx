@@ -121,6 +121,9 @@ export function AccessGrantsTable({
               ? group.rows.map((row) => {
                   const id = String(row.id);
                   const active = row.status === "active";
+                  const ineligible = row.ineligible === true;
+                  const canRevokeRow =
+                    row.can_revoke === undefined ? canRevoke : row.can_revoke === true;
                   return (
                     <tr
                       key={id}
@@ -133,9 +136,19 @@ export function AccessGrantsTable({
                         {String(row.permission_code ?? row.permission_id)}
                       </td>
                       <td className="px-3 py-2">{String(row.scope_label ?? row.scope_type)}</td>
-                      <td className="px-3 py-2">{String(row.status)}</td>
                       <td className="px-3 py-2">
-                        {active && canRevoke ? (
+                        {String(row.status)}
+                        {ineligible ? (
+                          <span
+                            className="ml-2 inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800"
+                            data-testid="grant-ineligible-badge"
+                          >
+                            ineligible — activity withdrawn
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-2">
+                        {active && canRevokeRow ? (
                           <GrantRevokeButton grantId={id} resource={revokeResource} />
                         ) : (
                           <span className="text-[var(--bomi-text-muted)]">–</span>

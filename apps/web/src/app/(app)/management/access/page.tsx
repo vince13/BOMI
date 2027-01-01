@@ -24,6 +24,7 @@ import { sanitizeManagementReturnPath } from "../../../../lib/management-workfor
 import { apiGet } from "../../../../lib/api.server";
 import {
   buildNodeLabelMap,
+  buildPermissionDutyScopeMap,
   buildPermissionLabelMap,
   buildUserEmailMap,
   buildUserLabelMap,
@@ -32,10 +33,12 @@ import {
   enrichAccessGrants,
   enrichGrantAuditEvents,
   enrichModuleAccessGrants,
+  enrichModuleActivationHistory,
   filterGrantAuditEvents,
   INDUSTRY_MODULE_OPTIONS,
 } from "../../../../lib/access-admin.server";
 import {
+  canManageGrantsAtScope,
   hasAuditReadAtTenant,
   hasManageGrantsAtTenant,
 } from "../../../../lib/onboarding-permissions";
@@ -47,7 +50,17 @@ import {
   nodesWithinOperatingBusiness,
   readSessionOperatingBusinessId,
 } from "../../../../lib/operating-business-scope.server";
-import { eligibleIndustryModuleIds } from "../../../../lib/module-eligibility";
+import {
+  activeModulesForScope,
+  eligibleIndustryModuleIds,
+  moduleAccessEligibleForScope,
+  permissionEligibleForBusinessActivities,
+} from "../../../../lib/module-eligibility";
+import {
+  RegisteredActivitiesPanel,
+  type ActivityHistoryEntry,
+  type ActivationRow,
+} from "../../../../components/management/RegisteredActivitiesPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +82,7 @@ export default async function ManagementAccessPage({
     modulePermissionGrants,
     moduleGrants,
     moduleActivations,
+    moduleHistoryResult,
     roleTemplates,
     assignments,
     employments,
@@ -85,6 +99,7 @@ export default async function ManagementAccessPage({
     apiGet<JsonRecord[]>("/api/v1/organisation/module-permission-grants"),
     apiGet<JsonRecord[]>("/api/v1/organisation/module-access-grants"),
     apiGet<JsonRecord[]>("/api/v1/organisation/module-activations"),
+    apiGet<JsonRecord[]>("/api/v1/organisation/module-activations/history"),
     apiGet<RoleTemplateSummary[]>("/api/v1/organisation/role-templates"),
     apiGet<JsonRecord[]>("/api/v1/workforce/assignments"),
     apiGet<JsonRecord[]>("/api/v1/workforce/employments"),
@@ -95,7 +110,30 @@ export default async function ManagementAccessPage({
   ]);
 
   const perms = effective.ok ? effective.data : [];
-  if (!hasManageGrantsAtTenant(perms)) {
+  const operatingBusinessId = await readSessionOperatingBusinessId();
+  const scopedHierarchyNodes = nodesWithinOperatingBusiness(nodes, operatingBusinessId);
+  const canManageGrantsAtTenant = hasManageGrantsAtTenant(perms);
+
+  const manageGrantScopes = perms
+    .filter(
+      (permission) =>
+        permission.code === "access.manage_grants" &&
+        permission.scope_type !== "tenant" &&
+        permission.scope_id != null,
+    )
+    .map((permission) => `${permission.scope_type}:${permission.scope_id}`);
+  const canManageGrantsAnywhere =
+    canManageGrantsAtTenant ||
+    manageGrantScopes.some((key) => {
+      if (!operatingBusinessId) return true;
+      const [scopeType, scopeId] = key.split(":");
+      if (scopeType === "business") return scopeId === operatingBusinessId;
+      if (scopeType === "legal_entity") return false;
+      return scopedHierarchyNodes.some(
+        (node) => node.scopeType === scopeType && node.id === scopeId,
+      );
+    });
+  if (!canManageGrantsAnywhere) {
     redirect("/management");
   }
 
@@ -103,19 +141,128 @@ export default async function ManagementAccessPage({
   const userRows = directory.ok ? directory.data : [];
   const permMap = buildPermissionLabelMap(permissionRows);
   const permCatalog = buildPermissionCatalogMap(permissionRows);
+  const permDutyScopeMap = buildPermissionDutyScopeMap(permissionRows);
   const userMap = buildUserLabelMap(userRows);
   const userEmailMap = buildUserEmailMap(userRows);
   const nodeMap = buildNodeLabelMap(nodes);
+  const nodeByScopeKey = new Map(
+    nodes.map((node) => [`${node.scopeType}:${node.id}`, node] as const),
+  );
 
-  const enrichedAccess: JsonRecord[] = accessGrants.ok
-    ? enrichAccessGrants(accessGrants.data, permMap, userMap, userEmailMap, nodeMap)
-    : [];
-  const enrichedModulePermissions: JsonRecord[] = modulePermissionGrants.ok
-    ? enrichAccessGrants(modulePermissionGrants.data, permMap, userMap, userEmailMap, nodeMap)
-    : [];
-  const enrichedModule: JsonRecord[] = moduleGrants.ok
-    ? enrichModuleAccessGrants(moduleGrants.data, userMap, nodeMap)
-    : [];
+  const activationRows: ActivationRow[] = (moduleActivations.ok ? moduleActivations.data : [])
+    .map((row) => ({
+      id: String(row.id ?? ""),
+      module_code: row.module_code == null ? undefined : String(row.module_code),
+      scope_type: row.scope_type == null ? undefined : String(row.scope_type),
+      scope_id: row.scope_id == null ? undefined : String(row.scope_id),
+      status: row.status == null ? undefined : String(row.status),
+    }))
+    .filter((row) => row.id.length > 0);
+
+  const owningBusinessForScope = (scopeType: string, scopeId: string | null): string | null => {
+    if (!scopeId) return null;
+    if (scopeType === "business") return scopeId;
+    if (scopeType === "brand" || scopeType === "branch" || scopeType === "location") {
+      return (
+        nodeByScopeKey.get(`${scopeType}:${scopeId}`)?.businessId ?? operatingBusinessId ?? null
+      );
+    }
+    return null;
+  };
+  const canManageAtScope = (scopeType: string, scopeId: string | null): boolean =>
+    canManageGrantsAtScope(perms, scopeType, scopeId);
+  const decoratePermissionGrantRows = (rows: JsonRecord[]): JsonRecord[] =>
+    rows.map((row) => {
+      const scopeType = String(row.scope_type ?? "");
+      const scopeId = row.scope_id == null ? null : String(row.scope_id);
+      const owningBusinessId = owningBusinessForScope(scopeType, scopeId);
+      const active = activeModulesForScope(activationRows, scopeType, scopeId, owningBusinessId);
+      const code = String(row.permission_code ?? row.code ?? "");
+      const dutyScope = typeof row.duty_scope === "string" ? row.duty_scope : undefined;
+      const ineligible =
+        String(row.status) === "active" &&
+        !permissionEligibleForBusinessActivities(code, active, dutyScope);
+      return {
+        ...row,
+        ineligible,
+        can_revoke: String(row.status) === "active" && canManageAtScope(scopeType, scopeId),
+        within_operating_business:
+          operatingBusinessId != null && owningBusinessId === operatingBusinessId,
+      };
+    });
+  const decorateModuleGrantRows = (rows: JsonRecord[]): JsonRecord[] =>
+    rows.map((row) => {
+      const scopeType = String(row.scope_type ?? "");
+      const scopeId = row.scope_id == null ? null : String(row.scope_id);
+      const owningBusinessId = owningBusinessForScope(scopeType, scopeId);
+      const eligible = moduleAccessEligibleForScope(
+        String(row.source_module ?? ""),
+        String(row.target_module ?? ""),
+        activationRows,
+        scopeType,
+        scopeId,
+        owningBusinessId,
+      );
+      return {
+        ...row,
+        ineligible: String(row.status) === "active" && !eligible,
+        can_revoke: String(row.status) === "active" && canManageAtScope(scopeType, scopeId),
+        within_operating_business:
+          operatingBusinessId != null && owningBusinessId === operatingBusinessId,
+      };
+    });
+
+  const enrichedAccess: JsonRecord[] = decoratePermissionGrantRows(
+    accessGrants.ok
+      ? enrichAccessGrants(
+          accessGrants.data,
+          permMap,
+          userMap,
+          userEmailMap,
+          nodeMap,
+          permDutyScopeMap,
+        )
+      : [],
+  );
+  const enrichedModulePermissions: JsonRecord[] = decoratePermissionGrantRows(
+    modulePermissionGrants.ok
+      ? enrichAccessGrants(
+          modulePermissionGrants.data,
+          permMap,
+          userMap,
+          userEmailMap,
+          nodeMap,
+          permDutyScopeMap,
+        )
+      : [],
+  );
+  const enrichedModule: JsonRecord[] = decorateModuleGrantRows(
+    moduleGrants.ok ? enrichModuleAccessGrants(moduleGrants.data, userMap, nodeMap) : [],
+  );
+  const moduleHistory: ActivityHistoryEntry[] | undefined = moduleHistoryResult.ok
+    ? enrichModuleActivationHistory(
+        moduleHistoryResult.data,
+        userMap,
+        userEmailMap,
+        nodeMap,
+      ).map((row) => ({
+        id: row.id == null ? undefined : String(row.id),
+        module_code: row.module_code == null ? undefined : String(row.module_code),
+        module_label: row.module_label == null ? undefined : String(row.module_label),
+        scope_summary: row.scope_summary == null ? undefined : String(row.scope_summary),
+        actor_label: row.actor_label == null ? undefined : String(row.actor_label),
+        actor_email: row.actor_email == null ? null : String(row.actor_email),
+        action: row.action == null ? undefined : String(row.action),
+        occurred_at:
+          typeof row.occurred_at === "string" || row.occurred_at instanceof Date
+            ? row.occurred_at
+            : undefined,
+        previous_status: row.previous_status == null ? null : String(row.previous_status),
+        status_after: row.status_after == null ? undefined : String(row.status_after),
+        status_transition:
+          row.status_transition == null ? undefined : String(row.status_transition),
+      }))
+    : undefined;
 
   const positionById = new Map(
     (positions.ok ? positions.data : []).map((row) => [String(row.id), String(row.name ?? row.id)]),
@@ -154,14 +301,12 @@ export default async function ManagementAccessPage({
       positionById.get(String(assignment.position_id)) ?? "Position recorded";
   }
 
-  const operatingBusinessId = await readSessionOperatingBusinessId();
-  const scopedHierarchyNodes = nodesWithinOperatingBusiness(nodes, operatingBusinessId);
   const businessNodes = businessNodesForOperatingContext(
     scopedHierarchyNodes.filter((node) => node.scopeType === "business"),
     operatingBusinessId,
   );
-  const grantNodes = scopedHierarchyNodes.filter((node) =>
-    can(perms, "access.manage_grants", node),
+  const grantNodes = scopedHierarchyNodes.filter(
+    (node) => canManageGrantsAtTenant || can(perms, "access.manage_grants", node),
   );
   const activeModulesAtBusiness = new Set(
     (moduleActivations.ok ? moduleActivations.data : [])
@@ -209,7 +354,20 @@ export default async function ManagementAccessPage({
     moduleGrantSelectOptions[0] ??
     "hospitality";
 
-  const canRevoke = hasManageGrantsAtTenant(perms);
+  const canRevoke = canManageGrantsAnywhere;
+  const canManageOperatingActivity =
+    operatingBusinessId != null && canManageAtScope("business", operatingBusinessId);
+  const ineligibleActiveGrantCount =
+    operatingBusinessId && moduleActivations.ok
+      ? [...enrichedAccess, ...enrichedModulePermissions, ...enrichedModule].filter(
+          (row) => row.ineligible === true && row.within_operating_business === true,
+        ).length
+      : 0;
+  const operatingBusinessLabel =
+    businessNodes.find((node) => node.id === operatingBusinessId)?.name ?? "this business";
+  const visibleRoleTemplates = (roleTemplates.ok ? roleTemplates.data : []).filter(
+    (template) => canManageGrantsAtTenant || template.scopeKind !== "tenant",
+  );
   const showGrantAudit = hasAuditReadAtTenant(perms);
   const auditResult = showGrantAudit ? await apiGet<JsonRecord[]>("/api/v1/audit/events") : null;
   const grantAuditRows =
@@ -244,6 +402,30 @@ export default async function ManagementAccessPage({
         <AccessScopesOverview nodes={nodes} />
       </ContentSection>
 
+      {operatingBusinessId && moduleActivations.ok ? (
+        <ContentSection
+          title="Registered activities"
+          description="Industry modules this operating business is authorized to run. Distinct from individual permission grants below."
+        >
+          {ineligibleActiveGrantCount > 0 ? (
+            <Callout tone="warn" title="Ineligible but active grants">
+              {ineligibleActiveGrantCount} active grant
+              {ineligibleActiveGrantCount === 1 ? "" : "s"} at {operatingBusinessLabel} or its
+              lower scopes {ineligibleActiveGrantCount === 1 ? "is" : "are"} no longer eligible
+              for the registered activities here. Rows are preserved for audit — revoke them
+              explicitly in the grant tables below when remediation is required.
+            </Callout>
+          ) : null}
+          <RegisteredActivitiesPanel
+            businessId={operatingBusinessId}
+            businessLabel={operatingBusinessLabel}
+            activations={activationRows}
+            canManage={canManageOperatingActivity}
+            history={moduleHistory}
+          />
+        </ContentSection>
+      ) : null}
+
       <ContentSection
         title="Access permission grants"
         description="One row per user. Expand to see every permission, scope and status; revoke individual credentials inside. Role labels are metadata; effective permissions remain authoritative."
@@ -261,7 +443,8 @@ export default async function ManagementAccessPage({
             <Link href="/management/people#link-login" className="font-medium text-[var(--bomi-copper)]">
               link login
             </Link>
-            ) and resend invite under Membership status below.
+            )
+            {canManageGrantsAtTenant ? " and resend invite under Membership status below." : "."}
           </Callout>
         ) : null}
         <AccessGrantsTable
@@ -290,15 +473,17 @@ export default async function ManagementAccessPage({
         />
       </ContentSection>
 
-      <ContentSection
-        title="Membership status"
-        description="Suspend or revoke a login's tenant access, or reactivate it. The backend and RLS enforce the status on every request."
-      >
-        <MembershipStatusPanel
-          memberships={memberships.ok ? memberships.data : []}
-          currentUserId={session.ok ? session.data.userAccountId : ""}
-        />
-      </ContentSection>
+      {canManageGrantsAtTenant ? (
+        <ContentSection
+          title="Membership status"
+          description="Suspend or revoke a login's tenant access, or reactivate it. The backend and RLS enforce the status on every request."
+        >
+          <MembershipStatusPanel
+            memberships={memberships.ok ? memberships.data : []}
+            currentUserId={session.ok ? session.data.userAccountId : ""}
+          />
+        </ContentSection>
+      ) : null}
 
       <ContentSection
         title="Module access grants"
@@ -347,7 +532,7 @@ export default async function ManagementAccessPage({
             permissions={permissionOptions}
             nodes={grantNodes}
             businessOptions={grantBusinessOptions}
-            allowTenantScope={canRevoke}
+            allowTenantScope={canManageGrantsAtTenant}
             moduleActivations={moduleActivations.ok ? moduleActivations.data : []}
           />
         </div>
@@ -400,7 +585,7 @@ export default async function ManagementAccessPage({
           testId="module-access-grant-create"
         />
         <RoleTemplateApplyForm
-          templates={roleTemplates.ok ? roleTemplates.data : []}
+          templates={visibleRoleTemplates}
           userOptions={userOptions}
           businessOptions={grantBusinessOptions}
         />

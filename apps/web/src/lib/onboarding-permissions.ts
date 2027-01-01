@@ -6,6 +6,25 @@ export function hasManageGrantsAtTenant(permissions: readonly EffectivePermissio
   );
 }
 
+/** True when the actor holds access.manage_grants at any exact scope (tenant or node). */
+export function hasManageGrantsAtAnyScope(permissions: readonly EffectivePermission[]): boolean {
+  return permissions.some((p) => p.code === "access.manage_grants");
+}
+
+/** Exact-scope or tenant-root delegation, matching backend requireAccessManageGrants. */
+export function canManageGrantsAtScope(
+  permissions: readonly EffectivePermission[],
+  scopeType: string,
+  scopeId: string | null,
+): boolean {
+  return permissions.some(
+    (p) =>
+      p.code === "access.manage_grants" &&
+      ((p.scope_type === "tenant" && p.scope_id == null) ||
+        (p.scope_type === scopeType && p.scope_id === scopeId)),
+  );
+}
+
 export function hasAuditReadAtTenant(permissions: readonly EffectivePermission[]): boolean {
   return permissions.some(
     (p) => p.code === "audit.read" && p.scope_type === "tenant" && p.scope_id == null,

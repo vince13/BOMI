@@ -1,6 +1,6 @@
 import { apiGet } from "../../../lib/api.server";
 import {
-  hasManageGrantsAtTenant,
+  hasManageGrantsAtAnyScope,
   mayProvisionTenantLogins,
 } from "../../../lib/onboarding-permissions";
 import { can, listNodes, listPermissions } from "../../../lib/organisation.server";
@@ -436,7 +436,7 @@ export default async function ManagementWorkspace({
           label="People & team"
           description="Invite logins, add staff, link accounts, and apply role templates."
         />
-        {hasManageGrantsAtTenant(permissions) ? (
+        {hasManageGrantsAtAnyScope(permissions) ? (
           <QuickActionLink
             href="/management/access"
             label="Access & permissions"
@@ -445,8 +445,8 @@ export default async function ManagementWorkspace({
         ) : (
           <SurfaceCard className="border-dashed">
             <p className="text-sm leading-relaxed text-[var(--bomi-text-muted)]">
-              Access administration needs tenant-wide <code>access.manage_grants</code>. Contact
-              your administrator if you expected this shortcut.
+              Access administration needs <code>access.manage_grants</code> at a business or
+              tenant scope. Contact your administrator if you expected this shortcut.
             </p>
           </SurfaceCard>
         )}

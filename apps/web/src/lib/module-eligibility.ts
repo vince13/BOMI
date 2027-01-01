@@ -7,6 +7,13 @@ const PREFIX_TO_MODULE: readonly [string, string][] = [
   ["construction.", "construction"],
 ];
 
+export type ModuleActivationLike = {
+  scope_type?: unknown;
+  scope_id?: unknown;
+  module_code?: unknown;
+  status?: unknown;
+};
+
 export function industryModuleForPermissionCode(code: string): string | null {
   for (const [prefix, moduleCode] of PREFIX_TO_MODULE) {
     if (code.startsWith(prefix)) {
@@ -16,18 +23,42 @@ export function industryModuleForPermissionCode(code: string): string | null {
   return null;
 }
 
-export function activeModulesForBusiness(
-  activations: readonly { scope_type?: unknown; scope_id?: unknown; module_code?: unknown; status?: unknown }[],
-  businessId: string,
+/**
+ * Mirrors `bomi.module_active_for_grant_scope`: exact scope for business and
+ * legal_entity; exact node or owning business for brand/branch/location;
+ * tenant scope fails closed for module-gated duties.
+ */
+export function activeModulesForScope(
+  activations: readonly ModuleActivationLike[],
+  scopeType: string | null | undefined,
+  scopeId: string | null | undefined,
+  owningBusinessId?: string | null,
 ): Set<string> {
   const active = new Set<string>();
+  if (!scopeType || !scopeId || scopeType === "tenant") {
+    return active;
+  }
+  const keys = new Set<string>([`${scopeType}:${scopeId}`]);
+  if (
+    (scopeType === "brand" || scopeType === "branch" || scopeType === "location") &&
+    owningBusinessId
+  ) {
+    keys.add(`business:${owningBusinessId}`);
+  }
   for (const row of activations) {
     if (row.status !== "active") continue;
-    if (row.scope_type !== "business") continue;
-    if (String(row.scope_id) !== businessId) continue;
-    active.add(String(row.module_code));
+    if (keys.has(`${String(row.scope_type)}:${String(row.scope_id)}`)) {
+      active.add(String(row.module_code));
+    }
   }
   return active;
+}
+
+export function activeModulesForBusiness(
+  activations: readonly ModuleActivationLike[],
+  businessId: string,
+): Set<string> {
+  return activeModulesForScope(activations, "business", businessId);
 }
 
 export function permissionEligibleForBusinessActivities(
@@ -48,8 +79,22 @@ export function permissionEligibleForBusinessActivities(
   return activeModules.has(industryModule);
 }
 
+export const permissionEligibleForScopeActivities = permissionEligibleForBusinessActivities;
+
+export function moduleAccessEligibleForScope(
+  sourceModule: string,
+  targetModule: string,
+  activations: readonly ModuleActivationLike[],
+  scopeType: string | null | undefined,
+  scopeId: string | null | undefined,
+  owningBusinessId?: string | null,
+): boolean {
+  const active = activeModulesForScope(activations, scopeType, scopeId, owningBusinessId);
+  return active.has(sourceModule) && active.has(targetModule);
+}
+
 export function eligibleIndustryModuleIds(
-  activations: readonly { scope_type?: unknown; scope_id?: unknown; module_code?: unknown; status?: unknown }[],
+  activations: readonly ModuleActivationLike[],
   businessId: string,
 ): string[] {
   const active = activeModulesForBusiness(activations, businessId);

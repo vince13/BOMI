@@ -96,17 +96,6 @@ export async function applyRoleTemplateGrants(
       "Workforce permissions in this template need an anchor business.",
     );
   }
-  if (
-    template.scopeKind === "tenant" &&
-    template.permissionCodes.some((code) => code.startsWith("workforce.")) &&
-    !input.anchorBusinessScopeId
-  ) {
-    throw new ApiException(
-      400,
-      "anchor_business_required",
-      "Workforce permissions in this template need an anchor business.",
-    );
-  }
 
   if (template.scopeKind === "business" && input.scopeId) {
     const scopeOk = await client.query(
@@ -119,12 +108,34 @@ export async function applyRoleTemplateGrants(
   }
 
   const businessScopeId = template.scopeKind === "business" ? input.scopeId : null;
-  if (businessScopeId) {
+  const dutyRows = await client.query<{ code: string; duty_scope: string }>(
+    `SELECT code, duty_scope FROM permissions WHERE code = ANY($1::text[])`,
+    [[...template.permissionCodes]],
+  );
+  const dutyScopeByCode = new Map(dutyRows.rows.map((row) => [row.code, row.duty_scope]));
+  const codesByScope = new Map<
+    string,
+    { scopeType: PermissionScopeType; scopeId: string | null; codes: string[] }
+  >();
+  for (const code of template.permissionCodes) {
+    const { scopeType, scopeId } = resolveGrantScopeForCode(
+      code,
+      template.scopeKind,
+      businessScopeId,
+      input.anchorBusinessScopeId ?? null,
+    );
+    const key = `${scopeType}:${scopeId ?? ""}`;
+    const group = codesByScope.get(key) ?? { scopeType, scopeId, codes: [] };
+    group.codes.push(code);
+    codesByScope.set(key, group);
+  }
+  for (const group of codesByScope.values()) {
     await assertPermissionsEligibleAtScope(
       client,
-      "business",
-      businessScopeId,
-      template.permissionCodes,
+      group.scopeType,
+      group.scopeId,
+      group.codes,
+      dutyScopeByCode,
     );
   }
   let inserted = 0;

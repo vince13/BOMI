@@ -24,7 +24,7 @@ export const MODULE_ACCESS: ReadonlyArray<{
     prefix: "/management/people",
     anyOf: ["workforce.read", "workforce.manage_employment", "access.manage_grants"],
   },
-  { prefix: "/management/access", anyOf: ["access.manage_grants"], tenantScope: true },
+  { prefix: "/management/access", anyOf: ["access.manage_grants"] },
   {
     prefix: "/management/recruitment",
     anyOf: ["recruitment.read", "recruitment.manage", "recruitment.hire"],

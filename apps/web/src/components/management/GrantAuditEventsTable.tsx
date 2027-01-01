@@ -125,6 +125,13 @@ export function GrantAuditEventsTable({
                         <Detail label="Permission / route" value={formatValue(row.permission_code)} />
                         <Detail label="What it means" value={formatValue(row.permission_meaning)} />
                         <Detail label="Scope" value={formatValue(row.scope_summary)} />
+                        <Detail
+                          label="Status transition"
+                          value={formatValue(row.status_transition ?? row.status_after)}
+                        />
+                        {row.status_before && row.status_before !== "–" ? (
+                          <Detail label="Status before" value={formatValue(row.status_before)} />
+                        ) : null}
                         <Detail label="Status in event" value={formatValue(row.status_after)} />
                       </dl>
                     ) : null}

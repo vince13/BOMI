@@ -498,20 +498,20 @@ flowchart LR
 | Multi-business per tenant | **Confirmed** |
 | Multi-module per business (schema) | **Confirmed** |
 | Onboarding activity selection + server gate | **Confirmed** (WP11) |
-| POST module activation (tenant admin) | **Partial** |
-| POST withdraw / activity UI | **Proposed** |
-| Industries nav reflects activities | **Proposed** (currently permission-based) |
+| POST module activation (tenant + business-scoped grant admin) | **Implemented locally (CI-03; staging deployment pending)** |
+| Withdraw / reactivate API + impact preview + audit history + PWA (`/management/access`) | **Implemented locally (CI-03; staging deployment pending)** — see `BOMI-CI-03-IMPLEMENTATION-AND-LOCAL-ACCEPTANCE-001.md` |
+| Industries nav reflects activities | **Deferred (CI-03.1)** (currently permission-based) |
 | Model A/B end-to-end PWA | **Partial** (API yes, UI wiring no) |
 | Business archive/suspend API | **Proposed** (schema partial) |
 | Org rename after creation | **Proposed** |
-| MB-WP11 eligibility | **Confirmed** (baseline `5f7b2dc`) |
+| MB-WP11 eligibility + CI-03 P-1/P-2 enforcement (`0095`) | **Confirmed (MB-WP11 staging) / Implemented locally (CI-03 `0095`; staging deployment pending)** |
 
 ---
 
 ## 18. Final decision summary (direct answers)
 
 1. **Can an authorized user change core activities after activation?**  
-   **Only partially:** a holder of **tenant-scoped `access.manage_grants`** can **add** activities via `POST /api/v1/organisation/module-activations`. There is **no supported withdraw/deactivate API or UI**, and **business-scoped administrators cannot** manage activities. **No** — for the typical business administrator.
+   **Yes (implemented locally under CI-03; staging/production release pending separate approval):** both **tenant-scoped** and **business-scoped** holders of `access.manage_grants` can **register** (`POST /api/v1/organisation/module-activations`), **preview withdrawal impact** (`GET /api/v1/organisation/module-activations/impact-preview`), **withdraw and reactivate** (`PATCH /api/v1/organisation/module-activations/:id`), and inspect **activity audit history** (`GET /api/v1/organisation/module-activations/history`) via API and `/management/access` (`RegisteredActivitiesPanel`), with P-1 grant preservation + immediate ineligibility enforcement (`0095`) and P-2 explicit audited revocation. Hosted staging still runs the pre-CI-03 build until `0095` and the CI-03 release are separately approved.
 
 2. **Where should this live?**  
    **Business profile / business settings** → **Registered activities**, plus tenant admin oversight for cross-business governance.

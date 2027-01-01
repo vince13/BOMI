@@ -16,7 +16,7 @@ import { FormCard } from "./FormCard";
 import { PermissionPicker, type PermissionOption } from "./PermissionPicker";
 import { SearchPick } from "./SearchPick";
 import {
-  activeModulesForBusiness,
+  activeModulesForScope,
   permissionEligibleForBusinessActivities,
 } from "../lib/module-eligibility";
 
@@ -123,15 +123,31 @@ export function AccessGrantForm({
   }, [userId, scopeType, scopeId, permissions]);
 
   const scopedNodes = nodes.filter((node) => node.scopeType === scopeType);
+  const selectedNode = scopedNodes.find((node) => node.id === scopeId);
+  const owningBusinessId =
+    scopeType === "business"
+      ? scopeId
+      : (selectedNode?.businessId ?? null);
   const permissionsForPicker = useMemo(() => {
-    if (scopeType !== "business" || !scopeId) {
+    if (scopeType === "tenant" || !scopeId) {
+      if (scopeType === "tenant") {
+        const active = activeModulesForScope(moduleActivations, "tenant", null);
+        return permissions.filter((permission) =>
+          permissionEligibleForBusinessActivities(permission.code, active, permission.dutyScope),
+        );
+      }
       return permissions;
     }
-    const active = activeModulesForBusiness(moduleActivations, scopeId);
+    const active = activeModulesForScope(
+      moduleActivations,
+      scopeType,
+      scopeId,
+      owningBusinessId,
+    );
     return permissions.filter((permission) =>
       permissionEligibleForBusinessActivities(permission.code, active, permission.dutyScope),
     );
-  }, [moduleActivations, permissions, scopeId, scopeType]);
+  }, [moduleActivations, owningBusinessId, permissions, scopeId, scopeType]);
   const needsAnchor = useMemo(
     () =>
       scopeType === "tenant" &&

@@ -4,6 +4,8 @@ export interface NodeChoice {
   id: string;
   name: string;
   scopeType: NodeType;
+  /** Owning business for business/brand/branch/location nodes (mirrors bomi.scope_business_id). */
+  businessId?: string | null;
 }
 export interface EffectivePermission {
   code: string;
@@ -30,10 +32,34 @@ export async function listNodesDetailed(): Promise<NodeListing> {
       result: await apiGet<Array<{ id: string; name: string }>>(group.path),
     })),
   );
+  const rawRows = (
+    scopeType: NodeType,
+  ): Array<{ id: string; name: string; business_id?: string | null; branch_id?: string | null }> => {
+    const entry = results.find((item) => item.scopeType === scopeType);
+    return entry?.result.ok ? (entry.result.data as Array<Record<string, unknown>>) as Array<{
+      id: string;
+      name: string;
+      business_id?: string | null;
+      branch_id?: string | null;
+    }> : [];
+  };
+  const branchBusiness = new Map(
+    rawRows("branch").map((row) => [row.id, row.business_id ?? null]),
+  );
+  const nodes: NodeChoice[] = [];
+  for (const scopeType of ["legal_entity", "business", "brand", "branch", "location"] as const) {
+    for (const row of rawRows(scopeType)) {
+      let businessId: string | null = null;
+      if (scopeType === "business") businessId = row.id;
+      else if (scopeType === "brand" || scopeType === "branch") businessId = row.business_id ?? null;
+      else if (scopeType === "location" && row.branch_id) {
+        businessId = branchBusiness.get(row.branch_id) ?? null;
+      }
+      nodes.push({ id: row.id, name: row.name, scopeType, businessId });
+    }
+  }
   return {
-    nodes: results.flatMap(({ result, scopeType }) =>
-      result.ok ? result.data.map((row) => ({ id: row.id, name: row.name, scopeType })) : [],
-    ),
+    nodes,
     unavailable: results.some(({ result }) => !result.ok),
   };
 }

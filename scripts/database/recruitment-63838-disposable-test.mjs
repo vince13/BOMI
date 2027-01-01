@@ -67,6 +67,15 @@ try {
       "database/migrations/0059_recruitment_vacancy_management.sql",
       "database/policies/035_recruitment_opening_events_rls.sql",
       "database/migrations/0060_recruitment_consent_and_test_intake.sql",
+      "database/migrations/0064_recruitment_business_settings.sql",
+      "database/policies/036_recruitment_business_settings_rls.sql",
+      "database/migrations/0065_recruitment_optional_applicant_consent.sql",
+      "database/migrations/0066_recruitment_application_participants.sql",
+      "database/policies/037_recruitment_application_participants_rls.sql",
+      "database/migrations/0067_recruitment_application_archive.sql",
+      "database/migrations/0092_multi_business_operating_context.sql",
+      "database/migrations/0093_multi_business_scope_and_provisioning.sql",
+      "database/migrations/0095_ci_03_module_activation_authorization.sql",
     ]);
   } else {
     await applyFiles(admin, [
@@ -75,6 +84,15 @@ try {
       "database/migrations/0059_recruitment_vacancy_management.sql",
       "database/policies/035_recruitment_opening_events_rls.sql",
       "database/migrations/0060_recruitment_consent_and_test_intake.sql",
+      "database/migrations/0064_recruitment_business_settings.sql",
+      "database/policies/036_recruitment_business_settings_rls.sql",
+      "database/migrations/0065_recruitment_optional_applicant_consent.sql",
+      "database/migrations/0066_recruitment_application_participants.sql",
+      "database/policies/037_recruitment_application_participants_rls.sql",
+      "database/migrations/0067_recruitment_application_archive.sql",
+      "database/migrations/0092_multi_business_operating_context.sql",
+      "database/migrations/0093_multi_business_scope_and_provisioning.sql",
+      "database/migrations/0095_ci_03_module_activation_authorization.sql",
     ]);
   }
 
