@@ -89,7 +89,7 @@ export const MODULE_ACCESS: ReadonlyArray<{
   },
   {
     prefix: "/businesses/add",
-    anyOf: ["shared.initiate_business_activation"],
+    anyOf: ["access.manage_grants", "shared.initiate_business_activation"],
     tenantScope: true,
   },
 ];

@@ -7,6 +7,7 @@ import {
 import { assessOnboardingDraft } from "../apps/web/src/lib/onboarding-draft-readiness";
 import {
   canActivateOnboardingSession,
+  canInitiateBusinessActivationAtTenant,
   canManageOrganisationProfileAtScope,
   hasInitiateBusinessActivationAtTenant,
 } from "../apps/web/src/lib/onboarding-permissions";
@@ -59,6 +60,21 @@ describe("BL-01 & BL-02 contracts (validation, permissions, onboarding readiness
           linkedActivation: null,
         }),
       ).toBe(true);
+    });
+
+    it("Option A (BL01-PROD-001): authorises tenant-root access.manage_grants for /businesses/add and activation initiation, denying business-scoped grants", () => {
+      const tenantAdminPerms = [perm("access.manage_grants", "tenant", null)];
+      const bizAdminPerms = [perm("access.manage_grants", "business", "00000000-0000-4000-8000-000000000077")];
+      const memberPerms = [perm("workflow.read", "tenant", null)];
+
+      expect(canInitiateBusinessActivationAtTenant(tenantAdminPerms)).toBe(true);
+      expect(canAccessPath("/businesses/add", tenantAdminPerms, true)).toBe(true);
+
+      expect(canInitiateBusinessActivationAtTenant(bizAdminPerms)).toBe(false);
+      expect(canAccessPath("/businesses/add", bizAdminPerms, true)).toBe(false);
+
+      expect(canInitiateBusinessActivationAtTenant(memberPerms)).toBe(false);
+      expect(canAccessPath("/businesses/add", memberPerms, true)).toBe(false);
     });
 
     it("allows confirmed Model A initiator holding shared.initiate_business_activation to activate", () => {

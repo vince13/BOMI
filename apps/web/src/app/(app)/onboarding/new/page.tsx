@@ -6,7 +6,7 @@ import { PageBreadcrumbs } from "../../../../components/PageBreadcrumbs";
 import { PageHeader } from "../../../../components/PageHeader";
 import { RecordPanel } from "../../../../components/RecordPanel";
 import { apiGet } from "../../../../lib/api.server";
-import { hasInitiateBusinessActivationAtTenant } from "../../../../lib/onboarding-permissions";
+import { canInitiateBusinessActivationAtTenant } from "../../../../lib/onboarding-permissions";
 import { listNodes, listPermissions } from "../../../../lib/organisation.server";
 import type { JsonRecord } from "../../../../lib/records";
 
@@ -47,7 +47,7 @@ export default async function OnboardingNewPage({
         .map((row) => ({ id: String(row.id), name: String(row.name ?? row.id) }))
     : [];
   const perms = permissions.ok ? permissions.data : [];
-  const canInitiate = hasInitiateBusinessActivationAtTenant(perms);
+  const canInitiate = canInitiateBusinessActivationAtTenant(perms);
 
   if (arrangement) {
     return (

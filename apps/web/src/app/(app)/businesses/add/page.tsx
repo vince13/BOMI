@@ -25,8 +25,8 @@ export default async function AddBusinessPage() {
         />
         <SurfaceCard>
           <p className="text-sm text-[var(--bomi-text-muted)]">
-            You do not hold <code>shared.initiate_business_activation</code> at tenant scope. Contact
-            your group owner or platform support.
+            You do not hold tenant-root <code>access.manage_grants</code> authority. Contact
+            your organisation owner or tenant administrator.
           </p>
         </SurfaceCard>
       </>

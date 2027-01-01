@@ -67,9 +67,9 @@ export function AddBusinessOnboardingFlow({
     return (
       <Callout tone="warn" title="Business activation authority required">
         <p className="text-sm">
-          Initiating a {isGroup ? "group (Model A)" : "independent (Model B)"} business requires{" "}
-          <code className="text-xs">shared.initiate_business_activation</code> at tenant scope.
-          Contact your organisation owner or access administrator.
+          Initiating a {isGroup ? "group (Model A)" : "independent (Model B)"} business requires
+          tenant-root <code className="text-xs">access.manage_grants</code> authority.
+          Contact your organisation owner or tenant administrator.
         </p>
         <p className="mt-2 text-sm">
           <Link href="/businesses/add" className="font-medium text-[var(--bomi-copper)]">

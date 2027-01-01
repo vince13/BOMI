@@ -1,11 +1,10 @@
 import { ApiException } from "../../../api/api-exception";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
-import { assertScopeWithinOperatingBusiness } from "./operating-context-enforcement";
 import {
   INDUSTRY_MODULE_PERMISSION_GRANT_TABLES,
   type IndustryModulePermissionGrantTable,
 } from "./module-permission-grant-tables";
-import { requireAccessManageGrants, type PermissionScopeType } from "./require-permission";
+import { requireAccessManageGrants } from "./require-permission";
 
 export type ModulePermissionGrantRow = {
   id: string;

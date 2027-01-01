@@ -17,6 +17,20 @@ export function hasInitiateBusinessActivationAtTenant(
   );
 }
 
+/**
+ * Option A (BL01-PROD-001): Tenant-root `access.manage_grants` (or explicit tenant-root
+ * `shared.initiate_business_activation`) authorises initiating Model A and Model B
+ * business activations. Business-scoped `access.manage_grants` does not qualify.
+ */
+export function canInitiateBusinessActivationAtTenant(
+  permissions: readonly EffectivePermission[],
+): boolean {
+  return (
+    hasManageGrantsAtTenant(permissions) ||
+    hasInitiateBusinessActivationAtTenant(permissions)
+  );
+}
+
 export interface LinkedBusinessActivationSummary {
   id: string;
   arrangement: string;

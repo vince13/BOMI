@@ -2,7 +2,36 @@ import { ApiException } from "../../../api/api-exception";
 import type { SessionQueryClient } from "../../../infrastructure/database/authorised-session";
 import { insertIdempotentGrant } from "./apply-role-template";
 import { grantTableForPermissionCode } from "./permission-grant-table";
-import { requirePermission } from "./require-permission";
+import { permissionGranted } from "./require-permission";
+
+/**
+ * Option A (BL01-PROD-001): Tenant-root `access.manage_grants` authorises business activation
+ * initiation, confirmation, linking, and independent-tenant provisioning within the active
+ * session tenant (explicit tenant-root `shared.initiate_business_activation` remains supported).
+ * Business-scoped `access.manage_grants`, revoked/inactive grants, ordinary members, and
+ * cross-tenant actors are strictly denied.
+ */
+async function requireBusinessActivationInitiatorAuthority(
+  client: SessionQueryClient,
+): Promise<void> {
+  const hasTenantManageGrants = await permissionGranted(client, {
+    permissionCode: "access.manage_grants",
+    scopeType: "tenant",
+    scopeId: null,
+  });
+  if (hasTenantManageGrants) {
+    return;
+  }
+  const hasLegacyInitiate = await permissionGranted(client, {
+    permissionCode: "shared.initiate_business_activation",
+    scopeType: "tenant",
+    scopeId: null,
+  });
+  if (hasLegacyInitiate) {
+    return;
+  }
+  throw new ApiException(403, "permission_denied", "Permission is not granted.");
+}
 
 async function grantInitiatorModelAOperateAccess(
   client: SessionQueryClient,
@@ -74,11 +103,7 @@ export async function createBusinessActivationRequest(
   client: SessionQueryClient,
   input: { arrangement: ActivationArrangement; hostTenantId: string },
 ) {
-  await requirePermission(client, {
-    permissionCode: "shared.initiate_business_activation",
-    scopeType: "tenant",
-    scopeId: null,
-  });
+  await requireBusinessActivationInitiatorAuthority(client);
   const actor = await client.query<{ id: string }>(
     `SELECT bomi.current_user_account_id() AS id`,
   );
@@ -102,6 +127,7 @@ export async function confirmBusinessActivationOwner(
   client: SessionQueryClient,
   requestId: string,
 ) {
+  await requireBusinessActivationInitiatorAuthority(client);
   const actor = await client.query<{ id: string }>(
     `SELECT bomi.current_user_account_id() AS id`,
   );
@@ -146,6 +172,7 @@ export async function provisionIndependentTenantActivation(
   requestId: string,
   legalName: string,
 ) {
+  await requireBusinessActivationInitiatorAuthority(client);
   const locked = await client.query<{
     id: string;
     status: string;
@@ -155,7 +182,9 @@ export async function provisionIndependentTenantActivation(
   }>(
     `SELECT id, status, arrangement, owner_confirmed_at, provisioned_tenant_id
        FROM business_activation_requests
-      WHERE id = $1::uuid AND host_tenant_id = bomi.current_tenant_id()
+      WHERE id = $1::uuid
+        AND host_tenant_id = bomi.current_tenant_id()
+        AND initiator_user_account_id = bomi.current_user_account_id()
       FOR UPDATE`,
     [requestId],
   );
@@ -263,6 +292,7 @@ export async function linkActivationOnboardingSession(
   requestId: string,
   sessionId: string,
 ) {
+  await requireBusinessActivationInitiatorAuthority(client);
   const existing = await client.query<{
     id: string;
     onboarding_session_id: string | null;

@@ -986,4 +986,333 @@ describeDb("BL-01 & BL-02 — Onboarding Completion, Identity Clarity & Profile 
         .expect(404);
     });
   });
+
+  // ---------------------------------------------------------------------------
+  // PART 4: BL01-PROD-001 Remediation (Option A — Tenant-root access.manage_grants)
+  // ---------------------------------------------------------------------------
+  describe("BL01-PROD-001 (Option A) — Tenant-root access.manage_grants activation authority", () => {
+    it("11. Positive Model A: tenant-root access.manage_grants holder (WITHOUT shared.initiate_business_activation) completes full Model A initiation, confirmation, linking, activation, starter grants & idempotency", async () => {
+      // Confirm tenantAdmin does NOT hold shared.initiate_business_activation in DB
+      const legacyCheck = await admin.query<{ cnt: number }>(
+        `SELECT count(*)::int AS cnt
+           FROM access_permission_grants AS g
+           JOIN permissions AS p ON p.id = g.permission_id
+          WHERE g.tenant_id = $1
+            AND g.actor_user_account_id = $2
+            AND p.code = 'shared.initiate_business_activation'
+            AND g.status = 'active'`,
+        [tenant1, tenantAdmin],
+      );
+      expect(legacyCheck.rows[0]?.cnt).toBe(0);
+
+      // Initiate Model A using tenant-root access.manage_grants only
+      const created = await request(app.getHttpServer())
+        .post("/api/v1/business-activations")
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ arrangement: "model_a" })
+        .expect(201);
+      const activationId = created.body.id as string;
+      expect(activationId).toBeTruthy();
+
+      // Confirm owner + idempotent repeat + audit record
+      await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${activationId}/confirm-owner`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .expect(200);
+      await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${activationId}/confirm-owner`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .expect(200);
+
+      const confirmAudit = await admin.query<{ cnt: number }>(
+        `SELECT count(*)::int AS cnt
+           FROM audit_events
+          WHERE tenant_id = $1
+            AND actor_user_account_id = $2
+            AND action = 'business_activation_owner_confirmed'
+            AND object_id = $3::uuid`,
+        [tenant1, tenantAdmin, activationId],
+      );
+      expect(confirmAudit.rows[0]?.cnt).toBe(1);
+
+      // Create onboarding session reusing existing LE & link idempotently
+      const sessionRes = await request(app.getHttpServer())
+        .post("/api/v1/onboarding")
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({
+          scopeType: "tenant",
+          scopeId: null,
+          draftContent: {
+            arrangement: "model_a",
+            business: {
+              existingLegalEntityId: le1,
+              legalName: "Host Primary Legal Entity Ltd",
+              operatingName: "Option A Model A Logistics",
+            },
+            proposedLocation: { name: "Port Harcourt Depot" },
+            activation: {
+              bootstrapAdminUserAccountId: clientAdminUser,
+              industryModules: ["construction"],
+            },
+          },
+        })
+        .expect(201);
+      const sessionId = sessionRes.body.id as string;
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${activationId}/link-onboarding`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ onboardingSessionId: sessionId })
+        .expect(200);
+      const linkRetry = await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${activationId}/link-onboarding`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ onboardingSessionId: sessionId })
+        .expect(200);
+      expect(linkRetry.body.idempotent).toBe(true);
+
+      // Submit, independent reviewer approve, activate + idempotent retry
+      const submitRes = await request(app.getHttpServer())
+        .post(`/api/v1/onboarding/${sessionId}/submit`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ expectedRevision: 1 })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post(`/api/v1/onboarding/${sessionId}/approve`)
+        .set(authHeaders(subReviewer, tenant1))
+        .send({ revisionId: submitRes.body.revisionId, reason: "Option A Model A approval" })
+        .expect(201);
+      const approved = await request(app.getHttpServer())
+        .get(`/api/v1/onboarding/${sessionId}`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .expect(200);
+
+      const act1 = await request(app.getHttpServer())
+        .post(`/api/v1/onboarding/${sessionId}/activate`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ expectedRevision: Number(approved.body.revision) })
+        .expect(200);
+      expect(act1.body.status).toBe("activated");
+      expect(act1.body.legalEntityId).toBe(le1);
+      const newBizId = act1.body.businessId as string;
+
+      const act2 = await request(app.getHttpServer())
+        .post(`/api/v1/onboarding/${sessionId}/activate`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ expectedRevision: Number(approved.body.revision) })
+        .expect(200);
+      expect(act2.body.idempotent).toBe(true);
+      expect(act2.body.businessId).toBe(newBizId);
+
+      // Verify Model A activation request transitioned to active & starter grants wrote cleanly
+      const reqState = await admin.query<{ status: string }>(
+        `SELECT status FROM business_activation_requests WHERE id = $1::uuid`,
+        [activationId],
+      );
+      expect(reqState.rows[0]?.status).toBe("active");
+      const starterGrants = await admin.query<{ code: string }>(
+        `SELECT p.code FROM inventory_permission_grants g JOIN permissions p ON p.id = g.permission_id
+          WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.scope_id = $3 AND g.status = 'active'
+         UNION ALL
+         SELECT p.code FROM workforce_permission_grants g JOIN permissions p ON p.id = g.permission_id
+          WHERE g.tenant_id = $1 AND g.actor_user_account_id = $2 AND g.scope_id = $3 AND g.status = 'active'
+         ORDER BY 1`,
+        [tenant1, tenantAdmin, newBizId],
+      );
+      expect(starterGrants.rows.map((r) => r.code)).toEqual(["inventory.read", "workforce.read"]);
+    });
+
+    it("12. Positive Model B: tenant-root access.manage_grants holder (WITHOUT shared.initiate_business_activation) provisions independent tenant idempotently with audited bootstrap permissions", async () => {
+      const created = await request(app.getHttpServer())
+        .post("/api/v1/business-activations")
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ arrangement: "model_b" })
+        .expect(201);
+      const activationId = created.body.id as string;
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${activationId}/confirm-owner`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .expect(200);
+
+      const prov1 = await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${activationId}/provision-independent`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ legalName: "Option A Independent Holdings Ltd" })
+        .expect(200);
+      const newTenantId = prov1.body.provisionedTenantId as string;
+      expect(newTenantId).toBeTruthy();
+      expect(newTenantId).not.toBe(tenant1);
+
+      // Idempotent retry returns the exact same tenant and does not create duplicates
+      const prov2 = await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${activationId}/provision-independent`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ legalName: "Option A Independent Holdings Ltd" })
+        .expect(200);
+      expect(prov2.body.idempotent).toBe(true);
+      expect(prov2.body.provisionedTenantId).toBe(newTenantId);
+
+      // Audit record written in host tenant
+      const provAudit = await admin.query<{ cnt: number }>(
+        `SELECT count(*)::int AS cnt
+           FROM audit_events
+          WHERE tenant_id = $1
+            AND actor_user_account_id = $2
+            AND action = 'independent_tenant_provisioned'
+            AND object_id = $3::uuid`,
+        [tenant1, tenantAdmin, newTenantId],
+      );
+      expect(provAudit.rows[0]?.cnt).toBe(1);
+
+      // Owner bootstrap permissions inside the newly provisioned independent tenant
+      const eff = await request(app.getHttpServer())
+        .get("/api/v1/operational/effective-permissions")
+        .set(authHeaders(subTenantAdmin, newTenantId))
+        .expect(200);
+      const codes = (eff.body as Array<{ code: string }>).map((r) => r.code);
+      expect(codes).toContain("access.manage_grants");
+      expect(codes).toContain("workflow.read");
+      expect(codes).toContain("workflow.submit");
+      expect(codes).not.toContain("workflow.approve");
+    });
+
+    it("13. Negative HTTP & direct PostgreSQL RLS/function security probes: business-scoped admin, ordinary member, unauthenticated, cross-tenant, operating-business elevation, and revoked grant all denied", async () => {
+      async function withAppActor(
+        targetTenantId: string,
+        actorUserAccountId: string,
+        work: (c: Client) => Promise<void>,
+      ): Promise<void> {
+        await appClient.query("BEGIN");
+        await appClient.query("SET LOCAL ROLE bomi_app");
+        await appClient.query(`SELECT set_config('bomi.tenant_id', $1, true)`, [targetTenantId]);
+        await appClient.query(`SELECT set_config('bomi.user_account_id', $1, true)`, [actorUserAccountId]);
+        try {
+          await work(appClient);
+          await appClient.query("COMMIT");
+        } catch (err) {
+          await appClient.query("ROLLBACK");
+          throw err;
+        }
+      }
+
+      // A. Business-scoped access.manage_grants DENIED Model A & Model B (with and without operating-business header)
+      for (const arrangement of ["model_a", "model_b"] as const) {
+        await request(app.getHttpServer())
+          .post("/api/v1/business-activations")
+          .set(authHeaders(subBizAAdmin, tenant1))
+          .send({ arrangement })
+          .expect(403);
+        await request(app.getHttpServer())
+          .post("/api/v1/business-activations")
+          .set(authHeaders(subBizAAdmin, tenant1, bizA))
+          .send({ arrangement })
+          .expect(403);
+      }
+
+      // B. Ordinary member DENIED Model A & Model B
+      for (const arrangement of ["model_a", "model_b"] as const) {
+        await request(app.getHttpServer())
+          .post("/api/v1/business-activations")
+          .set(authHeaders(subOrdinary, tenant1))
+          .send({ arrangement })
+          .expect(403);
+      }
+
+      // C. Unauthenticated requests DENIED (401)
+      await request(app.getHttpServer())
+        .post("/api/v1/business-activations")
+        .set("x-tenant-id", tenant1)
+        .send({ arrangement: "model_a" })
+        .expect(401);
+
+      // D. Cross-tenant admin (holds tenant-root access.manage_grants in tenant2 ONLY) DENIED in tenant1
+      await request(app.getHttpServer())
+        .post("/api/v1/business-activations")
+        .set(authHeaders(subTenant2Admin, tenant1))
+        .send({ arrangement: "model_b" })
+        .expect(403);
+
+      // E. Direct PostgreSQL bomi_app RLS & SECURITY DEFINER probes:
+      //    - Business-scoped admin cannot insert into business_activation_requests OR call provision_independent_tenant_for_initiator
+      await expect(
+        withAppActor(tenant1, bizAAdmin, async (c) => {
+          await c.query(
+            `INSERT INTO public.business_activation_requests (initiator_user_account_id, arrangement, host_tenant_id, status)
+             VALUES ($1::uuid, 'model_a', $2::uuid, 'draft')`,
+            [bizAAdmin, tenant1],
+          );
+        }),
+      ).rejects.toThrow(/row-level security/i);
+
+      await expect(
+        withAppActor(tenant1, bizAAdmin, async (c) => {
+          await c.query(`SELECT bomi.provision_independent_tenant_for_initiator('Bypass Biz Admin Ltd')`);
+        }),
+      ).rejects.toThrow(/business activation is not granted/i);
+
+      //    - Cross-tenant admin cannot provision using tenant1 context
+      await expect(
+        withAppActor(tenant1, tenant2Admin, async (c) => {
+          await c.query(`SELECT bomi.provision_independent_tenant_for_initiator('Cross Tenant Bypass Ltd')`);
+        }),
+      ).rejects.toThrow(/active session tenant and actor are required|business activation is not granted/i);
+
+      // F. Real supported grant -> use -> revoke -> immediately denied lifecycle (NO privileged fixture bypass!)
+      const pManageRes = await admin.query<{ id: string }>(
+        `SELECT id FROM permissions WHERE code = 'access.manage_grants'`,
+      );
+      const pManageId = pManageRes.rows[0]!.id;
+
+      // Appoint reviewerUser as tenant-root access.manage_grants via real API
+      const granted = await request(app.getHttpServer())
+        .post("/api/v1/organisation/access-grants")
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({
+          actorUserAccountId: reviewerUser,
+          permissionId: pManageId,
+          scopeType: "tenant",
+          scopeId: null,
+        })
+        .expect(201);
+      const grantId = granted.body.id as string;
+
+      // Newly granted tenant-root admin CAN create a Model B draft
+      const revDraft = await request(app.getHttpServer())
+        .post("/api/v1/business-activations")
+        .set(authHeaders(subReviewer, tenant1))
+        .send({ arrangement: "model_b" })
+        .expect(201);
+      const revActivationId = revDraft.body.id as string;
+
+      // Revoke that tenant-root grant via real API
+      await request(app.getHttpServer())
+        .patch(`/api/v1/organisation/access-grants/${grantId}`)
+        .set(authHeaders(subTenantAdmin, tenant1))
+        .send({ status: "revoked" })
+        .expect(200);
+
+      // Immediately DENIED creating new activation, confirming prior draft, provisioning, AND direct SQL function call
+      await request(app.getHttpServer())
+        .post("/api/v1/business-activations")
+        .set(authHeaders(subReviewer, tenant1))
+        .send({ arrangement: "model_a" })
+        .expect(403);
+      await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${revActivationId}/confirm-owner`)
+        .set(authHeaders(subReviewer, tenant1))
+        .expect(403);
+      await request(app.getHttpServer())
+        .post(`/api/v1/business-activations/${revActivationId}/provision-independent`)
+        .set(authHeaders(subReviewer, tenant1))
+        .send({ legalName: "Revoked Admin Attempt Ltd" })
+        .expect(403);
+
+      await expect(
+        withAppActor(tenant1, reviewerUser, async (c) => {
+          await c.query(`SELECT bomi.provision_independent_tenant_for_initiator('Revoked SQL Attempt Ltd')`);
+        }),
+      ).rejects.toThrow(/business activation is not granted/i);
+    });
+  });
 });
