@@ -18,13 +18,23 @@ export const MODULE_ACCESS: ReadonlyArray<{
   { prefix: "/", anyOf: [] },
   {
     prefix: "/management",
-    anyOf: ["workforce.read", "access.manage_grants", "recruitment.read", "recruitment.manage"],
+    anyOf: [
+      "workforce.read",
+      "access.manage_grants",
+      "shared.manage_organisation",
+      "recruitment.read",
+      "recruitment.manage",
+    ],
+  },
+  {
+    prefix: "/management/organisation",
+    anyOf: ["workforce.read", "access.manage_grants", "shared.manage_organisation"],
   },
   {
     prefix: "/management/people",
     anyOf: ["workforce.read", "workforce.manage_employment", "access.manage_grants"],
   },
-  { prefix: "/management/access", anyOf: ["access.manage_grants"] },
+  { prefix: "/management/access", anyOf: ["access.manage_grants"], tenantScope: true },
   {
     prefix: "/management/recruitment",
     anyOf: ["recruitment.read", "recruitment.manage", "recruitment.hire"],
@@ -70,7 +80,11 @@ export const MODULE_ACCESS: ReadonlyArray<{
   { prefix: "/construction", anyOf: ["construction.read"] },
   {
     prefix: "/onboarding",
-    anyOf: ["access.manage_grants", "shared.manage_organisation"],
+    anyOf: [
+      "access.manage_grants",
+      "shared.manage_organisation",
+      "shared.initiate_business_activation",
+    ],
     tenantScope: true,
   },
   {

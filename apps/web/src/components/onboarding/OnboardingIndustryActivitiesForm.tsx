@@ -84,7 +84,7 @@ export function OnboardingIndustryActivitiesForm({
           This session is not editable in its current status.
         </p>
       ) : null}
-      <fieldset className="grid gap-3" disabled={!editable || loading}>
+      <fieldset className="grid gap-3" disabled={!editable || loading} data-testid="onboarding-activities-form">
         <legend className="sr-only">Industry modules</legend>
         {OPTIONS.map((option) => (
           <label key={option.code} className="flex items-start gap-3 text-sm">
@@ -93,6 +93,7 @@ export function OnboardingIndustryActivitiesForm({
               className="mt-1"
               checked={selected.includes(option.code)}
               onChange={() => toggle(option.code)}
+              data-testid={`activity-checkbox-${option.code}`}
             />
             <span>
               <span className="font-medium text-[var(--bomi-ink)]">{option.label}</span>
@@ -109,6 +110,7 @@ export function OnboardingIndustryActivitiesForm({
           className="bomi-btn bomi-btn-primary mt-4"
           disabled={loading || selected.length === 0}
           onClick={save}
+          data-testid="onboarding-activities-save"
         >
           {loading ? "Saving…" : "Save activities"}
         </button>

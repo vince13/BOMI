@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
@@ -11,6 +11,7 @@ import {
   confirmBusinessActivationOwner,
   createBusinessActivationRequest,
   linkActivationOnboardingSession,
+  listBusinessActivationRequests,
   provisionIndependentTenantActivation,
 } from "../modules/organisation/application/business-activation";
 
@@ -38,6 +39,14 @@ const linkSchema = z
 @UseGuards(AuthGuard)
 export class BusinessActivationController {
   constructor(private readonly runner: AuthorisedRequestRunner) {}
+
+  @Get()
+  @ApiOkResponse({ description: "Business activation requests visible to the caller in this tenant." })
+  async list(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      listBusinessActivationRequests(client),
+    );
+  }
 
   @Post()
   @HttpCode(201)

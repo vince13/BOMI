@@ -72,9 +72,18 @@ export function OnboardingDraftSectionForm({
         return;
       }
     }
+    const priorSection =
+      typeof baseDraft[sectionKey] === "object" && baseDraft[sectionKey] !== null
+        ? (baseDraft[sectionKey] as Record<string, unknown>)
+        : {};
+    const managedKeys = new Set(fields.map((field) => field.name));
+    const preserved: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(priorSection)) {
+      if (!managedKeys.has(key)) preserved[key] = value;
+    }
     const draftContent = {
       ...baseDraft,
-      [sectionKey]: section,
+      [sectionKey]: { ...preserved, ...section },
     };
     try {
       const response = await fetch(`/api/bomi/onboarding/${sessionId}`, {

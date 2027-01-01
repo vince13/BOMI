@@ -12,7 +12,12 @@ export function OnboardingSessionProgress({
     {
       href: `${base}/business`,
       title: "Business identity",
-      detail: "Legal name, operating name, profile, and primary owner contact (the person – not necessarily who is logged in).",
+      detail: "Legal entity (registered name) vs operating business (trading name), profile, and owner contact.",
+    },
+    {
+      href: `${base}/activities`,
+      title: "Business activities",
+      detail: "Select the industry modules this operating business actually performs (required before activation; no silent defaults).",
     },
     {
       href: `${base}/locations`,

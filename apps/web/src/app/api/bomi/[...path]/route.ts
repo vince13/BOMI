@@ -2,6 +2,7 @@ import { activeSessionWithRefresh } from "../../../../lib/session-active.server"
 import { requestBackend, type ApiResult } from "../../../../lib/api.server";
 const roots = [
   "organisation",
+  "business-activations",
   "workforce",
   "workflow",
   "evidence",
@@ -100,10 +101,20 @@ async function proxy(
     !(root === "recruitment" && path[1] === "openings" && path.length === 3) &&
     !(
       root === "organisation" &&
+      path[1] === "tenant" &&
+      path.length === 2
+    ) &&
+    !(
+      root === "organisation" &&
       (path[1] === "access-grants" ||
         path[1] === "module-access-grants" ||
         path[1] === "module-permission-grants" ||
-        path[1] === "module-activations") &&
+        path[1] === "module-activations" ||
+        path[1] === "legal-entities" ||
+        path[1] === "businesses" ||
+        path[1] === "brands" ||
+        path[1] === "branches" ||
+        path[1] === "locations") &&
       path.length === 3
     ) &&
     !(

@@ -6,6 +6,79 @@ export function hasManageGrantsAtTenant(permissions: readonly EffectivePermissio
   );
 }
 
+export function hasInitiateBusinessActivationAtTenant(
+  permissions: readonly EffectivePermission[],
+): boolean {
+  return permissions.some(
+    (p) =>
+      p.code === "shared.initiate_business_activation" &&
+      p.scope_type === "tenant" &&
+      p.scope_id == null,
+  );
+}
+
+export interface LinkedBusinessActivationSummary {
+  id: string;
+  arrangement: string;
+  status: string;
+  initiator_user_account_id: string;
+  owner_confirmed_at: string | null;
+  provisioned_tenant_id: string | null;
+}
+
+/**
+ * Mirrors server `assertMayActivateOnboarding`: either tenant-root `access.manage_grants`,
+ * or the confirmed Model A initiating owner holding `shared.initiate_business_activation`.
+ */
+export function canActivateOnboardingSession(
+  permissions: readonly EffectivePermission[],
+  context: {
+    ownUserAccountId: string;
+    linkedActivation?: LinkedBusinessActivationSummary | null;
+  },
+): boolean {
+  if (hasManageGrantsAtTenant(permissions)) return true;
+  const linked = context.linkedActivation;
+  if (
+    linked &&
+    linked.arrangement === "model_a" &&
+    Boolean(linked.owner_confirmed_at) &&
+    Boolean(context.ownUserAccountId) &&
+    linked.initiator_user_account_id === context.ownUserAccountId &&
+    hasInitiateBusinessActivationAtTenant(permissions)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** D-3 scoped profile administration check mirroring `bomi.current_actor_may_manage_organisation_profile`. */
+export function canManageOrganisationProfileAtScope(
+  permissions: readonly EffectivePermission[],
+  scopeType: string,
+  scopeId: string | null,
+  owningBusinessId?: string | null,
+): boolean {
+  return permissions.some(
+    (p) =>
+      (p.code === "access.manage_grants" || p.code === "shared.manage_organisation") &&
+      ((p.scope_type === "tenant" && p.scope_id == null) ||
+        (scopeType !== "tenant" && p.scope_type === scopeType && p.scope_id === scopeId) ||
+        ((scopeType === "brand" || scopeType === "branch" || scopeType === "location") &&
+          Boolean(owningBusinessId) &&
+          p.scope_type === "business" &&
+          p.scope_id === owningBusinessId)),
+  );
+}
+
+export function hasOrganisationProfileAdminAnywhere(
+  permissions: readonly EffectivePermission[],
+): boolean {
+  return permissions.some(
+    (p) => p.code === "access.manage_grants" || p.code === "shared.manage_organisation",
+  );
+}
+
 /** True when the actor holds access.manage_grants at any exact scope (tenant or node). */
 export function hasManageGrantsAtAnyScope(permissions: readonly EffectivePermission[]): boolean {
   return permissions.some((p) => p.code === "access.manage_grants");

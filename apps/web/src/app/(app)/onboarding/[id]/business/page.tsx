@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Callout } from "../../../../../components/Callout";
 import { OnboardingDraftSectionForm } from "../../../../../components/OnboardingDraftSectionForm";
 import { PageHeader } from "../../../../../components/PageHeader";
 import { draftOwnerContact } from "../../../../../lib/onboarding-session-display";
@@ -15,7 +17,11 @@ export default async function OnboardingBusinessPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await apiGet<JsonRecord>(`/api/v1/onboarding/${id}`);
+  const [session, tenantProfile, legalEntities] = await Promise.all([
+    apiGet<JsonRecord>(`/api/v1/onboarding/${id}`),
+    apiGet<{ id: string; legal_name: string }>("/api/v1/organisation/tenant"),
+    apiGet<JsonRecord[]>("/api/v1/organisation/legal-entities"),
+  ]);
   if (!session.ok) notFound();
   const row = session.data;
   const draft = (row.draft_content as Record<string, unknown>) ?? {};
@@ -23,16 +29,54 @@ export default async function OnboardingBusinessPage({
   const ownerContact = draftOwnerContact(row);
   const status = String(row.status ?? "");
   const editable = EDITABLE.has(status);
+  const linkedActivation = row.business_activation as
+    | { arrangement?: string; status?: string }
+    | null
+    | undefined;
+  const arrangement = linkedActivation?.arrangement ?? String(draft.arrangement ?? "");
+  const existingLeId = String(business.existingLegalEntityId ?? "").trim();
+  const existingLe =
+    existingLeId && legalEntities.ok
+      ? legalEntities.data.find((le) => String(le.id) === existingLeId)
+      : undefined;
+  const tenantName = tenantProfile.ok ? tenantProfile.data.legal_name : "Current organisation";
 
   return (
     <main>
       <PageHeader
         title="Business identity (draft)"
-        description="Describe the business you are onboarding – names and profile for reviewers. These values stay in the session draft until approval and activation create or update live organisation records."
+        description="Separate the registered legal entity from the day-to-day operating business. Values stay in the session draft until approval and activation create live records."
       />
+      <Callout
+        tone="info"
+        title={
+          arrangement === "model_a"
+            ? `Group arrangement (Model A) · Organisation: ${tenantName}`
+            : arrangement === "model_b"
+              ? `Independent organisation (Model B) · Organisation: ${tenantName}`
+              : `Organisation (Tenant): ${tenantName}`
+        }
+      >
+        <p className="text-sm leading-relaxed">
+          <strong>Organisation (Tenant)</strong> is your security and membership boundary (
+          <strong>{tenantName}</strong>).{" "}
+          {existingLe ? (
+            <>
+              This operating business is linked to existing <strong>Legal Entity</strong>{" "}
+              <strong>{String(existingLe.name ?? existingLeId)}</strong>.
+            </>
+          ) : (
+            <>
+              Activation will register the <strong>Legal Entity</strong> using the legal name below
+              and create the <strong>Operating Business</strong> using the operating name.
+            </>
+          )}
+        </p>
+      </Callout>
+
       <OnboardingDraftSectionForm
-        title="Business profile"
-        description="Edit freely while the session is open. Leave fields blank or note “unknown” where you genuinely do not have information yet."
+        title="Legal entity & operating business identity"
+        description="Edit freely while the session is open. After activation, authorised administrators can update profile details under Management → Organisation."
         sessionId={id}
         expectedRevision={Number(row.revision ?? 1)}
         sectionKey="business"
@@ -41,38 +85,52 @@ export default async function OnboardingBusinessPage({
         initialValues={{
           legalName: business.legalName ?? "",
           operatingName: business.operatingName ?? "",
+          registrationNumber: business.registrationNumber ?? "",
+          jurisdiction: business.jurisdiction ?? "",
           profile: business.profile ?? "",
           sourceNote: business.sourceNote ?? "",
         }}
         fields={[
           {
             name: "legalName",
-            label: "Legal name",
-            required: true,
-            help: "Required before submit for review and activation. Registered or contractual name – may differ from the trading name customers see.",
+            label: "Legal entity registered name",
+            required: !existingLe,
+            help: existingLe
+              ? `Existing legal entity (${String(existingLe.name ?? "")}) will be reused at activation.`
+              : "Required before submit and activation. Official registered or contractual company name.",
           },
           {
             name: "operatingName",
-            label: "Operating name",
-            help: "Trading or public-facing name used day to day.",
+            label: "Operating business name (trading name)",
+            help: "Day-to-day trading name for this operating unit. Distinct from the legal entity name and public storefront branding.",
+          },
+          {
+            name: "registrationNumber",
+            label: "Legal registration number (optional)",
+            help: "Owned by the legal entity (e.g. RC / Companies House number).",
+          },
+          {
+            name: "jurisdiction",
+            label: "Registration jurisdiction (optional)",
+            help: "Owned by the legal entity (e.g. Nigeria, England & Wales).",
           },
           {
             name: "profile",
-            label: "Business profile",
+            label: "Internal business profile summary",
             type: "textarea",
-            help: "Short summary: what the business does, sector, and anything reviewers should know.",
+            help: "Short internal summary of what this operating business does. Carried onto the live business profile at activation.",
           },
           {
             name: "sourceNote",
             label: "Source / provenance note",
             type: "textarea",
-            help: "Where this information came from (e.g. owner interview, Companies House). Not a substitute for Evidence uploads.",
+            help: "Where this information came from (e.g. owner interview, CAC record). Not a substitute for Evidence uploads.",
           },
         ]}
       />
       <OnboardingDraftSectionForm
-        title="Primary owner contact (draft)"
-        description="People and contact details for the operating owner – separate from the BOMI login that owns the session. Access administrators can also update this when transferring session ownership."
+        title="Primary operational contact (draft)"
+        description="Operational contact details for this business – separate from the BOMI login that owns this draft. Email and phone are carried onto the internal business profile at activation."
         sessionId={id}
         expectedRevision={Number(row.revision ?? 1)}
         sectionKey="ownerContact"
@@ -92,12 +150,12 @@ export default async function OnboardingBusinessPage({
           },
           {
             name: "email",
-            label: "Email",
-            help: "May change over time; keep aligned with who reviewers should reach.",
+            label: "Operational email",
+            help: "Internal operational email for this business (distinct from customer-facing storefront email).",
           },
           {
             name: "phone",
-            label: "Phone",
+            label: "Operational phone",
             help: "Optional direct line or mobile.",
           },
           {
@@ -108,6 +166,16 @@ export default async function OnboardingBusinessPage({
           },
         ]}
       />
+
+      <div className="mt-6 flex justify-end text-sm">
+        <Link
+          href={`/onboarding/${id}/activities`}
+          className="font-medium text-[var(--bomi-copper)]"
+          data-testid="onboarding-next-activities"
+        >
+          Next: Choose business activities →
+        </Link>
+      </div>
     </main>
   );
 }

@@ -171,7 +171,7 @@ export function AppFrameClient({
                     activeBusinessId={operatingBusinessId}
                   />
                   <div className="hidden text-sm md:block">
-                    <span className="text-[var(--bomi-text-muted)]">Tenant</span>
+                    <span className="text-[var(--bomi-text-muted)]">Organisation (Tenant)</span>
                     <p
                       className="font-medium"
                       title={session?.tenantId}

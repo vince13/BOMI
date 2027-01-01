@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 const STEPS = [
-  { segment: "business", label: "Business", hint: "Names & owner contact" },
+  { segment: "business", label: "Business", hint: "Legal entity & trading name" },
+  { segment: "activities", label: "Activities", hint: "Industry modules (required)" },
   { segment: "locations", label: "Locations", hint: "Site for activation" },
   { segment: "people", label: "Client admin", hint: "Who runs BOMI after go-live" },
   { segment: "", label: "Workspace", hint: "Evidence & submit" },
@@ -28,9 +29,9 @@ export function OnboardingSessionStepStrip({
       </p>
       <p className="mt-0.5 text-xs text-[var(--bomi-text-muted)]">
         Work left to right through the tabs. On Workspace, use <strong className="font-semibold text-[var(--bomi-ink)]">Submit revision</strong>{" "}
-        when Business, Locations, and Client admin are saved, then open Review.
+        when Business, Activities, Locations, and Client admin are saved, then open Review.
       </p>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
         {STEPS.map((step) => {
           const href = step.segment ? `${base}/${step.segment}` : base;
           const active =

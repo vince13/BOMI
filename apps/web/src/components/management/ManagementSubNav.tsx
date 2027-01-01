@@ -4,6 +4,7 @@ import { WorkspaceSubNav } from "../WorkspaceSubNav";
 
 const LINKS = [
   { href: "/management", label: "Hub", exact: true },
+  { href: "/management/organisation", label: "Organisation" },
   { href: "/management/people", label: "People" },
   { href: "/management/recruitment", label: "Recruitment" },
   { href: "/management/access", label: "Access" },

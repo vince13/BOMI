@@ -121,7 +121,40 @@ export async function getOnboardingSession(
   );
   const row = r.rows[0];
   if (!row) throw new ApiException(403, "permission_denied", "Permission is not granted.");
-  return row;
+  let businessActivation: {
+    id: string;
+    arrangement: string;
+    status: string;
+    initiator_user_account_id: string;
+    owner_confirmed_at: string | null;
+    provisioned_tenant_id: string | null;
+  } | null = null;
+  try {
+    const linked = await client.query<{
+      id: string;
+      arrangement: string;
+      status: string;
+      initiator_user_account_id: string;
+      owner_confirmed_at: string | null;
+      provisioned_tenant_id: string | null;
+    }>(
+      `SELECT id, arrangement, status, initiator_user_account_id,
+              owner_confirmed_at, provisioned_tenant_id
+         FROM business_activation_requests
+        WHERE onboarding_session_id = $1::uuid
+          AND host_tenant_id = bomi.current_tenant_id()
+        ORDER BY updated_at DESC
+        LIMIT 1`,
+      [sessionId],
+    );
+    businessActivation = linked.rows[0] ?? null;
+  } catch {
+    businessActivation = null;
+  }
+  return {
+    ...row,
+    business_activation: businessActivation,
+  };
 }
 
 export async function createOnboardingSession(

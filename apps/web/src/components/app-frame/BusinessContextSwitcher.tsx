@@ -28,7 +28,7 @@ export function BusinessContextSwitcher({
     if (!only) return null;
     return (
       <div className="text-sm" data-testid="business-context-label">
-        <span className="text-[var(--bomi-text-muted)]">Business</span>
+        <span className="text-[var(--bomi-text-muted)]">Operating business</span>
         <p className="font-medium">{only.businessName}</p>
       </div>
     );
@@ -70,7 +70,7 @@ export function BusinessContextSwitcher({
   return (
     <div className="min-w-0 text-sm" data-testid="business-context-switcher">
       <label className="text-[var(--bomi-text-muted)]" htmlFor="business-context-select">
-        Active business
+        Operating business
       </label>
       <select
         id="business-context-select"

@@ -21,7 +21,19 @@ export interface ActivationOutcome {
   idempotent: boolean;
 }
 
-type DraftBusiness = { legalName?: string; operatingName?: string };
+type DraftBusiness = {
+  legalName?: string;
+  operatingName?: string;
+  profile?: string;
+  existingLegalEntityId?: string;
+  registrationNumber?: string;
+  jurisdiction?: string;
+};
+type DraftOwnerContact = {
+  name?: string;
+  email?: string;
+  phone?: string;
+};
 type DraftLocation = { name?: string };
 type DraftActivation = {
   bootstrapAdminUserAccountId?: string;
@@ -34,14 +46,39 @@ const ALLOWED_INDUSTRY_MODULES = new Set([
   "construction",
 ]);
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function readDraftStrings(draft: Record<string, unknown>) {
   const business = (draft.business ?? {}) as DraftBusiness;
+  const ownerContact = (draft.ownerContact ?? {}) as DraftOwnerContact;
   const proposedLocation = (draft.proposedLocation ?? {}) as DraftLocation;
   const activation = (draft.activation ?? {}) as DraftActivation;
   const legalName = String(business.legalName ?? "").trim();
   const operatingName = String(business.operatingName ?? "").trim() || legalName;
+  const profileSummary = String(business.profile ?? "").trim() || null;
+  const existingLegalEntityRaw = String(business.existingLegalEntityId ?? "").trim();
+  const existingLegalEntityId = existingLegalEntityRaw || null;
+  const registrationNumber = String(business.registrationNumber ?? "").trim() || null;
+  const jurisdiction = String(business.jurisdiction ?? "").trim() || null;
+  const contactEmailRaw = String(ownerContact.email ?? "").trim();
+  const contactEmail =
+    contactEmailRaw && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmailRaw)
+      ? contactEmailRaw
+      : null;
+  const contactPhone = String(ownerContact.phone ?? "").trim().slice(0, 50) || null;
   const locationName = String(proposedLocation.name ?? "").trim();
-  return { legalName, operatingName, locationName, activation };
+  return {
+    legalName,
+    operatingName,
+    profileSummary,
+    existingLegalEntityId,
+    registrationNumber,
+    jurisdiction,
+    contactEmail,
+    contactPhone,
+    locationName,
+    activation,
+  };
 }
 
 function resolveIndustryModules(draft: Record<string, unknown>): string[] {
@@ -226,9 +263,27 @@ export async function activateOnboardingSession(
 
   const draft = session.draft_content ?? {};
   const moduleCodes = resolveIndustryModules(draft);
-  const { legalName, operatingName, locationName, activation } = readDraftStrings(draft);
-  if (!legalName) {
+  const {
+    legalName,
+    operatingName,
+    profileSummary,
+    existingLegalEntityId,
+    registrationNumber,
+    jurisdiction,
+    contactEmail,
+    contactPhone,
+    locationName,
+    activation,
+  } = readDraftStrings(draft);
+  if (!legalName && !existingLegalEntityId) {
     throw new ApiException(400, "onboarding_validation", "draft.business.legalName is required to activate.");
+  }
+  if (existingLegalEntityId && !UUID_PATTERN.test(existingLegalEntityId)) {
+    throw new ApiException(
+      400,
+      "onboarding_validation",
+      "draft.business.existingLegalEntityId must be a valid legal entity identifier.",
+    );
   }
   if (!locationName) {
     throw new ApiException(
@@ -264,19 +319,55 @@ export async function activateOnboardingSession(
   const recordOwner = bootstrapActor;
 
   try {
-    const le = await client.query<{ id: string }>(
-      `INSERT INTO legal_entities (tenant_id, name, status, owner_user_account_id)
-       VALUES (bomi.current_tenant_id(), $1, 'active', $2::uuid)
-       RETURNING id`,
-      [legalName, recordOwner],
-    );
-    const legalEntityId = le.rows[0]!.id;
+    let legalEntityId: string;
+    let effectiveOperatingName = operatingName;
+    if (existingLegalEntityId) {
+      const existingLe = await client.query<{ id: string; name: string }>(
+        `SELECT id, name
+           FROM legal_entities
+          WHERE id = $1::uuid
+            AND tenant_id = bomi.current_tenant_id()
+            AND status = 'active'`,
+        [existingLegalEntityId],
+      );
+      if (!existingLe.rows[0]) {
+        throw new ApiException(
+          400,
+          "onboarding_validation",
+          "Selected existing legal entity was not found in this tenant.",
+        );
+      }
+      legalEntityId = existingLe.rows[0].id;
+      if (!effectiveOperatingName) {
+        effectiveOperatingName = existingLe.rows[0].name;
+      }
+    } else {
+      const le = await client.query<{ id: string }>(
+        `INSERT INTO legal_entities (
+           tenant_id, name, registration_number, jurisdiction, status, owner_user_account_id
+         )
+         VALUES (bomi.current_tenant_id(), $1, $2, $3, 'active', $4::uuid)
+         RETURNING id`,
+        [legalName, registrationNumber, jurisdiction, recordOwner],
+      );
+      legalEntityId = le.rows[0]!.id;
+    }
 
     const biz = await client.query<{ id: string }>(
-      `INSERT INTO businesses (tenant_id, legal_entity_id, name, status, owner_user_account_id)
-       VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3::uuid)
+      `INSERT INTO businesses (
+         tenant_id, legal_entity_id, name, profile_summary, contact_email, contact_phone,
+         status, owner_user_account_id
+       )
+       VALUES (bomi.current_tenant_id(), $1::uuid, $2, $3, $4, $5, 'active', $6::uuid)
        RETURNING id`,
-      [legalEntityId, operatingName, recordOwner],
+      [
+        legalEntityId,
+        effectiveOperatingName,
+        profileSummary ? profileSummary.slice(0, 1000) : null,
+        contactEmail,
+        contactPhone,
+        recordOwner,
+      ],
     );
     const businessId = biz.rows[0]!.id;
 
@@ -284,7 +375,7 @@ export async function activateOnboardingSession(
       `INSERT INTO brands (tenant_id, business_id, name, status, owner_user_account_id)
        VALUES (bomi.current_tenant_id(), $1::uuid, $2, 'active', $3::uuid)
        RETURNING id`,
-      [businessId, `${operatingName} (brand)`, recordOwner],
+      [businessId, `${effectiveOperatingName} (brand)`, recordOwner],
     );
     const brandId = brand.rows[0]!.id;
 

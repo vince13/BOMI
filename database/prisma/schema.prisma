@@ -390,6 +390,8 @@ model LegalEntity {
   id                 String   @id @default(uuid()) @db.Uuid
   tenantId           String   @map("tenant_id") @db.Uuid
   name               String
+  registrationNumber String?  @map("registration_number")
+  jurisdiction       String?
   status             String
   ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -408,6 +410,9 @@ model Business {
   tenantId           String   @map("tenant_id") @db.Uuid
   legalEntityId      String   @map("legal_entity_id") @db.Uuid
   name               String
+  profileSummary     String?  @map("profile_summary")
+  contactEmail       String?  @map("contact_email")
+  contactPhone       String?  @map("contact_phone")
   status             String
   ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)

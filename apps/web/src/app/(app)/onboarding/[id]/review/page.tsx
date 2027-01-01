@@ -14,8 +14,9 @@ import {
 } from "../../../../../lib/onboarding-draft-readiness";
 import { onboardingBusinessLabel } from "../../../../../lib/onboarding-session-display";
 import {
-  hasManageGrantsAtTenant,
+  canActivateOnboardingSession,
   hasWorkflowOnScope,
+  type LinkedBusinessActivationSummary,
 } from "../../../../../lib/onboarding-permissions";
 import {
   onboardingReviewDecisionsOpen,
@@ -67,12 +68,31 @@ export default async function OnboardingReviewPage({
   const scopeType = String(row.scope_type ?? "tenant");
   const scopeId = row.scope_id == null ? null : String(row.scope_id);
   const perms = permissions.ok ? permissions.data : [];
-  const canReview = hasWorkflowOnScope(perms, "workflow.approve", scopeType, scopeId);
-  const canActivate = hasManageGrantsAtTenant(perms);
-  const status = String(row.status ?? "");
   const own = auth.ok ? auth.data.userAccountId : "";
+  const linkedActivation =
+    (row.business_activation as LinkedBusinessActivationSummary | null | undefined) ?? null;
+  const canReview = hasWorkflowOnScope(perms, "workflow.approve", scopeType, scopeId);
+  const canActivate = canActivateOnboardingSession(perms, {
+    ownUserAccountId: own,
+    linkedActivation,
+  });
+  const status = String(row.status ?? "");
   const owner = String(row.owner_user_account_id ?? "");
   const draft = (row.draft_content as Record<string, unknown>) ?? {};
+  const draftBusiness = (draft.business as Record<string, unknown> | undefined) ?? {};
+  const selectedActivities = Array.isArray(
+    (draft.activation as Record<string, unknown> | undefined)?.industryModules,
+  )
+    ? ((draft.activation as Record<string, unknown>).industryModules as unknown[]).map((value) =>
+        String(value),
+      )
+    : [];
+  const arrangementLabel =
+    linkedActivation?.arrangement === "model_a" || draft.arrangement === "model_a"
+      ? "Existing group (Model A)"
+      : draft.arrangement === "model_b"
+        ? "Independent company (Model B)"
+        : "Standard tenant onboarding";
   const readiness = assessOnboardingDraft(draft);
   const activateBlockedReason = readinessBlockedReason(readiness.missingForActivate, "activate");
   const userLabels = await loadOnboardingUserLabels(perms);
@@ -290,6 +310,38 @@ export default async function OnboardingReviewPage({
         />
       </ContentSection>
 
+      <ContentSection title="Arrangement, identity & selected activities">
+        <Callout tone="info" title={`Onboarding summary · ${arrangementLabel}`}>
+          <ul className="grid gap-1 text-sm">
+            <li>
+              <strong>Legal entity:</strong>{" "}
+              {String(draftBusiness.legalName ?? "").trim() ||
+                (draftBusiness.existingLegalEntityId ? "Existing legal entity linked" : "Not set")}
+            </li>
+            <li>
+              <strong>Operating business:</strong>{" "}
+              {String(draftBusiness.operatingName ?? "").trim() ||
+                String(draftBusiness.legalName ?? "").trim() ||
+                "Not set"}
+            </li>
+            <li>
+              <strong>Selected activities:</strong>{" "}
+              {selectedActivities.length > 0 ? (
+                selectedActivities.join(", ")
+              ) : (
+                <span className="text-[var(--bomi-danger)]">
+                  None selected yet —{" "}
+                  <Link href={`/onboarding/${id}/activities`} className="font-medium underline">
+                    choose activities
+                  </Link>{" "}
+                  before activation.
+                </span>
+              )}
+            </li>
+          </ul>
+        </Callout>
+      </ContentSection>
+
       <OnboardingIndustryActivitiesForm
         sessionId={id}
         expectedRevision={Number(row.revision ?? 1)}
@@ -297,13 +349,7 @@ export default async function OnboardingReviewPage({
         editable={["draft", "in_progress", "saved", "clarification_required", "approved"].includes(
           status,
         )}
-        initialModules={
-          Array.isArray((draft.activation as Record<string, unknown> | undefined)?.industryModules)
-            ? (
-                (draft.activation as Record<string, unknown>).industryModules as unknown[]
-              ).map((value) => String(value))
-            : []
-        }
+        initialModules={selectedActivities}
       />
 
       <RecordPanel
@@ -314,6 +360,10 @@ export default async function OnboardingReviewPage({
         {status === "approved" && canActivate && !readiness.canActivate ? (
           <Callout tone="warn" title="Draft incomplete for activation">
             {activateBlockedReason}{" "}
+            <Link href={`/onboarding/${id}/activities`} className="font-medium text-[var(--bomi-copper)]">
+              Activities
+            </Link>
+            ,{" "}
             <Link href={`/onboarding/${id}/people`} className="font-medium text-[var(--bomi-copper)]">
               Client admin
             </Link>
@@ -331,7 +381,7 @@ export default async function OnboardingReviewPage({
         {status === "approved" && canActivate && readiness.canActivate ? (
           <ApiForm
             title="Activate business (canonical records)"
-            description="Creates legal entity, business, location chain, and the industry modules selected under Business activities. Grants and canonical org ownership go to the client administrator from the People step (not the activator)."
+            description="Creates or links the legal entity, creates the operating business and location chain, and registers only the activities selected on the Activities step. Grants and canonical org ownership go to the client administrator from the People step (not the activator)."
             endpoint={`/api/bomi/onboarding/${id}/activate`}
             scope={false}
             fields={[]}
@@ -343,8 +393,10 @@ export default async function OnboardingReviewPage({
           />
         ) : status === "approved" ? (
           <Callout tone="warn" title="Cannot activate">
-            Session is approved but you do not hold <code className="text-xs">access.manage_grants</code> at
-            tenant scope.
+            Session is approved, but activation requires either{" "}
+            <code className="text-xs">access.manage_grants</code> at tenant scope or being the
+            owner-confirmed Model A initiator with{" "}
+            <code className="text-xs">shared.initiate_business_activation</code>.
           </Callout>
         ) : null}
         {!canReview ? (

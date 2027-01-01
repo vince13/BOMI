@@ -430,7 +430,12 @@ export default async function ManagementWorkspace({
         description="Organisation structure, staff, and outstanding workflow tasks. Active lists are for day-to-day work; use each table’s Archive tab for retired records and restore when needed."
       />
       {returnHref ? <ManagementReturnBanner returnHref={returnHref} /> : null}
-      <section aria-label="Management shortcuts" className="mb-6 grid gap-3 sm:grid-cols-2">
+      <section aria-label="Management shortcuts" className="mb-6 grid gap-3 sm:grid-cols-3">
+        <QuickActionLink
+          href="/management/organisation"
+          label="Organisation & profiles"
+          description="View and edit tenant, legal entity, and operating business profiles."
+        />
         <QuickActionLink
           href="/management/people"
           label="People & team"

@@ -33,6 +33,83 @@ export const branchCreateSchema = z
   .strict();
 export const locationCreateSchema = z.object({ branchId: uuidSchema, name: nameSchema }).strict();
 
+function isValidIanaTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const optionalNullableShortText = (max: number) =>
+  z
+    .union([z.string().trim().max(max), z.null()])
+    .transform((value) => (value === "" ? null : value))
+    .optional();
+
+export const tenantProfileUpdateSchema = z
+  .object({
+    legalName: nameSchema.optional(),
+    displayTimeZone: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .refine(isValidIanaTimeZone, "Invalid IANA time zone")
+      .optional(),
+    displayTimeZoneLabel: z.string().trim().min(1).max(80).optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.legalName !== undefined ||
+      value.displayTimeZone !== undefined ||
+      value.displayTimeZoneLabel !== undefined,
+    { message: "At least one editable tenant profile field must be provided." },
+  );
+
+export const legalEntityProfileUpdateSchema = z
+  .object({
+    name: nameSchema.optional(),
+    registrationNumber: optionalNullableShortText(100),
+    jurisdiction: optionalNullableShortText(120),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.name !== undefined ||
+      value.registrationNumber !== undefined ||
+      value.jurisdiction !== undefined,
+    { message: "At least one editable legal entity profile field must be provided." },
+  );
+
+export const businessProfileUpdateSchema = z
+  .object({
+    name: nameSchema.optional(),
+    profileSummary: optionalNullableShortText(1000),
+    contactEmail: z
+      .union([z.literal(""), z.string().trim().email().max(200), z.null()])
+      .transform((value) => (value === "" ? null : value))
+      .optional(),
+    contactPhone: optionalNullableShortText(50),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.name !== undefined ||
+      value.profileSummary !== undefined ||
+      value.contactEmail !== undefined ||
+      value.contactPhone !== undefined,
+    { message: "At least one editable business profile field must be provided." },
+  );
+
+export const organisationNodeNameUpdateSchema = z
+  .object({
+    name: nameSchema,
+  })
+  .strict();
+
 export const industryModuleSchema = z.enum(["food_and_beverage", "hospitality", "construction"]);
 export const moduleActivationCreateSchema = z
   .object({

@@ -17,8 +17,10 @@ import {
   directoryEffectivePermissionsQuerySchema,
   branchCreateSchema,
   businessCreateSchema,
+  businessProfileUpdateSchema,
   brandCreateSchema,
   legalEntityCreateSchema,
+  legalEntityProfileUpdateSchema,
   locationCreateSchema,
   moduleActivationCreateSchema,
   moduleActivationImpactPreviewQuerySchema,
@@ -26,9 +28,11 @@ import {
   moduleAccessGrantCreateSchema,
   membershipStatusSchema,
   modulePermissionGrantRevokeSchema,
+  organisationNodeNameUpdateSchema,
   permissionGrantBatchSchema,
   roleTemplateApplySchema,
   tenantMemberInviteSchema,
+  tenantProfileUpdateSchema,
   uuidSchema,
 } from "@bomi/validation";
 import type { z } from "zod";
@@ -55,6 +59,14 @@ import {
 } from "../modules/organisation/application/revoke-module-permission-grant";
 import { previewModuleActivationImpact } from "../modules/organisation/application/module-activation-impact-preview";
 import { createModuleActivation } from "../modules/organisation/application/create-module-activation";
+import {
+  getTenantProfile,
+  listOrganisationProfileHistory,
+  updateBusinessProfile,
+  updateLegalEntityProfile,
+  updateOrganisationSubNodeName,
+  updateTenantProfile,
+} from "../modules/organisation/application/organisation-profile";
 import { updateModuleActivationStatus } from "../modules/organisation/application/update-module-activation-status";
 import { resendEligibility } from "../modules/organisation/application/invitation-resend";
 import { isGrantablePermissionCode } from "../modules/organisation/application/permission-grant-table";
@@ -89,6 +101,35 @@ type IdRow = { id: string };
 export class OrganisationController {
   constructor(private readonly runner: AuthorisedRequestRunner) {}
 
+  @Get("tenant")
+  @ApiOkResponse({ description: "Current tenant organisation profile." })
+  async getTenant(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) => getTenantProfile(client));
+  }
+
+  @Patch("tenant")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Tenant organisation profile updated." })
+  async patchTenant(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(tenantProfileUpdateSchema))
+    body: z.infer<typeof tenantProfileUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      updateTenantProfile(client, body),
+    );
+  }
+
+  @Get("profile-history")
+  @ApiOkResponse({
+    description: "Scoped organisation profile update audit history.",
+  })
+  async listProfileHistory(@Req() request: RequestLike) {
+    return this.runner.withSession(request, async ({ client }) =>
+      listOrganisationProfileHistory(client),
+    );
+  }
+
   @Get("legal-entities")
   @ApiOkResponse({ description: "Legal entities in the selected tenant." })
   async listLegalEntities(@Req() request: RequestLike) {
@@ -97,7 +138,10 @@ export class OrganisationController {
       async ({ client }) =>
         (
           await client.query(
-            "SELECT id, tenant_id, name, status, owner_user_account_id, created_at FROM legal_entities ORDER BY created_at, id",
+            `SELECT id, tenant_id, name, registration_number, jurisdiction, status,
+                    owner_user_account_id, created_at, updated_at
+               FROM legal_entities
+              ORDER BY created_at, id`,
           )
         ).rows,
     );
@@ -126,6 +170,20 @@ export class OrganisationController {
     });
   }
 
+  @Patch("legal-entities/:id")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Legal entity profile updated." })
+  async patchLegalEntity(
+    @Req() request: RequestLike,
+    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Body(new ZodValidationPipe(legalEntityProfileUpdateSchema))
+    body: z.infer<typeof legalEntityProfileUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      updateLegalEntityProfile(client, id, body),
+    );
+  }
+
   @Get("businesses")
   async listBusinesses(@Req() request: RequestLike) {
     return this.runner.withSession(request, async ({ client }) => {
@@ -136,7 +194,9 @@ export class OrganisationController {
       });
       return (
         await client.query(
-          `SELECT id, tenant_id, legal_entity_id, name, status, owner_user_account_id
+          `SELECT id, tenant_id, legal_entity_id, name, profile_summary,
+                  contact_email, contact_phone, status, owner_user_account_id,
+                  created_at, updated_at
              FROM businesses
             WHERE tenant_id = bomi.current_tenant_id()${filter}
             ORDER BY created_at, id`,
@@ -165,6 +225,20 @@ export class OrganisationController {
         [body.legalEntityId, body.name],
       );
     });
+  }
+
+  @Patch("businesses/:id")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Operating business profile updated." })
+  async patchBusiness(
+    @Req() request: RequestLike,
+    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Body(new ZodValidationPipe(businessProfileUpdateSchema))
+    body: z.infer<typeof businessProfileUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      updateBusinessProfile(client, id, body),
+    );
   }
 
   @Get("brands")
@@ -208,6 +282,20 @@ export class OrganisationController {
     });
   }
 
+  @Patch("brands/:id")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Brand profile updated." })
+  async patchBrand(
+    @Req() request: RequestLike,
+    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Body(new ZodValidationPipe(organisationNodeNameUpdateSchema))
+    body: z.infer<typeof organisationNodeNameUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      updateOrganisationSubNodeName(client, "brand", id, body),
+    );
+  }
+
   @Get("branches")
   async listBranches(@Req() request: RequestLike) {
     return this.runner.withSession(request, async ({ client }) => {
@@ -247,6 +335,20 @@ export class OrganisationController {
         [body.businessId, body.brandId ?? null, body.name],
       );
     });
+  }
+
+  @Patch("branches/:id")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Branch profile updated." })
+  async patchBranch(
+    @Req() request: RequestLike,
+    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Body(new ZodValidationPipe(organisationNodeNameUpdateSchema))
+    body: z.infer<typeof organisationNodeNameUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      updateOrganisationSubNodeName(client, "branch", id, body),
+    );
   }
 
   @Get("locations")
@@ -289,6 +391,20 @@ export class OrganisationController {
         [body.branchId, body.name],
       );
     });
+  }
+
+  @Patch("locations/:id")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Location profile updated." })
+  async patchLocation(
+    @Req() request: RequestLike,
+    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Body(new ZodValidationPipe(organisationNodeNameUpdateSchema))
+    body: z.infer<typeof organisationNodeNameUpdateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      updateOrganisationSubNodeName(client, "location", id, body),
+    );
   }
 
   @Get("module-activations/impact-preview")

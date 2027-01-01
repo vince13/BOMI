@@ -39,6 +39,37 @@ async function grantInitiatorModelAOperateAccess(
 
 export type ActivationArrangement = "model_a" | "model_b";
 
+export interface BusinessActivationRequestRow extends Record<string, unknown> {
+  id: string;
+  initiator_user_account_id: string;
+  arrangement: ActivationArrangement;
+  host_tenant_id: string;
+  provisioned_tenant_id: string | null;
+  onboarding_session_id: string | null;
+  status: string;
+  owner_confirmed_at: string | null;
+  owner_confirmed_by: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listBusinessActivationRequests(
+  client: SessionQueryClient,
+): Promise<BusinessActivationRequestRow[]> {
+  const result = await client.query<BusinessActivationRequestRow>(
+    `SELECT id, initiator_user_account_id, arrangement, host_tenant_id,
+            provisioned_tenant_id, onboarding_session_id, status,
+            owner_confirmed_at, owner_confirmed_by, last_error,
+            created_at, updated_at
+       FROM business_activation_requests
+      WHERE host_tenant_id = bomi.current_tenant_id()
+      ORDER BY updated_at DESC, created_at DESC
+      LIMIT 50`,
+  );
+  return result.rows;
+}
+
 export async function createBusinessActivationRequest(
   client: SessionQueryClient,
   input: { arrangement: ActivationArrangement; hostTenantId: string },
@@ -120,8 +151,9 @@ export async function provisionIndependentTenantActivation(
     status: string;
     arrangement: string;
     owner_confirmed_at: string | null;
+    provisioned_tenant_id: string | null;
   }>(
-    `SELECT id, status, arrangement, owner_confirmed_at
+    `SELECT id, status, arrangement, owner_confirmed_at, provisioned_tenant_id
        FROM business_activation_requests
       WHERE id = $1::uuid AND host_tenant_id = bomi.current_tenant_id()
       FOR UPDATE`,
@@ -133,6 +165,14 @@ export async function provisionIndependentTenantActivation(
   }
   if (!row.owner_confirmed_at) {
     throw new ApiException(400, "activation_validation", "Owner confirmation is required before provisioning.");
+  }
+  if (row.status === "active" && row.provisioned_tenant_id) {
+    return {
+      requestId,
+      status: "active",
+      provisionedTenantId: row.provisioned_tenant_id,
+      idempotent: true,
+    };
   }
   if (row.status !== "awaiting_review" && row.status !== "failed") {
     throw new ApiException(409, "activation_conflict", "Provisioning is not allowed in this state.");
@@ -223,6 +263,33 @@ export async function linkActivationOnboardingSession(
   requestId: string,
   sessionId: string,
 ) {
+  const existing = await client.query<{
+    id: string;
+    onboarding_session_id: string | null;
+    arrangement: string;
+  }>(
+    `SELECT id, onboarding_session_id, arrangement
+       FROM business_activation_requests
+      WHERE id = $1::uuid
+        AND host_tenant_id = bomi.current_tenant_id()
+        AND initiator_user_account_id = bomi.current_user_account_id()
+      FOR UPDATE`,
+    [requestId],
+  );
+  const row = existing.rows[0];
+  if (!row || row.arrangement !== "model_a") {
+    throw new ApiException(409, "activation_conflict", "Could not link onboarding session.");
+  }
+  if (row.onboarding_session_id === sessionId) {
+    return { ok: true as const, idempotent: true };
+  }
+  if (row.onboarding_session_id && row.onboarding_session_id !== sessionId) {
+    throw new ApiException(
+      409,
+      "activation_conflict",
+      "Activation request is already linked to another onboarding session.",
+    );
+  }
   const updated = await client.query<{ id: string }>(
     `UPDATE business_activation_requests
         SET onboarding_session_id = $2::uuid, updated_at = now()
@@ -236,5 +303,5 @@ export async function linkActivationOnboardingSession(
   if (!updated.rows[0]) {
     throw new ApiException(409, "activation_conflict", "Could not link onboarding session.");
   }
-  return { ok: true as const };
+  return { ok: true as const, idempotent: false };
 }

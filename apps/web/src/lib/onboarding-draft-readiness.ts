@@ -11,11 +11,12 @@ export function assessOnboardingDraft(draft: Record<string, unknown>): Onboardin
   const activation = draft.activation as Record<string, unknown> | undefined;
 
   const legalName = String(business?.legalName ?? "").trim();
+  const existingLegalEntityId = String(business?.existingLegalEntityId ?? "").trim();
   const locationName = String(location?.name ?? "").trim();
   const bootstrap = String(activation?.bootstrapAdminUserAccountId ?? "").trim();
 
   const missingForSubmit: string[] = [];
-  if (!legalName) missingForSubmit.push("Business → legal name");
+  if (!legalName && !existingLegalEntityId) missingForSubmit.push("Business → legal name");
   if (!locationName) missingForSubmit.push("Locations → proposed location name");
 
   const missingForActivate = [...missingForSubmit];
@@ -28,7 +29,7 @@ export function assessOnboardingDraft(draft: Record<string, unknown>): Onboardin
         code === "food_and_beverage" || code === "hospitality" || code === "construction",
     );
   if (industryModules.length === 0) {
-    missingForActivate.push("Review → at least one business activity (industry module)");
+    missingForActivate.push("Activities → at least one business activity (industry module)");
   }
 
   return {
