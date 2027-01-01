@@ -88,7 +88,7 @@ When an industry activity (e.g., `food_and_beverage`) is withdrawn at a business
 
 **File:** `database/migrations/0095_ci_03_module_activation_authorization.sql`  
 **Apply / Verify script:** `scripts/database/apply-multi-business-0095-ci-03-activation-authorization.mjs` (`pnpm db:apply-multi-business-0095` / `pnpm db:verify-multi-business-0095`)  
-**Current status:** **LOCAL ONLY — NOT APPLIED TO HOSTED STAGING OR PRODUCTION.**
+**Current status:** Applied locally during local verification and **APPLIED & VERIFIED ON HOSTED STAGING** (`wadhuazwjgyvdcfceunu`, 2027-01-01 — see `BOMI-CI-03-STAGING-ACCEPTANCE-REPORT-001.md`). **NOT APPLIED TO PRODUCTION.**
 
 ### Objects created / updated by `0095`
 
@@ -238,18 +238,20 @@ Before promoting CI-03 to hosted staging:
 
 ## 12. CI-03 Gate Matrix
 
+*(Updated 2027-01-01 following authorized hosted staging release; see `BOMI-CI-03-STAGING-ACCEPTANCE-REPORT-001.md` for full live staging evidence.)*
+
 | Gate | Criterion | Local Acceptance | Staging Acceptance | Evidence |
 |---|---|---|---|---|
-| **G-1** | Withdraw + reactivate API implemented with audit and idempotency | **PASS** | **BLOCKED** (pending staging approval) | `create-module-activation.ts`, `update-module-activation-status.ts`, `0095`, `pnpm test:ci-03` (11/11) |
-| **G-2** | Impact preview available to authorized users (exact-scope validated, read-only) | **PASS** | **BLOCKED** (pending staging approval) | `module-activation-impact-preview.ts`, `GET .../impact-preview`, `pnpm test:ci-03` |
-| **G-3** | PWA supports list / add / withdraw / reactivate with confirmation, preview & scoped access controls | **PASS** | **BLOCKED** (pending staging approval) | `RegisteredActivitiesPanel.tsx`, `/management/access/page.tsx`, `@bomi/web build` PASS |
-| **G-4** | **P-1 verified:** withdraw preserves grant rows while blocking operational actions & new grants/templates | **PASS** | **BLOCKED** (pending staging approval) | `pnpm test:ci-03` P-1 assertions (DB rows remain `active`; F&B POST `403`; cross-module `false`; new grant/template `400 permission_not_eligible`) |
-| **G-5** | **P-2 verified:** ineligible grants surfaced; explicit audited revoke path exercised & idempotent | **PASS** | **BLOCKED** (pending staging approval) | `pnpm test:ci-03` P-2 assertions + `industry-permission-grant-revoke-http-database.spec.ts` |
-| **G-6** | Automated suite green (CI-03 + tranche3 + module-eligibility + affected disposable suites + builds) | **PASS** | **BLOCKED** (pending staging approval) | `test:ci-03` 11/11, `module-eligibility` 4/4, `test:multi-business-tranche3` 69/69, `membership` 16/16, `forms-http` 18/18, `recruitment` 7/7, `sc-pay-wp2-http` 10/10, `isolation` PASS, `typecheck` & builds PASS |
-| **G-7** | MB-WP11 commerce isolation re-spot-checked | **PASS (local)** | **BLOCKED** (pending staging approval) | `test:multi-business-tranche3` (incl. `tranche32` commerce isolation) + `test:sc-pay-wp2-http-disposable` 10/10 PASS; hosted staging spot-check pending approval |
-| **G-8** | Documentation: implementation report + investigation §17/§18 updated | **PASS** | **PASS (local docs ready)** | This report + updated `BOMI-COMPANY-IDENTITY-ACTIVITY-ONBOARDING-LIFECYCLE-INVESTIGATION-001.md` §17/§18 |
-| **G-9** | Production | **N/A (not required for local/staging)** | **N/A (separate production approval)** | Production untouched |
+| **G-1** | Withdraw + reactivate API implemented with audit and idempotency | **PASS** | **PASS** | Render `dep-dcrr9sgjo6nc73bk4vkg` (`49b9466`), `pnpm test:ci-03` (11/11), `ci-03-staging-acceptance.mjs` (40/40) |
+| **G-2** | Impact preview available to authorized users (exact-scope validated, read-only) | **PASS** | **PASS** | Live business preview `200` + exact-scope `400 module_not_active` on `branch`/`location`/`legal_entity` |
+| **G-3** | PWA supports list / add / withdraw / reactivate with confirmation, preview & scoped access controls | **PASS** | **PASS** | Vercel `ExaNEAYvkqRAyiJ1PPWqtqFk7L4F` (`success`), `/api/health` & `/login` `200`, `@bomi/web build` PASS |
+| **G-4** | **P-1 verified:** withdraw preserves grant rows while blocking operational actions & new grants/templates | **PASS** | **PASS** | Local + live staging P-1 assertions (preserved `active` DB row, `403` operational denial, `400 permission_not_eligible`) |
+| **G-5** | **P-2 verified:** ineligible grants surfaced; explicit audited revoke path exercised & idempotent | **PASS** | **PASS** | Local + live staging P-2 revoke (`PATCH .../module-permission-grants/:id`, idempotent repeat, audit row verified) |
+| **G-6** | Automated suite green (CI-03 + tranche3 + module-eligibility + affected disposable suites + builds) | **PASS** | **PASS** | Local suites green + hosted staging `ci-03-staging-acceptance.mjs` 40/40 PASS |
+| **G-7** | MB-WP11 commerce isolation re-spot-checked | **PASS (local)** | **PASS** | Live staging cross-storefront `403`, Acme orders `0`, D Sams orders `1`, zero mutation on Acme/D Sams |
+| **G-8** | Documentation: implementation report + staging acceptance report + investigation §17/§18 updated | **PASS** | **PASS** | This report + `BOMI-CI-03-STAGING-ACCEPTANCE-REPORT-001.md` + updated investigation §17/§18 |
+| **G-9** | Production | **N/A** | **N/A (separate production approval)** | Production untouched |
 
 ---
 
-*Local implementation and verification complete. Staging migration `0095` and hosted deployment await separate authorization.*
+*Local and hosted staging acceptance complete. Production promotion requires separate explicit authorization.*

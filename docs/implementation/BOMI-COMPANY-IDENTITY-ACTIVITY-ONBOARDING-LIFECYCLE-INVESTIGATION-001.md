@@ -498,20 +498,20 @@ flowchart LR
 | Multi-business per tenant | **Confirmed** |
 | Multi-module per business (schema) | **Confirmed** |
 | Onboarding activity selection + server gate | **Confirmed** (WP11) |
-| POST module activation (tenant + business-scoped grant admin) | **Implemented locally (CI-03; staging deployment pending)** |
-| Withdraw / reactivate API + impact preview + audit history + PWA (`/management/access`) | **Implemented locally (CI-03; staging deployment pending)** — see `BOMI-CI-03-IMPLEMENTATION-AND-LOCAL-ACCEPTANCE-001.md` |
+| POST module activation (tenant + business-scoped grant admin) | **Confirmed on staging (CI-03 `49b9466` / `0095`; production pending separate approval)** |
+| Withdraw / reactivate API + impact preview + audit history + PWA (`/management/access`) | **Confirmed on staging (CI-03 `49b9466` / `0095`; production pending separate approval)** — see `BOMI-CI-03-STAGING-ACCEPTANCE-REPORT-001.md` |
 | Industries nav reflects activities | **Deferred (CI-03.1)** (currently permission-based) |
 | Model A/B end-to-end PWA | **Partial** (API yes, UI wiring no) |
 | Business archive/suspend API | **Proposed** (schema partial) |
 | Org rename after creation | **Proposed** |
-| MB-WP11 eligibility + CI-03 P-1/P-2 enforcement (`0095`) | **Confirmed (MB-WP11 staging) / Implemented locally (CI-03 `0095`; staging deployment pending)** |
+| MB-WP11 eligibility + CI-03 P-1/P-2 enforcement (`0095`) | **Confirmed on staging (MB-WP11 + CI-03 `49b9466` / `0095`; production pending separate approval)** |
 
 ---
 
 ## 18. Final decision summary (direct answers)
 
 1. **Can an authorized user change core activities after activation?**  
-   **Yes (implemented locally under CI-03; staging/production release pending separate approval):** both **tenant-scoped** and **business-scoped** holders of `access.manage_grants` can **register** (`POST /api/v1/organisation/module-activations`), **preview withdrawal impact** (`GET /api/v1/organisation/module-activations/impact-preview`), **withdraw and reactivate** (`PATCH /api/v1/organisation/module-activations/:id`), and inspect **activity audit history** (`GET /api/v1/organisation/module-activations/history`) via API and `/management/access` (`RegisteredActivitiesPanel`), with P-1 grant preservation + immediate ineligibility enforcement (`0095`) and P-2 explicit audited revocation. Hosted staging still runs the pre-CI-03 build until `0095` and the CI-03 release are separately approved.
+   **Yes (live & ACCEPTED on hosted staging under CI-03 `49b9466` / migration `0095`; production promotion requires separate approval):** both **tenant-scoped** and **business-scoped** holders of `access.manage_grants` can **register** (`POST /api/v1/organisation/module-activations`), **preview withdrawal impact** (`GET /api/v1/organisation/module-activations/impact-preview`), **withdraw and reactivate** (`PATCH /api/v1/organisation/module-activations/:id`), and inspect **activity audit history** (`GET /api/v1/organisation/module-activations/history`) via API and `/management/access` (`RegisteredActivitiesPanel`), with P-1 grant preservation + immediate ineligibility enforcement (`0095`) and P-2 explicit audited revocation.
 
 2. **Where should this live?**  
    **Business profile / business settings** → **Registered activities**, plus tenant admin oversight for cross-business governance.
