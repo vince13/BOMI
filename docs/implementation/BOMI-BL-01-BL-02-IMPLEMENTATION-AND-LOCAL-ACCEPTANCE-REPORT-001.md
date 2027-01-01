@@ -1,6 +1,7 @@
 # BOMI — BL-01 & BL-02 Coordinated Implementation, Integration & Local Acceptance Report
 
 **Document ID:** `BOMI-BL-01-BL-02-IMPLEMENTATION-AND-LOCAL-ACCEPTANCE-REPORT-001`  
+**Superseding Production Status (2027-01-02):** **PRODUCTION ACCEPTED / CLOSED** (with `BL01-PROD-001` at commit `296214ae22cbbf63167b47e1bd8b9a310acc672d`, migrations `0096` + `0097`, Render `dep-dcs323c0916s73c99ou0`, Vercel `MazUCDMT1koUmhfAZXKDFvgx4XCL` — see `BOMI-BL-01-BL-02-PRODUCTION-ACCEPTANCE-AND-CLOSURE-001.md`). Local acceptance record below is preserved verbatim.  
 **Date (UTC):** 2027-01-01  
 **Programme:** Company Identity, Business Activities and Lifecycle  
 **Baseline Commit:** `c792150e96864d8d0547cdc4a29d19ec967dd5f2` (production-accepted `main`, including CI-03 and migration `0095`)  

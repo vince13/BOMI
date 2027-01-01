@@ -3,7 +3,7 @@
 - **Defect ID:** `BL01-PROD-001`
 - **Authorised Decision:** **Option A** — Extend existing tenant-root `access.manage_grants` authority to initiate, confirm, link, and provision Model A and Model B business activations (preserving compatibility with explicit tenant-root `shared.initiate_business_activation`).
 - **Base Production Commit:** `9617d573b3c09fa3f8d7d8d9a3bc0ce2c925b172` (migration `0096` live on hosted Supabase; BL-02, CI-03, MB-WP11, MB-WP09 accepted).
-- **Release State:** **Locally implemented, verified, and committed ONLY.** NOT pushed to GitHub, NOT applied to hosted Supabase, NOT deployed to Render or Vercel.
+- **Release State:** **PRODUCTION ACCEPTED / CLOSED** (2 Jan 2027). Deployed and verified across hosted Supabase (`wadhuazwjgyvdcfceunu`), GitHub (`origin/main` `296214ae22cbbf63167b47e1bd8b9a310acc672d`, CI `4/4` green), Render (`dep-dcs323c0916s73c99ou0`), and Vercel (`MazUCDMT1koUmhfAZXKDFvgx4XCL`). Canonical closure record: `docs/implementation/BOMI-BL-01-BL-02-PRODUCTION-ACCEPTANCE-AND-CLOSURE-001.md`.
 
 ---
 
