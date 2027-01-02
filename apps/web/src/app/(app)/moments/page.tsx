@@ -11,6 +11,7 @@ import {
 import { EventCategoriesManager } from "../../../components/app-hub/EventCategoriesManager";
 import { EventCreateForm } from "../../../components/app-hub/EventCreateForm";
 import { StatusPill } from "../../../components/storefront/setup/SetupPrimitives";
+import { formatEventTimeRange } from "../../../lib/moments-time";
 
 export const dynamic = "force-dynamic";
 
@@ -158,7 +159,9 @@ export default async function MomentsDashboardPage() {
                           <div className="min-w-0">
                             <p className="bs-kicker">
                               {event.categoryLabel} · {event.eventDate}
-                              {event.startTime ? ` · ${event.startTime}` : ""}
+                              {formatEventTimeRange(event.startTime, event.endTime)
+                                ? ` · ${formatEventTimeRange(event.startTime, event.endTime)}`
+                                : ""}
                             </p>
                             <h3 className="bs-display mt-1 text-2xl">{event.name}</h3>
                             <p className="mt-1 text-xs text-[var(--bs-muted)]">

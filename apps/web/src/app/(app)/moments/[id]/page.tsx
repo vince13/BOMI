@@ -14,6 +14,7 @@ import { ShareGrantsPanel } from "../../../../components/app-hub/ShareGrantsPane
 import { RetentionControls } from "../../../../components/app-hub/RetentionControls";
 import { RemovalRequestsPanel } from "../../../../components/app-hub/RemovalRequestsPanel";
 import { StatusPill } from "../../../../components/storefront/setup/SetupPrimitives";
+import { formatEventTimeRange } from "../../../../lib/moments-time";
 
 export const dynamic = "force-dynamic";
 
@@ -100,8 +101,9 @@ export default async function MomentsEventPage({
             <div className="min-w-0">
               <p className="bs-kicker">
                 {event.categoryLabel} · {event.eventDate}
-                {event.startTime ? ` · ${event.startTime}` : ""}
-                {event.endTime ? `–${event.endTime}` : ""}
+                {formatEventTimeRange(event.startTime, event.endTime)
+                  ? ` · ${formatEventTimeRange(event.startTime, event.endTime)}`
+                  : ""}
               </p>
               <h1 className="bs-display mt-1 break-words text-4xl">{event.name}</h1>
               <p className="mt-2 text-sm text-[var(--bs-muted)]">

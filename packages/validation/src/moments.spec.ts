@@ -38,13 +38,13 @@ describe("BOMI Moments validation", () => {
     expect(
       momentsEventCreateSchema.safeParse({
         installationId: uuid,
-        name: "End before start",
+        name: "Overnight celebration",
         celebrantOrOrganizer: "Vincent",
         eventDate: "2027-01-03",
-        startTime: "22:00",
-        endTime: "18:00",
+        startTime: "20:00",
+        endTime: "01:00",
       }).success,
-    ).toBe(false);
+    ).toBe(true);
     expect(
       momentsEventUpdateSchema.safeParse({
         publicSlug: "Not A Slug",
