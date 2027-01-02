@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/main.js",
-    "worker:notifications": "node dist/cli/notification-worker-cli.js"
+    "worker:notifications": "node dist/cli/notification-worker-cli.js",
+    "moments:retention": "node dist/cli/moments-retention-cli.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.936.0",

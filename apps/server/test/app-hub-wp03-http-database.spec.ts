@@ -766,6 +766,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "bad-type-key-000001",
         contentType: "image/gif",
         byteSize: 100,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "bad.gif",
       })
       .expect(400);
@@ -775,6 +777,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "too-large-key-000001",
         contentType: "image/jpeg",
         byteSize: 2 * 1024 * 1024 + 1,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "too-big.jpg",
       })
       .expect(400)
@@ -785,6 +789,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "webp-disallowed-0001",
         contentType: "image/webp",
         byteSize: 100,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "photo.webp",
       })
       .expect(400)
@@ -795,6 +801,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "short",
         contentType: "image/jpeg",
         byteSize: jpeg.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "photo.jpg",
       })
       .expect(400);
@@ -806,6 +814,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: intentKey1,
         contentType: "image/jpeg",
         byteSize: jpeg.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "birthday.jpg",
       })
       .expect(201);
@@ -836,6 +846,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: intentKey1,
         contentType: "image/jpeg",
         byteSize: jpeg.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "birthday.jpg",
       })
       .expect(201);
@@ -857,6 +869,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "pending-one-00000001",
         contentType: "image/jpeg",
         byteSize: 100,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "pending-1.jpg",
       })
       .expect(201);
@@ -867,6 +881,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "pending-two-00000002",
         contentType: "image/jpeg",
         byteSize: 100,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "pending-2.jpg",
       })
       .expect(201);
@@ -876,6 +892,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "pending-three-000003",
         contentType: "image/jpeg",
         byteSize: 100,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "pending-3.jpg",
       })
       .expect(429);
@@ -989,6 +1007,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: intentKey1,
         contentType: "image/jpeg",
         byteSize: jpeg.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "birthday.jpg",
       })
       .expect(201);
@@ -1005,6 +1025,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "table-png-00000000005",
         contentType: "image/png",
         byteSize: png.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "table.png",
       })
       .expect(201);
@@ -1044,6 +1066,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "invalid-content-00006",
         contentType: "image/jpeg",
         byteSize: invalidBytes.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "fake.jpg",
       })
       .expect(201);
@@ -1070,6 +1094,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "checksum-bad-00000007",
         contentType: "image/jpeg",
         byteSize: jpeg.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "checksum.jpg",
       })
       .expect(201);
@@ -1349,6 +1375,8 @@ describeDb("BOMI Moments WP03 — events, guest uploads, private media, moderati
         idempotencyKey: "a2-session-0000000001",
         contentType: "image/jpeg",
         byteSize: jpeg.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "a2.jpg",
       })
       .expect(201);

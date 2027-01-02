@@ -37,6 +37,9 @@ export interface MomentsEventSummary {
   uploadStatus: "open" | "closed";
   galleryStatus: "draft" | "published" | "unpublished" | "suspended";
   galleryVisibility: "private" | "restricted" | "public";
+  retentionHold: boolean;
+  retentionHoldReason: string | null;
+  retentionHoldSetAt: string | null;
   suspendedAt: string | null;
   archivedAt: string | null;
   createdAt: string;
@@ -77,13 +80,97 @@ export interface MomentsMediaSummary {
   processingStatus: "pending" | "processing" | "ready" | "failed";
   moderationReason: string | null;
   retentionUntil: string;
+  retentionHold: boolean;
+  retentionHoldReason: string | null;
   uploadedAt: string;
   moderatedAt: string | null;
   hasThumbnail: boolean;
 }
 
+export interface MomentsShareGrantSummary {
+  id: string;
+  eventId: string;
+  label: string | null;
+  purpose: "gallery_view" | "gallery_download";
+  status: "active" | "revoked";
+  expiresAt: string;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface MomentsShareGrantIssued {
+  grant: MomentsShareGrantSummary;
+  token: string;
+  shareUrl: string;
+  qrSvg: string;
+}
+
+export interface MomentsRemovalRequestSummary {
+  id: string;
+  publicReference: string;
+  eventId: string;
+  mediaId: string | null;
+  mediaReference: string | null;
+  reason: "privacy" | "consent" | "incorrect" | "other";
+  details: string;
+  requesterName: string | null;
+  requesterContact: string | null;
+  status: "open" | "in_review" | "resolved" | "declined";
+  resolutionAction:
+    | "remove_media"
+    | "hide_media"
+    | "reject_media"
+    | "decline"
+    | "resolve_no_action"
+    | null;
+  resolutionNote: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MomentsConsentRecordSummary {
+  publicReference: string | null;
+  noticeVersion: string;
+  consentGranted: boolean;
+  capturedAt: string;
+  mediaReference: string | null;
+}
+
+export interface MomentsPublicRemovalRequestResult {
+  reference: string;
+  createdAt: string;
+}
+
+export interface MomentsOperationalSummary {
+  businessId: string;
+  pendingModeration: number;
+  approvedMedia: number;
+  rejectedMedia: number;
+  hiddenMedia: number;
+  removedMedia: number;
+  activeUploadGrants: number;
+  expiredUploadGrants: number;
+  pendingUploadSessions: number;
+  failedUploadSessions: number;
+  activeShareGrants: number;
+  expiredShareGrants: number;
+  openRemovalRequests: number;
+  retentionDueMedia: number;
+  retentionHeldEvents: number;
+  retentionHeldMedia: number;
+  downloadsAllowed24h: number;
+  downloadsDenied24h: number;
+  downloadEventsRetained: number;
+  storageConfigured: boolean;
+  storageLocalDisposable: boolean;
+  monitoringExporterConfigured: boolean;
+}
+
 export interface MomentsEventDetail extends MomentsEventSummary {
   uploadGrants: MomentsUploadGrantSummary[];
+  shareGrants: MomentsShareGrantSummary[];
+  removalRequests: MomentsRemovalRequestSummary[];
   mediaCounts: MomentsEventStats;
 }
 
@@ -98,6 +185,11 @@ export interface MomentsPublicUploadContext {
   uploadMaxBytes: number;
   allowedImageTypes: string[];
   retentionDays: number;
+  consentNoticeVersion: string;
+  consentNoticeTitle: string;
+  consentNoticeText: string;
+  removalRequestUrl: string;
+  eventSlug: string;
 }
 
 export interface MomentsPublicUploadSession {
@@ -133,6 +225,13 @@ export interface MomentsPublicGallery {
     thumbnailUrl: string;
     contentUrl: string;
   }>;
+}
+
+export interface MomentsPublicShareGallery extends MomentsPublicGallery {
+  eventSlug: string;
+  purpose: "gallery_view" | "gallery_download";
+  canDownload: boolean;
+  expiresAt: string;
 }
 
 export interface MomentsStorefrontEventSummary {

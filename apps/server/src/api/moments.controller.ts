@@ -28,6 +28,10 @@ import {
   momentsMediaListQuerySchema,
   momentsMediaModerateSchema,
   momentsUploadGrantCreateSchema,
+  momentsShareGrantCreateSchema,
+  momentsRetentionHoldSchema,
+  momentsRemovalResolveSchema,
+  momentsOperationsQuerySchema,
 } from "@bomi/validation";
 import type { z } from "zod";
 import { AuthGuard } from "../infrastructure/authentication/auth.guard";
@@ -266,6 +270,136 @@ export class MomentsController {
     response.setHeader("x-content-type-options", "nosniff");
     const filename = (result.filename ?? "media").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
     response.setHeader("content-disposition", `inline; filename="${filename}"`);
+    response.send(result.bytes);
+  }
+
+  @Get("events/:id/share-grants")
+  async shareGrants(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.listShareGrants(client, id),
+    );
+  }
+
+  @Post("events/:id/share-grants")
+  @HttpCode(201)
+  async createShareGrant(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(momentsShareGrantCreateSchema))
+    body: z.infer<typeof momentsShareGrantCreateSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.createShareGrant(client, id, body),
+    );
+  }
+
+  @Post("share-grants/:id/revoke")
+  @HttpCode(200)
+  async revokeShareGrant(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.revokeShareGrant(client, id),
+    );
+  }
+
+  @Get("events/:id/removal-requests")
+  async removalRequests(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.listRemovalRequests(client, id),
+    );
+  }
+
+  @Post("removal-requests/:id/resolve")
+  @HttpCode(200)
+  async resolveRemovalRequest(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(momentsRemovalResolveSchema))
+    body: z.infer<typeof momentsRemovalResolveSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.resolveRemovalRequest(client, id, body),
+    );
+  }
+
+  @Get("events/:id/consent-records")
+  async consentRecords(@Req() request: RequestLike, @Param("id") id: string) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.listEventConsentRecords(client, id),
+    );
+  }
+
+  @Patch("events/:id/retention-hold")
+  async setEventRetentionHold(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(momentsRetentionHoldSchema))
+    body: z.infer<typeof momentsRetentionHoldSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.setEventRetentionHold(client, id, body),
+    );
+  }
+
+  @Patch("media/:id/retention-hold")
+  async setMediaRetentionHold(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(momentsRetentionHoldSchema))
+    body: z.infer<typeof momentsRetentionHoldSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.setMediaRetentionHold(client, id, body),
+    );
+  }
+
+  @Get("operations/summary")
+  async operationsSummary(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(momentsOperationsQuerySchema))
+    query: z.infer<typeof momentsOperationsQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      moments.getMomentsOperationalSummary(client, query.businessId),
+    );
+  }
+
+  @Get("media/:id/download")
+  async downloadMedia(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Res() response: Response,
+  ) {
+    const outcome = await this.runner.withSession(request, async ({ client }) =>
+      moments.downloadOperatorMedia(client, id),
+    );
+    if (!outcome.ok) throw outcome.error;
+    const result = outcome.result;
+    response.setHeader("content-type", result.contentType);
+    response.setHeader("content-length", String(result.bytes.length));
+    response.setHeader("cache-control", "private, no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    const filename = (result.filename || "moment-photo").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
+    response.setHeader("content-disposition", `attachment; filename="${filename}"`);
+    response.send(result.bytes);
+  }
+
+  @Get("events/:id/download")
+  async downloadEvent(
+    @Req() request: RequestLike,
+    @Param("id") id: string,
+    @Res() response: Response,
+  ) {
+    const outcome = await this.runner.withSession(request, async ({ client }) =>
+      moments.downloadOperatorEventZip(client, id),
+    );
+    if (!outcome.ok) throw outcome.error;
+    const result = outcome.result;
+    response.setHeader("content-type", result.contentType);
+    response.setHeader("content-length", String(result.bytes.length));
+    response.setHeader("cache-control", "private, no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    const filename = (result.filename || "moments-gallery.zip").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
+    response.setHeader("content-disposition", `attachment; filename="${filename}"`);
     response.send(result.bytes);
   }
 }

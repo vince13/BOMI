@@ -140,6 +140,8 @@ export const momentsPublicUploadIntentSchema = z
     contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
     byteSize: z.number().int().min(1).max(25 * 1024 * 1024),
     filename: z.string().trim().min(1).max(255),
+    consentAccepted: z.literal(true),
+    consentNoticeVersion: z.string().trim().min(1).max(80),
   })
   .strict();
 
@@ -171,3 +173,58 @@ export const momentsMediaContentQuerySchema = z
 export const momentsPublicMediaQuerySchema = z
   .object({ derivative: z.enum(["thumbnail", "original"]).default("thumbnail") })
   .strict();
+
+export const MOMENTS_SHARE_PURPOSES = ["gallery_view", "gallery_download"] as const;
+export const MOMENTS_REMOVAL_REASONS = ["privacy", "consent", "incorrect", "other"] as const;
+export const MOMENTS_REMOVAL_DECISIONS = [
+  "remove_media",
+  "hide_media",
+  "reject_media",
+  "decline",
+  "resolve_no_action",
+] as const;
+
+export const momentsShareGrantCreateSchema = z
+  .object({
+    label: z.string().trim().min(1).max(120).optional(),
+    purpose: z.enum(MOMENTS_SHARE_PURPOSES),
+    expiresInHours: z.number().int().min(1).max(720).default(72),
+  })
+  .strict();
+
+export const momentsRetentionHoldSchema = z
+  .object({
+    hold: z.boolean(),
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict()
+  .refine((value) => !value.hold || Boolean(value.reason), "A retention hold requires a reason.");
+
+export const momentsRemovalRequestCreateSchema = z
+  .object({
+    eventSlug: eventSlugSchema,
+    mediaReference: z
+      .string()
+      .trim()
+      .regex(/^MOM-[A-F0-9]{10}$/, "Use the photo reference shown on the gallery.")
+      .optional(),
+    reason: z.enum(MOMENTS_REMOVAL_REASONS),
+    details: z.string().trim().min(5).max(2000),
+    requesterName: z.string().trim().min(1).max(120).optional(),
+    requesterContact: z.string().trim().min(3).max(200).optional(),
+  })
+  .strict();
+
+export const momentsRemovalResolveSchema = z
+  .object({
+    decision: z.enum(MOMENTS_REMOVAL_DECISIONS),
+    note: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+export const momentsOperationsQuerySchema = z.object({ businessId: uuid }).strict();
+
+export type MomentsShareGrantCreateInput = z.infer<typeof momentsShareGrantCreateSchema>;
+export type MomentsRetentionHoldInput = z.infer<typeof momentsRetentionHoldSchema>;
+export type MomentsRemovalRequestCreateInput = z.infer<typeof momentsRemovalRequestCreateSchema>;
+export type MomentsRemovalResolveInput = z.infer<typeof momentsRemovalResolveSchema>;

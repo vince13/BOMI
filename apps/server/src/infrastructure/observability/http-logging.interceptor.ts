@@ -12,6 +12,7 @@ export function safeHttpLogPath(url: string): string {
   return url
     .split("?")[0]
     .replace(/^(\/api\/v1\/moments\/public\/upload\/)[^/]+/, "$1:token")
+    .replace(/^(\/api\/v1\/moments\/public\/shares\/)[^/]+/, "$1:token")
     .replace(/(\/sessions\/)[^/]+/, "$1:session");
 }
 

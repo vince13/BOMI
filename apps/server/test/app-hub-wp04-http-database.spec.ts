@@ -989,6 +989,8 @@ describeDb("BOMI Moments WP04 — signed storefront contract for D Sams", () => 
         idempotencyKey: "wp04-journey-0000001",
         contentType: "image/jpeg",
         byteSize: image.length,
+        consentAccepted: true,
+        consentNoticeVersion: "2027-01-02.v1",
         filename: "celebration.jpg",
       })
       .expect(201);

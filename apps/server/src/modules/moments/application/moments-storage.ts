@@ -1,4 +1,4 @@
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   GetObjectCommand,
@@ -281,10 +281,9 @@ export async function deleteMomentsObject(input: {
   const bucket = resolveBucket(input.bucket);
   if (bucket === LOCAL_BUCKET) {
     try {
-      const { rm } = await import("node:fs/promises");
       await rm(localPathFor(input.objectKey), { force: true });
     } catch {
-      /* ignore */
+      throw new ApiException(503, "moments_storage_unavailable", "The private media object could not be deleted.");
     }
     return;
   }

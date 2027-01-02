@@ -15,8 +15,10 @@ import {
   momentsMediaContentQuerySchema,
   momentsPublicCompleteSchema,
   momentsPublicUploadIntentSchema,
+  momentsRemovalRequestCreateSchema,
   type MomentsPublicCompleteInput,
   type MomentsPublicUploadIntentInput,
+  type MomentsRemovalRequestCreateInput,
 } from "@bomi/validation";
 import { resolveClientIp } from "../infrastructure/storefront/client-ip";
 import { PublicRequestRunner } from "../infrastructure/database/public-request-runner";
@@ -100,5 +102,136 @@ export class MomentsPublicController {
     response.setHeader("x-content-type-options", "nosniff");
     response.setHeader("content-disposition", "inline");
     response.send(result.bytes);
+  }
+
+  @Get("galleries/:slug/media/:reference/download")
+  async galleryMediaDownload(
+    @Req() request: StorefrontRequestLike,
+    @Param("slug") slug: string,
+    @Param("reference") reference: string,
+    @Res() response: Response,
+  ) {
+    const clientKey = resolveClientIp(request);
+    const outcome = await this.runner.withPublicSession((client) =>
+      moments.downloadPublicGalleryMedia(client, slug, reference, clientKey),
+    );
+    if (!outcome.ok) throw outcome.error;
+    const result = outcome.result;
+    response.setHeader("content-type", result.contentType);
+    response.setHeader("content-length", String(result.bytes.length));
+    response.setHeader("cache-control", "private, no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    const filename = result.filename.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
+    response.setHeader("content-disposition", `attachment; filename="${filename}"`);
+    response.send(result.bytes);
+  }
+
+  @Get("galleries/:slug/download")
+  async galleryDownload(
+    @Req() request: StorefrontRequestLike,
+    @Param("slug") slug: string,
+    @Res() response: Response,
+  ) {
+    const clientKey = resolveClientIp(request);
+    const outcome = await this.runner.withPublicSession((client) =>
+      moments.downloadPublicGalleryZip(client, slug, clientKey),
+    );
+    if (!outcome.ok) throw outcome.error;
+    const result = outcome.result;
+    response.setHeader("content-type", result.contentType);
+    response.setHeader("content-length", String(result.bytes.length));
+    response.setHeader("cache-control", "private, no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    const filename = result.filename.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
+    response.setHeader("content-disposition", `attachment; filename="${filename}"`);
+    response.send(result.bytes);
+  }
+
+  @Get("shares/:token")
+  async shareGallery(
+    @Req() request: StorefrontRequestLike,
+    @Param("token") token: string,
+  ) {
+    const clientKey = resolveClientIp(request);
+    return this.runner.withPublicSession((client) =>
+      moments.getPublicShareGallery(client, token, clientKey),
+    );
+  }
+
+  @Get("shares/:token/media/:reference/content")
+  async shareMedia(
+    @Req() request: StorefrontRequestLike,
+    @Param("token") token: string,
+    @Param("reference") reference: string,
+    @Query(new ZodValidationPipe(momentsMediaContentQuerySchema))
+    query: { derivative: "thumbnail" | "original" },
+    @Res() response: Response,
+  ) {
+    const clientKey = resolveClientIp(request);
+    const result = await this.runner.withPublicSession((client) =>
+      moments.getPublicShareMedia(client, token, reference, query.derivative, clientKey),
+    );
+    response.setHeader("content-type", result.contentType);
+    response.setHeader("content-length", String(result.bytes.length));
+    response.setHeader("cache-control", "private, no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    response.setHeader("content-disposition", "inline");
+    response.send(result.bytes);
+  }
+
+  @Get("shares/:token/media/:reference/download")
+  async shareMediaDownload(
+    @Req() request: StorefrontRequestLike,
+    @Param("token") token: string,
+    @Param("reference") reference: string,
+    @Res() response: Response,
+  ) {
+    const clientKey = resolveClientIp(request);
+    const outcome = await this.runner.withPublicSession((client) =>
+      moments.downloadPublicShareMedia(client, token, reference, clientKey),
+    );
+    if (!outcome.ok) throw outcome.error;
+    const result = outcome.result;
+    response.setHeader("content-type", result.contentType);
+    response.setHeader("content-length", String(result.bytes.length));
+    response.setHeader("cache-control", "private, no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    const filename = result.filename.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
+    response.setHeader("content-disposition", `attachment; filename="${filename}"`);
+    response.send(result.bytes);
+  }
+
+  @Get("shares/:token/download")
+  async shareDownload(
+    @Req() request: StorefrontRequestLike,
+    @Param("token") token: string,
+    @Res() response: Response,
+  ) {
+    const clientKey = resolveClientIp(request);
+    const outcome = await this.runner.withPublicSession((client) =>
+      moments.downloadPublicShareZip(client, token, clientKey),
+    );
+    if (!outcome.ok) throw outcome.error;
+    const result = outcome.result;
+    response.setHeader("content-type", result.contentType);
+    response.setHeader("content-length", String(result.bytes.length));
+    response.setHeader("cache-control", "private, no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    const filename = result.filename.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120);
+    response.setHeader("content-disposition", `attachment; filename="${filename}"`);
+    response.send(result.bytes);
+  }
+
+  @Post("removal-requests")
+  @HttpCode(202)
+  async removalRequest(
+    @Req() request: StorefrontRequestLike,
+    @Body(new ZodValidationPipe(momentsRemovalRequestCreateSchema))
+    body: MomentsRemovalRequestCreateInput,
+  ) {
+    const clientKey = resolveClientIp(request);
+    return this.runner.withPublicSession((client) =>
+      moments.createPublicRemovalRequest(client, body, clientKey),
+    );
   }
 }
