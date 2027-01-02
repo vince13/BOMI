@@ -2882,3 +2882,110 @@ model DocumentLink {
   @@index([tenantId, entityType, entityId])
   @@map("document_links")
 }
+
+model AppCatalogue {
+  id                     String   @id @default(uuid()) @db.Uuid
+  appKey                 String   @unique @map("app_key")
+  name                   String
+  description            String
+  iconAsset              String?  @map("icon_asset")
+  publisher              String
+  origin                 String
+  category               String
+  availabilityStatus     String   @default("available") @map("availability_status")
+  lifecycleStatus        String   @default("draft") @map("lifecycle_status")
+  installationEligibility Json    @default("{}") @map("installation_eligibility")
+  supportedChannels      String[] @default([]) @map("supported_channels")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("app_catalogue")
+}
+
+model AppVersion {
+  id                      String   @id @default(uuid()) @db.Uuid
+  appId                   String   @map("app_id") @db.Uuid
+  version                 String
+  lifecycleStatus         String   @default("draft") @map("lifecycle_status")
+  isCurrent               Boolean  @default(false) @map("is_current")
+  configSchemaRef         String   @map("config_schema_ref")
+  configSchemaVersion     Int      @map("config_schema_version")
+  requiredPermissions     String[] @default([]) @map("required_permissions")
+  supportedPlacementTypes String[] @default([]) @map("supported_placement_types")
+  contractVersion         String   @default("v1") @map("contract_version")
+  metadata                Json     @default("{}")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([appId, version])
+  @@unique([appId, id])
+  @@map("app_versions")
+}
+
+model AppsPermissionGrant {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  actorUserAccountId String   @map("actor_user_account_id") @db.Uuid
+  permissionId       String   @map("permission_id") @db.Uuid
+  scopeType          String   @map("scope_type")
+  scopeId            String   @map("scope_id") @db.Uuid
+  status             String
+  ownerUserAccountId String   @map("owner_user_account_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, id])
+  @@map("apps_permission_grants")
+}
+
+model AppInstallation {
+  id                 String    @id @default(uuid()) @db.Uuid
+  tenantId           String    @map("tenant_id") @db.Uuid
+  businessId         String    @map("business_id") @db.Uuid
+  appId              String    @map("app_id") @db.Uuid
+  appVersionId       String    @map("app_version_id") @db.Uuid
+  installedVersion   String    @map("installed_version")
+  status             String    @default("installed")
+  installedBy        String    @map("installed_by") @db.Uuid
+  installedAt        DateTime  @default(now()) @map("installed_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  suspendedAt        DateTime? @map("suspended_at") @db.Timestamptz(6)
+  suspendedBy        String?   @map("suspended_by") @db.Uuid
+  uninstalledAt      DateTime? @map("uninstalled_at") @db.Timestamptz(6)
+  uninstalledBy      String?   @map("uninstalled_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, businessId, id])
+  @@map("app_installations")
+}
+
+model AppInstallationConfigVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  installationId String   @map("installation_id") @db.Uuid
+  version        Int
+  schemaRef      String   @map("schema_ref")
+  schemaVersion  Int      @map("schema_version")
+  config         Json
+  changeReason   String?  @map("change_reason")
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, installationId, version])
+  @@map("app_installation_config_versions")
+}
+
+model AppInstallationEvent {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  businessId         String   @map("business_id") @db.Uuid
+  installationId     String   @map("installation_id") @db.Uuid
+  eventType          String   @map("event_type")
+  actorUserAccountId String?  @map("actor_user_account_id") @db.Uuid
+  detail             Json     @default("{}")
+  occurredAt         DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, id])
+  @@map("app_installation_events")
+}

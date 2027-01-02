@@ -117,6 +117,17 @@ export const BUSINESS_CONSTRUCTION_OPERATIONS_ADMIN_CODES = [
 
 const BUSINESS_HOSPITALITY_READ_CODES = ["hospitality.read", "reporting.read"] as const;
 
+/** Business-scoped App Hub administration bundle. */
+export const BUSINESS_APPS_ADMIN_CODES = [
+  "apps.catalogue.read",
+  "apps.install",
+  "apps.manage",
+  "apps.configure",
+  "apps.placements.manage",
+  "apps.publish",
+  "apps.uninstall",
+] as const;
+
 export const ROLE_TEMPLATES: readonly RoleTemplateDefinition[] = [
   {
     id: "tenant_bootstrap_admin",
@@ -191,6 +202,14 @@ export const ROLE_TEMPLATES: readonly RoleTemplateDefinition[] = [
     description: "Read hospitality records at one business where the module is active.",
     scopeKind: "business",
     permissionCodes: BUSINESS_HOSPITALITY_READ_CODES,
+  },
+  {
+    id: "business_apps_admin",
+    label: "App Hub administrator",
+    description:
+      "Install, configure, manage, place, publish and uninstall BOMI applications at one business.",
+    scopeKind: "business",
+    permissionCodes: BUSINESS_APPS_ADMIN_CODES,
   },
 ] as const;
 

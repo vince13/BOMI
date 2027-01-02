@@ -17,6 +17,7 @@ describe("permission-grant-table (IMPL-018)", () => {
       "commerce_permission_grants",
     );
     expect(grantTableForPermissionCode("recruitment.read")).toBe("recruitment_permission_grants");
+    expect(grantTableForPermissionCode("apps.install")).toBe("apps_permission_grants");
   });
 
   it("keeps audit.read at tenant scope inside business templates", () => {

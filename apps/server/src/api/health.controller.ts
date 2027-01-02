@@ -65,6 +65,7 @@ export class HealthController {
     checks: {
       commerce_storefront_write_grantable: boolean;
       recruitment_read_grantable: boolean;
+      apps_install_grantable: boolean;
     };
   } {
     return {
@@ -77,6 +78,7 @@ export class HealthController {
           "commerce.storefront.write",
         ),
         recruitment_read_grantable: isGrantablePermissionCode("recruitment.read"),
+        apps_install_grantable: isGrantablePermissionCode("apps.install"),
       },
     };
   }

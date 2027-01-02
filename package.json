@@ -153,12 +153,14 @@
     "test:multi-business-tranche3": "node scripts/database/run-multi-business-tranche3-http.mjs",
     "test:ci-03": "node scripts/database/run-ci-03-activity-management-http.mjs",
     "test:bl-01-02": "node scripts/database/run-bl-01-02-http.mjs",
+    "test:app-hub-wp01": "node scripts/database/run-app-hub-wp01-http.mjs",
     "test:bl-03": "node scripts/database/run-bl-03-http.mjs",
     "test:bl-03-migrations": "node scripts/database/verify-bl-03-migrations.mjs",
     "test:multi-business-tranche32-api": "node scripts/database/run-multi-business-tranche3-http.mjs",
     "test:multi-business-pwa": "pnpm --dir apps/web exec playwright test -c playwright.multi-business.config.ts",
     "db:verify-forms-0087": "FORMS_0087_VERIFY_ONLY=1 node scripts/database/apply-forms-0087-expense-vendor-promotion.mjs",
-    "test:intelligence-disposable": "node scripts/database/run-intelligence-sources-disposable.mjs"
+    "test:intelligence-disposable": "node scripts/database/run-intelligence-sources-disposable.mjs",
+    "test:business-lifecycle-e2e": "node scripts/database/run-bl-04-e2e.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

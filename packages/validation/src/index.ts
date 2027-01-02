@@ -21,3 +21,4 @@ export * from "./ai-provider-infrastructure";
 export * from "./business-control-reporting";
 export * from "./storefront-commerce";
 export * from "./recruitment";
+export * from "./app-hub";
