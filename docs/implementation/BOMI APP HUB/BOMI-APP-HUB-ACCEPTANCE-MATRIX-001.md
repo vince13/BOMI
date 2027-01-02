@@ -68,14 +68,17 @@
 
 ## WP04 — D Sams integration
 
-| # | Requirement | Status |
-|---|---|---|
-| 1 | Events page, event pages, QR upload routes, gallery | PENDING |
-| 2 | Secure BFF client/routes; no privileged browser credentials | PENDING (WP02 BFF signed client foundation prepared) |
-| 3 | Placement-controlled navigation and rendering | PENDING (WP02 deployment adapter foundation prepared) |
-| 4 | Upload/gallery error handling and responsive mobile UX | PENDING |
-| 5 | E2E and existing D Sams regression tests | PENDING |
-| 6 | D Sams release/commit handover for separate owner authorisation | PENDING (WP02 local commit `2c59397` unpushed) |
+**Status: IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION.** Local implementation commits: BOMI `4267a91`, `08c3f01`; D Sams `a39b048`. No push, merge, deploy, hosted migration, public publication or live upload performed.
+
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 1 | Events page, event pages, QR upload routes, gallery | PASS (local) | D Sams catch-all dedicated route from placement `publicConfig.path`; event cards/detail/approved-only gallery; BFF upload-link + inert QR SVG to BOMI `/moments/upload/:token`; Playwright 3 viewports |
+| 2 | Secure BFF client/routes; no privileged browser credentials | PASS (local) | Existing signed client reused + signed binary fetch; four same-origin BFF routes; strict exact-key validation; auth/timeout/network/5xx/malformed fail closed; no-store; media allowlist/nosniff; mock signature audit |
+| 3 | Placement-controlled navigation and rendering | PASS (local) | Finite approved registry; dedicated/page_section/embedded_component/navigation_item/contextual_action support; absent/suspended/unpublished/malformed deployment fails closed; section-only hides dedicated page/nav |
+| 4 | Upload/gallery error handling and responsive mobile UX | PASS (local) | Empty events/gallery, loading skeleton, unavailable/error boundaries, closed upload, upload spinner/error/retry; mobile/tablet/desktop Playwright no overflow and QR interaction |
+| 5 | E2E and existing D Sams regression tests | PASS (local, split verification) | BOMI WP04 disposable journey 5/5 (real Nest/Postgres/private simulation); D Sams production integration 11/11 against strict signed mock BOMI; D Sams 94/94 + checkout 7/7; BOMI WP01/2/3/storefront/Jest regressions; no combined live hosted run |
+| 6 | D Sams release/commit handover for separate owner authorisation | PASS (local, unpushed) | D Sams local commit `a39b048`; BOMI `4267a91`, `08c3f01`; no push/merge/deploy |
+| — | Hosted migration/deployment/R2 CORS/live uploads/public publication | PENDING (protected gate) | Not authorised/performed |
 
 ## WP05 — Sharing, governance and production readiness
 
@@ -95,8 +98,8 @@
 |---|---|
 | 1 — Independent business installation (isolation) | WP01 local evidence covers foundation; full programme scenario PENDING |
 | 2 — Independent website placement | WP02 local evidence PASS; full programme scenario PENDING |
-| 3 — Guest event upload | WP03 standalone guest upload local evidence PASS; full D Sams channel journey PENDING (WP04) |
-| 4 — Moderation and gallery publication | WP03 standalone local evidence PASS; D Sams presentation PENDING (WP04) |
+| 3 — Guest event upload | WP03 standalone guest upload local evidence PASS; WP04 BOMI signed storefront upload-link/QR + full guest API journey PASS and D Sams QR/upload-link UI PASS (split local verification; hosted/live PENDING) |
+| 4 — Moderation and gallery publication | WP03 local evidence PASS; WP04 approved-only storefront contract + D Sams gallery presentation PASS (split local verification; public hosted publication PENDING) |
 | 5 — Celebrant sharing | PENDING |
-| 6 — Cross-business security | WP01/WP02/WP03 local isolation PASS; full programme verification PENDING |
+| 6 — Cross-business security | WP01/WP02/WP03 local isolation PASS; WP04 BOMI channel/business/tenant isolation + D Sams fail-closed signed BFF evidence PASS; full programme verification PENDING (WP05) |
 | 7 — Independent frontend reuse | PENDING |
