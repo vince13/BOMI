@@ -11,6 +11,7 @@ import { apiGet } from "../../../../lib/api.server";
 import {
   canManageOrganisationProfileAtScope,
   hasOrganisationProfileAdminAnywhere,
+  hasTenantRootLifecycleAuthority,
 } from "../../../../lib/onboarding-permissions";
 import { listPermissions } from "../../../../lib/organisation.server";
 import type { JsonRecord } from "../../../../lib/records";
@@ -70,9 +71,11 @@ export default async function ManagementOrganisationPage() {
     ? await apiGet<JsonRecord[]>("/api/v1/organisation/profile-history")
     : null;
 
+  const canManageLifecycle = hasTenantRootLifecycleAuthority(perms);
   const tenant: TenantProfileView = {
     ...tenantRes.data,
     canEdit: canManageOrganisationProfileAtScope(perms, "tenant", null),
+    canManageLifecycle,
   };
 
   const leRows = legalEntitiesRes.ok ? legalEntitiesRes.data : [];
@@ -109,6 +112,7 @@ export default async function ManagementOrganisationPage() {
       canEdit:
         inOperatingContext &&
         canManageOrganisationProfileAtScope(perms, "business", id),
+      canManageLifecycle,
     };
   });
 

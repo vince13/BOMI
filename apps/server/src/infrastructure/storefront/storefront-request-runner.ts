@@ -243,6 +243,18 @@ export class StorefrontRequestRunner {
       ]);
       await client.query("SELECT set_config('bomi.storefront_auth', 'on', true)");
 
+      const hierarchy = await client.query<{ active: boolean }>(
+        "SELECT bomi.storefront_hierarchy_active($1::uuid) AS active",
+        [credential.storefront_id],
+      );
+      if (!hierarchy.rows[0]?.active) {
+        throw new ApiException(
+          404,
+          "storefront_unavailable",
+          "This storefront is currently unavailable.",
+        );
+      }
+
       const result = await work({
         tenantId: credential.tenant_id,
         storefrontId: credential.storefront_id,

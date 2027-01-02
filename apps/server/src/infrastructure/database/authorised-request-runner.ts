@@ -18,6 +18,7 @@ const TENANT_FAILURES = new Set<TenantAccessFailureReason>([
   "no_active_membership",
   "tenant_not_authorised",
   "tenant_selection_required",
+  "tenant_suspended",
   "operating_business_not_authorised",
   "identity_not_configured",
   "membership_lookup_not_configured",
@@ -29,6 +30,10 @@ export interface RequestLike {
   query?: Record<string, unknown>;
 }
 
+export interface AuthorisedSessionOptions {
+  allowSuspendedTenant?: boolean;
+}
+
 @Injectable()
 export class AuthorisedRequestRunner {
   constructor(private readonly database: DatabasePool) {}
@@ -36,6 +41,7 @@ export class AuthorisedRequestRunner {
   async withSession<T>(
     request: RequestLike,
     work: (context: AuthorisedWorkContext) => Promise<T>,
+    options?: AuthorisedSessionOptions,
   ): Promise<T> {
     let connection: Awaited<ReturnType<DatabasePool["acquire"]>> | null = null;
     let destroy = false;
@@ -47,6 +53,7 @@ export class AuthorisedRequestRunner {
           authorizationHeader: headerValue(request.headers["authorization"]),
           requestedTenantId: requestedTenantId(request),
           requestedOperatingBusinessId: requestedOperatingBusinessId(request),
+          allowSuspendedTenant: options?.allowSuspendedTenant === true,
           jwt: jwtSettings(),
         },
         work,
@@ -203,6 +210,13 @@ function mapTenantFailure(failure: TenantAccessFailure): ApiException {
   }
   if (failure.reason === "tenant_not_authorised") {
     return new ApiException(403, "tenant_not_authorised", "The selected tenant is not authorised.");
+  }
+  if (failure.reason === "tenant_suspended") {
+    return new ApiException(
+      403,
+      "tenant_suspended",
+      "This organisation is currently suspended. Contact your organisation administrator.",
+    );
   }
   if (failure.reason === "operating_business_not_authorised") {
     return new ApiException(

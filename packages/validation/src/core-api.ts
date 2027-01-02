@@ -459,3 +459,37 @@ export const evidenceUploadIntentSchema = z
     checksumSha256: z.string().trim().min(1).max(200),
   })
   .strict();
+
+export const businessLifecycleTargetStatusSchema = z.enum([
+  "active",
+  "suspended",
+  "archived",
+]);
+
+export const businessLifecycleStatusSchema = z
+  .object({
+    status: businessLifecycleTargetStatusSchema,
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export const businessLifecyclePreviewQuerySchema = z
+  .object({
+    targetStatus: businessLifecycleTargetStatusSchema,
+  })
+  .strict();
+
+export const tenantLifecycleTargetStatusSchema = z.enum(["active", "suspended"]);
+
+export const tenantLifecycleStatusSchema = z
+  .object({
+    status: tenantLifecycleTargetStatusSchema,
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export const tenantLifecyclePreviewQuerySchema = z
+  .object({
+    targetStatus: tenantLifecycleTargetStatusSchema,
+  })
+  .strict();

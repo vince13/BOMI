@@ -106,6 +106,18 @@ async function proxy(
     ) &&
     !(
       root === "organisation" &&
+      path[1] === "tenant" &&
+      path[2] === "status" &&
+      path.length === 3
+    ) &&
+    !(
+      root === "organisation" &&
+      path[1] === "businesses" &&
+      path[3] === "status" &&
+      path.length === 4
+    ) &&
+    !(
+      root === "organisation" &&
       (path[1] === "access-grants" ||
         path[1] === "module-access-grants" ||
         path[1] === "module-permission-grants" ||

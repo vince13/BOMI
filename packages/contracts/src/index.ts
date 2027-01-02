@@ -19,6 +19,7 @@ export type TenantAccessFailureReason =
   | "no_active_membership"
   | "tenant_not_authorised"
   | "tenant_selection_required"
+  | "tenant_suspended"
   | "operating_business_not_authorised"
   | "identity_not_configured"
   | "membership_lookup_not_configured"

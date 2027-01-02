@@ -9,6 +9,19 @@ import {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export async function DELETE() {
+  const session = await readLocalSession();
+  if (!session) {
+    return NextResponse.json(
+      { code: "session_expired", message: "Sign in again to change operating business." },
+      { status: 401 },
+    );
+  }
+  const jar = await cookies();
+  jar.delete(OPERATING_BUSINESS_COOKIE);
+  return NextResponse.json({ ok: true, cleared: true });
+}
+
 export async function POST(request: Request) {
   const session = await readLocalSession();
   if (!session) {

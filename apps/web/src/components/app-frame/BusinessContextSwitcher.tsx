@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export interface OperatingContextOption {
   tenantId: string;
@@ -15,21 +15,43 @@ export function BusinessContextSwitcher({
   contexts,
   activeTenantId,
   activeBusinessId,
+  selectedBusinessUnavailable = false,
 }: {
   contexts: readonly OperatingContextOption[];
   activeTenantId: string | null;
   activeBusinessId: string | null;
+  selectedBusinessUnavailable?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedBusinessUnavailable) return;
+    void fetch("/api/session/operating-context", { method: "DELETE" }).then(() => {
+      router.refresh();
+    });
+  }, [selectedBusinessUnavailable, router]);
+  const unavailableNotice = selectedBusinessUnavailable ? (
+    <p className="mt-1 text-xs text-[var(--bomi-text-muted)]" data-testid="operating-business-unavailable">
+      The previously selected operating business is suspended or archived. Choose another active business, or continue in the organisation view.
+    </p>
+  ) : null;
+
   if (contexts.length <= 1) {
     const only = contexts[0];
-    if (!only) return null;
+    if (!only) {
+      return unavailableNotice ? (
+        <div className="text-sm" data-testid="business-context-label">
+          {unavailableNotice}
+        </div>
+      ) : null;
+    }
     return (
       <div className="text-sm" data-testid="business-context-label">
         <span className="text-[var(--bomi-text-muted)]">Operating business</span>
         <p className="font-medium">{only.businessName}</p>
+        {unavailableNotice}
       </div>
     );
   }
@@ -88,6 +110,7 @@ export function BusinessContextSwitcher({
           </option>
         ))}
       </select>
+      {unavailableNotice}
       {error ? <p className="mt-1 text-xs text-[var(--bomi-danger)]">{error}</p> : null}
     </div>
   );

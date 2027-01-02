@@ -36,6 +36,7 @@ function client(options: {
     status: "active" | "suspended" | "revoked";
   }>;
   tenantLabels?: Array<{ tenant_id: string; legal_name: string }>;
+  tenantStatus?: "active" | "suspended";
   superuser?: boolean;
   failOn?: string;
 }): SessionQueryClient & { sql: string[]; params: unknown[][] } {
@@ -66,6 +67,11 @@ function client(options: {
       }
       if (statement.includes("FROM tenant_memberships")) {
         return { rows: (options.memberships ?? []) as unknown as Row[] };
+      }
+      if (statement.includes("FROM public.tenants")) {
+        return {
+          rows: [{ status: options.tenantStatus ?? "active" }] as unknown as Row[],
+        };
       }
       return { rows: [] as Row[] };
     },
@@ -225,6 +231,50 @@ describe("openAuthorisedSession", () => {
     );
     expect(decision).toEqual({ ok: false, reason: "tenant_selection_required" });
     expect(database.sql).not.toContain("COMMIT");
+  });
+
+  it("blocks an ordinary session when the tenant is suspended", async () => {
+    const database = client({
+      mappedId: userAccountId,
+      memberships: [activeMembership],
+      tenantStatus: "suspended",
+    });
+    let ran = false;
+    const decision = await openAuthorisedSession(
+      database,
+      { authorizationHeader: `Bearer ${token()}`, jwt },
+      async () => {
+        ran = true;
+        return "ran";
+      },
+    );
+    expect(decision).toEqual({ ok: false, reason: "tenant_suspended" });
+    expect(ran).toBe(false);
+    expect(database.sql).toContain("ROLLBACK");
+    expect(database.sql).not.toContain("COMMIT");
+  });
+
+  it("allows an explicit recovery session when the tenant is suspended", async () => {
+    const database = client({
+      mappedId: userAccountId,
+      memberships: [activeMembership],
+      tenantStatus: "suspended",
+    });
+    const decision = await openAuthorisedSession(
+      database,
+      {
+        authorizationHeader: `Bearer ${token()}`,
+        requestedOperatingBusinessId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        allowSuspendedTenant: true,
+        jwt,
+      },
+      async (context) => context.tenantStatus,
+    );
+    expect(decision).toBe("suspended");
+    expect(database.sql).toContain("COMMIT");
+    expect(database.sql.some((statement) => statement.includes("actor_may_operate_business"))).toBe(
+      false,
+    );
   });
 
   it("rolls back a failed statement and hides database detail", async () => {

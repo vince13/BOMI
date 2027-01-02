@@ -25,12 +25,18 @@ export class AuthorisedSessionError extends Error {
 export interface AuthorisedWorkContext {
   authority: TenantAccessSuccess;
   client: SessionQueryClient;
+  tenantStatus: "active" | "suspended";
 }
 
 export interface AuthorisedSessionInput {
   authorizationHeader: string | undefined;
   requestedTenantId?: string | null;
   requestedOperatingBusinessId?: string | null;
+  /**
+   * Narrow recovery opt-in for BL-03 allow-listed routes only (session check and
+   * tenant-root administrator recovery routes). Ordinary routes must NEVER set this.
+   */
+  allowSuspendedTenant?: boolean;
   jwt: {
     secret: string | undefined;
     issuer: string | undefined;
@@ -107,8 +113,19 @@ export async function openAuthorisedSession<T>(
     await client.query("SELECT set_config('bomi.tenant_id', $1, false)", [""]);
     await client.query("SELECT set_config('bomi.tenant_id', $1, true)", [decision.tenantId]);
     await client.query("SELECT set_config('bomi.operating_business_id', $1, false)", [""]);
+
+    const tenantStatusRow = await client.query<{ status: string }>(
+      "SELECT status FROM public.tenants WHERE id = bomi.current_tenant_id()",
+    );
+    const tenantStatus: "active" | "suspended" =
+      tenantStatusRow.rows[0]?.status === "suspended" ? "suspended" : "active";
+    if (tenantStatus === "suspended" && input.allowSuspendedTenant !== true) {
+      await client.query("ROLLBACK");
+      return { ok: false, reason: "tenant_suspended" };
+    }
+
     const operatingBusinessId = readOperatingBusinessId(input.requestedOperatingBusinessId);
-    if (operatingBusinessId) {
+    if (operatingBusinessId && tenantStatus === "active") {
       const allowed = await client.query<{ ok: boolean }>(
         `SELECT bomi.actor_may_operate_business($1::uuid) AS ok`,
         [operatingBusinessId],
@@ -121,7 +138,7 @@ export async function openAuthorisedSession<T>(
         operatingBusinessId,
       ]);
     }
-    const result = await work({ authority: decision, client });
+    const result = await work({ authority: decision, client, tenantStatus });
     await client.query("COMMIT");
     return result;
   } catch (error) {

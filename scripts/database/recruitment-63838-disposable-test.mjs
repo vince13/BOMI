@@ -76,6 +76,7 @@ try {
       "database/migrations/0092_multi_business_operating_context.sql",
       "database/migrations/0093_multi_business_scope_and_provisioning.sql",
       "database/migrations/0095_ci_03_module_activation_authorization.sql",
+      "database/migrations/0098_bl_03_business_and_tenant_lifecycle.sql",
     ]);
   } else {
     await applyFiles(admin, [
@@ -93,6 +94,7 @@ try {
       "database/migrations/0092_multi_business_operating_context.sql",
       "database/migrations/0093_multi_business_scope_and_provisioning.sql",
       "database/migrations/0095_ci_03_module_activation_authorization.sql",
+      "database/migrations/0098_bl_03_business_and_tenant_lifecycle.sql",
     ]);
   }
 

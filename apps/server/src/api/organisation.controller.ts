@@ -17,6 +17,8 @@ import {
   directoryEffectivePermissionsQuerySchema,
   branchCreateSchema,
   businessCreateSchema,
+  businessLifecyclePreviewQuerySchema,
+  businessLifecycleStatusSchema,
   businessProfileUpdateSchema,
   brandCreateSchema,
   legalEntityCreateSchema,
@@ -31,6 +33,8 @@ import {
   organisationNodeNameUpdateSchema,
   permissionGrantBatchSchema,
   roleTemplateApplySchema,
+  tenantLifecyclePreviewQuerySchema,
+  tenantLifecycleStatusSchema,
   tenantMemberInviteSchema,
   tenantProfileUpdateSchema,
   uuidSchema,
@@ -67,6 +71,13 @@ import {
   updateOrganisationSubNodeName,
   updateTenantProfile,
 } from "../modules/organisation/application/organisation-profile";
+import {
+  actorMayManageLifecycle,
+  previewBusinessLifecycle,
+  previewTenantLifecycle,
+  updateBusinessLifecycleStatus,
+  updateTenantLifecycleStatus,
+} from "../modules/organisation/application/organisation-lifecycle";
 import { updateModuleActivationStatus } from "../modules/organisation/application/update-module-activation-status";
 import { resendEligibility } from "../modules/organisation/application/invitation-resend";
 import { isGrantablePermissionCode } from "../modules/organisation/application/permission-grant-table";
@@ -104,7 +115,20 @@ export class OrganisationController {
   @Get("tenant")
   @ApiOkResponse({ description: "Current tenant organisation profile." })
   async getTenant(@Req() request: RequestLike) {
-    return this.runner.withSession(request, async ({ client }) => getTenantProfile(client));
+    return this.runner.withSession(
+      request,
+      async ({ client, tenantStatus }) => {
+        if (tenantStatus === "suspended" && !(await actorMayManageLifecycle(client))) {
+          throw new ApiException(
+            403,
+            "tenant_suspended",
+            "This organisation is currently suspended. Contact your organisation administrator.",
+          );
+        }
+        return getTenantProfile(client);
+      },
+      { allowSuspendedTenant: true },
+    );
   }
 
   @Patch("tenant")
@@ -117,6 +141,38 @@ export class OrganisationController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       updateTenantProfile(client, body),
+    );
+  }
+
+  @Get("tenant/lifecycle-preview")
+  @ApiOkResponse({
+    description:
+      "Tenant-root administrator impact preview for suspending or reactivating the organisation.",
+  })
+  async getTenantLifecyclePreview(
+    @Req() request: RequestLike,
+    @Query(new ZodValidationPipe(tenantLifecyclePreviewQuerySchema))
+    query: z.infer<typeof tenantLifecyclePreviewQuerySchema>,
+  ) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) => previewTenantLifecycle(client, query.targetStatus),
+      { allowSuspendedTenant: true },
+    );
+  }
+
+  @Patch("tenant/status")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Organisation lifecycle status updated." })
+  async patchTenantLifecycleStatus(
+    @Req() request: RequestLike,
+    @Body(new ZodValidationPipe(tenantLifecycleStatusSchema))
+    body: z.infer<typeof tenantLifecycleStatusSchema>,
+  ) {
+    return this.runner.withSession(
+      request,
+      async ({ client }) => updateTenantLifecycleStatus(client, body),
+      { allowSuspendedTenant: true },
     );
   }
 
@@ -238,6 +294,36 @@ export class OrganisationController {
   ) {
     return this.runner.withSession(request, async ({ client }) =>
       updateBusinessProfile(client, id, body),
+    );
+  }
+
+  @Get("businesses/:id/lifecycle-preview")
+  @ApiOkResponse({
+    description:
+      "Tenant-root administrator impact preview for suspending, reactivating, or archiving an operating business.",
+  })
+  async getBusinessLifecyclePreview(
+    @Req() request: RequestLike,
+    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Query(new ZodValidationPipe(businessLifecyclePreviewQuerySchema))
+    query: z.infer<typeof businessLifecyclePreviewQuerySchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      previewBusinessLifecycle(client, id, query.targetStatus),
+    );
+  }
+
+  @Patch("businesses/:id/status")
+  @HttpCode(200)
+  @ApiOkResponse({ description: "Operating business lifecycle status updated." })
+  async patchBusinessLifecycleStatus(
+    @Req() request: RequestLike,
+    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Body(new ZodValidationPipe(businessLifecycleStatusSchema))
+    body: z.infer<typeof businessLifecycleStatusSchema>,
+  ) {
+    return this.runner.withSession(request, async ({ client }) =>
+      updateBusinessLifecycleStatus(client, id, body),
     );
   }
 

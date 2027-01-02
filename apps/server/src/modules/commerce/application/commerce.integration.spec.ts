@@ -253,12 +253,20 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
       [ZONE],
     );
     expect(slot.rows[0]?.id).toBeTruthy();
+    const nextMonday = new Date();
+    nextMonday.setUTCDate(nextMonday.getUTCDate() + 1);
+    while (nextMonday.getUTCDay() !== 1) {
+      nextMonday.setUTCDate(nextMonday.getUTCDate() + 1);
+    }
+    const requestedDate = nextMonday.toISOString().slice(0, 10);
+    const requestedFor = `${requestedDate}T10:00:00+01:00`;
+    const expectedUtc = `${requestedDate}T09:00:00.000Z`;
     const quote = await publicSession(async () =>
       createQuote(
         client,
         {
           ...quoteInput,
-          requestedFor: "2026-12-21T10:00:00+01:00",
+          requestedFor,
           fulfilment: {
             method: "delivery",
             zoneId: ZONE,
@@ -290,7 +298,7 @@ describeDisposable("storefront commerce application flow on disposable Postgres"
       [order.reference],
     );
     expect(stored.rows[0]?.delivery_slot_id).toBe(slot.rows[0].id);
-    expect(order.requestedFor).toBe("2026-12-21T09:00:00.000Z");
+    expect(order.requestedFor).toBe(expectedUtc);
   });
 
   it("rotates credential encryption and reports authentication posture", async () => {

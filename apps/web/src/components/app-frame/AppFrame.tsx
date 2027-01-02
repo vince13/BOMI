@@ -16,6 +16,7 @@ export function AppFrame({
   tenantLabel,
   operatingContexts = [],
   operatingBusinessId = null,
+  selectedBusinessUnavailable = false,
   permissions = [],
   permissionsAvailable = false,
 }: {
@@ -24,6 +25,7 @@ export function AppFrame({
   tenantLabel?: string;
   operatingContexts?: readonly OperatingContextSummary[];
   operatingBusinessId?: string | null;
+  selectedBusinessUnavailable?: boolean;
   permissions?: readonly EffectivePermission[];
   permissionsAvailable?: boolean;
 }) {
@@ -35,6 +37,7 @@ export function AppFrame({
       tenantLabel={tenant}
       operatingContexts={operatingContexts}
       operatingBusinessId={operatingBusinessId}
+      selectedBusinessUnavailable={selectedBusinessUnavailable}
       permissions={permissions}
       permissionsAvailable={permissionsAvailable}
     >

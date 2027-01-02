@@ -74,6 +74,9 @@ export const STOREFRONT_COMMERCE_SCHEMA_FILES = [
   "database/migrations/0039_storefront_payment_multi_provider_config.sql",
   "database/functions/007_storefront_payments.sql",
   "database/policies/032_storefront_payments_rls.sql",
+  "database/migrations/0092_multi_business_operating_context.sql",
+  "database/migrations/0093_multi_business_scope_and_provisioning.sql",
+  "database/migrations/0098_bl_03_business_and_tenant_lifecycle.sql",
 ];
 
 /** SC-PAY WP1 amendments (apply after base storefront commerce schema). */

@@ -7,7 +7,28 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { STOREFRONT_COMMERCE_SCHEMA_FILES } from "./storefront-commerce-schema.mjs";
+import {
+  STOREFRONT_COMMERCE_SCHEMA_FILES,
+  STOREFRONT_COMMERCE_SC_PAY_INT01_FILES,
+  STOREFRONT_COMMERCE_SC_PAY_WP1_FILES,
+} from "./storefront-commerce-schema.mjs";
+
+const WP1_SCHEMA_FILES = STOREFRONT_COMMERCE_SC_PAY_WP1_FILES;
+const INT01_SCHEMA_FILES = STOREFRONT_COMMERCE_SC_PAY_INT01_FILES;
+const BL03_SCHEMA_FILES = STOREFRONT_COMMERCE_SCHEMA_FILES.filter(
+  (file) =>
+    file.includes("0092_multi_business_operating_context") ||
+    file.includes("0093_multi_business_scope_and_provisioning") ||
+    file.includes("0098_bl_03_business_and_tenant_lifecycle"),
+);
+const MAIN_SCHEMA_FILES = [
+  ...STOREFRONT_COMMERCE_SCHEMA_FILES.filter(
+    (file) => !WP1_SCHEMA_FILES.includes(file) && !BL03_SCHEMA_FILES.includes(file),
+  ),
+  ...WP1_SCHEMA_FILES,
+  ...INT01_SCHEMA_FILES,
+  ...BL03_SCHEMA_FILES,
+];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const container = "bomi-storefront-commerce-test";
@@ -148,10 +169,10 @@ async function main() {
          END $role$`,
       );
     }
-    for (const file of STOREFRONT_COMMERCE_SCHEMA_FILES) {
+    for (const file of MAIN_SCHEMA_FILES) {
       await admin.query(readFileSync(path.join(root, file), "utf8"));
     }
-    record(true, "fresh schema apply", `${STOREFRONT_COMMERCE_SCHEMA_FILES.length} files`);
+    record(true, "fresh schema apply", `${MAIN_SCHEMA_FILES.length} files`);
     const preCreatedLogin = await admin.query(
       "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1) AS exists",
       [WORKER_LOGIN],
@@ -496,7 +517,7 @@ async function verifyUpgradePath(admin) {
     );
     const row = preserved.rows[0];
     record(
-      row.tenants === 1 && row.businesses === 1 && row.storefronts === 0 && row.permissions === 12,
+      row.tenants === 1 && row.businesses === 1 && row.storefronts === 0 && row.permissions === 15,
       "existing 0029 database upgrades additively to 0030+",
     );
   } finally {
@@ -556,8 +577,8 @@ async function verifySchema(admin) {
     "SELECT count(*)::int AS count FROM permissions WHERE code LIKE 'commerce.%'",
   );
   record(
-    permissions.count === 12,
-    "twelve commerce permissions registered",
+    permissions.count === 17,
+    "seventeen commerce permissions registered",
     String(permissions.count),
   );
   const noDelete = await scalar(
@@ -2161,7 +2182,7 @@ async function verify0035To0036UpgradePath(admin) {
       after.tenants === 1 &&
         after.businesses === 1 &&
         after.storefronts === 1 &&
-        after.permissions === 12 &&
+        after.permissions === 15 &&
         after.notification_tables === 6 &&
         after.enqueue_fn === true &&
         after.select_policies === 6,
@@ -3323,7 +3344,13 @@ async function verifyNotificationMigrationAdmin(admin) {
     await fresh.connect();
     try {
       // Apply all pre-notification schema files inside the new database.
-      for (const file of STOREFRONT_COMMERCE_SCHEMA_FILES.slice(0, -3)) {
+      const notificationStart = STOREFRONT_COMMERCE_SCHEMA_FILES.indexOf(
+        "database/migrations/0036_storefront_notifications.sql",
+      );
+      if (notificationStart < 1) {
+        throw new Error("0036 notification migration start point not found");
+      }
+      for (const file of STOREFRONT_COMMERCE_SCHEMA_FILES.slice(0, notificationStart)) {
         await fresh.query(readFileSync(path.join(root, file), "utf8"));
       }
       await fresh.query(

@@ -1,5 +1,17 @@
 import type { EffectivePermission } from "./organisation.server";
 
+/** Tenant-root lifecycle authority: tenant-scoped access.manage_grants or shared.manage_organisation. */
+export function hasTenantRootLifecycleAuthority(
+  permissions: readonly EffectivePermission[],
+): boolean {
+  return permissions.some(
+    (p) =>
+      (p.code === "access.manage_grants" || p.code === "shared.manage_organisation") &&
+      p.scope_type === "tenant" &&
+      p.scope_id == null,
+  );
+}
+
 export function hasManageGrantsAtTenant(permissions: readonly EffectivePermission[]): boolean {
   return permissions.some(
     (p) => p.code === "access.manage_grants" && p.scope_type === "tenant" && p.scope_id == null,

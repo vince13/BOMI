@@ -66,4 +66,5 @@ export const FORMS_SCHEMA_FILES = [
   "database/migrations/0095_ci_03_module_activation_authorization.sql",
   "database/migrations/0096_bl_01_02_onboarding_and_profile_management.sql",
   "database/migrations/0097_bl_01_tenant_root_activation_authority.sql",
+  "database/migrations/0098_bl_03_business_and_tenant_lifecycle.sql",
 ];

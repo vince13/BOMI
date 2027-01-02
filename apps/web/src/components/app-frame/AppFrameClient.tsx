@@ -27,6 +27,7 @@ export function AppFrameClient({
   tenantLabel,
   operatingContexts = [],
   operatingBusinessId = null,
+  selectedBusinessUnavailable = false,
   permissions = [],
   permissionsAvailable = false,
 }: {
@@ -36,6 +37,7 @@ export function AppFrameClient({
   tenantLabel: string;
   operatingContexts?: readonly OperatingContextOption[];
   operatingBusinessId?: string | null;
+  selectedBusinessUnavailable?: boolean;
   permissions?: readonly FramePermission[];
   permissionsAvailable?: boolean;
 }) {
@@ -169,6 +171,7 @@ export function AppFrameClient({
                     contexts={operatingContexts}
                     activeTenantId={session?.tenantId ?? null}
                     activeBusinessId={operatingBusinessId}
+                    selectedBusinessUnavailable={selectedBusinessUnavailable}
                   />
                   <div className="hidden text-sm md:block">
                     <span className="text-[var(--bomi-text-muted)]">Organisation (Tenant)</span>

@@ -6,6 +6,10 @@ import { useState } from "react";
 import { Callout } from "../Callout";
 import { FormCard } from "../FormCard";
 import { SurfaceCard } from "../SurfaceCard";
+import {
+  BusinessLifecycleControls,
+  TenantLifecycleControls,
+} from "./OrganisationLifecycleControls";
 
 export interface TenantProfileView {
   id: string;
@@ -14,6 +18,7 @@ export interface TenantProfileView {
   display_time_zone: string;
   display_time_zone_label: string;
   canEdit: boolean;
+  canManageLifecycle?: boolean;
 }
 
 export interface LegalEntityProfileView {
@@ -35,6 +40,7 @@ export interface BusinessProfileView {
   contact_phone: string | null;
   status: string;
   canEdit: boolean;
+  canManageLifecycle?: boolean;
 }
 
 export interface SubNodeProfileView {
@@ -300,6 +306,9 @@ function TenantProfileCard({ tenant }: { tenant: TenantProfileView }) {
           ) : null}
         </form>
       )}
+      {tenant.canManageLifecycle ? (
+        <TenantLifecycleControls legalName={tenant.legal_name} status={tenant.status} />
+      ) : null}
     </FormCard>
   );
 }
@@ -536,6 +545,13 @@ function BusinessProfileCard({ business }: { business: BusinessProfileView }) {
           ) : null}
         </form>
       )}
+      {business.canManageLifecycle ? (
+        <BusinessLifecycleControls
+          businessId={business.id}
+          businessName={business.name}
+          status={business.status}
+        />
+      ) : null}
     </SurfaceCard>
   );
 }
