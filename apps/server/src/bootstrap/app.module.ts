@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ApiExceptionFilter } from "../api/api-exception.filter";
 import { AppsController } from "../api/apps.controller";
+import { MomentsController } from "../api/moments.controller";
+import { MomentsPublicController } from "../api/moments-public.controller";
 import {
   AppDeploymentController,
   AppsPlacementsController,
@@ -56,6 +58,8 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     EvidenceController,
     AuditController,
     AppsController,
+    MomentsController,
+    MomentsPublicController,
     AppsPlacementsController,
     AppDeploymentController,
     BusinessControlController,

@@ -128,6 +128,14 @@ export const BUSINESS_APPS_ADMIN_CODES = [
   "apps.uninstall",
 ] as const;
 
+/** Business-scoped BOMI Moments administration bundle. */
+export const BUSINESS_MOMENTS_ADMIN_CODES = [
+  "moments.events.manage",
+  "moments.media.moderate",
+  "moments.gallery.manage",
+  "moments.media.download",
+] as const;
+
 export const ROLE_TEMPLATES: readonly RoleTemplateDefinition[] = [
   {
     id: "tenant_bootstrap_admin",
@@ -210,6 +218,14 @@ export const ROLE_TEMPLATES: readonly RoleTemplateDefinition[] = [
       "Install, configure, manage, place, publish and uninstall BOMI applications at one business.",
     scopeKind: "business",
     permissionCodes: BUSINESS_APPS_ADMIN_CODES,
+  },
+  {
+    id: "business_moments_admin",
+    label: "BOMI Moments administrator",
+    description:
+      "Manage BOMI Moments events, guest upload access, moderation and galleries at one business.",
+    scopeKind: "business",
+    permissionCodes: BUSINESS_MOMENTS_ADMIN_CODES,
   },
 ] as const;
 

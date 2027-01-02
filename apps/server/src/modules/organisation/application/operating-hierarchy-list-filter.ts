@@ -87,7 +87,8 @@ const GRANT_AUDIT_OBJECT_TYPES_SQL = `
   'construction_permission_grants',
   'commerce_permission_grants',
   'recruitment_permission_grants',
-  'apps_permission_grants'
+  'apps_permission_grants',
+  'moments_permission_grants'
 `;
 
 export async function operatingBusinessGrantAuditFilterSql(

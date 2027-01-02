@@ -18,6 +18,7 @@ const PERMISSION_GRANT_TABLES = [
   "commerce_permission_grants",
   "recruitment_permission_grants",
   "apps_permission_grants",
+  "moments_permission_grants",
 ] as const;
 
 export type EffectivePermissionGrantRow = {

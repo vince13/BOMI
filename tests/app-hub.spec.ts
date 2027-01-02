@@ -5,6 +5,7 @@ import {
 } from "../apps/server/src/modules/organisation/application/permission-grant-table";
 import {
   BUSINESS_APPS_ADMIN_CODES,
+  BUSINESS_MOMENTS_ADMIN_CODES,
   getRoleTemplate,
 } from "../apps/server/src/modules/organisation/application/role-templates";
 import { canAccessPath, filterNavGroups } from "../apps/web/src/lib/nav-access";
@@ -59,12 +60,17 @@ describe("BOMI App Hub permission and navigation wiring", () => {
     ).toThrow(/business or lower level/);
   });
 
-  it("exposes a business App Hub administrator role template", () => {
+  it("exposes business App Hub and Moments administrator role templates", () => {
     const template = getRoleTemplate("business_apps_admin");
     expect(template).toBeDefined();
     expect(template?.scopeKind).toBe("business");
     expect([...(template?.permissionCodes ?? [])].sort()).toEqual(
       [...BUSINESS_APPS_ADMIN_CODES].sort(),
+    );
+    const momentsTemplate = getRoleTemplate("business_moments_admin");
+    expect(momentsTemplate?.scopeKind).toBe("business");
+    expect([...(momentsTemplate?.permissionCodes ?? [])].sort()).toEqual(
+      [...BUSINESS_MOMENTS_ADMIN_CODES].sort(),
     );
   });
 
@@ -76,6 +82,12 @@ describe("BOMI App Hub permission and navigation wiring", () => {
     expect(canAccessPath("/apps", [{ code: "apps.catalogue.read" }])).toBe(true);
     expect(canAccessPath("/apps/installation-1", [{ code: "apps.manage" }])).toBe(true);
     expect(canAccessPath("/apps/placements/placement-1", [{ code: "apps.publish" }])).toBe(true);
+    expect(canAccessPath("/moments", [{ code: "moments.events.manage" }])).toBe(true);
+    expect(canAccessPath("/moments/event-1", [{ code: "moments.media.moderate" }])).toBe(true);
+    expect(canAccessPath("/moments", [{ code: "apps.manage" }])).toBe(false);
+    expect(
+      NAV_GROUPS.some((group) => group.items.some((item) => item.href === "/moments")),
+    ).toBe(true);
     expect(canAccessPath("/apps", [{ code: "finance.read" }])).toBe(false);
     const visible = filterNavGroups(NAV_GROUPS, [{ code: "apps.catalogue.read" }]);
     expect(visible.flatMap((group) => group.items.map((item) => item.href))).toContain("/apps");
