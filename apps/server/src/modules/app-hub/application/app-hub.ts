@@ -27,7 +27,7 @@ export type AppsPermissionCode =
   | "apps.publish"
   | "apps.uninstall";
 
-async function requireAppsPermission(
+export async function requireAppsPermission(
   client: SessionQueryClient,
   permissionCode: AppsPermissionCode,
   businessId: string,
@@ -40,7 +40,7 @@ async function requireAppsPermission(
   });
 }
 
-async function requireAnyAppsPermission(
+export async function requireAnyAppsPermission(
   client: SessionQueryClient,
   permissionCodes: readonly AppsPermissionCode[],
   businessId: string,
@@ -61,7 +61,7 @@ async function requireAnyAppsPermission(
   throw new ApiException(403, "permission_denied", "Permission is not granted.");
 }
 
-async function currentActorId(client: SessionQueryClient): Promise<string> {
+export async function currentActorId(client: SessionQueryClient): Promise<string> {
   const result = await client.query<{ actor: string | null }>(
     "SELECT bomi.current_user_account_id() AS actor",
   );
@@ -72,24 +72,24 @@ async function currentActorId(client: SessionQueryClient): Promise<string> {
   return actor;
 }
 
-function iso(value: unknown): string | null {
+export function iso(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (value instanceof Date) return value.toISOString();
   return String(value);
 }
 
-function isoRequired(value: unknown): string {
+export function isoRequired(value: unknown): string {
   return iso(value) ?? new Date(0).toISOString();
 }
 
-function objectOrEmpty(value: unknown): Record<string, unknown> {
+export function objectOrEmpty(value: unknown): Record<string, unknown> {
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
     return value as Record<string, unknown>;
   }
   return {};
 }
 
-function appHubDatabaseError(error: unknown, fallbackMessage: string): never {
+export function appHubDatabaseError(error: unknown, fallbackMessage: string): never {
   const record =
     typeof error === "object" && error !== null ? (error as Record<string, unknown>) : {};
   const code = typeof record.code === "string" ? record.code : "";
@@ -389,7 +389,7 @@ async function loadInstallationDetailRow(
   };
 }
 
-async function recordAudit(
+export async function recordAudit(
   client: SessionQueryClient,
   input: {
     action: string;

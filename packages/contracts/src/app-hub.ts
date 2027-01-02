@@ -90,3 +90,140 @@ export interface AppInstallationDetail extends AppInstallationSummary {
   configVersions: AppInstallationConfigVersion[];
   events: AppInstallationEvent[];
 }
+
+// ---------------------------------------------------------------------------
+// WP02 — Deployment and placement framework
+// ---------------------------------------------------------------------------
+
+export type AppPlacementType =
+  | "dedicated_page"
+  | "page_section"
+  | "navigation_item"
+  | "embedded_component"
+  | "contextual_action";
+
+export type AppPlacementStatus =
+  | "draft"
+  | "configured"
+  | "ready_for_publication"
+  | "published"
+  | "suspended"
+  | "unpublished";
+
+export interface AppChannelAdapterSummary {
+  code: string;
+  name: string;
+  description: string;
+  lifecycleStatus: "active" | "retired";
+  supportedPlacementTypes: string[];
+}
+
+export interface AppChannelSummary {
+  id: string;
+  tenantId: string;
+  businessId: string;
+  businessName: string;
+  storefrontId: string;
+  storefrontName: string;
+  storefrontSlug: string;
+  primaryDomain: string | null;
+  channelType: string;
+  adapterCode: string;
+  adapterName: string;
+  status: "active" | "suspended" | "retired";
+  supportedPlacementTypes: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AvailableStorefrontSummary {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  publicationState: string;
+  primaryDomain: string | null;
+  registeredChannelId: string | null;
+}
+
+export interface AppPlacementVersion {
+  id: string;
+  version: number;
+  placementType: AppPlacementType;
+  publicConfig: Record<string, unknown>;
+  internalConfig: Record<string, unknown>;
+  changeReason: string | null;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface AppPlacementEvent {
+  id: string;
+  eventType:
+    | "created"
+    | "configured"
+    | "ready"
+    | "published"
+    | "suspended"
+    | "unpublished";
+  actorUserAccountId: string | null;
+  detail: Record<string, unknown>;
+  occurredAt: string;
+}
+
+export interface AppPlacementSummary {
+  id: string;
+  tenantId: string;
+  businessId: string;
+  installationId: string;
+  appKey: string;
+  appName: string;
+  installationStatus: AppInstallationStatus;
+  channelId: string;
+  channelName: string;
+  placementType: AppPlacementType;
+  name: string;
+  status: AppPlacementStatus;
+  version: number;
+  publicConfig: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+  suspendedAt: string | null;
+  unpublishedAt: string | null;
+}
+
+export interface AppPlacementDetail extends AppPlacementSummary {
+  internalConfig: Record<string, unknown>;
+  versions: AppPlacementVersion[];
+  events: AppPlacementEvent[];
+}
+
+export interface AppDeploymentPlacement {
+  placementId: string;
+  placementType: AppPlacementType;
+  name: string;
+  placementVersion: number;
+  publicConfig: Record<string, unknown>;
+  app: {
+    appKey: string;
+    name: string;
+    version: string;
+    iconAsset: string | null;
+    contractVersion: string;
+  };
+}
+
+export interface AppDeploymentResponse {
+  contractVersion: "v1";
+  generatedAt: string;
+  channel: {
+    id: string;
+    channelType: string;
+    adapterCode: string;
+    name: string;
+    storefrontId: string;
+    slug: string;
+  };
+  placements: AppDeploymentPlacement[];
+}

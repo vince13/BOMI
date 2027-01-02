@@ -1,10 +1,16 @@
 import {
+  appChannelCapabilitiesUpdateSchema,
+  appChannelRegisterSchema,
   appConfigSchemaForRef,
   appInstallationConfigUpdateSchema,
   appInstallationCreateSchema,
   appInstallationUpgradeSchema,
+  appPlacementConfigUpdateSchema,
+  appPlacementCreateSchema,
   MOMENTS_APP_CONFIG_SCHEMA_REF,
   momentsAppConfigV1Schema,
+  placementInternalConfigSchema,
+  placementPublicConfigSchemaForType,
 } from "./app-hub";
 
 const businessId = "11111111-1111-4111-8111-111111111111";
@@ -75,5 +81,102 @@ describe("App Hub validation", () => {
       appInstallationUpgradeSchema.safeParse({ version: "1.1.0", config: {} }).success,
     ).toBe(true);
     expect(appInstallationUpgradeSchema.safeParse({ version: "latest" }).success).toBe(false);
+  });
+});
+
+describe("App Hub WP02 channel and placement validation", () => {
+  it("validates placement public config strictly by placement type", () => {
+    const dedicated = placementPublicConfigSchemaForType("dedicated_page");
+    expect(
+      dedicated.safeParse({
+        path: "/events",
+        title: "Events",
+        description: "Guest galleries and uploads",
+      }).success,
+    ).toBe(true);
+    expect(dedicated.safeParse({ path: "https://evil.example", title: "Events" }).success).toBe(
+      false,
+    );
+    expect(dedicated.safeParse({ path: "/../secret", title: "Events" }).success).toBe(false);
+    expect(
+      dedicated.safeParse({ path: "/events", title: "Events", unexpected: true }).success,
+    ).toBe(false);
+
+    const navigation = placementPublicConfigSchemaForType("navigation_item");
+    expect(navigation.parse({ label: "Events", href: "/events" })).toEqual({
+      label: "Events",
+      href: "/events",
+      position: 100,
+    });
+    expect(
+      placementPublicConfigSchemaForType("contextual_action").safeParse({
+        actionKey: "upload_entry",
+        label: "Upload photos",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects internal configuration keys that look like secrets", () => {
+    expect(
+      placementInternalConfigSchema.safeParse({
+        internalNote: "operator only",
+        cacheSeconds: 30,
+      }).success,
+    ).toBe(true);
+    expect(
+      placementInternalConfigSchema.safeParse({
+        apiSecret: "must-not-store",
+      }).success,
+    ).toBe(false);
+    expect(
+      placementInternalConfigSchema.safeParse({
+        cacheSeconds: 999999,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates channel and placement request payloads", () => {
+    expect(
+      appChannelRegisterSchema.safeParse({
+        businessId,
+        storefrontId: businessId,
+        adapterCode: "dsams_nextjs",
+        supportedPlacementTypes: ["dedicated_page", "navigation_item"],
+      }).success,
+    ).toBe(true);
+    expect(
+      appChannelRegisterSchema.safeParse({
+        businessId,
+        storefrontId: businessId,
+        adapterCode: "dsams_nextjs",
+        supportedPlacementTypes: ["dedicated_page", "dedicated_page"],
+      }).success,
+    ).toBe(false);
+    expect(
+      appChannelCapabilitiesUpdateSchema.safeParse({ supportedPlacementTypes: [] }).success,
+    ).toBe(false);
+    expect(
+      appPlacementCreateSchema.safeParse({
+        installationId: businessId,
+        channelId: businessId,
+        placementType: "dedicated_page",
+        name: "Events page",
+      }).success,
+    ).toBe(true);
+    expect(
+      appPlacementCreateSchema.safeParse({
+        installationId: businessId,
+        channelId: businessId,
+        placementType: "dedicated_page",
+        name: "Events page",
+        internalConfig: { internalNote: "without public config" },
+      }).success,
+    ).toBe(false);
+    expect(
+      appPlacementConfigUpdateSchema.safeParse({
+        publicConfig: { path: "/events", title: "Events" },
+        internalConfig: {},
+      }).success,
+    ).toBe(true);
   });
 });

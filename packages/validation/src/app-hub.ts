@@ -90,3 +90,170 @@ export type AppInstallationConfigUpdateInput = z.infer<
 >;
 export type AppInstallationUpgradeInput = z.infer<typeof appInstallationUpgradeSchema>;
 export type AppInstallationTransitionInput = z.infer<typeof appInstallationTransitionSchema>;
+
+// ---------------------------------------------------------------------------
+// WP02 — Deployment and placement framework
+// ---------------------------------------------------------------------------
+
+export const PLACEMENT_TYPES = [
+  "dedicated_page",
+  "page_section",
+  "navigation_item",
+  "embedded_component",
+  "contextual_action",
+] as const;
+
+export const placementTypeSchema = z.enum(PLACEMENT_TYPES);
+export type PlacementType = z.infer<typeof placementTypeSchema>;
+
+const safeSitePathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .regex(/^\/[A-Za-z0-9\-._~/]*$/, "Use a relative site path such as /events.")
+  .refine(
+    (value) => !value.includes("..") && !value.includes("//"),
+    "Site path must not contain .. or //.",
+  );
+
+const placementKeySchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9][a-z0-9._-]{0,60}$/, "Use a lowercase placement key.");
+
+export const dedicatedPagePublicConfigSchema = z
+  .object({
+    path: safeSitePathSchema,
+    title: z.string().trim().min(1).max(120),
+    description: z.string().trim().min(1).max(400).optional(),
+  })
+  .strict();
+
+export const pageSectionPublicConfigSchema = z
+  .object({
+    sectionKey: placementKeySchema,
+    heading: z.string().trim().min(1).max(120).optional(),
+    description: z.string().trim().min(1).max(400).optional(),
+  })
+  .strict();
+
+export const navigationItemPublicConfigSchema = z
+  .object({
+    label: z.string().trim().min(1).max(60),
+    href: safeSitePathSchema,
+    position: z.number().int().min(0).max(1000).default(100),
+  })
+  .strict();
+
+export const embeddedComponentPublicConfigSchema = z
+  .object({
+    componentKey: placementKeySchema,
+    heading: z.string().trim().min(1).max(120).optional(),
+    description: z.string().trim().min(1).max(400).optional(),
+  })
+  .strict();
+
+export const contextualActionPublicConfigSchema = z
+  .object({
+    actionKey: placementKeySchema,
+    label: z.string().trim().min(1).max(80),
+    href: safeSitePathSchema.optional(),
+  })
+  .strict();
+
+const PLACEMENT_PUBLIC_CONFIG_SCHEMAS: Record<PlacementType, z.ZodTypeAny> = {
+  dedicated_page: dedicatedPagePublicConfigSchema,
+  page_section: pageSectionPublicConfigSchema,
+  navigation_item: navigationItemPublicConfigSchema,
+  embedded_component: embeddedComponentPublicConfigSchema,
+  contextual_action: contextualActionPublicConfigSchema,
+};
+
+/** Operator-only placement settings. Never returned by the public deployment API. */
+export const placementInternalConfigSchema = z
+  .object({
+    cacheSeconds: z.number().int().min(0).max(3600).optional(),
+    internalNote: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict();
+
+export function placementPublicConfigSchemaForType(
+  placementType: PlacementType,
+): z.ZodTypeAny {
+  return PLACEMENT_PUBLIC_CONFIG_SCHEMAS[placementType];
+}
+
+export const appChannelAdapterCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9][a-z0-9_-]{1,60}$/, "Use a valid adapter code.");
+
+const placementTypeListSchema = z
+  .array(placementTypeSchema)
+  .min(1)
+  .max(PLACEMENT_TYPES.length)
+  .refine((values) => new Set(values).size === values.length, "Placement types must be unique.");
+
+export const appChannelRegisterSchema = z
+  .object({
+    businessId: uuid,
+    storefrontId: uuid,
+    adapterCode: appChannelAdapterCodeSchema,
+    supportedPlacementTypes: placementTypeListSchema,
+  })
+  .strict();
+
+export const appChannelCapabilitiesUpdateSchema = z
+  .object({
+    supportedPlacementTypes: placementTypeListSchema,
+  })
+  .strict();
+
+export const appChannelListQuerySchema = z.object({ businessId: uuid }).strict();
+export const appChannelAdaptersQuerySchema = z.object({ businessId: uuid }).strict();
+
+export const appPlacementCreateSchema = z
+  .object({
+    installationId: uuid,
+    channelId: uuid,
+    placementType: placementTypeSchema,
+    name: z.string().trim().min(1).max(120),
+    publicConfig: jsonObject.optional(),
+    internalConfig: jsonObject.optional(),
+    changeReason: changeReasonSchema.optional(),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (value.publicConfig === undefined && value.internalConfig !== undefined) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["internalConfig"],
+        message: "Provide publicConfig when internalConfig is supplied.",
+      });
+    }
+  });
+
+export const appPlacementConfigUpdateSchema = z
+  .object({
+    publicConfig: jsonObject,
+    internalConfig: jsonObject.optional(),
+    changeReason: changeReasonSchema.optional(),
+  })
+  .strict();
+
+export const appPlacementTransitionSchema = z
+  .object({
+    reason: changeReasonSchema.optional(),
+  })
+  .strict();
+
+export const appPlacementListQuerySchema = z.object({ businessId: uuid }).strict();
+
+export type AppChannelRegisterInput = z.infer<typeof appChannelRegisterSchema>;
+export type AppChannelCapabilitiesUpdateInput = z.infer<
+  typeof appChannelCapabilitiesUpdateSchema
+>;
+export type AppPlacementCreateInput = z.infer<typeof appPlacementCreateSchema>;
+export type AppPlacementConfigUpdateInput = z.infer<typeof appPlacementConfigUpdateSchema>;
+export type AppPlacementTransitionInput = z.infer<typeof appPlacementTransitionSchema>;

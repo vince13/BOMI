@@ -70,8 +70,12 @@ describe("BOMI App Hub permission and navigation wiring", () => {
 
   it("shows the App Hub navigation item only when an app permission is held", () => {
     expect(NAV_GROUPS.some((group) => group.items.some((item) => item.href === "/apps"))).toBe(true);
+    expect(
+      NAV_GROUPS.some((group) => group.items.some((item) => item.href === "/apps/channels")),
+    ).toBe(true);
     expect(canAccessPath("/apps", [{ code: "apps.catalogue.read" }])).toBe(true);
     expect(canAccessPath("/apps/installation-1", [{ code: "apps.manage" }])).toBe(true);
+    expect(canAccessPath("/apps/placements/placement-1", [{ code: "apps.publish" }])).toBe(true);
     expect(canAccessPath("/apps", [{ code: "finance.read" }])).toBe(false);
     const visible = filterNavGroups(NAV_GROUPS, [{ code: "apps.catalogue.read" }]);
     expect(visible.flatMap((group) => group.items.map((item) => item.href))).toContain("/apps");

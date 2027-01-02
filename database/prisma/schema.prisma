@@ -2989,3 +2989,102 @@ model AppInstallationEvent {
   @@unique([tenantId, id])
   @@map("app_installation_events")
 }
+
+model AppChannelAdapter {
+  code                    String   @id
+  name                    String
+  description             String
+  lifecycleStatus         String   @default("active") @map("lifecycle_status")
+  supportedPlacementTypes String[] @default([]) @map("supported_placement_types")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("app_channel_adapters")
+}
+
+model AppChannel {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  businessId    String   @map("business_id") @db.Uuid
+  storefrontId  String   @unique @map("storefront_id") @db.Uuid
+  channelType   String   @default("storefront") @map("channel_type")
+  adapterCode   String   @map("adapter_code")
+  status        String   @default("active")
+  registeredBy  String   @map("registered_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, businessId, id])
+  @@map("app_channels")
+}
+
+model AppChannelPlacementCapability {
+  tenantId      String   @map("tenant_id") @db.Uuid
+  businessId    String   @map("business_id") @db.Uuid
+  channelId     String   @map("channel_id") @db.Uuid
+  placementType String   @map("placement_type")
+  enabled       Boolean  @default(true)
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@id([channelId, placementType])
+  @@map("app_channel_placement_capabilities")
+}
+
+model AppPlacement {
+  id             String    @id @default(uuid()) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  businessId     String    @map("business_id") @db.Uuid
+  installationId String    @map("installation_id") @db.Uuid
+  channelId      String    @map("channel_id") @db.Uuid
+  name           String
+  placementType  String    @map("placement_type")
+  status         String    @default("draft")
+  version        Int       @default(0)
+  publicConfig   Json      @default("{}") @map("public_config")
+  internalConfig Json      @default("{}") @map("internal_config")
+  createdBy      String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  publishedAt    DateTime? @map("published_at") @db.Timestamptz(6)
+  publishedBy    String?   @map("published_by") @db.Uuid
+  suspendedAt    DateTime? @map("suspended_at") @db.Timestamptz(6)
+  suspendedBy    String?   @map("suspended_by") @db.Uuid
+  unpublishedAt  DateTime? @map("unpublished_at") @db.Timestamptz(6)
+  unpublishedBy  String?   @map("unpublished_by") @db.Uuid
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, businessId, id])
+  @@map("app_placements")
+}
+
+model AppPlacementVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  placementId    String   @map("placement_id") @db.Uuid
+  version        Int
+  placementType  String   @map("placement_type")
+  publicConfig   Json     @map("public_config")
+  internalConfig Json     @default("{}") @map("internal_config")
+  changeReason   String?  @map("change_reason")
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, placementId, version])
+  @@map("app_placement_versions")
+}
+
+model AppPlacementEvent {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  businessId         String   @map("business_id") @db.Uuid
+  placementId        String   @map("placement_id") @db.Uuid
+  eventType          String   @map("event_type")
+  actorUserAccountId String?  @map("actor_user_account_id") @db.Uuid
+  detail             Json     @default("{}")
+  occurredAt         DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  @@unique([tenantId, id])
+  @@map("app_placement_events")
+}
