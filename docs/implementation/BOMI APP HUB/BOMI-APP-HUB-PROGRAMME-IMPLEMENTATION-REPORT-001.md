@@ -3,7 +3,7 @@
 **Date:** 2 January 2027
 **Authority:** Owner GO decision and controlled execution instruction (`docs/implementation/BOMI APP HUB/` authorization input, 2 January 2027)
 **Programme:** BOMI App Hub and BOMI Moments (WP01–WP05)
-**Current status:** WP01, WP02, WP03, WP04 and WP05 **ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED** (2 January 2027). **Overall local programme status: COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** **Final production classification: NOT PRODUCTION READY — NO-GO** pending mandatory hosted verification gates (see WP05 report §12 / production release plan §8). Local implementation scope is frozen; no further implementation work package is authorised.
+**Current status:** WP01, WP02, WP03, WP04 and WP05 **ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED** (2 January 2027). **Overall local programme status: COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** **Final production classification: NOT PRODUCTION READY — NO-GO** pending remaining hosted verification gates (see WP05 report §12 / production release plan §8). Local implementation scope is frozen; no further implementation work package is authorised. **Hosted migration application and DB verification for `0099`–`0103`/`010`–`014`/`040`–`043` on Supabase `wadhuazwjgyvdcfceunu` PASSED on 2 January 2027** (`BOMI-APP-HUB-WP05-HOSTED-MIGRATION-APPLY-001.md`); remaining hosted gates: R2 upload/CORS/read/delete, retention scheduler, combined hosted/live BOMI↔D Sams smoke, monitoring exporter/alerting, backup restore rehearsal, owner/legal review.
 
 ## Work-package status
 
@@ -25,6 +25,9 @@ R9 (bounded open platform residual), `authority_limits` non-enforcement, hosted 
 
 ## Next step
 
-Local implementation programme closed. Await separate explicit owner authorisation for controlled hosted verification per `BOMI-APP-HUB-PRODUCTION-RELEASE-PLAN-001.md`; hosted release-verification gates (WP05 report §12 / production release plan §8) required before any production GO.
+Local implementation programme closed. Owner authorised and completed hosted migration verification (0099–0103 + functions/policies) on hosted Supabase `wadhuazwjgyvdcfceunu`; see `BOMI-APP-HUB-WP05-HOSTED-MIGRATION-APPLY-001.md`. Remaining hosted verification gates (R2 upload/CORS/read/delete, retention scheduler, combined live BOMI↔D Sams smoke, monitoring exporter/alerting, backup restore rehearsal, owner/legal review) require further explicit owner authorisation before any production GO. Final production classification remains **NOT PRODUCTION READY — NO-GO**.
 
 **Test-stability observation:** one WP02 disposable audit-ordering assertion failed once due to same-timestamp audit row ordering and passed 6/6 on immediate rerun. Recorded without reopening WP02; no code or test change was made.
+
+
+**Hosted migration verification result (2 January 2027):** Applied migrations `0099`–`0103`, functions `010`–`014`, policies `040`–`043` in one transaction on Supabase `wadhuazwjgyvdcfceunu` (PG 17.12) after verified backup (5,737,843 bytes, SHA-256 `94250883…720df`). Fixed two migration defects during rehearsal (`4666f24`): maintenance owner schema CREATE for hosted non-superuser ownership transfer, and app-version placement types for WP04 page_section/embedded_component. Hosted postflight: 24 tables, 24 FORCE RLS, 55 policies, 59 functions (52 non-maintenance + 7 maintenance-owned), 11 permissions (107→118), baseline tenant/business/user/storefront/audit counts unchanged. Remaining production blockers unchanged; classification remains **NOT PRODUCTION READY — NO-GO**.

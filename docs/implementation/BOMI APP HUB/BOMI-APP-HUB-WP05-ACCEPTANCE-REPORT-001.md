@@ -216,3 +216,16 @@ See `BOMI-APP-HUB-PRODUCTION-RELEASE-PLAN-001.md` for: verified migration order 
 The final production classification remains **NOT PRODUCTION READY — NO-GO**. No production release, hosted verification execution, migration application, deployment, publication or live upload is authorised by this acceptance. The next phase is controlled hosted verification under separate explicit owner authorisation per `BOMI-APP-HUB-PRODUCTION-RELEASE-PLAN-001.md`.
 
 **Test-stability observation (recorded without reopening WP02):** during WP05 integrated regression, the WP02 disposable suite produced one single nondeterministic failure in the audit-ordering assertion (multiple same-timestamp placement published audit rows; `.find` selected the navigation-item row instead of the dedicated-page row). Immediate rerun passed 6/6. No WP02 implementation or accepted commit was reopened or modified; this is recorded as a test-stability observation only.
+
+
+## 16. Hosted verification addendum — migrations 0099–0103 applied and verified (2 January 2027)
+
+Following the owner's explicit authorisation ("I authorise hosted verification including application of migrations 0099–0103 and their associated functions and policies"), the App Hub/Moments database migration sequence was applied and verified on hosted Supabase `wadhuazwjgyvdcfceunu` (PostgreSQL 17.12):
+
+- Backup before apply: `/Users/newgen/.bomi-backups/bomi-staging-app-hub-wp01-wp05-pre-0099-20270102T083612Z.dump` (5,737,843 bytes, SHA-256 `94250883cc589c53ae167bf547b36bc60a5ddc5652a17ba784a64c5a04b720df`, 4,074 TOC lines, 219 public tables).
+- Two migration defects were identified during pre-apply/verification rehearsal and fixed before commit (`4666f24`): hosted non-superuser ownership transfer required temporary schema CREATE for `bomi_media_maintenance_owner` in `014`; `0100` now seeds all five placement types on the `bomi.moments` v1.0.0 app version so `page_section`/`embedded_component` are compatible.
+- All 14 files applied in one committed transaction; 24/24 tables, 52 expected non-maintenance functions + 7 maintenance-owned purge functions, 11 permissions (total 107→118), `bomi.moments` published v1.0.0 with all five placement types and four Moments required permissions, FORCE RLS on 24 tables, 55 policies, no `bomi_app` DELETE grants, correct role memberships/ACL/ownership, and unchanged baseline business/user/storefront/audit counts (except expected permissions +11 and app seed rows) verified in-transaction and by independent read-only rerun.
+- Evidence: `BOMI-APP-HUB-WP05-HOSTED-MIGRATION-APPLY-001.md`; `.local/app-hub-wp05-hosted-apply-2027-01-02T08-46-21-776Z.json`; `.local/app-hub-wp05-hosted-verify-2027-01-02.json`.
+- Local regression after fixes: WP02 6/6, WP04 5/5, WP05 5/5 PASS.
+
+**Hosted migration application / database verification gate is now PASSED.** Production classification remains **NOT PRODUCTION READY — NO-GO** because R2 upload/CORS/read/delete round-trip, retention scheduler provisioning, combined hosted/live BOMI↔D Sams smoke, hosted monitoring exporter/alerting, backup restore rehearsal and owner/legal review remain outstanding. No other protected operation (deployment, R2/CORS/secret change, scheduler activation, push/merge, public publication, live uploads) was performed.

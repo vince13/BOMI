@@ -2,7 +2,7 @@
 
 **Date:** 2 January 2027
 **Legend:** `PASS (local)` = implemented and verified locally/disposable; `PENDING` = not implemented/verified; owner acceptance decision is separate from technical verification.
-**Overall local programme status (2 January 2027): COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (WP01–WP05 accepted). Final production classification: NOT PRODUCTION READY — NO-GO pending separately authorised hosted verification.**
+**Overall local programme status (2 January 2027): COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (WP01–WP05 accepted). Hosted migration application/DB verification for `0099`–`0103` + functions/policies PASSED on hosted Supabase `wadhuazwjgyvdcfceunu` (2 January 2027). Final production classification: NOT PRODUCTION READY — NO-GO pending remaining hosted gates (R2/CORS/upload/delete, retention scheduler, combined hosted/live BOMI↔D Sams smoke, monitoring exporter/alerting, backup restore rehearsal, owner/legal review).**
 
 ## WP01 — Integration ecosystem foundation
 
@@ -21,7 +21,7 @@
 | 9 | Permission enforcement works through existing BOMI authorization | PASS (local) | Exact-node `apps_permission_grants`, mapping, RLS, effective permission union, operating-context discovery, role template |
 | 10 | Cross-business access attempts are denied | PASS (local) | HTTP 403/404 and direct RLS session checks |
 | 11 | Typed versioned configuration and lifecycle history | PASS (local) | Zod v1 schema, config version rows, event history, upgrade and audit |
-| — | Hosted migration/deployment | PENDING (protected gate) | Not authorised/performed |
+| — | Hosted migration/deployment | **Hosted migration `0099`/functions `010`/policy `040` APPLIED — HOSTED VERIFICATION PASS (2 Jan 2027)**; deployment PENDING | `BOMI-APP-HUB-WP05-HOSTED-MIGRATION-APPLY-001.md`; hosted postflight 24 tables/59 functions/55 policies PASS |
 
 ## WP02 — Deployment and placement framework
 
@@ -44,7 +44,7 @@
 | 11 | Cross-business and cross-channel isolation | PASS (local) | Channel, placement, deployment and RLS isolation tests |
 | 12 | D Sams adapter integration | PASS (local, unpushed) | Strict normalizer, approved-only nav/component registry; D Sams tests 90/90, build/typecheck; local commit `2c59397` |
 | 13 | Existing storefront regression tests | PASS (local) | Storefront commerce disposable 149/149; full Jest 686 passed |
-| — | Hosted migration/deployment | PENDING (protected gate) | Not authorised/performed |
+| — | Hosted migration/deployment | **Hosted migration `0100`/functions `011`/policy `041` APPLIED — HOSTED VERIFICATION PASS (2 Jan 2027)**; deployment/R2 CORS PENDING | same hosted apply report; hosted postflight PASS |
 
 ## WP03 — BOMI Moments application
 
@@ -67,7 +67,7 @@
 | 13 | RLS and direct database privilege enforcement | PASS (local) | FORCE RLS on 8 tables; no delete grants; definer-only writes; grant trigger rejection |
 | 14 | Failure handling, retry and duplicate-upload scenarios | PASS (local) | Interrupted upload retry, idempotent intent/completion, failed-session terminal, checksum mismatch |
 | 15 | Regression against WP01 and WP02 | PASS (local) | WP01 5/5, WP02 6/6, storefront 149/149, full Jest 149 suites/689 tests |
-| — | Hosted migration/deployment/R2 CORS/live uploads | PENDING (protected gate) | Not authorised/performed |
+| — | Hosted migration/deployment/R2 CORS/live uploads | **Hosted migration `0101`/functions `012`/policy `042` APPLIED (full sequence 0099–0103/010–014/040–043) — HOSTED VERIFICATION PASS (2 Jan 2027)**; deployment/R2 CORS/live uploads PENDING | `BOMI-APP-HUB-WP05-HOSTED-MIGRATION-APPLY-001.md`; host postflight 24 tables/59 functions/55 policies/11 permissions PASS |
 
 ## WP04 — D Sams integration
 
@@ -81,7 +81,7 @@
 | 4 | Upload/gallery error handling and responsive mobile UX | PASS (local) | Empty events/gallery, loading skeleton, unavailable/error boundaries, closed upload, upload spinner/error/retry; mobile/tablet/desktop Playwright no overflow and QR interaction |
 | 5 | E2E and existing D Sams regression tests | PASS (local, split verification) | BOMI WP04 disposable journey 5/5 (real Nest/Postgres/private simulation); D Sams production integration 11/11 against strict signed mock BOMI; D Sams 94/94 + checkout 7/7; BOMI WP01/2/3/storefront/Jest regressions; no combined live hosted run |
 | 6 | D Sams release/commit handover for separate owner authorisation | PASS (local, unpushed) | D Sams local commit `a39b048`; BOMI `4267a91`, `08c3f01`; no push/merge/deploy |
-| — | Hosted migration/deployment/R2 CORS/live uploads/public publication | PENDING (protected gate) | Not authorised/performed |
+| — | Hosted migration/deployment/R2 CORS/live uploads/public publication | **Hosted migration `0102`/functions `013` APPLIED — HOSTED VERIFICATION PASS (2 Jan 2027)**; deployment/R2 CORS/combined live smoke/public publication PENDING | same hosted apply report; hosted postflight PASS |
 
 ## WP05 — Sharing, governance and production readiness
 
@@ -103,7 +103,7 @@
 | 12 | Technical/business documentation | PASS (local) | WP05 report, security/privacy review, operational runbook (business + technical), production release plan; programme report and registers updated |
 | 13 | Deployment/rollback/recovery documented and verified to extent possible | PASS (local) | Production release plan §1–§9; actual migration head `0103`; local build/typecheck/regression; hosted migration/rollback not executed (protected) |
 | 14 | Production configuration requirements identified (no secrets exposed) | PASS (local) | Env/secret checklist + R2/CORS checklist in release plan/runbook; hosted config not applied |
-| 15 | Final production-readiness assessment | **NOT PRODUCTION READY — NO-GO** | Hosted migrations/RLS, hosted R2 CORS/presign/delete round-trip, combined hosted/live BOMI↔D Sams smoke, hosted retention scheduler, monitoring exporter and owner/legal review outstanding |
+| 15 | Final production-readiness assessment | **NOT PRODUCTION READY — NO-GO** | **Hosted migrations/DB/RLS/FORCE RLS/ACL verification 0099–0103 PASSED**; still outstanding: hosted R2 upload/CORS/read/delete round-trip, hosted retention scheduler provisioning, combined hosted/live BOMI↔D Sams smoke, monitoring exporter/alerting, backup restore rehearsal, owner/legal review |
 
 ## Cross-programme acceptance scenarios
 
