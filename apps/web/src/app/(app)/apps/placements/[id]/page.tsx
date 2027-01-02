@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { listPermissions } from "../../../../../lib/organisation.server";
 import { getAppPlacement } from "../../../../../lib/app-hub.server";
+import {
+  placementEventPresentation,
+  placementInternalConfigEntries,
+  placementPublicConfigEntries,
+} from "../../../../../lib/app-hub-display";
 import { PlacementActions } from "../../../../../components/app-hub/PlacementActions";
 import { PlacementConfigForm } from "../../../../../components/app-hub/PlacementConfigForm";
 import { StatusPill } from "../../../../../components/storefront/setup/SetupPrimitives";
@@ -139,15 +144,33 @@ export default async function AppPlacementPage({
               <div className="mt-8 grid gap-4 border-t border-[var(--bs-line)] pt-5 sm:grid-cols-2">
                 <div>
                   <p className="bs-kicker">Public configuration</p>
-                  <pre className="mt-2 overflow-x-auto rounded-xl border border-[var(--bs-line)] bg-white/80 p-4 text-xs">
-                    {JSON.stringify(detail.publicConfig, null, 2)}
-                  </pre>
+                  <dl className="mt-2 grid gap-2 rounded-xl border border-[var(--bs-line)] bg-white/80 p-4 text-xs">
+                    {placementPublicConfigEntries(detail.placementType, detail.publicConfig).map(
+                      (entry) => (
+                        <div key={entry.label}>
+                          <dt className="text-[var(--bs-muted)]">{entry.label}</dt>
+                          <dd className="mt-0.5 font-semibold">{entry.value}</dd>
+                        </div>
+                      ),
+                    )}
+                  </dl>
                 </div>
                 <div>
                   <p className="bs-kicker">Internal configuration</p>
-                  <pre className="mt-2 overflow-x-auto rounded-xl border border-[var(--bs-line)] bg-white/80 p-4 text-xs">
-                    {JSON.stringify(detail.internalConfig, null, 2)}
-                  </pre>
+                  {placementInternalConfigEntries(detail.internalConfig).length > 0 ? (
+                    <dl className="mt-2 grid gap-2 rounded-xl border border-[var(--bs-line)] bg-white/80 p-4 text-xs">
+                      {placementInternalConfigEntries(detail.internalConfig).map((entry) => (
+                        <div key={entry.label}>
+                          <dt className="text-[var(--bs-muted)]">{entry.label}</dt>
+                          <dd className="mt-0.5 font-semibold">{entry.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <p className="mt-2 rounded-xl border border-[var(--bs-line)] bg-white/80 p-4 text-xs text-[var(--bs-muted)]">
+                      No internal settings saved for this placement.
+                    </p>
+                  )}
                 </div>
               </div>
             ) : null}
@@ -183,17 +206,22 @@ export default async function AppPlacementPage({
             <section className="bs-card p-5">
               <p className="bs-kicker">Publication history</p>
               <ol className="mt-3 grid gap-3">
-                {detail.events.map((event) => (
-                  <li key={event.id} className="border-l-2 border-[var(--bs-line)] pl-3 text-xs">
-                    <p className="font-semibold">{event.eventType}</p>
-                    <p className="text-[var(--bs-muted)]">{formatDateTime(event.occurredAt)}</p>
-                    {Object.keys(event.detail).length > 0 ? (
-                      <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-[0.65rem] text-[var(--bs-muted)]">
-                        {JSON.stringify(event.detail)}
-                      </pre>
-                    ) : null}
-                  </li>
-                ))}
+                {detail.events.map((event) => {
+                  const presentation = placementEventPresentation(event.eventType, event.detail);
+                  return (
+                    <li key={event.id} className="border-l-2 border-[var(--bs-line)] pl-3 text-xs">
+                      <p className="font-semibold">{presentation.label}</p>
+                      <p className="text-[var(--bs-muted)]">{formatDateTime(event.occurredAt)}</p>
+                      {presentation.lines.length > 0 ? (
+                        <div className="mt-1 grid gap-1 text-[0.7rem] leading-relaxed text-[var(--bs-muted)]">
+                          {presentation.lines.map((line, index) => (
+                            <p key={`${event.id}-${index}`}>{line}</p>
+                          ))}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ol>
             </section>
 

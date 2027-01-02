@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../ToastProvider";
+import { configSummaryEntries } from "../../lib/app-hub-display";
 
 const MOMENTS_SCHEMA_REF = "bomi.moments.config.v1";
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -266,9 +267,14 @@ export function AppConfigForm({
             </div>
           </dl>
         ) : (
-          <pre className="overflow-x-auto rounded-xl border border-[var(--bs-line)] bg-white/80 p-4 text-xs">
-            {JSON.stringify(initialConfig ?? {}, null, 2)}
-          </pre>
+          <dl className="grid gap-3 rounded-xl border border-[var(--bs-line)] bg-white/70 p-4 text-sm sm:grid-cols-2">
+            {configSummaryEntries(initialConfig).map((entry) => (
+              <div key={entry.label}>
+                <dt className="text-xs text-[var(--bs-muted)]">{entry.label}</dt>
+                <dd className="mt-0.5 font-semibold">{entry.value}</dd>
+              </div>
+            ))}
+          </dl>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <button
