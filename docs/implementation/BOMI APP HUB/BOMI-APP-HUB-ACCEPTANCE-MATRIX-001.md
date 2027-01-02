@@ -2,6 +2,7 @@
 
 **Date:** 2 January 2027
 **Legend:** `PASS (local)` = implemented and verified locally/disposable; `PENDING` = not implemented/verified; owner acceptance decision is separate from technical verification.
+**Overall local programme status (2 January 2027): COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (WP01–WP05 accepted). Final production classification: NOT PRODUCTION READY — NO-GO pending separately authorised hosted verification.**
 
 ## WP01 — Integration ecosystem foundation
 
@@ -25,6 +26,8 @@
 ## WP02 — Deployment and placement framework
 
 **WP02 owner decision (2 January 2027): ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Known limitation recorded: no dedicated channel suspend/retire operator interface (lifecycle follow-up; does not block acceptance).
+
+**Test-stability observation (WP05 regression, 2 January 2027):** one nondeterministic same-timestamp audit-ordering assertion failed once; immediate rerun passed 6/6. Recorded only; WP02 not reopened and no implementation/test change made.
 
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
@@ -82,7 +85,7 @@
 
 ## WP05 — Sharing, governance and production readiness
 
-**Status: IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION.** Code commits BOMI `14b9071`, `c0a484b`, `5e72496`; D Sams unchanged (`a39b048`). **Final production classification: NOT PRODUCTION READY — NO-GO** pending mandatory hosted verification gates.
+**WP05 owner decision (2 January 2027): ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Code commits BOMI `14b9071`, `c0a484b`, `5e72496`, closure `4fd38b0` (plus documentary acceptance closure); D Sams unchanged (`a39b048`). **Overall local programme status: COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED. Final production classification: NOT PRODUCTION READY — NO-GO** pending mandatory hosted verification gates and separate explicit owner authorisation.
 
 | # | Requirement | Status | Evidence |
 |---|---|---|---|

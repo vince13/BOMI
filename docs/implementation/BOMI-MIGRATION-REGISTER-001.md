@@ -2,6 +2,8 @@
 
 **Updated:** 2 January 2027 (BL-04 local acceptance **PASSED G1–G8 — NO NEW MIGRATION**; latest Company Identity / Business Lifecycle migration remains `0098`; evidence `BOMI-BL-04-LOCAL-ACCEPTANCE-REPORT-001.md`. BOMI App Hub WP01 migration `0099`, functions `010`, policy `040` **PREPARED — LOCAL ONLY / NOT HOSTED APPLIED**; existing production records through `0098` unchanged). Prior update: 18 December 2026 (Workstream G SC-FND through SC-ORD **OWNER-ACCEPTED — LOCAL**; SC-INT-PRE-01 **OWNER-ACCEPTED — STAGING SCOPE** at `5fee48c`; **SC-PAY INT-01** migrations **`0043`–`0050`**, function **`008`**, policy **`033`** applied hosted staging **18 Dec 2026** (R4-H `c6d5070`); **W1** / **W2** / **Gate D** ingress verify **complete**; W3/provider **not authorized**; **no production launch**). **Purpose:** human-readable evidence index; not a second source of truth.
 
+**Local App Hub/Moments programme closure (2 January 2027):** WP01–WP05 formally accepted; overall local status **COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED**. App Hub migrations `0099`–`0103`, functions `010`–`014` and policies `040`–`043` remain **PREPARED — LOCAL ONLY / NOT HOSTED APPLIED**. Final production classification remains **NOT PRODUCTION READY — NO-GO**; hosted verification requires separate explicit owner authorisation.
+
 **Authoritative checks (executable):**
 
 - `node scripts/database/hosted-impl-018-reconcile.mjs` — 0019/0020/0021/0022 presence, RLS, indexes, function bodies, apply order, idempotency.

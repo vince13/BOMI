@@ -2,8 +2,8 @@
 
 **Date:** 2 January 2027
 **Work package:** WP05 — Sharing, governance and operational readiness (final implementation work package)
-**Local status:** IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION
-**Final production classification:** **NOT PRODUCTION READY — NO-GO for a production release at this time**, pending the mandatory hosted verification gates listed in §12. Local implementation is complete and recommended for acceptance for progression to separately authorised hosted release verification.
+**Local status:** ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (owner decision, 2 January 2027)
+**Final production classification:** **NOT PRODUCTION READY — NO-GO for a production release at this time**, pending the mandatory hosted verification gates listed in §12. The local App Hub/Moments programme WP01–WP05 is **COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED**; hosted verification remains a distinct, separately authorised release exercise.
 **Authorization:** Owner WP05 GO, 2 January 2027, with protected-operation boundaries unchanged.
 
 ---
@@ -189,14 +189,13 @@ See `BOMI-APP-HUB-PRODUCTION-RELEASE-PLAN-001.md` for: verified migration order 
 
 ## 13. Remaining risks, limitations and owner decisions required
 
-- WP05 local acceptance decision.
-- Authorise hosted staging verification work and production release gate sequence (not performed here).
+- Local WP05 acceptance decision has been recorded (2 January 2027); next owner decision is separate authorisation for controlled hosted verification and the production release gate sequence (not performed here).
 - Decide whether first-release bulk download limit (100 photos/100 MB, synchronous ZIP) is acceptable.
 - Approve legal/privacy wording and retention defaults per jurisdiction; decide if external content-safety provider is wanted later (not approved).
 - Confirm production R2 bucket/CORS/lifecycle and monitoring/alerting ownership.
 - Confirm whether manual retention purge operation is acceptable as temporary fallback if scheduled worker is not yet provisioned (not recommended for production).
 - Keep D Sams commit `a39b048` local until separately authorised release; rerun combined hosted/live smoke test then.
-- Recorded pre-existing D Sams unrelated lint defects and WP02 test ordering flake remain unrelated to WP05.
+- Recorded pre-existing D Sams unrelated lint defects and the single nondeterministic WP02 audit-ordering test observation remain unrelated to WP05 implementation.
 
 ## 14. Documentation updated
 
@@ -210,6 +209,10 @@ See `BOMI-APP-HUB-PRODUCTION-RELEASE-PLAN-001.md` for: verified migration order 
 - `docs/implementation/implementation-register.md`
 - `docs/implementation/approval-register.md`
 
-## 15. Recommendation
+## 15. Owner acceptance and local programme closure
 
-**Recommendation: ACCEPT WP05 local implementation and complete the App Hub/Moments local programme implementation; do not authorise a production release yet.** Final production classification remains **NOT PRODUCTION READY — NO-GO** until the hosted verification gates in §12 are executed and pass. I will stop at the WP05 acceptance gate and await the owner's decision.
+**Owner decision (2 January 2027): WP05 ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** The BOMI App Hub and BOMI Moments local implementation programme WP01–WP05 is **COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED**. Accepted commits are preserved: BOMI `14b9071`, `c0a484b`, `5e72496`, `4fd38b0` (plus final documentary closure commit); D Sams `a39b048` unchanged and preserved; all prior accepted commits preserved. No accepted implementation history was rewritten, squashed or discarded.
+
+The final production classification remains **NOT PRODUCTION READY — NO-GO**. No production release, hosted verification execution, migration application, deployment, publication or live upload is authorised by this acceptance. The next phase is controlled hosted verification under separate explicit owner authorisation per `BOMI-APP-HUB-PRODUCTION-RELEASE-PLAN-001.md`.
+
+**Test-stability observation (recorded without reopening WP02):** during WP05 integrated regression, the WP02 disposable suite produced one single nondeterministic failure in the audit-ordering assertion (multiple same-timestamp placement published audit rows; `.find` selected the navigation-item row instead of the dedicated-page row). Immediate rerun passed 6/6. No WP02 implementation or accepted commit was reopened or modified; this is recorded as a test-stability observation only.
