@@ -80,9 +80,19 @@ export default async function MomentsPublicGalleryPage({
               {event.description}
             </p>
           ) : null}
-          <p className="mt-5 inline-flex rounded-full border border-[var(--bs-line)] bg-white/70 px-3 py-1 text-xs font-semibold">
-            {media.length} approved {media.length === 1 ? "photo" : "photos"}
-          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="inline-flex rounded-full border border-[var(--bs-line)] bg-white/70 px-3 py-1 text-xs font-semibold">
+              {media.length} approved {media.length === 1 ? "photo" : "photos"}
+            </span>
+            {media.length > 0 ? (
+              <a
+                href={`/api/public/moments/galleries/${encodeURIComponent(slug)}/download`}
+                className="bs-btn bs-btn-primary px-4 py-1.5 text-xs"
+              >
+                Download approved gallery (ZIP)
+              </a>
+            ) : null}
+          </div>
         </header>
 
         {media.length === 0 ? (
@@ -115,15 +125,25 @@ export default async function MomentsPublicGalleryPage({
                 </a>
                 <figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-[0.65rem] text-[var(--bs-muted)]">
                   <span className="font-mono">{item.reference}</span>
-                  <span>
-                    {item.width && item.height ? `${item.width}×${item.height}` : ""}
-                  </span>
+                  <a
+                    href={`/api/public/moments/galleries/${encodeURIComponent(slug)}/media/${encodeURIComponent(item.reference)}/download`}
+                    className="font-semibold text-ember underline-offset-2 hover:underline"
+                  >
+                    Download
+                  </a>
                 </figcaption>
               </figure>
             ))}
           </section>
         )}
         <footer className="mt-8 text-center text-xs text-[var(--bs-muted)]">
+          <Link
+            href={`/moments/remove?event=${encodeURIComponent(slug)}`}
+            className="underline underline-offset-2"
+          >
+            Privacy & removal requests
+          </Link>{" "}
+          ·{" "}
           <Link href="/" className="underline-offset-2 hover:underline">
             BOMI
           </Link>{" "}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface UploadContext {
@@ -13,6 +14,11 @@ interface UploadContext {
   uploadMaxBytes: number;
   allowedImageTypes: string[];
   retentionDays: number;
+  consentNoticeVersion: string;
+  consentNoticeTitle: string;
+  consentNoticeText: string;
+  removalRequestUrl: string;
+  eventSlug: string;
 }
 
 class UploadFailure extends Error {
@@ -107,6 +113,7 @@ export function GuestUploadExperience({ token }: { token: string }) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [progress, setProgress] = useState(0);
   const captureInput = useRef<HTMLInputElement>(null);
   const chooseInput = useRef<HTMLInputElement>(null);
@@ -155,6 +162,7 @@ export function GuestUploadExperience({ token }: { token: string }) {
     setProgress(0);
     setErrorCode("");
     setMessage("");
+    setConsentAccepted(false);
     setPhase("ready");
   }, []);
 
@@ -187,12 +195,13 @@ export function GuestUploadExperience({ token }: { token: string }) {
     setIdempotencyKey(newIdempotencyKey());
     setMessage("");
     setErrorCode("");
+    setConsentAccepted(false);
     setProgress(0);
     setPhase("preview");
   }
 
   async function confirmUpload() {
-    if (!selectedFile || !context) return;
+    if (!selectedFile || !context || !consentAccepted) return;
     setPhase("uploading");
     setMessage("");
     setErrorCode("");
@@ -212,6 +221,8 @@ export function GuestUploadExperience({ token }: { token: string }) {
             contentType: selectedFile.type,
             byteSize: selectedFile.size,
             filename: selectedFile.name || "photo.jpg",
+            consentAccepted: true,
+            consentNoticeVersion: context.consentNoticeVersion,
           }),
         },
       );
@@ -347,7 +358,16 @@ export function GuestUploadExperience({ token }: { token: string }) {
                   <p className="text-xs leading-relaxed text-[var(--bs-muted)]">
                     Photos are stored privately and reviewed by the organiser before appearing in any
                     gallery. Please only share photos you are comfortable contributing. If you appear
-                    in a photo and want it removed, contact the organiser.
+                    in a photo and want it removed, use the{" "}
+                    <Link
+                      href={`${context.removalRequestUrl}?event=${encodeURIComponent(context.eventSlug)}`}
+                      className="font-semibold text-ember underline underline-offset-2"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      privacy and removal request page
+                    </Link>
+                    .
                   </p>
                   <p className="text-[0.7rem] text-[var(--bs-muted)]">
                     Up to {(context.uploadMaxBytes / (1024 * 1024)).toFixed(1)} MB per photo. Powered
@@ -393,9 +413,46 @@ export function GuestUploadExperience({ token }: { token: string }) {
                     </div>
                   ) : null}
 
+                  {phase === "preview" && context ? (
+                    <div className="rounded-2xl border border-[var(--bs-line)] bg-white/80 p-4 text-xs leading-relaxed text-[var(--bs-muted)]">
+                      <p className="font-semibold text-[var(--bs-ink)]">{context.consentNoticeTitle}</p>
+                      <p className="mt-2">{context.consentNoticeText}</p>
+                      <p className="mt-2">
+                        Notice version: <span className="font-mono">{context.consentNoticeVersion}</span>{" "}
+                        · Retention: {context.retentionDays} days after upload.{" "}
+                        <Link
+                          href={`${context.removalRequestUrl}?event=${encodeURIComponent(context.eventSlug)}`}
+                          className="font-semibold text-ember underline underline-offset-2"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Privacy &amp; removal requests
+                        </Link>
+                      </p>
+                      <label className="mt-3 flex items-start gap-2 text-xs font-medium text-[var(--bs-ink)]">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 h-4 w-4"
+                          checked={consentAccepted}
+                          onChange={(event) => setConsentAccepted(event.target.checked)}
+                          disabled={phase !== "preview"}
+                        />
+                        <span>
+                          I have read this notice and consent to sharing this photo with the event
+                          organiser for review and possible gallery publication.
+                        </span>
+                      </label>
+                    </div>
+                  ) : null}
+
                   {phase === "preview" ? (
                     <div className="grid gap-2 sm:grid-cols-2">
-                      <button type="button" className="bs-btn bs-btn-primary min-h-12" onClick={() => void confirmUpload()}>
+                      <button
+                        type="button"
+                        className="bs-btn bs-btn-primary min-h-12"
+                        disabled={!consentAccepted}
+                        onClick={() => void confirmUpload()}
+                      >
                         Confirm & upload photo
                       </button>
                       <button type="button" className="bs-btn bs-btn-light min-h-12" onClick={resetSelection} disabled={!selectedFile}>
@@ -447,7 +504,10 @@ export function GuestUploadExperience({ token }: { token: string }) {
           ) : null}
         </div>
         <p className="mt-4 text-center text-[0.7rem] text-[var(--bs-muted)]">
-          Powered by BOMI Moments · Event uploads close automatically if the organiser closes access.
+          Powered by BOMI Moments · Event uploads close automatically if the organiser closes access.{" "}
+          <Link href="/moments/remove" className="underline underline-offset-2">
+            Privacy &amp; removal requests
+          </Link>
         </p>
       </div>
     </main>

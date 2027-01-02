@@ -10,6 +10,9 @@ import { EventLifecycleActions } from "../../../../components/app-hub/EventLifec
 import { GalleryControls } from "../../../../components/app-hub/GalleryControls";
 import { ModerationQueue } from "../../../../components/app-hub/ModerationQueue";
 import { UploadGrantsPanel } from "../../../../components/app-hub/UploadGrantsPanel";
+import { ShareGrantsPanel } from "../../../../components/app-hub/ShareGrantsPanel";
+import { RetentionControls } from "../../../../components/app-hub/RetentionControls";
+import { RemovalRequestsPanel } from "../../../../components/app-hub/RemovalRequestsPanel";
 import { StatusPill } from "../../../../components/storefront/setup/SetupPrimitives";
 
 export const dynamic = "force-dynamic";
@@ -85,6 +88,11 @@ export default async function MomentsEventPage({
               Open public gallery
             </Link>
           ) : null}
+          {canDownload && event.stats.approvedMedia > 0 ? (
+            <a href={`/api/moments/events/${event.id}/download`} className="bs-btn bs-btn-light">
+              Download approved gallery (ZIP)
+            </a>
+          ) : null}
         </div>
 
         <section className="mt-5 rounded-[1.75rem] border border-[var(--bs-line)] bg-[#fffdf9] p-6 sm:p-8">
@@ -150,11 +158,13 @@ export default async function MomentsEventPage({
                       processingStatus: item.processingStatus,
                       moderationReason: item.moderationReason,
                       uploadGrantLabel: item.uploadGrantLabel,
+                      retentionHold: item.retentionHold,
+                      retentionHoldReason: item.retentionHoldReason,
                       uploadedAt: item.uploadedAt,
                       hasThumbnail: item.hasThumbnail,
                     }))}
                     canModerate={canModerate}
-                    canDownload={canDownload || canModerate || canManageEvents || canManageGallery}
+                    canDownload={canDownload}
                   />
                 )}
               </div>
@@ -231,8 +241,82 @@ export default async function MomentsEventPage({
                 />
               </div>
             </section>
+
+            <section className="bs-card p-5">
+              <p className="bs-kicker">Restricted sharing</p>
+              <h2 className="bs-display mt-1 text-2xl">Celebrant & recipient links</h2>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--bs-muted)]">
+                Share approved photos privately with the celebrant or authorised recipients. Links are
+                purpose-scoped, hashed at rest, expiring and revocable, and never grant event
+                administration or upload access.
+              </p>
+              <div className="mt-4">
+                <ShareGrantsPanel
+                  eventId={event.id}
+                  galleryStatus={event.galleryStatus}
+                  galleryVisibility={event.galleryVisibility}
+                  grants={event.shareGrants.map((grant) => ({
+                    id: grant.id,
+                    label: grant.label,
+                    purpose: grant.purpose,
+                    status: grant.status,
+                    expiresAt: grant.expiresAt,
+                    revokedAt: grant.revokedAt,
+                    createdAt: grant.createdAt,
+                  }))}
+                  canManageGallery={canManageGallery}
+                />
+              </div>
+            </section>
+
+            <section className="bs-card p-5">
+              <p className="bs-kicker">Retention</p>
+              <h2 className="bs-display mt-1 text-2xl">Retention holds</h2>
+              <div className="mt-4">
+                <RetentionControls
+                  eventId={event.id}
+                  retentionHold={event.retentionHold}
+                  retentionHoldReason={event.retentionHoldReason}
+                  canManageEvents={canManageEvents}
+                />
+              </div>
+            </section>
           </aside>
         </div>
+
+        <section className="bs-card mt-6 p-6">
+          <p className="bs-kicker">Privacy & removal</p>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="bs-display text-3xl">Removal requests</h2>
+            <p className="text-xs text-[var(--bs-muted)]">
+              {event.removalRequests.filter((request) => request.status === "open" || request.status === "in_review").length}{" "}
+              open · consent records are retained in the audit trail
+            </p>
+          </div>
+          <p className="mt-2 max-w-3xl text-xs leading-relaxed text-[var(--bs-muted)]">
+            Resolving a request with remove, hide or reject updates the linked photo immediately so it
+            disappears from public, restricted-share and download routes. Removal is terminal.
+          </p>
+          <div className="mt-5">
+            <RemovalRequestsPanel
+              requests={event.removalRequests.map((request) => ({
+                id: request.id,
+                publicReference: request.publicReference,
+                mediaReference: request.mediaReference,
+                reason: request.reason,
+                details: request.details,
+                requesterName: request.requesterName,
+                requesterContact: request.requesterContact,
+                status: request.status,
+                resolutionAction: request.resolutionAction,
+                resolutionNote: request.resolutionNote,
+                createdAt: request.createdAt,
+                resolvedAt: request.resolvedAt,
+              }))}
+              canModerate={canModerate}
+            />
+          </div>
+        </section>
       </div>
     </main>
   );

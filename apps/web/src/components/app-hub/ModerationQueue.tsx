@@ -30,6 +30,8 @@ export function ModerationQueue({
     processingStatus: string;
     moderationReason: string | null;
     uploadGrantLabel: string | null;
+    retentionHold: boolean;
+    retentionHoldReason: string | null;
     uploadedAt: string;
     hasThumbnail: boolean;
   }>;
@@ -69,6 +71,40 @@ export function ModerationQueue({
       router.refresh();
     } catch {
       setError("The moderation action could not be completed. No changes were saved.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  async function toggleHold(mediaId: string, currentlyHeld: boolean) {
+    if (busyId) return;
+    let reason: string | null = null;
+    if (!currentlyHeld) {
+      reason = window.prompt("Reason for the retention hold (required):")?.trim() ?? "";
+      if (!reason) return;
+    } else if (!window.confirm("Clear the retention hold for this photo?")) {
+      return;
+    }
+    setBusyId(mediaId);
+    setError("");
+    try {
+      const response = await fetch(`/api/bomi/moments/media/${mediaId}/retention-hold`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", "x-bomi-request": "1" },
+        body: JSON.stringify({
+          hold: !currentlyHeld,
+          ...(!currentlyHeld ? { reason } : {}),
+        }),
+      });
+      const body = (await response.json().catch(() => null)) as { message?: string } | null;
+      if (!response.ok) {
+        setError(body?.message ?? "The retention hold could not be updated.");
+        return;
+      }
+      toast.success(currentlyHeld ? "Retention hold cleared." : "Retention hold set.");
+      router.refresh();
+    } catch {
+      setError("The retention hold could not be updated. No changes were saved.");
     } finally {
       setBusyId("");
     }
@@ -135,6 +171,11 @@ export function ModerationQueue({
                 {item.moderationReason ? (
                   <p className="mt-1 text-[var(--bs-muted)]">Note: {item.moderationReason}</p>
                 ) : null}
+                {item.retentionHold ? (
+                  <p className="mt-1 text-[#7a4a12]">
+                    Retention hold: {item.retentionHoldReason ?? "reason not recorded"}
+                  </p>
+                ) : null}
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {canModerate && item.moderationStatus !== "removed" ? (
                     <>
@@ -178,15 +219,31 @@ export function ModerationQueue({
                       </button>
                     </>
                   ) : null}
-                  {canDownload ? (
+                  <a
+                    href={`/api/moments/media/${item.id}?derivative=original`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bs-btn bs-btn-light px-2.5 py-1 text-[0.7rem]"
+                  >
+                    Open original
+                  </a>
+                  {canDownload && item.moderationStatus === "approved" && item.processingStatus === "ready" ? (
                     <a
-                      href={`/api/moments/media/${item.id}?derivative=original`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href={`/api/moments/media/${item.id}/download`}
                       className="bs-btn bs-btn-light px-2.5 py-1 text-[0.7rem]"
                     >
-                      Open original
+                      Download
                     </a>
+                  ) : null}
+                  {canModerate ? (
+                    <button
+                      type="button"
+                      className="bs-btn bs-btn-light px-2.5 py-1 text-[0.7rem]"
+                      disabled={busyId === item.id}
+                      onClick={() => void toggleHold(item.id, item.retentionHold)}
+                    >
+                      {item.retentionHold ? "Release hold" : "Hold"}
+                    </button>
                   ) : null}
                 </div>
               </div>
