@@ -17,6 +17,27 @@ export const MODULE_ACCESS: ReadonlyArray<{
 }> = [
   { prefix: "/", anyOf: [] },
   {
+    prefix: "/moments",
+    anyOf: [
+      "moments.events.manage",
+      "moments.media.moderate",
+      "moments.gallery.manage",
+      "moments.media.download",
+    ],
+  },
+  {
+    prefix: "/apps",
+    anyOf: [
+      "apps.catalogue.read",
+      "apps.install",
+      "apps.manage",
+      "apps.configure",
+      "apps.placements.manage",
+      "apps.publish",
+      "apps.uninstall",
+    ],
+  },
+  {
     prefix: "/management",
     anyOf: [
       "workforce.read",
