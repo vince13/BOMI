@@ -5,6 +5,8 @@
 
 ## WP01 — Integration ecosystem foundation
 
+**WP01 owner decision (2 January 2027): ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.**
+
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
 | 1 | Application catalogue displays registered BOMI Moments | PASS (local) | Disposable HTTP test; seeded `app_catalogue`/`app_versions` in `0099` |

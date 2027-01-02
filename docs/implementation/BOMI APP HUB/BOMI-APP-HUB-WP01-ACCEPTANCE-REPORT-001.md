@@ -2,7 +2,7 @@
 
 **Date:** 2 January 2027
 **Work package:** WP01 — Integration ecosystem foundation
-**Status:** IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION
+**Status:** ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (owner acceptance decision, 2 January 2027)
 **Authorization:** Owner GO decision and controlled execution instruction, 2 January 2027 (`docs/implementation/BOMI APP HUB/` authorization input)
 **Scope boundary:** Local implementation, local migrations and disposable verification only. No hosted migration, no deployment, no production data, no D Sams change and no live customer-facing upload was performed or authorised by this report.
 
@@ -110,4 +110,4 @@ The disposable suite used real PostgreSQL, real `bomi_app`/`bomi_login` roles, r
 
 ## 8. Acceptance recommendation
 
-**Recommendation: ACCEPT WP01 foundation for progression to WP02** once the owner reviews this report and the reproducible local/disposable evidence. This report does not itself mark WP01 accepted; acceptance is the owner's decision. No hosted release or production-readiness claim is made.
+**Owner decision (2 January 2027): WP01 ACCEPTED — LOCAL FOUNDATION ACCEPTANCE.** The owner accepted the catalogue/registry, business-scoped installations, typed/versioned configuration, lifecycle and immutable history, permissions/grants, RLS/FORCE RLS, audit integration, management interface and disposable/HTTP verification. WP02 is authorised to proceed. Hosted migration `0099` remains unapplied and no hosted release or production-readiness claim is made.
