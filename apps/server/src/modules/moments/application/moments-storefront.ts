@@ -9,7 +9,6 @@ import type { SessionQueryClient } from "../../../infrastructure/database/author
 import {
   generateMomentsQrSvg,
   generateMomentsUploadToken,
-  hashMomentsToken,
   momentsUploadUrl,
 } from "./moments-qr";
 import { getMomentsObjectBytes } from "./moments-storage";
