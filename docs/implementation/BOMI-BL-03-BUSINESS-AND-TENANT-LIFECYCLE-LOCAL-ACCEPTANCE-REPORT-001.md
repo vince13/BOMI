@@ -1,5 +1,6 @@
 # BOMI — BL-03 Business & Tenant Lifecycle Management Local Implementation & Acceptance Report
 
+**Superseding Production Status (2027-01-02):** **PRODUCTION ACCEPTED / CLOSED** at commit `f1995e1f2f7e16136cca4345c11cc6c516e6db72` with migration `0098` applied to hosted Supabase `wadhuazwjgyvdcfceunu` (SHA-256 `03725af4...efef9a`), Render `dep-dcs50j3ncjis73cdldt0`, Vercel `dpl_GG9npHCbNL7jVZpV4QSMyDGpw8hJ` — see `BOMI-BL-03-PRODUCTION-ACCEPTANCE-AND-CLOSURE-001.md`. Local acceptance evidence below is preserved verbatim.  
 **Document ID:** `BOMI-BL-03-BUSINESS-AND-TENANT-LIFECYCLE-LOCAL-ACCEPTANCE-REPORT-001`  
 **Date (UTC):** 2027-01-02  
 **Programme:** Company Identity, Business Activities and Lifecycle — BL-03  
