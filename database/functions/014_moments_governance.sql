@@ -1018,6 +1018,9 @@ $$;
 REVOKE ALL ON FUNCTION bomi.moments_purge_expired_credentials(integer) FROM PUBLIC;
 
 -- Dedicated maintenance grantees: execute only; no direct table access for caller group.
+-- The new owner requires CREATE on schema bomi while function ownership is transferred on hosted
+-- PostgreSQL where the migration role is not superuser; CREATE is revoked again after the ALTERs.
+GRANT CREATE ON SCHEMA bomi TO bomi_media_maintenance_owner;
 GRANT SELECT ON TABLE public.moments_events TO bomi_media_maintenance_owner;
 GRANT SELECT, UPDATE, DELETE ON TABLE
   public.moments_media,

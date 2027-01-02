@@ -20,6 +20,16 @@ CREATE TABLE app_channel_adapters (
 COMMENT ON TABLE app_channel_adapters IS
   'BOMI-owned approved frontend adapter registry (migration seeded, read-only to bomi_app).';
 
+-- The WP01 foundation seed predates the full placement-type registry. WP02 activates
+-- page_section and embedded_component alongside the original three approved types so
+-- placement compatibility validation matches the adapter/capability/placement checks.
+UPDATE app_versions
+   SET supported_placement_types = ARRAY[
+     'dedicated_page', 'page_section', 'navigation_item', 'embedded_component', 'contextual_action'
+   ]::text[]
+ WHERE app_id = 'b0a00000-0000-4000-8000-000000000001'
+   AND version = '1.0.0';
+
 INSERT INTO app_channel_adapters (code, name, description, lifecycle_status, supported_placement_types) VALUES
   (
     'dsams_nextjs',
