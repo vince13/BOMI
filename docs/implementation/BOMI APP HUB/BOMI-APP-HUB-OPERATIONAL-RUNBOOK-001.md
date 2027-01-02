@@ -139,3 +139,14 @@ Server-only environment:
 - App Hub: `apps.catalogue.read`, `apps.install`, `apps.manage`, `apps.configure`, `apps.placements.manage`, `apps.publish`, `apps.uninstall`.
 - Moments: `moments.events.manage` (events/categories/upload links/event holds), `moments.media.moderate` (moderation, removal resolution, media holds), `moments.gallery.manage` (gallery publication/visibility, share links), `moments.media.download` (operator downloads).
 - Role template `business_moments_admin` grants the four Moments permissions at one business. Exact-node grants only; sharing/downloads never grant event admin or upload access.
+
+---
+
+## Hosted deployment operational addendum (2 January 2027)
+
+- Hosted public web origin: `https://bomi-murex.vercel.app` (`MOMENTS_PUBLIC_BASE_URL` and `BOMI_WEB_PUBLIC_URL` configured on Render BOMI service). Guest QR/upload/share links are generated with this origin.
+- Private storage: existing private `R2_BUCKET` used for Moments (`MOMENTS_R2_BUCKET` unset); existing R2 CORS allows the BOMI web upload origin. D Sams does not direct-upload; its upload QR entry redirects to BOMI `/moments/upload/<token>`.
+- Scheduled retention: `.github/workflows/moments-retention.yml` runs `node apps/server/dist/cli/moments-retention-cli.js --once` every 15 minutes (and manual dispatch) using GitHub Actions secrets for the dedicated least-privilege `bomi_moments_maint_login` connection and private R2 bucket. Defaults remain 24h removed/session grace, 30-day credential retention, batch 50. Dispatched run `53284966000` succeeded.
+- Health monitoring: `.github/workflows/hosted-health-monitor.yml` runs every 10 minutes; dependency probes are enabled on BOMI API. Failure alerts create/update a GitHub issue (verified issue #14 closed). OTEL/APM vendor export and dashboards remain pending owner selection/credentials; `otel_exporter` stays `not_configured` until a real destination is wired.
+- Migration `0104_moments_consent_session_fk_fix.sql` corrects the consent/session foreign key so session purge clears only `upload_session_id` and retains the append-only consent row; hosted verify/retry succeeded. Do not reapply migrations `0099`–`0104`.
+- Hosted acceptance used controlled test records only and cleaned them back to baseline; real customer uploads/events still require launch approval and owner/legal privacy sign-off (`BOMI-APP-HUB-PRIVACY-CONSENT-REMOVAL-RETENTION-REVIEW-001.md`).

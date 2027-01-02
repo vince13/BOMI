@@ -2,7 +2,7 @@
 
 **Date:** 2 January 2027
 **Scope:** WP01–WP05, migrations `0099`–`0103`, functions `010`–`014`, policies `040`–`043`, BOMI web, BOMI server/worker and D Sams integration.
-**Status:** LOCAL WP05 ACCEPTED AND LOCAL PROGRAMME COMPLETE; **hosted migrations `0099`–`0103` + functions `010`–`014` + policies `040`–`043` APPLIED AND VERIFIED on hosted Supabase `wadhuazwjgyvdcfceunu` (2 January 2027 under explicit owner authorisation)**; remaining hosted operations (R2/CORS/upload/delete, retention scheduler, deployment, combined live smoke, monitoring, legal review) remain NOT authorised and must execute only under separate explicit owner authorisation.
+**Status (updated 2 January 2027):** Owner full production deployment mandate executed: BOMI API/web and D Sams deployed (`cee515d`/`88d1530`, D Sams `bbf8481`), hosted migrations `0099`–`0103` preserved and corrective `0104` applied/verified, R2 hosted app uploads/retention scheduler/holds/failure-retry, combined hosted acceptance, cleanup and restore rehearsal completed. **Production classification remains NOT PRODUCTION READY — NO-GO** pending owner/legal privacy review and owner-selected OTEL/APM monitoring destination/dashboards/R2 recovery decision and explicit production GO. See `BOMI-APP-HUB-HOSTED-DEPLOYMENT-AND-ACCEPTANCE-001.md`.
 
 ## 0. Hosted verification operation register (separate authorisation required)
 
@@ -132,7 +132,7 @@ R2 checklist:
 8. Operations summary counts, safe logs redaction check, monitoring exporter reception check.
 9. Commerce regression: D Sams catalogue/cart/checkout/delivery and BOMI storefront commerce disposable regression; existing tests.
 
-## 8. Hosted infrastructure dependencies and residual gates
+## 8. Hosted infrastructure dependencies and residual gates (pre-deployment snapshot; superseded by §10)
 
 - Hosted database migration/RLS/role verification: **COMPLETED AND PASSED** on `wadhuazwjgyvdcfceunu` (2 January 2027) — see `BOMI-APP-HUB-WP05-HOSTED-MIGRATION-APPLY-001.md`; backup provenance **VERIFIED FOR THIS TARGET** (OID fingerprint match, see `BOMI-APP-HUB-HOSTED-INFRASTRUCTURE-VERIFICATION-001.md` §2).
 - Hosted R2: **object-level hosted verification PASS 11/11** (presigned PUT, actual Chrome PUT from approved BOMI web origin CORS, negative origin 403, server verification/checksum/thumbnail, private read, unauth denial, deletion/idempotent retry, cleanup 0) — see `BOMI-APP-HUB-HOSTED-INFRASTRUCTURE-VERIFICATION-001.md` §3. Full deployed end-to-end guest upload **BLOCKED** pending BOMI/D Sams deployment and `MOMENTS_PUBLIC_BASE_URL`/`BOMI_WEB_PUBLIC_URL`.
@@ -146,3 +146,12 @@ R2 checklist:
 ## 9. Release decision record
 
 Local WP05 implementation and regression evidence are complete, and WP01–WP05 are formally accepted locally. **Overall local programme status: COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Production release is **NOT PRODUCTION READY — NO-GO** until §0/§8 hosted gates are executed and pass under separately authorised hosted verification. Migration application, deployment, channel/credential changes, CORS changes, public publication and live uploads remain unauthorised.
+
+
+## 10. Hosted production deployment outcome (2 January 2027)
+
+- **Deployed:** BOMI API Render `dep-dcsd3lqfngtc73f6ild0` at `88d15307...`; BOMI web Vercel `dpl_56pfKhhhnAh3PTKng8uwBFQM4D2B` at `88d15307...`; D Sams Vercel `dpl_9nSpYujBRaie6VDEj6J281H6VWqT` at `bbf84818...`. CI green; D Sams commerce regression 94/94 + checkout 7/7 + connected BOMI verification passed; live health/status healthy.
+- **Database:** migrations 0099–0103 not reapplied; migration 0104 `moments_consent_session_fk_fix.sql` applied after backup `ea35d802…4a7b9` to fix consent/session `ON DELETE SET NULL` composite FK; hosted finalize/session/media purge retry succeeded with audits and zero failed media/sessions.
+- **Operational:** Render non-secret `MOMENTS_PUBLIC_BASE_URL`/`BOMI_WEB_PUBLIC_URL` + `BOMI_DEPENDENCY_PROBE=1`; least-privilege `bomi_moments_maint_login` + GitHub Actions retention schedule (15m, run `53284966000` PASS); GitHub Actions health monitor/issue alert (10m, run `53284969507` PASS; failure path issue #14 verified/closed); private R2 uploads/thumbnails/reads/downloads/removal/retention verified; restore rehearsal from post-acceptance backup `c26ca98d…4178f8` into disposable PG17 PASS with 0 errors and 0 row mismatches across 243 tables; DB/R2 clean consistency verified.
+- **Acceptance suite:** 89 hosted checks passed after excluding historical defect observations superseded by 0104 fix/retest; all controlled test fixtures, permissions and R2 objects cleaned to baseline; D Sams fails closed to pre-placement baseline and commerce unchanged.
+- **Remaining gates:** owner/legal privacy sign-off (`BOMI-APP-HUB-PRIVACY-CONSENT-REMOVAL-RETENTION-REVIEW-001.md`), owner-selected OTEL/APM monitoring destination/dashboards/credentials (`OTEL_EXPORTER_OTLP_ENDPOINT` absent; interim GitHub monitor only), R2 dedicated-bucket/versioning/recovery policy owner decision, explicit production release/launch GO. **Production classification: NOT PRODUCTION READY — NO-GO**.
