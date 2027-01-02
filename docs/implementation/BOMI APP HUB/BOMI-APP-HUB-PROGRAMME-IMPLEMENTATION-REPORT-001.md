@@ -3,14 +3,14 @@
 **Date:** 2 January 2027
 **Authority:** Owner GO decision and controlled execution instruction (`docs/implementation/BOMI APP HUB/` authorization input, 2 January 2027)
 **Programme:** BOMI App Hub and BOMI Moments (WP01–WP05)
-**Current status:** WP01 **ACCEPTED — LOCAL FOUNDATION ACCEPTANCE** (2 January 2027). WP02–WP05 not yet accepted.
+**Current status:** WP01 **ACCEPTED — LOCAL FOUNDATION ACCEPTANCE** (2 January 2027). WP02 implemented locally — awaiting owner acceptance. WP03–WP05 not started.
 
 ## Work-package status
 
 | WP | Scope | Status | Evidence |
 |---|---|---|---|
 | WP01 | Application catalogue, versions, business installations, typed/versioned configuration, lifecycle, permissions, audit, App Hub management UI | **ACCEPTED — LOCAL FOUNDATION ACCEPTANCE (2 January 2027)** | `BOMI-APP-HUB-WP01-ACCEPTANCE-REPORT-001.md`; migration `0099`, functions `010`, policy `040`; disposable suite 5/5; full Jest 683 passed |
-| WP02 | Storefront-backed channels, channel capabilities, placements, publication lifecycle, deployment API, D Sams adapter contract | Not started | — |
+| WP02 | Storefront-backed channels, channel capabilities, placements, publication lifecycle, deployment API, D Sams adapter contract | **Implemented locally — awaiting owner acceptance** | `BOMI-APP-HUB-WP02-ACCEPTANCE-REPORT-001.md`; migration `0100`, functions `011`, policy `041`; disposable suite 6/6; storefront regression 149/149; D Sams adapter local commit `2c59397` |
 | WP03 | BOMI Moments events, guest upload authorization, QR, guest upload experience, private R2 media, processing, moderation, galleries | Not started | — |
 | WP04 | D Sams events/event/upload/gallery pages, BFF, placement-controlled navigation/rendering | Not started | — |
 | WP05 | Sharing, downloads, consent/privacy, removal requests, retention/deletion, monitoring, security review, runbooks, final verification | Not started | — |

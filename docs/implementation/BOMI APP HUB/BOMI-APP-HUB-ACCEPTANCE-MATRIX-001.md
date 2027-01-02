@@ -24,15 +24,22 @@
 
 ## WP02 — Deployment and placement framework
 
-| # | Requirement | Status |
-|---|---|---|
-| 1 | Channel registration backed by existing storefront identity/auth | PENDING |
-| 2 | App-channel compatibility and capabilities | PENDING |
-| 3 | Placement records and capability validation | PENDING |
-| 4 | Publication lifecycle independent of installation | PENDING |
-| 5 | Versioned deployment API returning approved public config only | PENDING |
-| 6 | D Sams adapter contract and local adapter implementation | PENDING |
-| 7 | Business/channel isolation tests | PENDING |
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 1 | Channel registration and business association | PASS (local) | WP02 disposable HTTP test; storefront-backed `app_channels`; adapter seed |
+| 2 | Channel capability validation | PASS (local) | Capability API + adapter trigger validation; disabling capability hides placement |
+| 3 | Application placement compatibility | PASS (local) | `app_placement_compatible` API/database trigger; incompatible placement rejected |
+| 4 | Installation independent of publication | PASS (local) | Activation produces no deployment placements until explicit publication |
+| 5 | Draft placements not appearing publicly | PASS (local) | Draft/configured/ready absent from deployment; signed RLS visibility check |
+| 6 | Authorized publication | PASS (local) | `apps.publish` required; placement appears with app/version/contract |
+| 7 | Unpublication without uninstalling | PASS (local) | Unpublish hides placement; installation remains active; history retained |
+| 8 | Suspension behaviour | PASS (local) | Placement suspend/resume and installation suspend/reactivate hide/restore |
+| 9 | Deployment API authentication | PASS (local) | Signed storefront HMAC required; bad/unknown/missing 401; unregistered channel 404 |
+| 10 | Safe public configuration projection | PASS (local) | Structural public/internal separation; internal config absent from response |
+| 11 | Cross-business and cross-channel isolation | PASS (local) | Channel, placement, deployment and RLS isolation tests |
+| 12 | D Sams adapter integration | PASS (local, unpushed) | Strict normalizer, approved-only nav/component registry; D Sams tests 90/90, build/typecheck; local commit `2c59397` |
+| 13 | Existing storefront regression tests | PASS (local) | Storefront commerce disposable 149/149; full Jest 686 passed |
+| — | Hosted migration/deployment | PENDING (protected gate) | Not authorised/performed |
 
 ## WP03 — BOMI Moments application
 
@@ -52,11 +59,11 @@
 | # | Requirement | Status |
 |---|---|---|
 | 1 | Events page, event pages, QR upload routes, gallery | PENDING |
-| 2 | Secure BFF client/routes; no privileged browser credentials | PENDING |
-| 3 | Placement-controlled navigation and rendering | PENDING |
+| 2 | Secure BFF client/routes; no privileged browser credentials | PENDING (WP02 BFF signed client foundation prepared) |
+| 3 | Placement-controlled navigation and rendering | PENDING (WP02 deployment adapter foundation prepared) |
 | 4 | Upload/gallery error handling and responsive mobile UX | PENDING |
 | 5 | E2E and existing D Sams regression tests | PENDING |
-| 6 | D Sams release/commit handover for separate owner authorisation | PENDING |
+| 6 | D Sams release/commit handover for separate owner authorisation | PENDING (WP02 local commit `2c59397` unpushed) |
 
 ## WP05 — Sharing, governance and production readiness
 
@@ -75,7 +82,7 @@
 | Scenario | Status |
 |---|---|
 | 1 — Independent business installation (isolation) | WP01 local evidence covers foundation; full programme scenario PENDING |
-| 2 — Independent website placement | PENDING |
+| 2 — Independent website placement | WP02 local evidence PASS; full programme scenario PENDING |
 | 3 — Guest event upload | PENDING |
 | 4 — Moderation and gallery publication | PENDING |
 | 5 — Celebrant sharing | PENDING |
