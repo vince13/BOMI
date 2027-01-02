@@ -28,10 +28,24 @@ export function EventCategoriesManager({
   const [labels, setLabels] = useState<Record<string, string>>(
     Object.fromEntries(categories.map((category) => [category.id, category.label])),
   );
+  const codeValid = /^[a-z0-9][a-z0-9-]{1,40}$/.test(code.trim());
+  const labelValid = label.trim().length >= 1 && label.trim().length <= 80;
+  const canAdd = !busy && codeValid && labelValid;
+  const addDisabledReason = !canAdd
+    ? busy
+      ? "Adding category…"
+      : !code.trim()
+        ? "Add a lowercase code, for example gala-night."
+        : !codeValid
+          ? "Use 2–41 lowercase letters, numbers or dashes for the code."
+          : !label.trim()
+            ? "Add a label for the category."
+            : "Keep the label to 80 characters or fewer."
+    : "";
 
   async function createCategory(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (!canAdd || busy) return;
     setError("");
     setBusy(true);
     try {
@@ -97,17 +111,28 @@ export function EventCategoriesManager({
                     setLabels((current) => ({ ...current, [category.id]: event.target.value }))
                   }
                 />
-                <button
-                  type="button"
-                  className="bs-btn bs-btn-light px-3 py-1 text-xs"
-                  onClick={() =>
-                    void updateCategory(category.id, {
-                      label: (labels[category.id] ?? category.label).trim(),
-                    })
-                  }
-                >
-                  Save
-                </button>
+                {(() => {
+                  const nextLabel = (labels[category.id] ?? category.label).trim();
+                  const rowValid = nextLabel.length >= 1 && nextLabel.length <= 80;
+                  const rowDirty = nextLabel !== category.label;
+                  return (
+                    <button
+                      type="button"
+                      className="bs-btn bs-btn-light px-3 py-1 text-xs disabled:opacity-50"
+                      disabled={busy || !rowValid || !rowDirty}
+                      title={
+                        !rowValid
+                          ? "Label must be between 1 and 80 characters."
+                          : !rowDirty
+                            ? "No changes to save."
+                            : "Save this category label."
+                      }
+                      onClick={() => void updateCategory(category.id, { label: nextLabel })}
+                    >
+                      {!rowDirty ? "Saved" : "Save"}
+                    </button>
+                  );
+                })()}
                 {category.status === "active" ? (
                   <button
                     type="button"
@@ -144,9 +169,16 @@ export function EventCategoriesManager({
               onChange={(event) => setLabel(event.target.value)}
             />
           </div>
-          <button type="submit" className="bs-btn bs-btn-light text-xs" disabled={busy}>
+          <button
+            type="submit"
+            className="bs-btn bs-btn-light text-xs disabled:opacity-50"
+            disabled={!canAdd}
+          >
             {busy ? "Adding…" : "Add category"}
           </button>
+          {addDisabledReason ? (
+            <p className="text-[0.7rem] text-[var(--bs-muted)]">{addDisabledReason}</p>
+          ) : null}
         </form>
       ) : null}
       {error ? (

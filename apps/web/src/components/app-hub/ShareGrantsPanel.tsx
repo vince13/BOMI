@@ -42,10 +42,12 @@ export function ShareGrantsPanel({
   const [error, setError] = useState("");
   const [issued, setIssued] = useState<IssuedShare | null>(null);
   const eligible = galleryStatus === "published" && galleryVisibility === "restricted";
+  const expiryValid = Number.isInteger(expiresInHours) && expiresInHours >= 1 && expiresInHours <= 720;
+  const canGenerate = !busy && eligible && expiryValid;
 
   async function createGrant(formEvent: React.FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (busy) return;
+    if (!canGenerate || busy) return;
     setError("");
     setBusy(true);
     try {
@@ -148,10 +150,19 @@ export function ShareGrantsPanel({
                 disabled={busy}
                 onChange={(e) => setExpiresInHours(Number(e.target.value))}
               />
-              <button type="submit" className="bs-btn bs-btn-primary" disabled={busy}>
+              <button
+                type="submit"
+                className="bs-btn bs-btn-primary disabled:opacity-50"
+                disabled={!canGenerate}
+              >
                 {busy ? "Generating…" : "Generate restricted gallery share link"}
               </button>
             </div>
+            {!expiryValid ? (
+              <p className="text-xs text-[var(--bs-muted)]">
+                Expiry must be a whole number of hours between 1 and 720.
+              </p>
+            ) : null}
           </form>
         ) : (
           <p className="text-xs leading-relaxed text-[var(--bs-muted)]">
