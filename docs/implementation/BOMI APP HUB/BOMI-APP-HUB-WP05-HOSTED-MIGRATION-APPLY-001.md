@@ -24,6 +24,7 @@ Backup taken before any DDL:
 - Size: `5,737,843` bytes
 - SHA-256: `94250883cc589c53ae167bf547b36bc60a5ddc5652a17ba784a64c5a04b720df`
 - Format: `pg_dump -Fc --no-owner --no-acl`; `pg_restore --list` integrity check: `4,074` TOC lines, `219` public tables.
+- **Backup identity verification (subsequent infrastructure package, 2 Jan 2027): VERIFIED FOR THIS TARGET.** The `bomi-staging` filename prefix is hardcoded by `hosted-free-backup.mjs`; capture used `.env.local` `DATABASE_ADMIN_URL` whose project ref is `wadhuazwjgyvdcfceunu`, backup header timestamp precedes apply, backup has 219 pre-apply public tables and zero App Hub tables, and backup TOC OIDs exactly match live hosted OIDs for schema `bomi` (17760) and tables `tenants` (17654), `businesses` (17787), `user_accounts` (17665), `permissions` (17906), `audit_events` (17714), `commerce_storefronts` (23215). See `BOMI-APP-HUB-HOSTED-INFRASTRUCTURE-VERIFICATION-001.md` §2.
 - Backup not restored into a disposable database in this session; it is a verified custom-format archive, and prior BL-03 restore procedure demonstrated the same dump format can be restored into disposable PG 17.12 with hosted-role/`supabase_vault` stub handling. Restore rehearsal remains an owner recovery prerequisite for release.
 
 ## 2. Defects found during hosted pre-apply rehearsal and remediation

@@ -104,6 +104,7 @@
 | 13 | Deployment/rollback/recovery documented and verified to extent possible | PASS (local) | Production release plan §1–§9; actual migration head `0103`; local build/typecheck/regression; hosted migration/rollback not executed (protected) |
 | 14 | Production configuration requirements identified (no secrets exposed) | PASS (local) | Env/secret checklist + R2/CORS checklist in release plan/runbook; hosted config not applied |
 | 15 | Final production-readiness assessment | **NOT PRODUCTION READY — NO-GO** | **Hosted migrations/DB/RLS/FORCE RLS/ACL verification 0099–0103 PASSED**; still outstanding: hosted R2 upload/CORS/read/delete round-trip, hosted retention scheduler provisioning, combined hosted/live BOMI↔D Sams smoke, monitoring exporter/alerting, backup restore rehearsal, owner/legal review |
+| — | Hosted infrastructure verification package 001 (R2/retention/env/monitoring/backup/deploy readiness) | **PARTIAL — see report** | Backup VERIFIED FOR TARGET; R2 object-level PASS 11/11; retention prerequisites PASS / scheduler BLOCKED; existing env PASS / Moments env gaps; monitoring BLOCKED; deployment readiness BLOCKED; `BOMI-APP-HUB-HOSTED-INFRASTRUCTURE-VERIFICATION-001.md` |
 
 ## Cross-programme acceptance scenarios
 

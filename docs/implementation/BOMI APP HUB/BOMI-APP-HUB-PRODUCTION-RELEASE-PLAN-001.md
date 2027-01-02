@@ -134,12 +134,13 @@ R2 checklist:
 
 ## 8. Hosted infrastructure dependencies and residual gates
 
-- Hosted database migration/RLS/role verification: **COMPLETED AND PASSED** on `wadhuazwjgyvdcfceunu` (2 January 2027) — see `BOMI-APP-HUB-WP05-HOSTED-MIGRATION-APPLY-001.md`; remaining R2/CORS/upload/delete, retention scheduler, deployment, combined live smoke, monitoring, backup restore rehearsal and legal review gates remain open and unauthorised.
-- Hosted R2 private bucket/CORS/presigned PUT/thumbnail/delete/purge round-trip not performed.
-- Combined hosted/live BOMI↔D Sams integration not performed (explicit WP04 closure requirement).
-- Hosted retention scheduler/worker not provisioned/verified.
-- Hosted monitoring exporter/alerting not configured/verified.
-- Owner/legal review of privacy notice/retention/removal handling required.
+- Hosted database migration/RLS/role verification: **COMPLETED AND PASSED** on `wadhuazwjgyvdcfceunu` (2 January 2027) — see `BOMI-APP-HUB-WP05-HOSTED-MIGRATION-APPLY-001.md`; backup provenance **VERIFIED FOR THIS TARGET** (OID fingerprint match, see `BOMI-APP-HUB-HOSTED-INFRASTRUCTURE-VERIFICATION-001.md` §2).
+- Hosted R2: **object-level hosted verification PASS 11/11** (presigned PUT, actual Chrome PUT from approved BOMI web origin CORS, negative origin 403, server verification/checksum/thumbnail, private read, unauth denial, deletion/idempotent retry, cleanup 0) — see `BOMI-APP-HUB-HOSTED-INFRASTRUCTURE-VERIFICATION-001.md` §3. Full deployed end-to-end guest upload **BLOCKED** pending BOMI/D Sams deployment and `MOMENTS_PUBLIC_BASE_URL`/`BOMI_WEB_PUBLIC_URL`.
+- Combined hosted/live BOMI↔D Sams integration not performed (explicit WP04 closure requirement); deployment readiness **BLOCKED** (BOMI local `8497dd8` / live `f1995e1`; D Sams local `a39b048` / live `8b2e573`).
+- Hosted retention scheduler/worker: prerequisites + read-only checks PASS; **BLOCKED** — no maintenance login, `DATABASE_URL_MAINTENANCE`, cron/scheduler, or dry-run CLI flag; no purge executed.
+- Hosted monitoring exporter/alerting: **BLOCKED/PARTIAL** — `/health` + `/health/ready` live; `otel_exporter=not_configured`; dependency probe not enabled; no alerts/dashboards; proposed metrics/thresholds/owners in infrastructure report §6.
+- Environment/secrets: existing BOMI Render DB logins/storefront keys/R2 config valid; BOMI web/D Sams Vercel entries present and live healthy; missing Render `MOMENTS_PUBLIC_BASE_URL`/`BOMI_WEB_PUBLIC_URL`, `DATABASE_URL_MAINTENANCE`, `OTEL_EXPORTER_OTLP_ENDPOINT`; no secrets changed/exposed.
+- Backup restore rehearsal, owner/legal review, production bucket/origin decision, and separate push/deploy/channel publication/live upload approvals remain open.
 - Platform residuals: R9 bounded open (broader platform security gate; host TEMP/role verification required), `authority_limits` not enforced (deferred platform decision; Moments uses exact-node permission grants), hosted queue/worker verification and R2 retention evidence remain open. None is claimed resolved.
 
 ## 9. Release decision record
