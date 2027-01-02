@@ -61,6 +61,7 @@ const files = [
   "database/migrations/0103_moments_governance.sql",
   "database/functions/014_moments_governance.sql",
   "database/policies/043_moments_governance_rls.sql",
+  "database/migrations/0104_moments_consent_session_fk_fix.sql",
 ];
 
 const expectedTables = [
