@@ -5,6 +5,10 @@ import {
   getAppInstallation,
   getAppPlacements,
 } from "../../../../lib/app-hub.server";
+import {
+  configSummaryEntries,
+  installationEventPresentation,
+} from "../../../../lib/app-hub-display";
 import { AppConfigForm } from "../../../../components/app-hub/AppConfigForm";
 import { CreatePlacementForm } from "../../../../components/app-hub/CreatePlacementForm";
 import { InstallationActions } from "../../../../components/app-hub/InstallationActions";
@@ -237,9 +241,26 @@ export default async function AppInstallationPage({
             {detail.currentConfig ? (
               <div className="mt-8 border-t border-[var(--bs-line)] pt-5">
                 <p className="bs-kicker">Current configuration</p>
-                <pre className="mt-2 overflow-x-auto rounded-xl border border-[var(--bs-line)] bg-white/80 p-4 text-xs">
-                  {JSON.stringify(detail.currentConfig, null, 2)}
-                </pre>
+                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                  {configSummaryEntries(detail.currentConfig).map((entry) => (
+                    <div
+                      key={entry.label}
+                      className={
+                        entry.description
+                          ? "rounded-xl border border-[var(--bs-line)] bg-white/70 p-3 sm:col-span-2"
+                          : ""
+                      }
+                    >
+                      <dt className="text-xs text-[var(--bs-muted)]">{entry.label}</dt>
+                      <dd className="mt-0.5 font-semibold">{entry.value}</dd>
+                      {entry.description ? (
+                        <dd className="mt-1 text-xs leading-relaxed text-[var(--bs-muted)]">
+                          {entry.description}
+                        </dd>
+                      ) : null}
+                    </div>
+                  ))}
+                </dl>
               </div>
             ) : null}
           </section>
@@ -276,20 +297,25 @@ export default async function AppInstallationPage({
             <section className="bs-card p-5">
               <p className="bs-kicker">Lifecycle history</p>
               <ol className="mt-3 grid gap-3">
-                {detail.events.map((event) => (
-                  <li
-                    key={event.id}
-                    className="border-l-2 border-[var(--bs-line)] pl-3 text-xs"
-                  >
-                    <p className="font-semibold">{event.eventType}</p>
-                    <p className="text-[var(--bs-muted)]">{formatDateTime(event.occurredAt)}</p>
-                    {Object.keys(event.detail).length > 0 ? (
-                      <pre className="mt-1 overflow-x-auto whitespace-pre-wrap text-[0.65rem] text-[var(--bs-muted)]">
-                        {JSON.stringify(event.detail)}
-                      </pre>
-                    ) : null}
-                  </li>
-                ))}
+                {detail.events.map((event) => {
+                  const presentation = installationEventPresentation(event.eventType, event.detail);
+                  return (
+                    <li
+                      key={event.id}
+                      className="border-l-2 border-[var(--bs-line)] pl-3 text-xs"
+                    >
+                      <p className="font-semibold">{presentation.label}</p>
+                      <p className="text-[var(--bs-muted)]">{formatDateTime(event.occurredAt)}</p>
+                      {presentation.lines.length > 0 ? (
+                        <div className="mt-1 grid gap-1 text-[0.7rem] leading-relaxed text-[var(--bs-muted)]">
+                          {presentation.lines.map((line, index) => (
+                            <p key={`${event.id}-${index}`}>{line}</p>
+                          ))}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ol>
             </section>
 
