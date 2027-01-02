@@ -8,6 +8,13 @@ import { randomUUID } from "node:crypto";
 import { type Observable, tap } from "rxjs";
 import { structuredLog } from "./structured-log";
 
+export function safeHttpLogPath(url: string): string {
+  return url
+    .split("?")[0]
+    .replace(/^(\/api\/v1\/moments\/public\/upload\/)[^/]+/, "$1:token")
+    .replace(/(\/sessions\/)[^/]+/, "$1:session");
+}
+
 @Injectable()
 export class HttpLoggingInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -26,7 +33,7 @@ export class HttpLoggingInterceptor implements NestInterceptor {
           structuredLog("info", "http.request", {
             request_id: requestId,
             method: request.method ?? "UNKNOWN",
-            path: path.split("?")[0],
+            path: safeHttpLogPath(path),
             status: response.statusCode ?? 0,
             duration_ms: Date.now() - started,
           });
@@ -35,7 +42,7 @@ export class HttpLoggingInterceptor implements NestInterceptor {
           structuredLog("error", "http.request_error", {
             request_id: requestId,
             method: request.method ?? "UNKNOWN",
-            path: path.split("?")[0],
+            path: safeHttpLogPath(path),
             duration_ms: Date.now() - started,
             message: error instanceof Error ? error.message : String(error),
           });
