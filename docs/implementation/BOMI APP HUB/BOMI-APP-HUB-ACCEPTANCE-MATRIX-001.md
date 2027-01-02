@@ -82,15 +82,25 @@
 
 ## WP05 — Sharing, governance and production readiness
 
-| # | Requirement | Status |
-|---|---|---|
-| 1 | Celebrant/organizer sharing and revocable restricted links | PENDING |
-| 2 | Individual/authorized gallery downloads | PENDING |
-| 3 | Consent/privacy notices and removal-request handling | PENDING |
-| 4 | Retention/deletion including R2 originals and derivatives | PENDING |
-| 5 | Monitoring, audit, failure handling | PENDING |
-| 6 | Security review, runbooks, deployment/rollback docs | PENDING |
-| 7 | Consolidated programme verification and GO/NO-GO report | PENDING |
+**Status: IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION.** Code commits BOMI `14b9071`, `c0a484b`, `5e72496`; D Sams unchanged (`a39b048`). **Final production classification: NOT PRODUCTION READY — NO-GO** pending mandatory hosted verification gates.
+
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 1 | Celebrant/organiser sharing with revoked/expired restricted credentials | PASS (local) | WP05 disposable 5/5: token hash-only, purpose-scoped, restricted visibility only, expiry/revocation/visibility/suspension/archive gates; public/share UI + browser check |
+| 2 | Individual authorised downloads | PASS (local) | Operator permission + approved/ready gate; public and share download endpoints; denied/allowed download activity rows persist after transaction fix; browser individual download actions |
+| 3 | Gallery download functionality | PASS (local, bounded) | Synchronous stored ZIP up to 100 photos / 100 MB for public/share/operator; limits documented; browser ZIP action; larger async batching not implemented |
+| 4 | Consent and privacy notices | PASS (local, legal review required) | Versioned notice `2027-01-02.v1`, required explicit consent, append-only consent rows/audit, upload page checkbox gating, privacy/removal page; owner/legal review required |
+| 5 | Privacy/removal request handling | PASS (local) | Public REM submission rate-limited, operator review/resolve with immediate remove/hide/reject effect, terminal closure, audit + removal tests |
+| 6 | Retention/deletion including R2 objects and derivatives | PASS (local simulation), hosted PENDING | Real local private-object original/thumbnail deletion, derivative/media/session rows, expired/failed sessions, expired credentials/counters, holds skip, partial failure rollback+retry, audit; hosted R2/worker still pending |
+| 7 | Monitoring and audit coverage | PASS (local implementation), hosted exporter PENDING | Safe structured log sanitizer + share-token redaction, operations summary endpoint, append-only audit/download events; `OTEL_EXPORTER_OTLP_ENDPOINT` not configured hosted |
+| 8 | Failure handling and security isolation | PASS (local) | Upload/verification failures, share/download denial, missing/malformed deployment, RLS/privilege/FORCE RLS tests, direct DML denial, contract/browser checks |
+| 9 | Critical/high defect remediation | PASS (local) | Denied download audit rollback fixed with outcome union; share-token log redaction; sanitizer narrowed; ambiguous SQL fixed; no known local critical/high defects |
+| 10 | D Sams integration regression | PASS (local split) | D Sams tests 94/94, checkout 7/7, typecheck; integration script 11/11 mobile/tablet/desktop; no D Sams code change needed; combined hosted/live still PENDING |
+| 11 | Existing BOMI/D Sams regression | PASS (local) except noted flake | WP01 5/5, WP03 5/5, WP04 5/5, WP02 6/6 rerun (one pre-existing audit-order flake), storefront 149/149, full Jest 153 suites/696 tests; D Sams as above |
+| 12 | Technical/business documentation | PASS (local) | WP05 report, security/privacy review, operational runbook (business + technical), production release plan; programme report and registers updated |
+| 13 | Deployment/rollback/recovery documented and verified to extent possible | PASS (local) | Production release plan §1–§9; actual migration head `0103`; local build/typecheck/regression; hosted migration/rollback not executed (protected) |
+| 14 | Production configuration requirements identified (no secrets exposed) | PASS (local) | Env/secret checklist + R2/CORS checklist in release plan/runbook; hosted config not applied |
+| 15 | Final production-readiness assessment | **NOT PRODUCTION READY — NO-GO** | Hosted migrations/RLS, hosted R2 CORS/presign/delete round-trip, combined hosted/live BOMI↔D Sams smoke, hosted retention scheduler, monitoring exporter and owner/legal review outstanding |
 
 ## Cross-programme acceptance scenarios
 
@@ -98,8 +108,8 @@
 |---|---|
 | 1 — Independent business installation (isolation) | WP01 local evidence covers foundation; full programme scenario PENDING |
 | 2 — Independent website placement | WP02 local evidence PASS; full programme scenario PENDING |
-| 3 — Guest event upload | WP03 standalone guest upload local evidence PASS; WP04 BOMI signed storefront upload-link/QR + full guest API journey PASS and D Sams QR/upload-link UI PASS (split local verification; hosted/live PENDING) |
-| 4 — Moderation and gallery publication | WP03 local evidence PASS; WP04 approved-only storefront contract + D Sams gallery presentation PASS (split local verification; public hosted publication PENDING) |
-| 5 — Celebrant sharing | PENDING |
-| 6 — Cross-business security | WP01/WP02/WP03 local isolation PASS; WP04 BOMI channel/business/tenant isolation + D Sams fail-closed signed BFF evidence PASS; full programme verification PENDING (WP05) |
-| 7 — Independent frontend reuse | PENDING |
+| 3 — Guest event upload | WP03/WP04 local evidence PASS; WP05 versioned consent requirement + mobile upload page consent gating PASS (local); hosted/live and real camera/browser-to-R2 upload PENDING |
+| 4 — Moderation and gallery publication | WP03/WP04 local evidence PASS; WP05 removal/hide/reject immediate exclusion PASS; public hosted publication PENDING |
+| 5 — Celebrant sharing | WP05 restricted share view/download/revoke/expiry/download-purpose/audit local PASS; browser share page mobile+desktop PASS; hosted/live PENDING |
+| 6 — Cross-business security | WP01/WP02/WP03/WP04/WP05 local HTTP/RLS/privilege isolation PASS; hosted Supabase role/pooler verification PENDING |
+| 7 — Independent frontend reuse | WP04 signed storefront contract + placement registry + D Sams adapter bounded/local PASS; another frontend not implemented; hosted/live smoke PENDING |
