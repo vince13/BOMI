@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { APP_HUB_WP03_SCHEMA_FILES } from "./app-hub-wp03-disposable-schema.mjs";
+import { APP_HUB_WP05_SCHEMA_FILES } from "./app-hub-wp05-disposable-schema.mjs";
 
 const { Client } = pg;
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -97,7 +97,7 @@ async function main() {
     await recreateDatabase();
     const client = new Client({ connectionString: databaseAdminUrl });
     await client.connect();
-    for (const relativePath of APP_HUB_WP03_SCHEMA_FILES) {
+    for (const relativePath of APP_HUB_WP05_SCHEMA_FILES) {
       await client.query(readFileSync(path.join(root, relativePath), "utf8"));
     }
     await client.query("ALTER ROLE bomi_login LOGIN");
