@@ -36,7 +36,7 @@ export default async function MomentsShareGalleryPage({
 
   if (!result.ok) {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#f7f3ec] px-4 py-16">
+      <main className="bs-shell grid min-h-screen place-items-center bg-[#f7f3ec] px-4 py-16">
         <section className="w-full max-w-lg rounded-[1.75rem] border border-[var(--bs-line)] bg-[#fffdf9] p-8 text-center">
           <p className="bs-kicker">BOMI Moments</p>
           <h1 className="bs-display mt-2 text-3xl">This share link is not available</h1>
@@ -55,7 +55,7 @@ export default async function MomentsShareGalleryPage({
   const { event, media, canDownload, eventSlug } = result.data;
   const base = `/api/public/moments/shares/${encodeURIComponent(token)}`;
   return (
-    <main className="min-h-screen bg-[#f7f3ec] px-4 py-8 text-[var(--bomi-ink)]">
+    <main className="bs-shell min-h-screen bg-[#f7f3ec] px-4 py-8 text-[var(--bomi-ink)]">
       <div className="mx-auto max-w-5xl">
         <header className="rounded-[1.75rem] border border-[var(--bs-line)] bg-[#fffdf9] p-6 sm:p-9">
           <p className="bs-kicker">
