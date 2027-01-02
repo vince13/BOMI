@@ -1,8 +1,8 @@
 # BOMI App Hub & BOMI Moments — Acceptance Matrix 001
 
 **Date:** 2 January 2027
-**Legend:** `PASS (local)` = implemented and verified locally/disposable; `PENDING` = not implemented/verified; owner acceptance decision is separate from technical verification.
-**Overall local programme status (2 January 2027): COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (WP01–WP05 accepted). Hosted migration application/DB verification for `0099`–`0103` + functions/policies PASSED on hosted Supabase `wadhuazwjgyvdcfceunu` (2 January 2027). Final production classification: NOT PRODUCTION READY — NO-GO pending remaining hosted gates (R2/CORS/upload/delete, retention scheduler, combined hosted/live BOMI↔D Sams smoke, monitoring exporter/alerting, backup restore rehearsal, owner/legal review).**
+**Legend:** `PASS (local)` = implemented and verified locally/disposable; `PENDING` = not implemented/verified; owner acceptance decision is separate from technical verification. **Note:** WP01–WP05 rows retain the local-acceptance snapshot; hosted deployment/acceptance outcome is recorded in the hosted deployment row at the end of WP05 and in `BOMI-APP-HUB-HOSTED-DEPLOYMENT-AND-ACCEPTANCE-001.md`.
+**Overall status updated (2 January 2027): WP01–WP05 local programme COMPLETE — LOCAL IMPLEMENTATION AND VERIFICATION PASSED. Full production deployment and hosted end-to-end acceptance PASSED (BOMI `cee515d`/`88d1530`, D Sams `bbf8481`; hosted migrations 0099–0103 + corrective 0104; scheduled retention/monitor; restore rehearsal; controlled fixtures cleaned). Final production classification: NOT PRODUCTION READY — NO-GO pending owner/legal privacy sign-off, owner-selected OTEL/APM monitoring destination/dashboards, R2 recovery/versioning decision and explicit release GO.**
 
 ## WP01 — Integration ecosystem foundation
 
@@ -103,8 +103,9 @@
 | 12 | Technical/business documentation | PASS (local) | WP05 report, security/privacy review, operational runbook (business + technical), production release plan; programme report and registers updated |
 | 13 | Deployment/rollback/recovery documented and verified to extent possible | PASS (local) | Production release plan §1–§9; actual migration head `0103`; local build/typecheck/regression; hosted migration/rollback not executed (protected) |
 | 14 | Production configuration requirements identified (no secrets exposed) | PASS (local) | Env/secret checklist + R2/CORS checklist in release plan/runbook; hosted config not applied |
-| 15 | Final production-readiness assessment | **NOT PRODUCTION READY — NO-GO** | **Hosted migrations/DB/RLS/FORCE RLS/ACL verification 0099–0103 PASSED**; still outstanding: hosted R2 upload/CORS/read/delete round-trip, hosted retention scheduler provisioning, combined hosted/live BOMI↔D Sams smoke, monitoring exporter/alerting, backup restore rehearsal, owner/legal review |
+| 15 | Final production-readiness assessment | **NOT PRODUCTION READY — NO-GO** | Hosted migrations/DB/RLS + corrective 0104, hosted R2 app-level uploads/deletion, retention scheduler/holds/retry, combined hosted BOMI↔D Sams acceptance, backup/restore rehearsal and controlled cleanup PASSED; still outstanding: owner/legal privacy sign-off, owner-selected OTEL/APM monitoring destination/dashboards, R2 recovery/versioning decision and explicit release GO |
 | — | Hosted infrastructure verification package 001 (R2/retention/env/monitoring/backup/deploy readiness) | **PARTIAL — see report** | Backup VERIFIED FOR TARGET; R2 object-level PASS 11/11; retention prerequisites PASS / scheduler BLOCKED; existing env PASS / Moments env gaps; monitoring BLOCKED; deployment readiness BLOCKED; `BOMI-APP-HUB-HOSTED-INFRASTRUCTURE-VERIFICATION-001.md` |
+| — | Hosted production deployment and hosted end-to-end acceptance (2 Jan 2027) | **PASS for deployed application scope; production classification NO-GO pending owner/legal + OTEL/APM destination** | BOMI `cee515d`/`88d1530`, D Sams `bbf8481`; migration `0104` applied/verified; R2 browser uploads/private paths/retention/holds/failure-retry, all five placements, event/QR/consent, moderation, public/restricted/private/share expiry/revocation, downloads/bulk limit 101→409, removal, isolation, D Sams signed integration/commerce regression and cleanup PASS; restore rehearsal 0 mismatches; 89 hosted checks; `BOMI-APP-HUB-HOSTED-DEPLOYMENT-AND-ACCEPTANCE-001.md` |
 
 ## Cross-programme acceptance scenarios
 
@@ -117,3 +118,5 @@
 | 5 — Celebrant sharing | WP05 restricted share view/download/revoke/expiry/download-purpose/audit local PASS; browser share page mobile+desktop PASS; hosted/live PENDING |
 | 6 — Cross-business security | WP01/WP02/WP03/WP04/WP05 local HTTP/RLS/privilege isolation PASS; hosted Supabase role/pooler verification PENDING |
 | 7 — Independent frontend reuse | WP04 signed storefront contract + placement registry + D Sams adapter bounded/local PASS; another frontend not implemented; hosted/live smoke PENDING |
+
+**Hosted deployment update (2 January 2027):** Cross-programme scenarios 1–7 verified against deployed BOMI API/web + D Sams with controlled data (scenarios 3–6 previously pending hosted/live are now hosted PASS; scenario 7 remains bounded to D Sams frontend evidence; additional frontend not built). See `BOMI-APP-HUB-HOSTED-DEPLOYMENT-AND-ACCEPTANCE-001.md`.

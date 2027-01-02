@@ -85,3 +85,10 @@ Single transaction committed successfully; in-transaction verification passed be
 - Backup restore rehearsal and recovery confirmation for the new migration state.
 
 No protected operation beyond the explicitly authorised hosted migration application was performed. No repository was pushed; no deployment, R2/CORS change, secret change, scheduler activation, public publication or live upload occurred.
+
+
+---
+
+## Migration 0104 corrective addendum (2 January 2027)
+
+Hosted production acceptance evidenced a post-delete FK defect in 0103: `moments_consent_records` composite FK `ON DELETE SET NULL` nulled NOT NULL `tenant_id` when a session was purged, causing media/session purge finalization to fail after R2 object deletion. Additive migration `database/migrations/0104_moments_consent_session_fk_fix.sql` replaces it with column-scoped `ON DELETE SET NULL (upload_session_id)`. Applied transactionally hosted at 2027-01-02T10:04:25Z after backup `/Users/newgen/.bomi-backups/bomi-staging-app-hub-pre-0104-20270102T094600Z.dump` (SHA-256 `ea35d802…4a7b9`); hosted constraint verified; disposable WP05 suite 5/5 PASS; retry purge cleaned media/session rows with audits. Do not reapply 0099–0104. See `BOMI-APP-HUB-HOSTED-DEPLOYMENT-AND-ACCEPTANCE-001.md` §3.
