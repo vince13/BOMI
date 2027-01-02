@@ -68,7 +68,7 @@
 
 ## WP04 — D Sams integration
 
-**Status: IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION.** Local implementation commits: BOMI `4267a91`, `08c3f01`; D Sams `a39b048`. No push, merge, deploy, hosted migration, public publication or live upload performed.
+**WP04 owner decision (2 January 2027): ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Commits BOMI `4267a91`, `08c3f01`, `c726521`; D Sams `a39b048`. Explicit production release-verification requirement recorded: combined hosted/live BOMI ↔ D Sams integration and hosted R2 round-trip/CORS must be verified before production release. No push, merge, deploy, hosted migration, public publication or live upload performed.
 
 | # | Requirement | Status | Evidence |
 |---|---|---|---|

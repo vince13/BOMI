@@ -2,7 +2,7 @@
 
 **Date:** 2 January 2027
 **Work package:** WP04 — D Sams customer-facing integration
-**Status:** IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION
+**Status:** ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (owner decision, 2 January 2027)
 **Authorization:** Owner WP04 GO following WP03 formal acceptance, 2 January 2027
 **Scope boundary:** Local implementation, additive migration/function, disposable verification, local production builds and Playwright integration checks only. No push, merge, deployment, hosted migration, production credential/secret change, channel registration change, public website/event publication, live customer upload, or R2 CORS/storage change was performed.
 
@@ -213,4 +213,4 @@ Browser (D Sams domain)
 
 ## 10. Recommendation
 
-**Recommendation: ACCEPT WP04 D Sams customer-facing Moments integration local implementation for progression to WP05.** This report does not itself mark WP04 accepted; acceptance is the owner's decision. No hosted release, public publication, live upload or production-readiness claim is made.
+**Owner decision (2 January 2027): WP04 ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Owner accepted commits `4267a91`, `08c3f01`, `c726521` and independent D Sams commit `a39b048`; all prior accepted commits preserved. **Explicit production release-verification requirement:** the absence of a combined hosted/live BOMI ↔ D Sams integration test (and hosted R2 round-trip/CORS) must be closed as a production release-verification gate before any production release; local split verification does not satisfy that gate. No hosted release, public publication, live upload or production-readiness claim is made.
