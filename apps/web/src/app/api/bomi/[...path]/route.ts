@@ -18,6 +18,7 @@ const roots = [
   "commerce",
   "recruitment",
   "apps",
+  "moments",
 ];
 const MAX_BODY = 1_000_000;
 export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
@@ -91,6 +92,7 @@ async function proxy(
         (path[1] === "placements" && path[3] === "config") ||
         (path[1] === "channels" && path[3] === "capabilities"))
     ) &&
+    !(root === "moments" && path.length >= 2) &&
     !(root === "commerce" && path.length >= 2) &&
     !(
       root === "workforce" &&

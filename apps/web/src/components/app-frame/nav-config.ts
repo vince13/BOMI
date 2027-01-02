@@ -21,6 +21,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/apps", label: "App Hub" },
       { href: "/apps/channels", label: "App channels" },
+      { href: "/moments", label: "Moments" },
     ],
   },
   {
