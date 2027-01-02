@@ -26,6 +26,11 @@ export function CapabilityEditor({
   const [selected, setSelected] = useState<string[]>(supportedPlacementTypes);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const savedKey = [...supportedPlacementTypes].sort().join(",");
+  const currentKey = [...selected].sort().join(",");
+  const dirty = savedKey !== currentKey;
+  const valid = selected.length > 0;
+  const canSave = !busy && dirty && valid;
 
   function toggle(type: string) {
     setSelected((current) =>
@@ -35,12 +40,8 @@ export function CapabilityEditor({
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (!canSave || busy) return;
     setError("");
-    if (selected.length === 0) {
-      setError("Keep at least one placement capability enabled.");
-      return;
-    }
     setBusy(true);
     try {
       const response = await fetch(`/api/bomi/apps/channels/${channelId}/capabilities`, {
@@ -86,10 +87,21 @@ export function CapabilityEditor({
           {error}
         </p>
       ) : null}
-      <div className="mt-3">
-        <button type="submit" className="bs-btn bs-btn-light" disabled={busy}>
-          {busy ? "Saving…" : "Save capabilities"}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          className="bs-btn bs-btn-light disabled:opacity-50"
+          disabled={!canSave}
+        >
+          {busy ? "Saving…" : dirty ? "Save capabilities" : "Saved"}
         </button>
+        {!valid ? (
+          <p className="text-xs text-[var(--bomi-danger)]">
+            Keep at least one placement capability enabled.
+          </p>
+        ) : !dirty ? (
+          <p className="text-xs text-[var(--bs-muted)]">No unsaved changes.</p>
+        ) : null}
       </div>
     </form>
   );

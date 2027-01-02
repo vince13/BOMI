@@ -23,10 +23,12 @@ export function GalleryControls({
   const [visibility, setVisibility] = useState(galleryVisibility);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const dirty = status !== galleryStatus || visibility !== galleryVisibility;
+  const canSave = !busy && !archived && dirty;
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || archived) return;
+    if (!canSave || busy || archived) return;
     setError("");
     setBusy(true);
     try {
@@ -94,19 +96,44 @@ export function GalleryControls({
           </select>
         </div>
       </div>
-      <p className="text-xs text-[var(--bs-muted)]">
-        Public galleries list only approved photos and only when published with public visibility.
-        Closing uploads does not unpublish the gallery.
-      </p>
+      <div className="rounded-xl border border-[var(--bs-line)] bg-white/70 p-3 text-xs leading-relaxed text-[var(--bs-muted)]">
+        <p>
+          <strong className="text-[var(--bs-ink)]">Private:</strong> organisers only; no public or
+          share-link access.{" "}
+          <strong className="text-[var(--bs-ink)]">Restricted:</strong> only people with a private
+          share link you create. <strong className="text-[var(--bs-ink)]">Public:</strong> approved
+          photos can appear on the public gallery and approved website pages.
+        </p>
+        <p className="mt-2">
+          To show this event on D Sams, set publication to <strong>Published</strong> and access to{" "}
+          <strong>Public</strong>. Only approved photos are ever shown; closing uploads does not
+          unpublish the gallery.
+        </p>
+      </div>
       {error ? (
         <p role="alert" className="text-sm text-[var(--bomi-danger)]">
           {error}
         </p>
       ) : null}
-      <div>
-        <button type="submit" className="bs-btn bs-btn-primary" disabled={busy || archived}>
-          {busy ? "Saving…" : "Save gallery settings"}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          className="bs-btn bs-btn-primary disabled:opacity-50"
+          disabled={busy || archived || !dirty}
+        >
+          {busy ? "Saving…" : dirty ? "Save gallery settings" : "Saved"}
         </button>
+        {dirty ? (
+          <p className="text-xs text-[var(--bs-muted)]">
+            {visibility === "public"
+              ? "Published + Public will make the gallery visible on approved website pages."
+              : visibility === "restricted"
+                ? "Published + Restricted requires a share link; it stays hidden from public pages."
+                : "Private galleries stay hidden from public pages and share links."}
+          </p>
+        ) : (
+          <p className="text-xs text-[var(--bs-muted)]">No unsaved changes.</p>
+        )}
       </div>
     </form>
   );

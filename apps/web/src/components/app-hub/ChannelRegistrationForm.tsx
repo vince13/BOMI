@@ -46,6 +46,23 @@ export function ChannelRegistrationForm({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const selectedAdapter = adapters.find((item) => item.code === adapterCode) ?? null;
+  const supportedSet = new Set(selectedAdapter?.supportedPlacementTypes ?? []);
+  const canSubmit =
+    !busy &&
+    Boolean(availableStorefronts.some((storefront) => storefront.id === storefrontId)) &&
+    Boolean(selectedAdapter) &&
+    supportedTypes.length > 0 &&
+    supportedTypes.every((type) => supportedSet.has(type));
+  const disabledReason = !canSubmit
+    ? busy
+      ? "Registering channel…"
+      : !selectedAdapter
+        ? "Choose an approved adapter."
+        : supportedTypes.length === 0
+          ? "Select at least one placement capability to register the channel."
+          : "Choose a storefront and adapter to register the channel."
+    : "";
 
   function selectAdapter(nextCode: string) {
     setAdapterCode(nextCode);
@@ -61,12 +78,8 @@ export function ChannelRegistrationForm({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (!canSubmit || busy) return;
     setError("");
-    if (!storefrontId || !adapterCode || supportedTypes.length === 0) {
-      setError("Choose a storefront, adapter and at least one placement capability.");
-      return;
-    }
     setBusy(true);
     try {
       const response = await fetch("/api/bomi/apps/channels", {
@@ -176,10 +189,21 @@ export function ChannelRegistrationForm({
           {error}
         </p>
       ) : null}
-      <div>
-        <button type="submit" className="bs-btn bs-btn-primary" disabled={busy}>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          className="bs-btn bs-btn-primary disabled:opacity-50"
+          disabled={!canSubmit}
+        >
           {busy ? "Registering…" : "Register channel"}
         </button>
+        {disabledReason ? (
+          <p className="text-xs text-[var(--bs-muted)]">{disabledReason}</p>
+        ) : (
+          <p className="text-xs text-[var(--bs-muted)]">
+            The channel becomes available for placements immediately after registration.
+          </p>
+        )}
       </div>
     </form>
   );

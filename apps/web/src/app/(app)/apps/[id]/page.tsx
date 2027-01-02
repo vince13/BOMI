@@ -131,6 +131,81 @@ export default async function AppInstallationPage({
           </div>
         </section>
 
+        {canManage || canPlacementsManage || canPublish ? (
+          <section className="bs-card mt-6 p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="bs-kicker">Publishing checklist</p>
+                <h2 className="bs-display mt-1 text-3xl">Show Moments on your website</h2>
+              </div>
+              <Link href="/moments" className="bs-btn bs-btn-light">
+                Open Moments
+              </Link>
+            </div>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--bs-muted)]">
+              Installation, website publication and showing an event gallery are separate steps.
+              Complete these in order:
+            </p>
+            <ol className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[
+                {
+                  done: detail.currentConfigVersion !== null,
+                  title: "Configure Moments",
+                  hint: "Choose default gallery visibility, upload limit, image types and retention.",
+                },
+                {
+                  done: detail.status === "active",
+                  title: "Activate the installation",
+                  hint: "Installing alone does not publish anything on the website.",
+                },
+                {
+                  done: channels.some((channel) => channel.status === "active"),
+                  title: "Register the website channel",
+                  hint: "Connect the storefront and enable the placement capabilities in App channels.",
+                },
+                {
+                  done: placements.some((placement) => placement.status === "published"),
+                  title: "Publish a placement",
+                  hint: "Create a dedicated page (for example /events) or home-page section, mark it ready and publish.",
+                },
+              ].map((step, index) => (
+                <li
+                  key={step.title}
+                  className="flex items-start gap-3 rounded-2xl border border-[var(--bs-line)] bg-white/70 p-4"
+                >
+                  <span
+                    aria-hidden
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${
+                      step.done
+                        ? "bg-[#edf7f1] text-[#1f6b4a]"
+                        : "border border-[var(--bs-line)] bg-white text-[var(--bs-muted)]"
+                    }`}
+                  >
+                    {step.done ? "✓" : index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{step.title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--bs-muted)]">
+                      {step.hint}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--bs-line)] bg-[#fff8f2] px-4 py-3 text-xs leading-relaxed text-[var(--bs-muted)]">
+              <span className="font-semibold text-[var(--bs-ink)]">Finally:</span>
+              <span>
+                In Moments, create an event, generate its guest upload QR code, approve photos, then
+                set the event gallery to <strong>Published</strong> and{" "}
+                <strong>Public</strong> so it appears on D Sams and the public gallery.
+              </span>
+              <Link href="/apps/channels" className="font-semibold text-ember underline underline-offset-2">
+                Manage channels
+              </Link>
+            </div>
+          </section>
+        ) : null}
+
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
           <section className="bs-card p-6">
             <p className="bs-kicker">Configuration</p>

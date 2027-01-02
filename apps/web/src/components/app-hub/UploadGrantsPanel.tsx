@@ -34,10 +34,12 @@ export function UploadGrantsPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [issued, setIssued] = useState<IssuedGrant | null>(null);
+  const expiryValid = Number.isInteger(expiresInHours) && expiresInHours >= 1 && expiresInHours <= 720;
+  const canGenerate = !busy && canManage && expiryValid;
 
   async function createGrant(formEvent: React.FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (busy) return;
+    if (!canGenerate || busy) return;
     setError("");
     setBusy(true);
     try {
@@ -127,9 +129,18 @@ export function UploadGrantsPanel({
               onChange={(e) => setExpiresInHours(Number(e.target.value))}
             />
           </div>
-          <button type="submit" className="bs-btn bs-btn-primary" disabled={busy}>
+          <button
+            type="submit"
+            className="bs-btn bs-btn-primary disabled:opacity-50"
+            disabled={!canGenerate}
+          >
             {busy ? "Generating…" : "Generate QR code & guest upload link"}
           </button>
+          {!expiryValid ? (
+            <p className="text-xs text-[var(--bs-muted)]">
+              Expiry must be a whole number of hours between 1 and 720.
+            </p>
+          ) : null}
         </form>
       ) : (
         <p className="text-sm text-[var(--bs-muted)]">

@@ -21,12 +21,15 @@ export function RetentionControls({
   const [reason, setReason] = useState(retentionHoldReason ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const reasonValid = reason.trim().length >= 1 && reason.trim().length <= 500;
+  const canSetHold = !busy && !hold && reasonValid;
+  const canClearHold = !busy && hold;
 
   async function save(nextHold: boolean) {
     if (busy) return;
     setError("");
-    if (nextHold && !reason.trim()) {
-      setError("A retention hold requires a reason.");
+    if (nextHold && !reasonValid) {
+      setError("A retention hold requires a reason (1–500 characters).");
       return;
     }
     setBusy(true);
@@ -99,8 +102,8 @@ export function RetentionControls({
         {hold ? (
           <button
             type="button"
-            className="bs-btn bs-btn-light"
-            disabled={busy}
+            className="bs-btn bs-btn-light disabled:opacity-50"
+            disabled={!canClearHold}
             onClick={() => void save(false)}
           >
             {busy ? "Saving…" : "Clear retention hold"}
@@ -108,13 +111,18 @@ export function RetentionControls({
         ) : (
           <button
             type="button"
-            className="bs-btn bs-btn-light"
-            disabled={busy}
+            className="bs-btn bs-btn-light disabled:opacity-50"
+            disabled={!canSetHold}
             onClick={() => void save(true)}
           >
             {busy ? "Saving…" : "Set retention hold"}
           </button>
         )}
+        {!hold && !reasonValid ? (
+          <p className="text-xs text-[var(--bs-muted)]">
+            Enter a reason to enable setting a retention hold.
+          </p>
+        ) : null}
       </div>
       <p className="text-xs leading-relaxed text-[var(--bs-muted)]">
         A hold defers automatic retention purge for every photo in this event, including removed

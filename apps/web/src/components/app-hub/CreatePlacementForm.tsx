@@ -27,22 +27,47 @@ export function CreatePlacementForm({
   const router = useRouter();
   const toast = useToast();
   const activeChannels = channels.filter((channel) => channel.status === "active");
-  const [channelId, setChannelId] = useState(activeChannels[0]?.id ?? "");
-  const [placementType, setPlacementType] = useState("dedicated_page");
+  const firstChannel = activeChannels[0];
+  const firstSupportedTypes = firstChannel?.supportedPlacementTypes ?? [];
+  const initialPlacementType = firstSupportedTypes.includes("dedicated_page")
+    ? "dedicated_page"
+    : firstSupportedTypes[0] ?? "dedicated_page";
+  const [channelId, setChannelId] = useState(firstChannel?.id ?? "");
+  const [placementType, setPlacementType] = useState(initialPlacementType);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const selectedChannel = activeChannels.find((channel) => channel.id === channelId);
   const supportedTypes = selectedChannel?.supportedPlacementTypes ?? [];
+  const canSubmit =
+    !busy &&
+    Boolean(selectedChannel) &&
+    Boolean(name.trim()) &&
+    name.trim().length <= 120 &&
+    supportedTypes.includes(placementType);
+  const disabledReason = !canSubmit
+    ? busy
+      ? "Creating placement…"
+      : !selectedChannel
+        ? "Choose an active website channel."
+        : !supportedTypes.includes(placementType)
+          ? "This placement type is not enabled on the selected channel."
+          : "Give the placement a name to enable creation."
+    : "";
+
+  function changeChannel(nextId: string) {
+    setChannelId(nextId);
+    const channel = activeChannels.find((item) => item.id === nextId);
+    const nextTypes = channel?.supportedPlacementTypes ?? [];
+    if (!nextTypes.includes(placementType)) {
+      setPlacementType(nextTypes[0] ?? "dedicated_page");
+    }
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (!canSubmit || busy) return;
     setError("");
-    if (!channelId || !name.trim()) {
-      setError("Choose a channel and name the placement.");
-      return;
-    }
     setBusy(true);
     try {
       const response = await fetch("/api/bomi/apps/placements", {
@@ -92,7 +117,7 @@ export function CreatePlacementForm({
             className="bs-select"
             value={channelId}
             disabled={busy}
-            onChange={(event) => setChannelId(event.target.value)}
+            onChange={(event) => changeChannel(event.target.value)}
           >
             {activeChannels.map((channel) => (
               <option key={channel.id} value={channel.id}>
@@ -136,15 +161,27 @@ export function CreatePlacementForm({
           onChange={(event) => setName(event.target.value)}
         />
       </div>
+      <p className="text-xs leading-relaxed text-[var(--bs-muted)]">
+        A draft placement is private until you configure it, mark it ready and publish it. Use a
+        dedicated page for a full events page, a page section or embedded component for home-page
+        galleries, and a navigation item for a header link.
+      </p>
       {error ? (
-        <p role="alert" className="text-sm text-[var(--bomi-danger)]">
+        <p role="alert" className="rounded-xl border border-[#e7c99a] bg-[#fff7ea] p-3 text-sm text-[#7a4a12]">
           {error}
         </p>
       ) : null}
-      <div>
-        <button type="submit" className="bs-btn bs-btn-primary" disabled={busy}>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          className="bs-btn bs-btn-primary disabled:opacity-50"
+          disabled={!canSubmit}
+        >
           {busy ? "Creating…" : "Create draft placement"}
         </button>
+        {disabledReason ? (
+          <p className="text-xs text-[var(--bs-muted)]">{disabledReason}</p>
+        ) : null}
       </div>
     </form>
   );
