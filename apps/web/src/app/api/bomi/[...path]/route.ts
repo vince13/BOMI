@@ -87,8 +87,9 @@ async function proxy(
     !(
       root === "apps" &&
       path.length === 4 &&
-      path[1] === "installations" &&
-      path[3] === "config"
+      ((path[1] === "installations" && path[3] === "config") ||
+        (path[1] === "placements" && path[3] === "config") ||
+        (path[1] === "channels" && path[3] === "capabilities"))
     ) &&
     !(root === "commerce" && path.length >= 2) &&
     !(

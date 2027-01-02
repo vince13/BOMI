@@ -18,7 +18,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: "applications",
     label: "Applications",
-    items: [{ href: "/apps", label: "App Hub" }],
+    items: [
+      { href: "/apps", label: "App Hub" },
+      { href: "/apps/channels", label: "App channels" },
+    ],
   },
   {
     id: "management",

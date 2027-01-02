@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { listPermissions } from "../../../../lib/organisation.server";
-import { getAppInstallation } from "../../../../lib/app-hub.server";
+import {
+  getAppChannels,
+  getAppInstallation,
+  getAppPlacements,
+} from "../../../../lib/app-hub.server";
 import { AppConfigForm } from "../../../../components/app-hub/AppConfigForm";
+import { CreatePlacementForm } from "../../../../components/app-hub/CreatePlacementForm";
 import { InstallationActions } from "../../../../components/app-hub/InstallationActions";
 import { StatusPill } from "../../../../components/storefront/setup/SetupPrimitives";
 
@@ -62,8 +67,21 @@ export default async function AppInstallationPage({
   const canManage = canAtBusiness("apps.manage");
   const canConfigure = canAtBusiness("apps.configure");
   const canUninstall = canAtBusiness("apps.uninstall");
+  const canPlacementsManage = canAtBusiness("apps.placements.manage");
+  const canPublish = canAtBusiness("apps.publish");
   const configurable =
     canConfigure && detail.status !== "uninstalled" && detail.status !== "suspended";
+  const [placementsResult, channelsResult] =
+    canManage || canPlacementsManage || canPublish
+      ? await Promise.all([
+          getAppPlacements(detail.businessId),
+          getAppChannels(detail.businessId),
+        ])
+      : [null, null];
+  const placements = (placementsResult?.ok ? placementsResult.data : []).filter(
+    (placement) => placement.installationId === detail.id,
+  );
+  const channels = channelsResult?.ok ? channelsResult.data : [];
 
   return (
     <main className="bs-shell -mx-4 min-h-screen bg-[#f7f3ec] px-4 pb-16 pt-5 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
@@ -220,6 +238,107 @@ export default async function AppInstallationPage({
             </section>
           </aside>
         </div>
+
+        <section className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <div className="bs-card p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="bs-kicker">Website placements</p>
+                <h2 className="bs-display mt-1 text-3xl">Placements for this installation</h2>
+              </div>
+              <Link href="/apps/channels" className="bs-btn bs-btn-light">
+                App channels
+              </Link>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--bs-muted)]">
+              Placing this application on a channel is separate from installing or activating it.
+              Only explicitly ready and published placements are returned to the website adapter.
+            </p>
+            {placementsResult && !placementsResult.ok ? (
+              <p
+                role="alert"
+                className="mt-4 rounded-2xl border border-[#e7c99a] bg-[#fff7ea] p-4 text-sm text-[#7a4a12]"
+              >
+                Placements could not be loaded: {placementsResult.message}
+              </p>
+            ) : placements.length === 0 ? (
+              <p className="mt-4 text-sm text-[var(--bs-muted)]">
+                No website placements exist for this installation yet.
+              </p>
+            ) : (
+              <div className="mt-4 grid gap-3">
+                {placements.map((placement) => (
+                  <article
+                    key={placement.id}
+                    className="rounded-2xl border border-[var(--bs-line)] bg-white/70 p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="bs-kicker">
+                          {placement.placementType.replaceAll("_", " ")} · {placement.channelName}
+                        </p>
+                        <h3 className="mt-1 text-lg font-semibold">{placement.name}</h3>
+                        <p className="mt-1 text-xs text-[var(--bs-muted)]">
+                          Configuration v{placement.version}
+                          {placement.publishedAt
+                            ? ` · Published ${formatDateTime(placement.publishedAt)}`
+                            : ""}
+                        </p>
+                      </div>
+                      <StatusPill
+                        tone={
+                          placement.status === "published"
+                            ? "good"
+                            : placement.status === "suspended"
+                              ? "warn"
+                              : placement.status === "ready_for_publication"
+                                ? "accent"
+                                : "neutral"
+                        }
+                      >
+                        {placement.status}
+                      </StatusPill>
+                    </div>
+                    <div className="mt-3">
+                      <Link
+                        href={`/apps/placements/${placement.id}`}
+                        className="bs-btn bs-btn-light"
+                      >
+                        Manage placement
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <aside className="bs-card h-fit p-6">
+            <p className="bs-kicker">Add a placement</p>
+            <h2 className="bs-display mt-1 text-2xl">Prepare a website placement</h2>
+            {detail.status === "uninstalled" ? (
+              <p className="mt-3 text-sm text-[var(--bs-muted)]">
+                Reinstall the application before creating new placements.
+              </p>
+            ) : !canPlacementsManage ? (
+              <p className="mt-3 text-sm text-[var(--bs-muted)]">
+                You need apps.placements.manage at this business to create placements.
+              </p>
+            ) : (
+              <div className="mt-4">
+                <CreatePlacementForm
+                  installationId={detail.id}
+                  channels={channels.map((channel) => ({
+                    id: channel.id,
+                    storefrontName: channel.storefrontName,
+                    supportedPlacementTypes: channel.supportedPlacementTypes,
+                    status: channel.status,
+                  }))}
+                />
+              </div>
+            )}
+          </aside>
+        </section>
       </div>
     </main>
   );

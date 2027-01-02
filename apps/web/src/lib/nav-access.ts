@@ -23,6 +23,8 @@ export const MODULE_ACCESS: ReadonlyArray<{
       "apps.install",
       "apps.manage",
       "apps.configure",
+      "apps.placements.manage",
+      "apps.publish",
       "apps.uninstall",
     ],
   },
