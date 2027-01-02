@@ -156,6 +156,7 @@
     "test:app-hub-wp01": "node scripts/database/run-app-hub-wp01-http.mjs",
     "test:app-hub-wp02": "node scripts/database/run-app-hub-wp02-http.mjs",
     "test:app-hub-wp03": "node scripts/database/run-app-hub-wp03-http.mjs",
+    "test:app-hub-wp04": "node scripts/database/run-app-hub-wp04-http.mjs",
     "test:bl-03": "node scripts/database/run-bl-03-http.mjs",
     "test:bl-03-migrations": "node scripts/database/verify-bl-03-migrations.mjs",
     "test:multi-business-tranche32-api": "node scripts/database/run-multi-business-tranche3-http.mjs",

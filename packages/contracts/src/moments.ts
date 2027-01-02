@@ -134,3 +134,48 @@ export interface MomentsPublicGallery {
     contentUrl: string;
   }>;
 }
+
+export interface MomentsStorefrontEventSummary {
+  slug: string;
+  name: string;
+  celebrantOrOrganizer: string;
+  categoryLabel: string;
+  eventDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  description: string | null;
+  uploadAvailable: boolean;
+  approvedMediaCount: number;
+  coverReference: string | null;
+  coverContentType: string | null;
+  coverWidth: number | null;
+  coverHeight: number | null;
+}
+
+export interface MomentsStorefrontEventsResponse {
+  contractVersion: "v1";
+  events: MomentsStorefrontEventSummary[];
+}
+
+export interface MomentsStorefrontEventDetail {
+  contractVersion: "v1";
+  event: MomentsStorefrontEventSummary;
+  media: Array<{
+    reference: string;
+    contentType: string;
+    width: number | null;
+    height: number | null;
+    byteSize: number;
+    uploadedAt: string;
+    hasThumbnail: boolean;
+  }>;
+}
+
+export interface MomentsStorefrontUploadLink {
+  token: string;
+  path: string;
+  url: string;
+  qrSvg: string;
+  expiresAt: string;
+  eventSlug: string;
+}

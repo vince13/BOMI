@@ -4,6 +4,7 @@ import { ApiExceptionFilter } from "../api/api-exception.filter";
 import { AppsController } from "../api/apps.controller";
 import { MomentsController } from "../api/moments.controller";
 import { MomentsPublicController } from "../api/moments-public.controller";
+import { MomentsStorefrontController } from "../api/moments-storefront.controller";
 import {
   AppDeploymentController,
   AppsPlacementsController,
@@ -60,6 +61,7 @@ import { HttpLoggingInterceptor } from "../infrastructure/observability/http-log
     AppsController,
     MomentsController,
     MomentsPublicController,
+    MomentsStorefrontController,
     AppsPlacementsController,
     AppDeploymentController,
     BusinessControlController,
