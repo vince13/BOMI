@@ -2,7 +2,7 @@
 
 **Date:** 2 January 2027
 **Work package:** WP03 — BOMI Moments application
-**Status:** IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION
+**Status:** ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (owner decision, 2 January 2027)
 **Authorization:** Owner WP03 implementation authorization following WP02 acceptance, 2 January 2027
 **Scope boundary:** Local implementation, additive migrations, disposable verification and local UI/build checks only. No hosted migration, deployment, D Sams change/push/deploy, public event publication, live customer uploads, production credential or paid provider change was performed.
 
@@ -138,4 +138,4 @@
 
 ## 8. Recommendation
 
-**Recommendation: ACCEPT WP03 BOMI Moments local implementation for progression to WP04.** This report does not itself mark WP03 accepted; acceptance is the owner's decision. No hosted release or production-readiness claim is made.
+**Owner decision (2 January 2027): WP03 ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Owner accepted commits `c4fa503`, `7a983a7`, `d621cbb`, `b154c2d`; existing WP01/WP02 commits preserved. Hosted R2 round-trip/CORS, retention purge, restricted sharing, bulk downloads and formal consent/removal workflows remain recorded as outstanding WP05 or deployment-readiness work. Hosted migrations remain unapplied; no hosted release or production-readiness claim is made.

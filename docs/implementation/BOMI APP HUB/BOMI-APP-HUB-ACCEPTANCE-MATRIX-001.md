@@ -45,6 +45,8 @@
 
 ## WP03 — BOMI Moments application
 
+**WP03 owner decision (2 January 2027): ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Outstanding hosted R2/CORS, retention purge, restricted sharing, bulk downloads and formal consent/removal workflows remain WP05/deployment-readiness items.
+
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
 | 1 | Event creation, editing, archiving and business ownership | PASS (local) | Disposable HTTP suite event/category/lifecycle tests; UI `/moments`/`[id]` |
