@@ -22,7 +22,7 @@ export default async function MomentsRemovalRequestPage({
   const defaultReference =
     typeof query.ref === "string" && /^MOM-[A-F0-9]{10}$/.test(query.ref) ? query.ref : "";
   return (
-    <main className="min-h-screen bg-[#f7f3ec] px-4 py-8 text-[var(--bomi-ink)]">
+    <main className="bs-shell min-h-screen bg-[#f7f3ec] px-4 py-8 text-[var(--bomi-ink)]">
       <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         <section className="rounded-[1.75rem] border border-[var(--bs-line)] bg-[#fffdf9] p-6 sm:p-8">
           <p className="bs-kicker">BOMI Moments privacy notice · 2027-01-02.v1</p>

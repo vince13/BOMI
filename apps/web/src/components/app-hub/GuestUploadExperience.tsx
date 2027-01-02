@@ -483,7 +483,7 @@ export function GuestUploadExperience({ token }: { token: string }) {
         : `Share ${photoCount} ${photoCount === 1 ? "photo" : "photos"}`;
 
   return (
-    <main className="min-h-screen bg-[#f7f3ec] px-4 py-8 text-[var(--bomi-ink)]">
+    <main className="bs-shell min-h-screen bg-[#f7f3ec] px-4 py-8 text-[var(--bomi-ink)]">
       <div className="mx-auto w-full max-w-xl">
         <div className="rounded-[1.75rem] border border-[var(--bs-line)] bg-[#fffdf9] p-5 shadow-sm sm:p-8">
           {phase === "loading" ? (

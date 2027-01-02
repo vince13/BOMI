@@ -228,6 +228,10 @@ try {
       await page.getByRole("heading", { level: 1, name: "Alpha Gala" }).waitFor();
       const body = (await page.locator("body").textContent()) ?? "";
       assert(body.includes("Take a photo") && body.includes("Choose photos"), "mobile capture and multi-photo file options");
+      const captureBg = await page.getByRole("button", { name: "Take a photo" }).evaluate((el) => getComputedStyle(el).backgroundColor);
+      const chooseBorder = await page.getByRole("button", { name: "Choose photos" }).evaluate((el) => getComputedStyle(el).borderColor);
+      assert(captureBg !== "rgba(0, 0, 0, 0)" && captureBg !== "rgb(255, 255, 255)" && captureBg !== "rgb(255, 253, 249)", `primary button has visible background (got ${captureBg})`);
+      assert(chooseBorder !== "rgba(0, 0, 0, 0)" && chooseBorder !== "rgb(255, 255, 255)", `secondary button has visible border (got ${chooseBorder})`);
       await page.locator('input[type="file"]:not([capture])').setInputFiles({
         name: "guest-photo.jpg",
         mimeType: "image/jpeg",
