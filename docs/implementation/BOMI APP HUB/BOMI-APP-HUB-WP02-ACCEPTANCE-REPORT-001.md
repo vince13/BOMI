@@ -2,7 +2,7 @@
 
 **Date:** 2 January 2027
 **Work package:** WP02 — Deployment and placement framework
-**Status:** IMPLEMENTED LOCALLY — AWAITING OWNER ACCEPTANCE DECISION
+**Status:** ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED (owner decision, 2 January 2027)
 **Authorization:** Owner WP02 implementation authorization (following WP01 local foundation acceptance), 2 January 2027
 **Scope boundary:** Local implementation, local migrations, disposable verification and local D Sams adapter changes only. No hosted migration, deployment, D Sams push/merge/deploy, public website publication or production change was performed.
 
@@ -137,4 +137,4 @@
 
 ## 6. Acceptance recommendation
 
-**Recommendation: ACCEPT WP02 deployment and placement framework for progression to WP03**, subject to owner review of this report and reproducible local/disposable evidence. This report does not mark WP02 accepted; acceptance is the owner's decision. No hosted release or production-readiness claim is made.
+**Owner decision (2 January 2027): WP02 ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Owner accepted the channel registry, capability validation, placement model/versioning, publication lifecycle, signed deployment API, isolation evidence and local D Sams adapter commit `2c59397`; existing commits `49cb438`, `5f0106b`, `5a18dfc` and D Sams `2c59397` preserved. The absence of a dedicated channel suspend/retire operator interface is recorded as a known limitation for lifecycle follow-up and does not block WP02 acceptance. Hosted migration remains unapplied; no production-readiness claim is made.

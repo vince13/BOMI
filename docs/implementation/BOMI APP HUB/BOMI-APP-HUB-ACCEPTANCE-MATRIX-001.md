@@ -24,6 +24,8 @@
 
 ## WP02 — Deployment and placement framework
 
+**WP02 owner decision (2 January 2027): ACCEPTED — LOCAL IMPLEMENTATION AND VERIFICATION PASSED.** Known limitation recorded: no dedicated channel suspend/retire operator interface (lifecycle follow-up; does not block acceptance).
+
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
 | 1 | Channel registration and business association | PASS (local) | WP02 disposable HTTP test; storefront-backed `app_channels`; adapter seed |
@@ -43,16 +45,24 @@
 
 ## WP03 — BOMI Moments application
 
-| # | Requirement | Status |
-|---|---|---|
-| 1 | Event administration and configurable categories | PENDING |
-| 2 | Event-specific guest upload authorization (hashing, expiry, revocation, rate limit) | PENDING |
-| 3 | Stable QR generation | PENDING |
-| 4 | Mobile-first standalone guest upload experience | PENDING |
-| 5 | Private R2 storage, presigned upload flow, server verification | PENDING |
-| 6 | Image validation/processing and thumbnails | PENDING |
-| 7 | Moderation, gallery management, publication | PENDING |
-| 8 | Application permissions, audit, cross-business/event isolation tests | PENDING |
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 1 | Event creation, editing, archiving and business ownership | PASS (local) | Disposable HTTP suite event/category/lifecycle tests; UI `/moments`/`[id]` |
+| 2 | Event category configuration and validation | PASS (local) | Defaults seeded lazily; create/update/archive API+UI; scoped validation |
+| 3 | Installation-to-event association | PASS (local) | Composite FKs + API installation resolution + cross-installation rejection |
+| 4 | Guest credential generation, hashing, expiry and revocation | PASS (local) | Random token, SHA-256 only stored, expiry/revocation tests, audit |
+| 5 | QR route stability and guest access restrictions | PASS (local) | Token-addressed URL survives event rename/slug change; closure/suspension/expiry denial |
+| 6 | Camera and existing-photo upload flows | PASS (local) | Mobile guest UI capture/file inputs; JPEG and PNG upload API verification evidence |
+| 7 | File validation, limits and rate limiting | PASS (local) | Type/size/pending/media caps; rate-limit helper tested; invalid image/checksum rejected |
+| 8 | Upload authorization and private R2 object verification | PASS (local simulation) | Private bucket config, key-prefix guard, HEAD/size/type/checksum/sharp verification; local disposable storage simulation |
+| 9 | Media metadata and event association | PASS (local) | Media rows linked to event/installation/grant/session with retention/dimensions/checksum |
+| 10 | Gallery visibility and moderation enforcement | PASS (local) | Approved-only public gallery; pending/rejected/hidden/removed hidden; visibility/status gating |
+| 11 | Approval, rejection and removal audit records | PASS (local) | Audit actions and payloads verified; guest upload audit with null actor |
+| 12 | Cross-event, cross-business and cross-tenant isolation | PASS (local) | Token/session isolation; event/media RLS visibility tests |
+| 13 | RLS and direct database privilege enforcement | PASS (local) | FORCE RLS on 8 tables; no delete grants; definer-only writes; grant trigger rejection |
+| 14 | Failure handling, retry and duplicate-upload scenarios | PASS (local) | Interrupted upload retry, idempotent intent/completion, failed-session terminal, checksum mismatch |
+| 15 | Regression against WP01 and WP02 | PASS (local) | WP01 5/5, WP02 6/6, storefront 149/149, full Jest 149 suites/689 tests |
+| — | Hosted migration/deployment/R2 CORS/live uploads | PENDING (protected gate) | Not authorised/performed |
 
 ## WP04 — D Sams integration
 
@@ -83,8 +93,8 @@
 |---|---|
 | 1 — Independent business installation (isolation) | WP01 local evidence covers foundation; full programme scenario PENDING |
 | 2 — Independent website placement | WP02 local evidence PASS; full programme scenario PENDING |
-| 3 — Guest event upload | PENDING |
-| 4 — Moderation and gallery publication | PENDING |
+| 3 — Guest event upload | WP03 standalone guest upload local evidence PASS; full D Sams channel journey PENDING (WP04) |
+| 4 — Moderation and gallery publication | WP03 standalone local evidence PASS; D Sams presentation PENDING (WP04) |
 | 5 — Celebrant sharing | PENDING |
-| 6 — Cross-business security | WP01 local foundation PASS; full Moments scope PENDING |
+| 6 — Cross-business security | WP01/WP02/WP03 local isolation PASS; full programme verification PENDING |
 | 7 — Independent frontend reuse | PENDING |
