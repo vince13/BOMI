@@ -69,12 +69,7 @@ export const momentsEventCreateSchema = z
     description: z.string().trim().max(2000).optional(),
     publicSlug: eventSlugSchema.optional(),
   })
-  .strict()
-  .refine(
-    (value) =>
-      !value.startTime || !value.endTime || value.endTime >= value.startTime,
-    "Event end time must be after start time.",
-  );
+  .strict();
 
 export const momentsEventUpdateSchema = z
   .object({

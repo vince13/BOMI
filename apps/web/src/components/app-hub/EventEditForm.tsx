@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "../ToastProvider";
+import { formatEventTimeRange } from "../../lib/moments-time";
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,80}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -87,17 +88,16 @@ export function EventEditForm({
     normalized.publicSlug && !SLUG_PATTERN.test(normalized.publicSlug)
       ? "Use 2–80 lowercase letters, numbers and dashes only (no spaces, apostrophes or uppercase)."
       : "";
-  const timeError =
-    normalized.startTime && normalized.endTime && normalized.endTime < normalized.startTime
-      ? "End time must be the same as or after the start time."
-      : "";
-  const valid = missing.length === 0 && !slugError && !timeError;
+  const endsNextDay = Boolean(
+    normalized.startTime && normalized.endTime && normalized.endTime < normalized.startTime,
+  );
+  const valid = missing.length === 0 && !slugError;
   const canSave = editing && !busy && !archived && valid && dirty;
   const disabledReason = !editing
     ? ""
     : archived
       ? "Archived events are read-only."
-      : slugError || timeError || (missing.length ? `Add ${missing.join(", ")}.` : !dirty ? "No changes to save." : "");
+      : slugError || (missing.length ? `Add ${missing.join(", ")}.` : !dirty ? "No changes to save." : "");
 
   function resetToEvent() {
     setName(event.name);
@@ -159,8 +159,9 @@ export function EventEditForm({
             <dt className="text-xs text-[var(--bs-muted)]">Date and time</dt>
             <dd className="mt-0.5 font-semibold">
               {event.eventDate}
-              {event.startTime ? ` · ${event.startTime}` : ""}
-              {event.endTime ? `–${event.endTime}` : ""}
+              {formatEventTimeRange(event.startTime, event.endTime)
+                ? ` · ${formatEventTimeRange(event.startTime, event.endTime)}`
+                : ""}
             </dd>
           </div>
           <div className="sm:col-span-2">
@@ -293,11 +294,11 @@ export function EventEditForm({
             disabled={busy || archived}
             onChange={(e) => setEndTime(e.target.value)}
           />
-          {timeError ? (
-            <p role="alert" className="mt-1 text-xs text-[var(--bomi-danger)]">
-              {timeError}
-            </p>
-          ) : null}
+          <p className="mt-1 text-xs leading-relaxed text-[var(--bs-muted)]">
+            {endsNextDay
+              ? `Ends the next day at ${endTime} (overnight event).`
+              : "If the end time is earlier than the start time, the event is treated as ending the next day."}
+          </p>
         </div>
       </div>
       <div>

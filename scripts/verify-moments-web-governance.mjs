@@ -40,6 +40,41 @@ const mock = createServer((req, res) => {
       res.writeHead(status, { "content-type": "application/json", "cache-control": "private, no-store" });
       res.end(JSON.stringify(body));
     };
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        "access-control-allow-origin": req.headers.origin ?? "*",
+        "access-control-allow-methods": "PUT, OPTIONS",
+        "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "content-type",
+      });
+      res.end();
+      return;
+    }
+    if (req.method === "PUT" && url.startsWith("/mock-upload/")) {
+      res.writeHead(200, {
+        etag: '"mock-etag"',
+        "access-control-allow-origin": req.headers.origin ?? "*",
+      });
+      res.end();
+      return;
+    }
+    if (url === `/api/v1/moments/public/upload/${uploadToken}/sessions` && req.method === "POST") {
+      const sessionId = `00000000-0000-4000-8000-${String(Date.now()).slice(-12).padStart(12, "0")}`;
+      return sendJson(201, {
+        uploadSessionId: sessionId,
+        completed: false,
+        duplicate: false,
+        expiresAt: "2027-01-03T23:59:00.000Z",
+        upload: {
+          url: `http://${req.headers.host}/mock-upload/${sessionId}`,
+          method: "PUT",
+          headers: { "content-type": "image/jpeg" },
+          expiresInSeconds: 300,
+        },
+      });
+    }
+    if (url.startsWith(`/api/v1/moments/public/upload/${uploadToken}/sessions/`) && url.endsWith("/complete") && req.method === "POST") {
+      return sendJson(200, { success: true, duplicate: false, status: "pending_moderation" });
+    }
     if (url === `/api/v1/moments/public/shares/${shareToken}` && req.method === "GET") {
       return sendJson(200, {
         eventSlug: "alpha-gala",
@@ -192,27 +227,59 @@ try {
       await page.goto(`${base}/moments/upload/${uploadToken}`, { waitUntil: "networkidle" });
       await page.getByRole("heading", { level: 1, name: "Alpha Gala" }).waitFor();
       const body = (await page.locator("body").textContent()) ?? "";
-      assert(body.includes("Capture a Moment") && body.includes("Upload a photo"), "mobile capture and file options");
+      assert(body.includes("Take a photo") && body.includes("Choose photos"), "mobile capture and multi-photo file options");
       await page.locator('input[type="file"]:not([capture])').setInputFiles({
         name: "guest-photo.jpg",
         mimeType: "image/jpeg",
         buffer: imageBytes,
       });
-      const confirm = page.getByRole("button", { name: "Confirm & upload photo" });
+      const confirm = page.getByRole("button", { name: "Share 1 photo" });
       await confirm.waitFor();
-      assert(await confirm.isDisabled(), "confirm disabled before consent");
+      assert(await confirm.isDisabled(), "share disabled before consent");
       const text = (await page.locator("body").textContent()) ?? "";
       assert(text.includes("Before you share your photo"), "consent notice title shown");
       assert(text.includes("2027-01-02.v1"), "consent version shown");
       const checkbox = page.getByRole("checkbox");
       await checkbox.check();
-      assert(await confirm.isEnabled(), "confirm enabled after consent");
+      assert(await confirm.isEnabled(), "share enabled after consent");
       const removalHref = await page.getByRole("link", { name: "Privacy & removal requests" }).first().getAttribute("href");
       assert(removalHref === "/moments/remove?event=alpha-gala", "upload page removal link");
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
       );
       assert(!overflow, "upload page horizontal overflow");
+      assert(errors.length === 0, `page errors: ${errors.join("; ")}`);
+      await page.close();
+    });
+
+    await check("guest upload supports multiple photos, batch sharing and remembers consent", async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`${base}/moments/upload/${uploadToken}`, { waitUntil: "networkidle" });
+      await page.getByRole("heading", { level: 1, name: "Alpha Gala" }).waitFor();
+      await page.locator('input[type="file"]:not([capture])').setInputFiles([
+        { name: "photo-one.jpg", mimeType: "image/jpeg", buffer: imageBytes },
+        { name: "photo-two.jpg", mimeType: "image/jpeg", buffer: imageBytes },
+      ]);
+      const shareTwo = page.getByRole("button", { name: "Share 2 photos" });
+      await shareTwo.waitFor();
+      assert(await shareTwo.isDisabled(), "batch share disabled before consent");
+      assert((await page.getByRole("checkbox").count()) === 1, "consent checkbox shown once");
+      await page.getByRole("checkbox").check();
+      await shareTwo.click();
+      await page.getByRole("heading", { name: "2 photos sent for review" }).waitFor({ timeout: 60000 });
+      await page.getByRole("button", { name: "Share more photos" }).click();
+      await page.locator('input[type="file"]:not([capture])').setInputFiles({
+        name: "photo-three.jpg",
+        mimeType: "image/jpeg",
+        buffer: imageBytes,
+      });
+      const shareOne = page.getByRole("button", { name: "Share 1 photo" });
+      await shareOne.waitFor();
+      assert(await shareOne.isEnabled(), "subsequent share enabled without re-consenting");
+      assert((await page.getByRole("checkbox").count()) === 0, "consent checkbox not shown again");
+      assert((await page.locator("body").textContent())?.includes("Privacy notice accepted on this device"), "remembered consent message");
       assert(errors.length === 0, `page errors: ${errors.join("; ")}`);
       await page.close();
     });

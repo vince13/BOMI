@@ -154,9 +154,7 @@ export function EventCreateForm({
     trimmedSlug && !SLUG_PATTERN.test(trimmedSlug)
       ? "Use 2–80 lowercase letters, numbers and dashes only (no spaces, apostrophes or uppercase)."
       : "";
-  const timeError = startTime && endTime && endTime < startTime
-    ? "End time must be the same as or after the start time."
-    : "";
+  const endsNextDay = Boolean(startTime && endTime && endTime < startTime);
   const missing = useMemo(() => {
     const items: string[] = [];
     if (!name.trim()) items.push("event name");
@@ -170,14 +168,13 @@ export function EventCreateForm({
     !busy &&
     activeCategories.length > 0 &&
     missing.length === 0 &&
-    !slugError &&
-    !timeError;
+    !slugError;
   const disabledReason = !canSubmit
     ? busy
       ? "Creating event…"
       : activeCategories.length === 0
         ? "Add an active event category before creating an event."
-        : slugError || timeError || `Add ${missing.join(", ")} to enable creating the event.`
+        : slugError || `Add ${missing.join(", ")} to enable creating the event.`
     : "";
 
   function clearDraft() {
@@ -201,7 +198,7 @@ export function EventCreateForm({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit) {
-      if (!error) setError(slugError || timeError || disabledReason);
+      if (!error) setError(slugError || disabledReason);
       return;
     }
     setError("");
@@ -357,11 +354,11 @@ export function EventCreateForm({
             disabled={busy}
             onChange={(event) => setEndTime(event.target.value)}
           />
-          {timeError ? (
-            <p role="alert" className="mt-1 text-xs text-[var(--bomi-danger)]">
-              {timeError}
-            </p>
-          ) : null}
+          <p className="mt-1 text-xs leading-relaxed text-[var(--bs-muted)]">
+            {endsNextDay
+              ? `Ends the next day at ${endTime} (overnight event).`
+              : "For overnight events, choose an end time earlier than the start time — e.g. 20:00 to 01:00."}
+          </p>
         </div>
       </div>
       <div>

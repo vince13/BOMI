@@ -16,7 +16,7 @@
 > I have read the privacy notice and agree to share this photo with the event organiser through BOMI Moments. I understand the organiser reviews photos before publication; approved photos may appear in a public gallery, a restricted gallery shared with the celebrant, or be downloaded by authorised recipients. I understand the organiser manages this event, photos are retained according to the event retention setting, and I can ask for a photo to be removed through the privacy and removal request page. I confirm I am comfortable sharing this image and understand that I do not control the privacy rights of other people who appear in it.
 
 **Control behaviour:**
-- Guest must select a photo, review the consent notice and explicitly tick the consent checkbox before **Confirm & upload photo** is enabled.
+- Guest selects one or more photos (gallery multi-select or camera capture), reviews the consent notice and explicitly ticks the consent checkbox the first time before **Share photo(s)** is enabled. Acceptance is remembered on that device for the same event + notice version, so the checkbox is not shown repeatedly; each uploaded photo still records its own consent record/session version and audit event.
 - Upload intent records `consentAccepted: true` and the exact `consentNoticeVersion`; a missing tick or mismatched notice version is rejected.
 - Consent records (version, timestamp, event/installation/grant/session/media linkage) and audit events are retained as append-only evidence; a consent record remains after the temporary upload session is purged (tenant id retained; session link cleared).
 - The upload page states photos are stored privately and reviewed by the organiser before appearing in any gallery.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requestBackendPublic } from "../../../../lib/api.server";
 import type { MomentsPublicGallery } from "../../../../../../../packages/contracts/src/moments";
+import { formatEventTimeRange } from "../../../../lib/moments-time";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,9 @@ export default async function MomentsPublicGalleryPage({
         <header className="rounded-[1.75rem] border border-[var(--bs-line)] bg-[#fffdf9] p-6 sm:p-9">
           <p className="bs-kicker">
             {event.categoryLabel} · {formatDate(event.eventDate)}
-            {event.startTime ? ` · ${event.startTime}` : ""}
+            {formatEventTimeRange(event.startTime, event.endTime)
+              ? ` · ${formatEventTimeRange(event.startTime, event.endTime)}`
+              : ""}
           </p>
           <h1 className="bs-display mt-2 text-4xl sm:text-5xl">{event.name}</h1>
           <p className="mt-2 text-sm text-[var(--bs-muted)]">
